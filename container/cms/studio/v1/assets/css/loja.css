@@ -27,10 +27,10 @@
 .loja-item{display:flex;align-items:center;gap:12px}
 .loja-status{display:inline-flex;align-items:center;gap:6px;color:var(--studio-ink);font-size:.8rem;font-weight:600;white-space:nowrap}
 .loja-status::before{width:8px;height:8px;border-radius:50%;background:var(--studio-border-strong);content:""}
-.loja-status.paid::before,.loja-status.processing::before,.loja-status.active::before,.loja-status.approved::before{background:#0a8f4d}
-.loja-status.pending::before{background:#c98500}
-.loja-status.shipped::before,.loja-status.delivered::before{background:#2a78d6}
-.loja-status.cancelled::before,.loja-status.refunded::before,.loja-status.error::before,.loja-status.rejected::before{background:#c93636}
+.loja-status.generated::before,.loja-status.paid::before,.loja-status.processing::before,.loja-status.active::before,.loja-status.approved::before{background:#0a8f4d}
+.loja-status.pending::before,.loja-status.cart::before,.loja-status.buying::before{background:#c98500}
+.loja-status.posted::before,.loja-status.shipped::before,.loja-status.delivered::before{background:#2a78d6}
+.loja-status.undelivered::before,.loja-status.cancelled::before,.loja-status.refunded::before,.loja-status.error::before,.loja-status.rejected::before{background:#c93636}
 .loja-variants{width:100%;border-collapse:collapse}
 .loja-variants th{padding:6px;color:var(--studio-muted);font-size:.72rem;font-weight:600;text-align:left;white-space:nowrap}
 .loja-variants td{padding:4px 4px 4px 0;vertical-align:top}
@@ -51,6 +51,12 @@
 .loja-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 .loja-note{margin:0 0 16px;padding:12px 14px;border:1px solid #ecd9a5;border-radius:8px;background:#fff9e8;color:#5c4508;font-size:.84rem;line-height:1.5}
 [data-theme=dark] .loja-note{border-color:#5c4a1b;background:#2c2410;color:#f0dda5}
+.loja-carriers{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px 16px}
+.loja-carriers legend{margin-bottom:8px;padding:0}
+.loja-carriers small{display:block;color:var(--studio-muted);font-size:.74rem;font-weight:400}
+.loja-facts{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:.86rem}
+.loja-facts dt{color:var(--studio-muted)}
+.loja-facts dd{margin:0;color:var(--studio-ink);overflow-wrap:anywhere}
 .loja-details>summary{cursor:pointer;color:var(--studio-primary);font-size:.84rem;font-weight:600}
 .studio-panel fieldset{margin:0;padding:0;border:0}
 @media(max-width:1024px){.loja-cols{grid-template-columns:minmax(0,1fr)}}

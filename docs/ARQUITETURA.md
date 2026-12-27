@@ -29,7 +29,9 @@
 
 **Aviso externo nunca muda o pedido sozinho.** O webhook apenas põe uma consulta na fila, e a situação do pagamento vem da resposta do provedor. Repetir o aviso não repete o efeito.
 
-**Conectores trocáveis.** Um novo meio de pagamento implementa `Payment/Gateway`, uma transportadora implementa `Shipping/Carrier` e um marketplace implementa `Channel/Channel`. Pedido e estoque não conhecem nenhum deles.
+**Conectores trocáveis.** Um novo meio de pagamento implementa `Payment/Gateway`, uma transportadora implementa `Shipping/Carrier` (ou `Shipping/LabelCarrier`, se também vende etiqueta) e um marketplace implementa `Channel/Channel`. Pedido e estoque não conhecem nenhum deles.
+
+**Comprar etiqueta é sempre decisão de uma pessoa.** `Shipments` grava a tentativa antes de chamar a transportadora e trava o pedido, então clique duplo, queda do servidor ou resposta perdida não compram duas vezes.
 
 **Credenciais cifradas** com `APP_KEY` no banco. Elas não voltam para a tela nem aparecem nos registros.
 

@@ -14,6 +14,7 @@ require dirname(__DIR__, 2) . '/vendor/autoload.php';
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Jobs;
 use Source\Services\Shop\Orders;
+use Source\Services\Shop\Shipments;
 use Source\Services\Shop\Store;
 use Source\Support\AppLogger;
 use Source\Support\Email;
@@ -40,6 +41,7 @@ do {
         if (time() - $lastSweep >= 60) {
             $lastSweep = time();
             $expired = Orders::expire();
+            Shipments::poll();
             Db::run("DELETE FROM shop_jobs WHERE status='done' AND updated_at<DATE_SUB(NOW(), INTERVAL 7 DAY)");
             Db::run('DELETE FROM shop_carts WHERE updated_at<DATE_SUB(NOW(), INTERVAL 40 DAY)');
             Db::run('DELETE FROM shop_rate_limits WHERE resets_at<NOW()');

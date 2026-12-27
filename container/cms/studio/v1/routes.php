@@ -82,6 +82,7 @@ $route->get("/", "Shop:home");
 foreach (["produtos" => "products", "pedidos" => "orders"] as $path => $action) {
     $route->get("/{$path}", "Shop:{$action}");
 }
+$route->get("/pedido/{id}/etiqueta", "Shop:label");
 $route->get("/novidades/lista.csv", "Shop:subscribersFile");
 foreach (["novidades" => "subscribers", "produto" => "product", "produto/{id}" => "product", "categorias" => "shopCategories", "pedido/{id}" => "order", "cupons" => "coupons", "integracoes" => "integrations", "canais" => "channels"] as $path => $action) {
     $route->get("/{$path}", "Shop:{$action}");

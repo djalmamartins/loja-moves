@@ -98,6 +98,8 @@ return [
         'shipping.table.enabled' => '1',
         'shipping.free_over' => '299,00',
         'shipping.handling_days' => '2',
+        // Jadlog .Package e .Com, pelo Melhor Envio.
+        'shipping.melhorenvio.services' => '3,4',
         'payment.installments' => '6',
         'payment.demo.enabled' => '1',
         'order.pending_hours' => '48',

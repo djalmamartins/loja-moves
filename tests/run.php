@@ -33,5 +33,7 @@ exec($command, $output, $code);
 if ($code !== 0) {
     exit("Migrations falharam:\n" . implode("\n", $output) . "\n");
 }
+// O endereço da loja vira constante na abertura, então precisa existir antes. As etiquetas de envio usam esses dados.
+$pdo->exec("UPDATE settings SET site_name='Loja de teste', site_phone='(31) 3333-4444', mail_suport='loja@example.com', site_street='Rua da Loja', site_number='10', site_district='Centro', site_city='Belo Horizonte', site_state='MG', site_code='30130-010'");
 passthru(implode(' ', array_map('escapeshellarg', [PHP_BINARY, dirname(__DIR__) . '/vendor/bin/phpunit', '-c', dirname(__DIR__) . '/phpunit.xml', ...array_slice($argv, 1)])), $code);
 exit($code);

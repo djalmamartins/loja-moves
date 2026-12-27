@@ -2,10 +2,12 @@
 use Source\Services\Shop\Channels;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Orders;
+use Source\Services\Shop\Shipments;
 
 $this->layout('layouts/studio');
 $e = static fn($v): string => htmlspecialchars((string)$v);
 $post = url("/painel/loja/pedido/{$order->id}");
+$open = in_array($order->status, ['paid', 'processing'], true);
 $paidStatuses = ['approved' => 'Aprovado', 'pending' => 'Pendente', 'rejected' => 'Recusado', 'cancelled' => 'Cancelado', 'refunded' => 'Devolvido', 'expired' => 'Vencido'];
 $button = static function (string $action, string $label, string $confirm = '', array $fields = [], string $class = '') use ($post, $e): string {
     $hidden = '';
@@ -26,14 +28,31 @@ $button = static function (string $action, string $label, string $confirm = '', 
                 <p class="loja-help">Pagamentos pelo Mercado Pago confirmam sozinhos. Use a confirmação manual para Pix na chave, depois de ver o valor no extrato.</p>
                 <div class="loja-actions"><?= $button('confirm_payment', 'Confirmar pagamento', 'Você conferiu que o valor caiu na conta?', [], 'primary') ?><?= $button('refresh', 'Consultar provedor') ?><?= $button('status', 'Cancelar pedido', 'Cancelar o pedido e liberar o estoque?', ['to' => 'cancelled'], 'danger') ?></div>
             <?php elseif (in_array($order->status, ['paid', 'processing'], true)): ?>
-                <p class="loja-note" style="margin:0">Emita a nota fiscal antes de postar. A loja ainda não emite NF-e: use o seu emissor e coloque a chave no pacote.</p>
-                <div class="loja-actions"><?php if ($order->status === 'paid') echo $button('status', 'Começar separação', '', ['to' => 'processing']); ?><?php if ($order->shipping_provider === 'melhorenvio') echo $button('label', 'Colocar no carrinho do Melhor Envio'); ?></div>
-                <form class="loja-actions" method="post" action="<?= $post ?>"><?= csrf_input() ?><input type="hidden" name="action" value="status"><input type="hidden" name="to" value="shipped"><label class="studio-field studio-label">Código de rastreio<input class="studio-input" name="tracking_code"></label><label class="studio-field studio-label">Link de rastreio<input class="studio-input" name="tracking_url" type="url" placeholder="https://"></label><button class="studio-btn primary"><?= $order->shipping_provider === 'retirada' ? 'Pronto para retirar' : 'Marcar como enviado' ?></button></form>
+                <p class="loja-note" style="margin:0">Emita a nota fiscal antes de postar. A loja ainda não emite NF-e: use o seu emissor<?= Shipments::supports($order) ? ' e informe a chave na etiqueta' : '' ?>.</p>
+                <div class="loja-actions"><?php if ($order->status === 'paid') echo $button('status', 'Começar separação', '', ['to' => 'processing']); ?></div>
+                <form class="loja-actions" method="post" action="<?= $post ?>"><?= csrf_input() ?><input type="hidden" name="action" value="status"><input type="hidden" name="to" value="shipped"><label class="studio-field studio-label">Código de rastreio<input class="studio-input" name="tracking_code" value="<?= $e($shipment->tracking_code ?? '') ?>"></label><label class="studio-field studio-label">Link de rastreio<input class="studio-input" name="tracking_url" type="url" placeholder="https://" value="<?= $e($shipment->tracking_url ?? '') ?>"></label><button class="studio-btn primary"><?= $order->shipping_provider === 'retirada' ? 'Pronto para retirar' : 'Marcar como enviado' ?></button></form>
             <?php elseif ($order->status === 'shipped'): ?>
                 <p class="loja-help">Rastreio: <?= $e($order->tracking_code ?: 'não informado') ?></p><div class="loja-actions"><?= $button('status', 'Marcar como entregue', '', ['to' => 'delivered'], 'primary') ?></div>
             <?php else: ?><p class="loja-help">Nenhuma ação pendente neste pedido.</p><?php endif; ?>
             <?php if (in_array('refunded', $next, true)): ?><details class="loja-details"><summary>Reembolsar</summary><p class="loja-help">Devolve o valor total. No Mercado Pago o dinheiro volta sozinho; nos outros meios você transfere e a loja só registra. Se o pedido ainda não saiu, as peças voltam ao estoque.</p><?= $button('refund', 'Reembolsar ' . Money::format(Money::cents($order->total)), 'Reembolsar o valor total deste pedido? Não dá para desfazer.', [], 'danger') ?></details><?php endif; ?>
         </div></section>
+        <?php if ($shipment || ($open && Shipments::supports($order))): ?><section class="studio-panel" id="etiqueta"><header class="studio-panel-header"><h2 class="studio-panel-title">Etiqueta de envio</h2><?php if ($shipment): ?><span class="loja-status <?= $shipment->status ?>"><?= Shipments::LABELS[$shipment->status] ?></span><?php endif; ?></header><div class="loja-gap">
+            <?php if ($shipment?->sandbox): ?><p class="loja-note" style="margin:0">Ambiente de testes: nenhum valor é gasto e a etiqueta não serve para postar.</p><?php endif; ?>
+            <?php if (!$shipment): ?>
+                <form class="loja-gap" method="post" action="<?= $post ?>"><?= csrf_input() ?><input type="hidden" name="action" value="label_prepare"><label class="studio-field studio-label">Chave da nota fiscal<input class="studio-input" name="invoice_key" inputmode="numeric" maxlength="60" placeholder="44 números"></label><p class="loja-help">Sem a chave, o envio sai com declaração de conteúdo. Preparar mostra o preço e não gasta nada.</p><div><button class="studio-btn primary">Preparar etiqueta</button></div></form>
+            <?php else: $price = Money::cents($shipment->price); ?>
+                <?php if (!$open && in_array($order->status, ['refunded', 'cancelled'], true) && in_array($shipment->status, ['cart', 'paid', 'generated'], true)): ?><p class="loja-note" style="margin:0">Este pedido não vai mais ser enviado. Cancele a etiqueta para não perder o valor.</p><?php endif; ?>
+                <dl class="loja-facts"><dt>Serviço</dt><dd><?= $e($shipment->label) ?></dd><dt>Preço da etiqueta</dt><dd><?= Money::format($price) ?> (o cliente pagou <?= Money::format(Money::cents($order->shipping)) ?>)</dd><dt>Documento</dt><dd><?= $shipment->invoice_key ? 'Nota fiscal ' . $e($shipment->invoice_key) : 'Declaração de conteúdo' ?></dd><?php if ($shipment->protocol): ?><dt>Protocolo</dt><dd><?= $e($shipment->protocol) ?></dd><?php endif; ?><?php if ($shipment->tracking_code): ?><dt>Rastreio</dt><dd><a href="<?= $e($shipment->tracking_url) ?>" target="_blank" rel="noopener"><?= $e($shipment->tracking_code) ?></a></dd><?php endif; ?></dl>
+                <?php if ($shipment->status === 'buying'): ?><p class="loja-help">A transportadora ainda não confirmou a compra. Não compre outra etiqueta: a loja consulta sozinha a cada poucos minutos.</p><?php elseif ($shipment->status === 'paid'): ?><p class="loja-help">A etiqueta já está paga. Imprimir termina de gerar.</p><?php elseif ($shipment->status === 'generated'): ?><p class="loja-help">Para imprimir, entre na sua conta do Melhor Envio neste navegador. Depois da postagem, o pedido passa para enviado e o cliente recebe o rastreio.</p><?php endif; ?>
+                <div class="loja-actions"><?php
+                    if ($shipment->status === 'cart' && $open) echo $button('label_buy', 'Comprar por ' . Money::format($price), $shipment->sandbox ? 'Comprar a etiqueta no ambiente de testes?' : 'Comprar esta etiqueta? ' . Money::format($price) . ' saem do seu saldo no Melhor Envio.', ['price' => $price], 'primary');
+                    if (in_array($shipment->status, ['paid', 'generated', 'posted'], true)): ?><a class="studio-btn primary" href="<?= $post ?>/etiqueta" target="_blank" rel="noopener">Imprimir etiqueta</a><?php endif;
+                    if ($shipment->status !== 'cart') echo $button('label_refresh', 'Atualizar situação');
+                    if ($shipment->status === 'cart') echo $button('label_cancel', 'Descartar');
+                    if (in_array($shipment->status, ['paid', 'generated'], true)) echo $button('label_cancel', 'Cancelar etiqueta', 'Cancelar a etiqueta? O valor volta para o seu saldo no Melhor Envio se o pacote não foi postado.', [], 'danger');
+                ?></div>
+            <?php endif; ?>
+        </div></section><?php endif; ?>
         <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Histórico</h2></header><ul class="loja-list"><?php foreach ($events as $event): ?><li><span><?= $e($event->message) ?><small><?= date_fmt($event->created_at, 'd/m/Y H:i') ?><?= $event->is_public ? '' : ' · só a equipe vê' ?></small></span></li><?php endforeach; ?></ul>
             <form class="loja-actions" method="post" action="<?= $post ?>" style="margin-top:12px"><?= csrf_input() ?><input type="hidden" name="action" value="note"><label class="studio-field studio-label" style="flex:1">Anotação da equipe<input class="studio-input" name="note" maxlength="500"></label><button class="studio-btn">Anotar</button></form></section>
     </div>

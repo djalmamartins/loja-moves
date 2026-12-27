@@ -1,11 +1,15 @@
 <?php
 use Source\Services\Shop\Channel\MercadoLivre;
 use Source\Services\Shop\Money;
+use Source\Services\Shop\Shipping\MelhorEnvio;
 use Source\Services\Shop\Store;
 
 $this->layout('layouts/studio');
 $e = static fn($v): string => htmlspecialchars((string)$v);
 $post = url('/painel/loja/integracoes');
+$chosen = array_filter(explode(',', (string)Store::setting('shipping.melhorenvio.services')));
+$services = MelhorEnvio::services();
+foreach (array_diff($chosen, array_keys($services)) as $id) $services[(int)$id] = "Serviço {$id}";
 $check = static fn(string $name, string $label): string => '<label class="studio-check"><input type="checkbox" name="' . str_replace('.', '_', $name) . '" value="1" ' . (Store::enabled($name) ? 'checked' : '') . '>' . $label . '</label>';
 $text = static fn(string $name, string $label, string $hint = ''): string => '<label class="studio-field studio-label">' . $label . '<input class="studio-input" name="' . str_replace('.', '_', $name) . '" value="' . htmlspecialchars((string)Store::setting($name)) . '" placeholder="' . $hint . '"></label>';
 $secret = static fn(string $name, string $label): string => '<label class="studio-field studio-label">' . $label . '<input class="studio-input" type="password" autocomplete="off" name="' . $name . '" placeholder="' . ($stored[$name] ? 'Salvo. Preencha só para trocar' : 'Ainda não configurado') . '"></label>';
@@ -20,10 +24,12 @@ $secret = static fn(string $name, string $label): string => '<label class="studi
     <?php if (CONF_APP_ENV !== 'production') echo $check('payment.demo.enabled', 'Pagamento de demonstração (nunca aparece em produção)'); ?>
     <div class="studio-fields-three"><?= $text('order.pending_hours', 'Horas para pagar antes de cancelar') ?></div><div><button class="studio-btn primary">Salvar pagamento</button></div></form></section>
 <section class="studio-panel" id="entrega"><header class="studio-panel-header"><h2 class="studio-panel-title">Entrega</h2></header><form class="loja-gap" method="post" action="<?= $post ?>"><?= csrf_input() ?><input type="hidden" name="action" value="entrega">
-    <?= $check('shipping.melhorenvio.enabled', 'Melhor Envio: Correios, Jadlog e outras transportadoras') ?>
-    <div class="studio-fields-three"><?= $secret('melhorenvio_token', 'Token') ?><?= $text('shipping.origin_zipcode', 'CEP de origem') ?><?= $text('shipping.melhorenvio.services', 'Serviços permitidos', 'Vazio mostra todos') ?></div>
+    <?= $check('shipping.melhorenvio.enabled', 'Melhor Envio: Jadlog, Correios e outras transportadoras') ?>
+    <div class="studio-fields-three"><?= $secret('melhorenvio_token', 'Token') ?><?= $text('shipping.origin_zipcode', 'CEP de origem') ?><?= $text('store.document', 'CNPJ ou CPF do remetente') ?></div>
+    <fieldset class="loja-carriers"><legend class="studio-label">Transportadoras oferecidas ao cliente</legend><?php foreach ($services as $id => $name): ?><label class="studio-check"><input type="checkbox" name="carriers[]" value="<?= (int)$id ?>" <?= in_array((string)$id, $chosen, true) ? 'checked' : '' ?>><span><?= $e($name) ?><?php if (!MelhorEnvio::sellsLabel((string)$id)): ?><small>Etiqueta só no site do Melhor Envio</small><?php endif; ?></span></label><?php endforeach; ?></fieldset>
+    <p class="loja-help">Sem nenhuma marcada, a loja oferece todas. Ao salvar com o token preenchido, a lista é atualizada.</p>
     <?= $check('shipping.melhorenvio.sandbox', 'Usar o ambiente de testes do Melhor Envio') ?>
-    <div class="studio-fields-three"><?= $text('store.document', 'CNPJ ou CPF do remetente') ?><?= $text('shipping.handling_days', 'Dias para separar o pedido') ?><?= $text('shipping.free_over', 'Frete grátis a partir de (R$)', 'Vazio desliga') ?></div>
+    <div class="studio-fields-three"><?= $text('store.state_register', 'Inscrição estadual', 'Só para envio com nota fiscal') ?><?= $text('shipping.handling_days', 'Dias para separar o pedido') ?><?= $text('shipping.free_over', 'Frete grátis a partir de (R$)', 'Vazio desliga') ?></div>
     <?= $check('shipping.table.enabled', 'Tabela própria, cadastrada abaixo') ?><?= $check('shipping.pickup.enabled', 'Retirada no local') ?>
     <div class="studio-fields-three"><?= $text('shipping.pickup.label', 'Texto da retirada', 'Retirar na loja') ?></div><div><button class="studio-btn primary">Salvar entrega</button></div></form></section>
 <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Tabela própria de frete</h2></header>
