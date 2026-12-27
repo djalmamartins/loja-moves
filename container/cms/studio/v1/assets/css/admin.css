@@ -7813,7 +7813,7 @@ body.studio-filter-open {
     max-width: 28px;
     margin-top: auto;
     border-radius: 4px 4px 0 0;
-    background: linear-gradient(180deg, #a84bd8, var(--studio-purple));
+    background: var(--studio-purple);
     transition: .2s
 }
 

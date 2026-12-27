@@ -94,6 +94,14 @@ php service/commands/database-migrate.php apply
 
 Faça uma cópia do banco antes. Para trocar também as imagens da demonstração pelas novas, rode `php service/commands/install.php --renovar-demo`. O comando também cria os produtos novos da demonstração e não mexe em preços, textos, pedidos nem nas fotos enviadas pelo painel. O painel saiu de `/studio` e foi para `/painel`; o endereço antigo redireciona. Quem já conectou o Mercado Livre precisa trocar o endereço de retorno no aplicativo de lá para `/painel/loja/canais/mercadolivre/retorno`.
 
+A migração 006 (vários sites) mantém a loja como site principal, com os módulos de hoje ligados. Rode-a logo depois do `git pull`: até lá, o código novo não abre. A cor do painel fica em **Sites deste painel**.
+
+O `composer install` baixa três pacotes de repositórios privados (`meu-negocio`, `meu-comercial` e `meu-rh`). O servidor precisa de um token de leitura do GitHub para eles, fora do Git.
+
+## Vários sites e módulos
+
+O domínio do pedido decide qual site abre; um domínio desconhecido abre o principal. Em **Módulos**, cada site liga só o que usa, e desligar não apaga dados. A lista, as dependências e os modelos ficam em `config/modulos.php`. Módulo sem rota aparece como "Em construção" e não pode ser ligado. A loja funciona só no site principal, e toda a equipe do painel vê todos os sites.
+
 ## Antes de vender de verdade
 
 Leia [docs/INTEGRACOES.md](docs/INTEGRACOES.md). Em resumo: use `APP_ENV=production` e HTTPS, cadastre as credenciais no painel, faça uma compra real de valor baixo, revise os textos legais e tenha um emissor de nota fiscal, porque a loja ainda não emite NF-e.

@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace Source\Services\Shop;
 
+use Source\Services\Sites\Contents;
+use Source\Services\Sites\Modules;
+use Source\Services\Sites\Sites;
+
 /**
  * Conteúdo do site que a pessoa edita no painel: página inicial, menus e aparência.
  *
- * O perfil do nicho traz o padrão. O que for salvo aqui vai para shop_settings com o
- * prefixo "site." e Store::profile() devolve já combinado. Apagar a linha volta ao padrão.
+ * O perfil do nicho traz o padrão. O que for salvo aqui vai para site_settings, uma
+ * linha por site com o prefixo "site.", e Store::profile() devolve já combinado. Apagar a linha volta ao padrão.
  */
 final class Site
 {
@@ -24,6 +28,9 @@ final class Site
         'community' => 'Redes sociais e fotos',
     ];
 
+    /** Blocos que mostram produtos: sem a loja ligada, não fazem sentido. */
+    private const SHOP_BLOCKS = ['tiles', 'featured', 'latest', 'community'];
+
     /** Textos editáveis e o tamanho máximo de cada um. */
     private const TEXTS = [
         'topbar' => 120, 'search' => 60, 'featured_eyebrow' => 40, 'featured' => 80, 'latest_eyebrow' => 40, 'latest' => 80,
@@ -38,9 +45,10 @@ final class Site
     /** @return array<string,bool> bloco => visível, na ordem escolhida */
     public static function blocks(): array
     {
-        $saved = array_intersect_key(array_map('boolval', (array)Store::profile('home', [])), self::BLOCKS);
+        $known = Modules::on('produtos', Sites::context()->id) ? self::BLOCKS : array_diff_key(self::BLOCKS, array_flip(self::SHOP_BLOCKS));
+        $saved = array_intersect_key(array_map('boolval', (array)Store::profile('home', [])), $known);
         // Um bloco criado numa versão nova aparece no fim, para não sumir de quem já arrumou a página.
-        return $saved + array_fill_keys(array_keys(self::BLOCKS), true);
+        return $saved + array_fill_keys(array_keys($known), true);
     }
 
     /** Endereço público de uma imagem: enviada pelo painel ou do próprio tema. */
@@ -85,8 +93,7 @@ final class Site
      */
     public static function links(array $items): array
     {
-        static $published = null;
-        $published ??= array_flip(array_map(static fn(object $p): string => '/p/' . $p->uri, Db::all("SELECT uri FROM pages WHERE status='post'")));
+        $published = array_flip(array_map(static fn(object $p): string => '/p/' . $p->uri, Db::all("SELECT uri FROM pages WHERE status='post' AND " . Contents::where('page', Sites::context()->id))));
         $ready = [];
         foreach ($items as [$label, $link]) {
             if ($link === self::WHATSAPP) {
@@ -96,6 +103,8 @@ final class Site
                 }
                 $link = 'https://wa.me/' . (strlen($number) > 11 ? $number : "55{$number}");
             } elseif (str_starts_with($link, '/p/') && !isset($published[strtok($link, '?#')])) {
+                continue;
+            } elseif (str_starts_with($link, '/') && !Modules::allows((string)strtok($link, '?#'), 'publico')) {
                 continue;
             }
             $external = !str_starts_with($link, '/');
@@ -108,10 +117,11 @@ final class Site
     public static function destinations(): array
     {
         $list = ['/loja' => 'Todos os produtos', '/ofertas' => 'Ofertas', '/marcas' => 'Marcas', '/ajuda' => 'Central de ajuda', '/diario' => 'Blog', '/rastrear' => 'Acompanhar pedido', '/conta' => 'Minha conta', '/favoritos' => 'Favoritos', '/carrinho' => 'Carrinho', self::WHATSAPP => 'WhatsApp da loja'];
-        foreach (Catalog::categories() as $category) {
+        $list = array_filter($list, static fn(string $path): bool => $path === self::WHATSAPP || Modules::allows($path, 'publico'), ARRAY_FILTER_USE_KEY);
+        foreach (Modules::on('produtos', Sites::context()->id) ? Catalog::categories() : [] as $category) {
             $list["/categoria/{$category->slug}"] = "Categoria: {$category->name}";
         }
-        foreach (Db::all("SELECT title, uri FROM pages WHERE status='post' ORDER BY title") as $page) {
+        foreach (Db::all("SELECT title, uri FROM pages WHERE status='post' AND " . Contents::where('page', Sites::context()->id) . ' ORDER BY title') as $page) {
             $list["/p/{$page->uri}"] = "Página: {$page->title}";
         }
         return $list;
@@ -254,14 +264,14 @@ final class Site
     {
         $keys = ['home' => ['home', 'texts', 'benefits', 'banners', 'gallery', 'newsletter_image'], 'menus' => ['menus'], 'appearance' => ['brand']][$screen] ?? [];
         foreach ($keys as $key) {
-            Db::run('DELETE FROM shop_settings WHERE name=:n', ['n' => "site.{$key}"]);
+            Db::run('DELETE FROM site_settings WHERE site_id=:s AND name=:n', ['s' => Sites::context()->id, 'n' => "site.{$key}"]);
         }
         Store::forget();
     }
 
     public static function customized(string $key): bool
     {
-        return Db::value('SELECT 1 FROM shop_settings WHERE name=:n', ['n' => "site.{$key}"]) !== null;
+        return Db::value('SELECT 1 FROM site_settings WHERE site_id=:s AND name=:n', ['s' => Sites::context()->id, 'n' => "site.{$key}"]) !== null;
     }
 
     /** Contraste entre duas cores pela fórmula da WCAG. */

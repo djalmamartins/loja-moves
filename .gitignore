@@ -16,6 +16,7 @@ storage/files/
 storage/images/
 storage/logs/
 storage/output/
+storage/private/
 storage/sessions/
 storage/temp/
 storage/tmp/

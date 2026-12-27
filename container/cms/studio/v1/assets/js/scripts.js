@@ -118,7 +118,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Fica no documento para que a validação de cada tela rode antes.
     document.addEventListener("submit", function (event) {
         const form = event.target;
-        if (event.defaultPrevented || form.classList.contains("ajax_off") || (form.method || "").toLowerCase() !== "post") return;
+        if (event.defaultPrevented || form.classList.contains("ajax_off") || form.closest("[data-own-forms]") || (form.method || "").toLowerCase() !== "post") return;
         event.preventDefault();
         const data = new FormData(form);
         if (event.submitter?.name) data.set(event.submitter.name, event.submitter.value);
