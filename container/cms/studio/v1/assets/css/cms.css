@@ -165,3 +165,4 @@ html[data-theme=dark] .studio-v2 .studio-btn.primary{background:#7f1fc4;color:#f
 .studio-v2 .studio-list-filter>select{width:auto;flex:0 1 190px}
 .studio-v2 .studio-list-filter>label,html[data-theme=dark] .studio-v2 .studio-list-filter>label{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
 .studio-v2 .studio-theme-toggle ion-icon{color:inherit!important}
+.studio-v2 .studio-version-grid>.studio-panel+.studio-panel{margin-top:0}

@@ -1259,7 +1259,7 @@ class Studio extends Controller
             if (!csrf_verify($data ?? [])) { $this->jsonMessage("Sessão expirada. Atualize a página.", "error"); return; }
             if (!$user->can("system.manage")) { $this->jsonMessage("Somente desenvolvedores podem publicar versões.", "error"); return; }
             $version = trim((string)($data["version"] ?? ""));
-            $product = in_array($data["product"] ?? "", ["web", "app", "studio", "erp", "support"], true) ? $data["product"] : "studio";
+            $product = in_array($data["product"] ?? "", ["web", "app", "erp", "support"], true) ? $data["product"] : "web";
             $name = mb_substr(trim(strip_tags((string)($data["name"] ?? ""))), 0, 120);
             $notes = trim(strip_tags((string)($data["notes"] ?? "")));
             if (!preg_match("~^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?$~", $version)) { $this->jsonMessage("Use uma versão semântica, por exemplo 1.2.0.", "warning"); return; }
@@ -1413,7 +1413,7 @@ class Studio extends Controller
             if ($data["action"] === "release") {
                 if (!$user->can("system.manage")) { $this->jsonMessage("Somente a administração global pode publicar versões.", "error"); return; }
                 $version = trim((string)($data["version"] ?? ""));
-                $product = in_array($data["product"] ?? "", ["web", "app", "studio", "erp", "support"], true) ? $data["product"] : "studio";
+                $product = in_array($data["product"] ?? "", ["web", "app", "erp", "support"], true) ? $data["product"] : "web";
                 if (!preg_match("~^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?$~", $version)) { $this->jsonMessage("Use uma versão semântica, por exemplo 1.2.0.", "warning"); return; }
                 $pdo = Connect::getInstance();
                 try {
@@ -1571,19 +1571,12 @@ class Studio extends Controller
     protected function viewData(string $title, string $app, User $user, array $data = []): array
     {
         $this->ensureVersionStorage();
-        $currentVersion = VERSION_STUDIO;
-        try {
-            $foundVersion = Connect::getInstance()->query("SELECT version FROM movesos_versions WHERE product='studio' AND status='current' ORDER BY id DESC LIMIT 1")->fetchColumn();
-            if ($foundVersion) $currentVersion = (string)$foundVersion;
-        } catch (\Throwable $exception) {
-            \Source\Support\AppLogger::exception($exception, "versioning", ["event_type" => "current_version_lookup_failed"]);
-        }
         return array_merge(["head" => $this->seo->render(
             $title . " - " . CONF_SITE_NAME . " | " . cms("name"),
             CONF_SITE_DESC,
             url($this->isHelpDeskRequest() ? "/helpdesk" : "/painel"),
             themeStudio("/assets/images/" . cms("symbol"), "default")
-        ), "title" => $title, "app" => $app, "user" => $user, "currentVersion" => $currentVersion, "adminBase" => $this->environmentBase()], $data);
+        ), "title" => $title, "app" => $app, "user" => $user, "currentVersion" => VERSION_STUDIO, "adminBase" => $this->environmentBase()], $data);
     }
 
     private function isHelpDeskRequest(): bool
@@ -1624,9 +1617,30 @@ class Studio extends Controller
             foreach (["web" => VERSION_SITE, "app" => VERSION_APP, "studio" => VERSION_STUDIO, "erp" => VERSION_ERP, "support" => VERSION_SUPPORT] as $product => $version) {
                 $seed->execute(["product" => $product, "version" => $version, "product_check" => $product]);
             }
+            $this->recordInstalledVersion($pdo);
             $ready = true;
         } catch (\Throwable $exception) {
             \Source\Support\AppLogger::exception($exception, "versioning", ["event_type" => "version_storage_boot_failed"]);
+        }
+    }
+
+    /** A versão do CMS é a do código instalado (config/cms.php). O histórico registra cada troca. */
+    private function recordInstalledVersion(\PDO $pdo): void
+    {
+        $current = $pdo->prepare("SELECT 1 FROM movesos_versions WHERE product='studio' AND status='current' AND version=:version");
+        $current->execute(["version" => VERSION_STUDIO]);
+        if ($current->fetchColumn()) {
+            return;
+        }
+        $pdo->beginTransaction();
+        try {
+            $pdo->exec("UPDATE movesos_versions SET status='archived' WHERE product='studio' AND status='current'");
+            $insert = $pdo->prepare("INSERT INTO movesos_versions (product,version,name,notes,status,created_by,published_at) VALUES ('studio',:version,:name,'Versão instalada com o código do painel.','current',NULL,NOW()) ON DUPLICATE KEY UPDATE status='current',published_at=NOW()");
+            $insert->execute(["version" => VERSION_STUDIO, "name" => cms("name")]);
+            $pdo->commit();
+        } catch (\Throwable $exception) {
+            $pdo->rollBack();
+            throw $exception;
         }
     }
 
