@@ -13,6 +13,7 @@ use Source\Services\Shop\Http;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\Secrets;
 use Source\Services\Shop\Store;
+use Source\Services\Sites\Sites;
 
 abstract class ShopTestCase extends TestCase
 {
@@ -28,7 +29,12 @@ abstract class ShopTestCase extends TestCase
         Db::run('SET FOREIGN_KEY_CHECKS=1');
         Store::forget();
         Exclusions::forget();
+        Db::run('DELETE FROM sites WHERE is_main=0');
+        Db::run('DELETE FROM site_settings');
+        Db::run('DELETE FROM site_domains');
         $_COOKIE = $_SESSION = [];
+        Sites::forget();
+        Sites::use(Sites::main()->id);
         Db::insert('shop_shipping_rates', ['name' => 'Econômica', 'price' => '20.00', 'days' => 5]);
         $this->requests = [];
         Http::fake(function (string $method, string $url): array {

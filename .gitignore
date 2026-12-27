@@ -19,6 +19,7 @@ storage/medias/
 storage/lojas/
 storage/plataforma/
 storage/output/
+storage/private/
 storage/sessions/
 storage/temp/
 storage/tmp/

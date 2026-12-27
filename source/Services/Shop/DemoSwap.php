@@ -180,7 +180,8 @@ final class DemoSwap
             }
             foreach ($catalog['slides'] as $i => $slide) {
                 if (!Db::value('SELECT 1 FROM slides WHERE uri=:u', ['u' => $slide['uri']])) {
-                    Db::insert('slides', ['cover' => $image($slide['image']), 'cover_mobile' => $image($slide['image_mobile']), 'status' => 'post', 'sort_order' => $i + 1] + array_diff_key($slide, ['image' => 1, 'image_mobile' => 1]));
+                    $id = Db::insert('slides', ['cover' => $image($slide['image']), 'cover_mobile' => $image($slide['image_mobile']), 'status' => 'post', 'sort_order' => $i + 1] + array_diff_key($slide, ['image' => 1, 'image_mobile' => 1]));
+                    \Source\Services\Sites\Contents::save('slide', $id, [\Source\Services\Sites\Sites::main()->id]);
                 }
             }
             self::menus();

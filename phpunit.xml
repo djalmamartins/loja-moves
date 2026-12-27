@@ -6,5 +6,5 @@
         <testsuite name="browser"><directory>tests/Browser</directory></testsuite>
         <testsuite name="platform"><directory>tests/Platform</directory></testsuite>
     </testsuites>
-    <source><include><directory suffix=".php">source/Services/Shop</directory></include></source>
+    <source><include><directory suffix=".php">source/Services/Shop</directory><directory suffix=".php">source/Services/Sites</directory></include></source>
 </phpunit>

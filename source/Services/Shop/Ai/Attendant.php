@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Source\Services\Shop\Ai;
 
+use Source\Services\Sites\Contents;
+use Source\Services\Sites\Sites;
 use Source\Models\Auth;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Db;
@@ -199,10 +201,10 @@ final class Attendant
         if ($names = array_column(Catalog::categories(), 'name')) {
             $parts[] = 'Categorias: ' . implode(', ', $names) . '.';
         }
-        foreach (Db::all('SELECT question, response FROM faq_questions ORDER BY order_by, id LIMIT 40') as $one) {
+        foreach (Db::all('SELECT question, response FROM faq_questions WHERE ' . Contents::where('faq', Sites::main()->id) . ' ORDER BY order_by, id LIMIT 40') as $one) {
             $parts[] = 'Pergunta: ' . $plain($one->question) . "\nResposta: " . $plain($one->response);
         }
-        foreach (Db::all("SELECT * FROM pages WHERE status='post' AND uri NOT IN ('privacidade','cookies') ORDER BY (uri LIKE '%troca%' OR uri LIKE '%entrega%') DESC, id") as $page) {
+        foreach (Db::all("SELECT * FROM pages WHERE status='post' AND " . Contents::where('page', Sites::main()->id) . " AND uri NOT IN ('privacidade','cookies') ORDER BY (uri LIKE '%troca%' OR uri LIKE '%entrega%') DESC, id") as $page) {
             // A página que segue o modelo pode ter mudado desde a última visita.
             $page = Policies::refresh($page);
             $parts[] = 'Página ' . $plain($page->title) . ': ' . mb_substr($plain($page->content), 0, 3000);

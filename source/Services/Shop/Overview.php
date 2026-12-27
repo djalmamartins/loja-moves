@@ -6,6 +6,7 @@ namespace Source\Services\Shop;
 
 use Source\Models\Auth;
 use Source\Models\Report\Access;
+use Source\Services\Sites\Sites;
 use Source\Support\Access as Permissions;
 
 /**
@@ -29,7 +30,7 @@ final class Overview
     public static function read(string $period, ?\DateTimeImmutable $today = null): self
     {
         $since = self::day(Store::setting('overview.since'));
-        $first = self::day((string)Db::value('SELECT DATE(MIN(created_at)) FROM report_access'));
+        $first = self::day((string)Db::value('SELECT DATE(MIN(created_at)) FROM report_access WHERE ' . self::site()));
         return new self(SalesReport::read(['periodo' => isset(self::PERIODS[$period]) ? $period : '30'], $today), $since, $first ? max($first, $since ?? $first) : null);
     }
 
@@ -74,7 +75,7 @@ final class Overview
             $days[$day->format('Y-m-d')] = 0;
         }
         $rows = $this->counting ? Db::all(
-            'SELECT DATE(created_at) day, SUM(views) total FROM report_access WHERE created_at>=:from AND created_at<:until GROUP BY day',
+            'SELECT DATE(created_at) day, SUM(views) total FROM report_access WHERE created_at>=:from AND created_at<:until AND ' . self::site() . ' GROUP BY day',
             ['from' => max($report->from, $this->counting)->format('Y-m-d'), 'until' => $report->to->modify('+1 day')->format('Y-m-d')]
         ) : [];
         foreach ($rows as $row) {
@@ -122,6 +123,12 @@ final class Overview
     public static function customer(): bool
     {
         return !Searches::bot() && !Permissions::can('studio.access', Auth::user());
+    }
+
+    /** As visitas são de cada site; com todos abertos, somam. Só leva um número do código. */
+    private static function site(): string
+    {
+        return Sites::id() === Sites::ALL ? '1=1' : 'site_id=' . Sites::id();
     }
 
     private static function day(?string $value): ?\DateTimeImmutable

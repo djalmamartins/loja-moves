@@ -586,11 +586,16 @@ function passwd_rehash(string $hash): bool
 /**
  * @return string
  */
-function csrf_input(): string
+function csrf_token(): string
 {
     $session = new \Source\Core\Session();
     $session->csrf();
-    return "<input type='hidden' name='csrf' value='" . ($session->csrf_token ?? "") . "'/>";
+    return (string)($session->csrf_token ?? "");
+}
+
+function csrf_input(): string
+{
+    return "<input type='hidden' name='csrf' value='" . csrf_token() . "'/>";
 }
 
 /**

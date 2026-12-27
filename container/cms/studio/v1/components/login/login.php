@@ -14,8 +14,8 @@ $image = static fn(string $key): string => themeStudio('/assets/images/' . cms($
     </section>
     <main class="cms-login__access">
         <div class="cms-login__card">
-            <img class="cms-login__store" src="<?= $e(Site::asset(Store::profile('brand.logo'))) ?>" alt="<?= $e(CONF_SITE_NAME) ?>">
-            <h2>Entrar no painel da loja</h2>
+            <?php if ($logo = Store::profile('brand.logo')): ?><img class="cms-login__store" src="<?= $e(Site::asset($logo)) ?>" alt="<?= $e(CONF_SITE_NAME) ?>"><?php else: ?><strong class="cms-login__store"><?= $e(CONF_SITE_NAME) ?></strong><?php endif; ?>
+            <h2>Entrar no painel</h2>
             <div class="ajax_response"><?= flash() ?></div>
             <form action="<?= url('/painel/login') ?>" method="post">
                 <?= csrf_input() ?>
@@ -27,6 +27,6 @@ $image = static fn(string $key): string => themeStudio('/assets/images/' . cms($
                 <button class="cms-login__submit">Entrar</button>
             </form>
         </div>
-        <a class="cms-login__back" href="<?= url('/') ?>">Voltar para a loja</a>
+        <a class="cms-login__back" href="<?= url('/') ?>">Voltar para o site</a>
     </main>
 </div>

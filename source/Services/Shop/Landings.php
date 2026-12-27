@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Source\Services\Shop;
 
+use Source\Services\Sites\Sites;
+
 /**
  * Páginas de campanha, com endereço próprio e montadas com as seções da página inicial.
  *
@@ -18,13 +20,13 @@ final class Landings
     public static function all(): array
     {
         return array_map([self::class, 'open'], Db::all(
-            "SELECT l.*, EXISTS(SELECT 1 FROM shop_home_versions d WHERE d.landing_id=l.id AND d.status='draft') pending FROM shop_landings l ORDER BY l.active DESC, l.updated_at DESC, l.id DESC"
+            "SELECT l.*, EXISTS(SELECT 1 FROM shop_home_versions d WHERE d.landing_id=l.id AND d.status='draft') pending FROM shop_landings l WHERE l.site_id=:s ORDER BY l.active DESC, l.updated_at DESC, l.id DESC", ['s' => Sites::context()->id]
         ));
     }
 
     public static function find(int $id): ?object
     {
-        $row = $id > 0 ? Db::one("SELECT l.*, EXISTS(SELECT 1 FROM shop_home_versions d WHERE d.landing_id=l.id AND d.status='draft') pending FROM shop_landings l WHERE l.id=:id", ['id' => $id]) : null;
+        $row = $id > 0 ? Db::one("SELECT l.*, EXISTS(SELECT 1 FROM shop_home_versions d WHERE d.landing_id=l.id AND d.status='draft') pending FROM shop_landings l WHERE l.id=:id AND l.site_id=:s", ['id' => $id, 's' => Sites::context()->id]) : null;
         return $row ? self::open($row) : null;
     }
 
@@ -37,12 +39,12 @@ final class Landings
     /** @return list<object> as que estão no ar */
     public static function published(): array
     {
-        return Db::all('SELECT id, name, slug, updated_at FROM shop_landings WHERE active=1 AND slug IS NOT NULL ORDER BY name');
+        return Db::all('SELECT id, name, slug, updated_at FROM shop_landings WHERE site_id=:s AND active=1 AND slug IS NOT NULL ORDER BY name', ['s' => Sites::context()->id]);
     }
 
     public static function live(string $slug): ?object
     {
-        return Db::one('SELECT * FROM shop_landings WHERE slug=:s AND active=1', ['s' => $slug]) ?: null;
+        return Db::one('SELECT * FROM shop_landings WHERE slug=:s AND active=1 AND site_id=:i', ['s' => $slug, 'i' => Sites::context()->id]) ?: null;
     }
 
     public static function seen(object $landing): void
@@ -60,7 +62,7 @@ final class Landings
     public static function collections(string $except = ''): array
     {
         $list = [];
-        foreach (Db::all("SELECT id, name, slug FROM shop_landings WHERE kind='collection' AND active=1 AND slug IS NOT NULL AND slug<>:s ORDER BY id DESC LIMIT 24", ['s' => $except]) as $landing) {
+        foreach (Db::all("SELECT id, name, slug FROM shop_landings WHERE kind='collection' AND active=1 AND slug IS NOT NULL AND slug<>:s AND site_id=:i ORDER BY id DESC LIMIT 24", ['s' => $except, 'i' => Sites::context()->id]) as $landing) {
             $cover = array_values(array_filter(HomePage::current((int)$landing->id)['sections'], static fn(array $s): bool => $s['type'] === 'cover'))[0] ?? [];
             // A arte do celular é em pé, como o cartão.
             $image = ($cover['image_mobile'] ?? '') ?: ($cover['image'] ?? '');
@@ -112,7 +114,7 @@ final class Landings
             for ($slug = $page['meta']['slug'], $n = 2; self::taken($page['meta']['slug'], 0); $n++) {
                 $page['meta']['slug'] = mb_substr($slug, 0, 74) . "-{$n}";
             }
-            $id = Db::insert('shop_landings', ['name' => $name, 'kind' => $kind, 'updated_at' => date('Y-m-d H:i:s')]);
+            $id = Db::insert('shop_landings', ['site_id' => Sites::context()->id, 'name' => $name, 'kind' => $kind, 'updated_at' => date('Y-m-d H:i:s')]);
             HomePage::saveDraft($page, 0, $userId, $id);
             return $id;
         });

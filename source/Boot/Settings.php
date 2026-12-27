@@ -24,12 +24,27 @@
 use Source\Models\Auth;
 
 $setup = \Source\Models\Settings\Settings::dados();
+
+// O domínio do pedido decide o site. O principal usa as Configurações; os outros têm os próprios dados.
+$requestHost = (string)($_SERVER["HTTP_HOST"] ?? "");
+$requestSite = \Source\Services\Sites\Sites::byHost($requestHost);
+if (!$requestSite->is_main) {
+    foreach (["site_name" => $requestSite->name, "site_title" => $requestSite->title ?: $requestSite->name, "site_desc" => $requestSite->description, "site_phone" => $requestSite->phone, "site_whatsapp" => $requestSite->whatsapp, "mail_suport" => $requestSite->email,
+        "site_photo" => "", "site_logo_svg" => "", "site_icon" => "", "site_favicon" => "", "site_street" => "", "site_number" => "", "site_complement" => "", "site_city" => "", "site_state" => "", "site_code" => "", "site_district" => "",
+        "social_instagram_page" => "", "social_fb_page" => "", "social_youtube_page" => "", "social_linkedin_page" => ""] as $field => $value) {
+        $setup->{$field} = (string)$value;
+    }
+}
 date_default_timezone_set($setup->timezone_set);
 
 /**
  * PROJECT URLs
  */
-define("CONF_URL_SSL", rtrim((string)(CONF_APP_URL ?: $setup->site_domain_ssl), "/"));
+$requestHttps = (($_SERVER["HTTPS"] ?? "") !== "" && $_SERVER["HTTPS"] !== "off") || strtolower((string)($_SERVER["HTTP_X_FORWARDED_PROTO"] ?? "")) === "https";
+// Só um domínio cadastrado entra nos links: o cabeçalho Host vem do navegador e pode ser forjado.
+define("CONF_URL_SSL", preg_match("/^[a-z0-9.-]+(:\d{1,5})?$/i", $requestHost) && \Source\Services\Sites\Sites::knows($requestHost)
+    ? ($requestHttps ? "https" : "http") . "://" . strtolower($requestHost)
+    : rtrim((string)(CONF_APP_URL ?: $setup->site_domain_ssl), "/"));
 define("CONF_URL_LOCAL", "https://localhost/erp");
 
 

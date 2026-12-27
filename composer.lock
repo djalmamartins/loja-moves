@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2abe582375d428971ee3091d2776f0b0",
+    "content-hash": "72f9b437a8d30dbcab36bfb8536477d5",
     "packages": [
         {
             "name": "anthropic-ai/sdk",
@@ -771,6 +771,131 @@
                 "source": "https://github.com/djalmamartins/cropper/tree/1.0.0"
             },
             "time": "2026-08-22T23:03:22+00:00"
+        },
+        {
+            "name": "movescode/meu-comercial",
+            "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/djalmamartins/meu-comercial.git",
+                "reference": "237700359aefada11ceb826b0fa7c93277d71923"
+            },
+            "require": {
+                "ext-mbstring": "*",
+                "ext-pdo": "*",
+                "ext-pdo_mysql": "*",
+                "php": ">=8.2"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^11.5"
+            },
+            "default-branch": true,
+            "type": "organic-module",
+            "autoload": {
+                "psr-4": {
+                    "MovesCode\\MeuComercial\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ]
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Meu Comercial: módulo compartilhado de leads, contatos, funil de vendas, tarefas e resultados por origem",
+            "time": "2026-12-26T16:19:46+00:00"
+        },
+        {
+            "name": "movescode/meu-negocio",
+            "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/djalmamartins/meu-negocio.git",
+                "reference": "1491dd1cd847fa0c0cd32c578c48db73aaa0610d"
+            },
+            "require": {
+                "ext-mbstring": "*",
+                "ext-pdo": "*",
+                "ext-pdo_mysql": "*",
+                "php": ">=8.2"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^11.5"
+            },
+            "default-branch": true,
+            "type": "organic-module",
+            "autoload": {
+                "psr-4": {
+                    "MovesCode\\MeuNegocio\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ]
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Meu Negócio: módulo financeiro compartilhado (contas fixas, lançamentos, investimentos e caixa)",
+            "time": "2026-12-26T16:20:58+00:00"
+        },
+        {
+            "name": "movescode/meu-rh",
+            "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/djalmamartins/meu-rh.git",
+                "reference": "7542d7d6f8d758e34ae49f6c54fd833ade7b2309"
+            },
+            "require": {
+                "ext-mbstring": "*",
+                "ext-openssl": "*",
+                "ext-pdo": "*",
+                "ext-pdo_mysql": "*",
+                "php": ">=8.2"
+            },
+            "require-dev": {
+                "movescode/meu-negocio": "*",
+                "phpunit/phpunit": "^11.5"
+            },
+            "suggest": {
+                "movescode/meu-negocio": "Leva a folha para as despesas do mês (PayrollSource)"
+            },
+            "default-branch": true,
+            "type": "organic-module",
+            "autoload": {
+                "psr-4": {
+                    "MovesCode\\MeuRh\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ]
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Meu RH: funcionários, custo do mês, férias, 13º, rescisão e rotina, compartilhado entre os sistemas",
+            "time": "2026-12-26T16:09:22+00:00"
         },
         {
             "name": "movescode/middleware",
@@ -3669,7 +3794,11 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "movescode/meu-comercial": 20,
+        "movescode/meu-negocio": 20,
+        "movescode/meu-rh": 20
+    },
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Source\Services\Shop;
 
+use Source\Services\Sites\Contents;
+use Source\Services\Sites\Sites;
+
 /** Imagens de divulgação em quatro lugares da loja, com data para entrar e para sair. Ficam na tabela slides. */
 final class Banners
 {
@@ -124,7 +127,7 @@ final class Banners
             $order = 'FIELD(category_id,' . implode(',', $near) . '), ' . $order;
         }
         $found = Db::all(
-            "SELECT * FROM slides WHERE status='post' AND deleted_at IS NULL AND place=:p{$where}
+            "SELECT * FROM slides WHERE status='post' AND deleted_at IS NULL AND place=:p{$where} AND " . Contents::where('slide', Sites::context()->id) . "
              AND (starts_at IS NULL OR starts_at<=:a) AND (ends_at IS NULL OR ends_at>:b) ORDER BY {$order} LIMIT " . self::PLACES[$place][2],
             ['p' => $place, 'a' => $now = date('Y-m-d H:i:s'), 'b' => $now]
         );
@@ -148,7 +151,7 @@ final class Banners
     public static function grouped(): array
     {
         $groups = array_fill_keys(array_keys(self::PLACES), []);
-        foreach (Db::all('SELECT s.*, c.name category_name FROM slides s LEFT JOIN shop_categories c ON c.id=s.category_id WHERE s.deleted_at IS NULL ORDER BY s.sort_order, s.id') as $banner) {
+        foreach (Db::all('SELECT s.*, c.name category_name FROM slides s LEFT JOIN shop_categories c ON c.id=s.category_id WHERE s.deleted_at IS NULL AND s.id IN (SELECT id FROM slides WHERE ' . Contents::where('slide') . ') ORDER BY s.sort_order, s.id') as $banner) {
             $groups[isset($groups[$banner->place]) ? $banner->place : 'home'][] = $banner;
         }
         return $groups;
@@ -156,7 +159,7 @@ final class Banners
 
     public static function find(int $id): ?object
     {
-        return Db::one('SELECT * FROM slides WHERE id=:i AND deleted_at IS NULL', ['i' => $id]);
+        return Db::one('SELECT * FROM slides WHERE id=:i AND deleted_at IS NULL AND ' . Contents::where('slide'), ['i' => $id]);
     }
 
     /** @param array{cover?:?string,cover_mobile?:?string} $images imagens novas; as que faltam ficam como estavam */
@@ -176,6 +179,7 @@ final class Banners
         if ($from && $to && $from >= $to) {
             throw new ShopException('O fim precisa ser depois do começo.');
         }
+        $sites = Contents::chosen($data);
         $cover = ($images['cover'] ?? null) ?: ($banner->cover ?? null);
         $mobile = ($images['cover_mobile'] ?? null) ?: (empty($data['remove_mobile']) ? ($banner->cover_mobile ?? null) : null);
         $status = ($data['status'] ?? '') === 'post' ? 'post' : 'draft';
@@ -194,10 +198,13 @@ final class Banners
         }
         if ($banner) {
             Db::update('slides', (int)$banner->id, $row);
+            Contents::save('slide', (int)$banner->id, $sites);
             return (int)$banner->id;
         }
         // A base exige endereço único e texto, que a loja não usa.
-        return Db::insert('slides', $row + ['uri' => 'banner-' . bin2hex(random_bytes(6)), 'content' => $title]);
+        $id = Db::insert('slides', $row + ['uri' => 'banner-' . bin2hex(random_bytes(6)), 'content' => $title]);
+        Contents::save('slide', $id, $sites);
+        return $id;
     }
 
     public static function move(int $id, bool $up): void
@@ -206,16 +213,22 @@ final class Banners
         if (!$banner) {
             return;
         }
-        $ids = array_map(static fn(object $b): int => (int)$b->id, Db::all('SELECT id FROM slides WHERE place=:p AND deleted_at IS NULL ORDER BY sort_order, id', ['p' => $banner->place]));
+        $rows = Db::all('SELECT id, sort_order FROM slides WHERE place=:p AND deleted_at IS NULL AND ' . Contents::where('slide') . ' ORDER BY sort_order, id', ['p' => $banner->place]);
+        $ids = array_map(static fn(object $b): int => (int)$b->id, $rows);
+        // Reusa as posições que a lista já ocupa, para não mexer na ordem dos banners de outro site.
+        $places = array_map(static fn(object $b): int => (int)$b->sort_order, $rows);
+        if (count(array_unique($places)) < count($places)) {
+            $places = range(1, count($places));
+        }
         $from = (int)array_search($id, $ids, true);
         $to = $from + ($up ? -1 : 1);
         if (!isset($ids[$to])) {
             return;
         }
         [$ids[$from], $ids[$to]] = [$ids[$to], $ids[$from]];
-        Db::transaction(static function () use ($ids): void {
+        Db::transaction(static function () use ($ids, $places): void {
             foreach ($ids as $place => $item) {
-                Db::run('UPDATE slides SET sort_order=:o WHERE id=:i', ['o' => $place + 1, 'i' => $item]);
+                Db::run('UPDATE slides SET sort_order=:o WHERE id=:i', ['o' => $places[$place], 'i' => $item]);
             }
         });
     }
@@ -223,6 +236,7 @@ final class Banners
     public static function remove(int $id): void
     {
         Db::run('DELETE FROM slides WHERE id=:i', ['i' => $id]);
+        Contents::forget('slide', $id);
     }
 
     private static function date(mixed $typed): ?string

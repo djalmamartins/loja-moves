@@ -30,6 +30,7 @@ $both = static fn(string $key): string => "{$measures[$key][0][0]} × {$measures
             <label class="studio-field studio-label">Leva para<input class="studio-input" name="link" list="site-destinos" placeholder="/categoria/camisetas" value="<?= $e($banner->link ?? '') ?>"></label>
         </div></section>
         <section class="studio-panel"><header><div><h2>Publicação</h2></div></header><div class="cms-block__body">
+            <?php $this->insert('components/sites/pick', ['siteIds' => $siteIds]) ?>
             <label class="studio-field studio-label">Situação<select class="studio-select" name="status"><option value="draft">Rascunho</option><option value="post" <?= ($banner->status ?? '') === 'post' ? 'selected' : '' ?>>Publicado</option></select></label>
             <div class="studio-fields-two"><label class="studio-field studio-label">Entra em (opcional)<input class="studio-input" type="datetime-local" name="starts_at" value="<?= $at($banner->starts_at ?? null) ?>"></label><label class="studio-field studio-label">Sai em (opcional)<input class="studio-input" type="datetime-local" name="ends_at" value="<?= $at($banner->ends_at ?? null) ?>"></label></div>
             <p class="cms-hint">Sem data, o banner fica na loja enquanto estiver publicado.</p>

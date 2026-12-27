@@ -1,10 +1,14 @@
 <?php
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Overview;
+use Source\Services\Sites\Modules;
+use Source\Services\Sites\Sites;
 
 $this->layout('layouts/studio');
+$site = Sites::current();
+$shop = Modules::on('pedidos');
 $missing = count(array_filter($steps, static fn(array $step): bool => !$step[0]));
-$selling = $user->can('shop.orders');
+$selling = $shop && $user->can('shop.orders');
 $report = $overview->report;
 $whole = static fn(int|float $value): string => number_format($value, 0, ',', '.');
 $tenth = static fn(int|float $value): string => number_format($value, 1, ',', '.');
@@ -32,10 +36,13 @@ $cards[] = ['Visitas', $whole($numbers['visits'][0]), $compare(...$numbers['visi
 if ($selling) {
     $cards[] = ['Conversão', $numbers['conversion'][0] === null ? 'Sem visitas' : $tenth($numbers['conversion'][0]) . '%', $compare($numbers['conversion'][0], $numbers['conversion'][1], true), ''];
 }
+if ($finance) {
+    $cards[] = ['Sobrou no mês', Money::format($finance['in'] - $finance['out']), [Money::format($finance['in']) . ' entraram', ''], url('/painel/negocio')];
+}
 $charts = array_filter(['Vendas pagas por dia' => $selling ? [$overview->sales(), static fn(int $value): string => Money::format($value), 'Nenhuma venda paga neste período.'] : null, 'Visitas por dia' => [$overview->daily(), static fn(int $value): string => $whole($value) . ($value === 1 ? ' visita' : ' visitas'), 'Nenhuma visita contada neste período.']]);
 $cleaned = $overview->cleaned();
 ?>
-<section class="studio-page-header"><div><h1 class="studio-page-title">Olá, <?= htmlspecialchars((string)$user->first_name) ?></h1><p class="studio-page-description"><?= htmlspecialchars(CONF_SITE_NAME) ?>, <?= date('d/m/Y') ?></p></div><div class="studio-page-actions"><a class="studio-btn" href="<?= url('/') ?>" target="_blank"><ion-icon name="open-outline"></ion-icon>Ver a loja</a><?php if ($toPack): ?><a class="studio-btn primary" href="<?= url('/painel/loja/pedidos?status=paid') ?>"><?= $toPack === 1 ? '1 pedido para separar' : "{$toPack} pedidos para separar" ?></a><?php endif; ?></div></section>
+<section class="studio-page-header"><div><h1 class="studio-page-title">Olá, <?= htmlspecialchars((string)$user->first_name) ?></h1><p class="studio-page-description"><?= htmlspecialchars($site->name ?? 'Todos os sites') ?>, <?= date('d/m/Y') ?><?= $site && !$site->enabled ? '. Este site ainda está fora do ar.' : '' ?></p></div><div class="studio-page-actions"><a class="studio-btn" href="<?= htmlspecialchars(Sites::address(Sites::context())) ?>" target="_blank"><ion-icon name="open-outline"></ion-icon><?= $shop ? 'Ver a loja' : 'Ver o site' ?></a><?php if ($toPack): ?><a class="studio-btn primary" href="<?= url('/painel/loja/pedidos?status=paid') ?>"><?= $toPack === 1 ? '1 pedido para separar' : "{$toPack} pedidos para separar" ?></a><?php endif; ?></div></section>
 <div class="cms-period"><nav aria-label="Período"><?php foreach (Overview::PERIODS as $key => $label): ?><a href="<?= url("/painel/dash?periodo={$key}") ?>"<?= $report->period === (string)$key ? ' aria-current="true"' : '' ?>><?= $label ?></a><?php endforeach; ?></nav><p>De <?= $report->from->format('d/m') ?> a <?= $report->to->format('d/m/Y') ?>, <?= $report->days() === 1 ? 'contra o dia anterior' : "contra os {$report->days()} dias anteriores" ?></p></div>
 <section class="loja-kpis cms-overview" aria-label="Visão geral"><?php foreach ($cards as [$label, $value, [$change, $way], $link]): $tag = $link ? 'a' : 'div'; ?>
     <<?= $tag ?><?= $link ? ' href="' . $link . '"' : '' ?>><span><?= $label ?></span><strong><?= $value ?></strong><small<?= $way ? " class=\"is-{$way}\"" : '' ?>><?php if ($way): ?><ion-icon name="trending-<?= $way ?>-outline"></ion-icon><?php endif; ?><?= $change ?></small></<?= $tag ?>><?php endforeach; ?>
@@ -52,5 +59,7 @@ $cleaned = $overview->cleaned();
 <div class="loja-cols">
     <?php if ($steps): ?><section class="studio-panel"><header><div><h2><?= $missing ? 'Para a loja vender' : 'A loja está configurada' ?></h2><p><?= $missing ? ($missing === 1 ? 'Falta 1 passo.' : "Faltam {$missing} passos.") : 'Todos os passos básicos estão prontos.' ?></p></div></header>
         <ul class="cms-steps"><?php foreach ($steps as [$done, $title, $hint, $link]): ?><li class="<?= $done ? 'done' : '' ?>"><a href="<?= url($link) ?>"><ion-icon name="<?= $done ? 'checkmark-circle' : 'time-outline' ?>"></ion-icon><span><strong><?= $title ?></strong><small><?= $done ? 'Pronto' : $hint ?></small></span></a></li><?php endforeach; ?></ul></section><?php endif; ?>
-    <section class="studio-panel"><header><div><h2>Atalhos</h2></div></header><div class="cms-links"><?php foreach ([['Novo produto', '/painel/loja/produto', 'shop.catalog'], ['Página inicial', '/painel/site/inicio', 'slides.manage'], ['Novo banner', '/painel/slide', 'slides.manage'], ['Nova página', '/painel/page', 'pages.manage'], ['Novo artigo', '/painel/blog/post', 'articles.manage'], ['Novo cupom', '/painel/loja/cupons', 'shop.marketing'], ['Redes e anúncios', '/painel/loja/redes', 'shop.social'], ['Visual da loja', '/painel/site/aparencia', 'settings.manage']] as [$label, $link, $permission]): if ($user->can($permission)): ?><a class="studio-btn" href="<?= url($link) ?>"><?= $label ?></a><?php endif; endforeach; ?></div></section>
+    <?php if ($drafts): ?><section class="studio-panel"><header><div><h2>Para terminar</h2><p>Textos que ficaram em rascunho.</p></div></header><ul class="cms-steps"><?php foreach ($drafts as $draft): ?><li><a href="<?= url(($draft->kind === 'page' ? '/painel/page/' : '/painel/blog/post/') . $draft->id) ?>"><ion-icon name="time-outline"></ion-icon><span><strong><?= htmlspecialchars((string)$draft->title) ?></strong><small><?= $draft->kind === 'page' ? 'Página' : 'Artigo' ?> em rascunho</small></span></a></li><?php endforeach; ?></ul></section><?php endif; ?>
+    <section class="studio-panel"><header><div><h2>Atalhos</h2></div></header><div class="cms-links"><?php foreach ([['Novo produto', '/painel/loja/produto', 'shop.catalog'], ['Página inicial', '/painel/site/inicio', 'slides.manage'], ['Novo banner', '/painel/slide', 'slides.manage'], ['Nova página', '/painel/page', 'pages.manage'], ['Novo artigo', '/painel/blog/post', 'articles.manage'], ['Novo cupom', '/painel/loja/cupons', 'shop.marketing'], ['Redes e anúncios', '/painel/loja/redes', 'shop.social'], [$shop ? 'Visual da loja' : 'Visual do site', '/painel/site/aparencia', 'settings.manage']] as [$label, $link, $permission]): if ($user->can($permission) && Modules::allows($link, 'painel')): ?><a class="studio-btn" href="<?= url($link) ?>"><?= $label ?></a><?php endif; endforeach; ?></div></section>
 </div>
+<?php if ($quick): ?><section class="studio-panel cms-quick"><header><h2>Fazer agora</h2></header><div><?php foreach ($quick as [, $label, $link, , $icon]): ?><a class="studio-btn" href="<?= url($link) ?>"><ion-icon name="<?= $icon ?>"></ion-icon><?= $label ?></a><?php endforeach; ?></div></section><?php endif; ?>

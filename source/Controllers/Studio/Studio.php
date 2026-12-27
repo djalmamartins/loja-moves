@@ -32,6 +32,9 @@ use Source\Services\Shop\Policies;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Site;
 use Source\Services\Shop\Store;
+use Source\Services\Sites\Contents;
+use Source\Services\Sites\Modules;
+use Source\Services\Sites\Sites;
 
 class Studio extends Controller
 {
@@ -44,6 +47,11 @@ class Studio extends Controller
         // define identidade, navegação e destinos sem duplicar a implementação.
         parent::__construct(self::VIEW_PATH);
         (new Online())->report();
+        // O painel abre no site do domínio usado e lembra a última escolha da pessoa.
+        $chosen = $_SESSION["studioSite"] ?? null;
+        if (is_int($chosen)) {
+            Sites::use($chosen);
+        }
     }
 
     public function root(): void
@@ -124,7 +132,8 @@ class Studio extends Controller
             return;
         }
         $steps = [];
-        if ($user->can("settings.manage") && $user->can("shop.integrations")) {
+        $shop = Modules::on("pedidos");
+        if ($shop && $user->can("settings.manage") && $user->can("shop.integrations")) {
             $steps = [
                 [(bool)Db::value("SELECT 1 FROM shop_products WHERE status='active' LIMIT 1"), "Publicar produtos", "Cadastre o primeiro produto", "/painel/loja/produtos"],
                 [Store::enabled("payment.mercadopago.enabled") || Store::enabled("payment.asaas.enabled") || Store::enabled("payment.pix.enabled"), "Receber pagamentos", "Ligue o Mercado Pago, o Asaas ou o Pix na sua chave", "/painel/loja/pagamentos"],
@@ -136,10 +145,24 @@ class Studio extends Controller
         }
         $overview = Overview::read(is_string($_GET["periodo"] ?? null) ? $_GET["periodo"] : "30");
         echo $this->view->render("components/dash/home", $this->viewData("Início", "dash", $user, [
-            "overview" => $overview, "numbers" => $overview->numbers(),
-            "toPack" => $user->can("shop.orders") ? (int)Db::value("SELECT COUNT(*) FROM shop_orders WHERE status='paid'") : 0,
+            "overview" => $overview, "numbers" => $overview->numbers(), "drafts" => $this->drafts($user),
+            "toPack" => $shop && $user->can("shop.orders") ? (int)Db::value("SELECT COUNT(*) FROM shop_orders WHERE status='paid'") : 0,
+            "finance" => Sites::id() !== Sites::ALL && Modules::on("negocio") && $user->can("finance.view") ? Company::summary($user) : null,
             "steps" => $steps
         ]));
+    }
+
+    /** O que ficou em rascunho, para a pessoa terminar. @return list<object> */
+    private function drafts(User $user): array
+    {
+        $list = [];
+        foreach (["page" => ["pages", "paginas", "pages.manage"], "post" => ["posts", "blog", "articles.manage"]] as $kind => [$table, $module, $permission]) {
+            if (Modules::on($module) && $user->can($permission)) {
+                foreach (Db::all("SELECT id, title, updated_at, '{$kind}' kind FROM {$table} WHERE status='draft' AND " . Contents::where($kind) . " ORDER BY updated_at DESC LIMIT 4") as $row) $list[] = $row;
+            }
+        }
+        usort($list, static fn(object $a, object $b): int => strcmp($b->updated_at, $a->updated_at));
+        return array_slice($list, 0, 4);
     }
 
     public function search(): void
@@ -151,9 +174,9 @@ class Studio extends Controller
 
         echo $this->view->render("components/search/home", $this->viewData("Busca", "search", $user, [
             "term" => $term,
-            "pages" => $term !== "" && $user->can("pages.manage") ? ((new Page())->find("title LIKE :q1 OR uri LIKE :q2", "q1={$encodedLike}&q2={$encodedLike}")->order("title")->limit(8)->fetch(true) ?: []) : [],
-            "posts" => $term !== "" && $user->can("articles.manage") ? ((new Post())->find("title LIKE :q1 OR subtitle LIKE :q2", "q1={$encodedLike}&q2={$encodedLike}")->order("id DESC")->limit(8)->fetch(true) ?: []) : [],
-            "categories" => $term !== "" && $user->can("articles.manage") ? ((new Category())->find("title LIKE :q1 OR description LIKE :q2", "q1={$encodedLike}&q2={$encodedLike}")->order("title")->limit(8)->fetch(true) ?: []) : [],
+            "pages" => $term !== "" && $user->can("pages.manage") && Modules::on("paginas") ? ((new Page())->find("(title LIKE :q1 OR uri LIKE :q2) AND " . Contents::where("page"), "q1={$encodedLike}&q2={$encodedLike}")->order("title")->limit(8)->fetch(true) ?: []) : [],
+            "posts" => $term !== "" && $user->can("articles.manage") && Modules::on("blog") ? ((new Post())->find("(title LIKE :q1 OR subtitle LIKE :q2) AND " . Contents::where("post"), "q1={$encodedLike}&q2={$encodedLike}")->order("id DESC")->limit(8)->fetch(true) ?: []) : [],
+            "categories" => $term !== "" && $user->can("articles.manage") && Modules::on("blog") ? ((new Category())->find("title LIKE :q1 OR description LIKE :q2", "q1={$encodedLike}&q2={$encodedLike}")->order("title")->limit(8)->fetch(true) ?: []) : [],
             "users" => $term !== "" && $user->can("users.manage") ? ((new User())->find("first_name LIKE :q1 OR last_name LIKE :q2 OR email LIKE :q3", "q1={$encodedLike}&q2={$encodedLike}&q3={$encodedLike}")->order("first_name")->limit(8)->fetch(true) ?: []) : []
         ]));
     }
@@ -166,13 +189,14 @@ class Studio extends Controller
             redirect("/painel/blog/home?search=" . urlencode($search));
         }
         $search = trim((string)($_GET["search"] ?? $search));
-        $find = (new Post())->find($search ? "title LIKE :s" : null, $search ? "s=%{$search}%" : null);
+        $find = (new Post())->find(Contents::where("post") . ($search ? " AND title LIKE :s" : ""), $search ? "s=" . urlencode("%{$search}%") : null);
         $pager = new Pager(url("/painel/blog/home/p/") . "page" . ($search ? "?search=" . urlencode($search) : ""));
         $pager->pager($find->count(), 20, (int)($data["page"] ?? 1));
 
         echo $this->view->render("components/blog/home", $this->viewData("Artigos", "blog", $user, [
             "posts" => $find->order("id DESC")->limit($pager->limit())->offset($pager->offset())->fetch(true) ?: [],
             "search" => $search,
+            "where" => Contents::map("post"),
             "paginator" => $pager->render()
         ]));
     }
@@ -182,7 +206,7 @@ class Studio extends Controller
         $user = $this->guard("articles.manage");
         $id = filter_var($data["id"] ?? null, FILTER_VALIDATE_INT);
         $post = $id ? (new Post())->findById($id) : null;
-        if ($id && !$post) {
+        if ($id && (!$post || !Contents::visible("post", $id))) {
             redirect("/painel/blog/home");
             return;
         }
@@ -194,7 +218,7 @@ class Studio extends Controller
             }
             if ($data["action"] === "delete") {
                 $target = (new Post())->findById((int)($data["post_id"] ?? 0));
-                if (!$target) {
+                if (!$target || !Contents::visible("post", (int)$target->id)) {
                     $this->jsonMessage("Artigo não encontrado.", "warning");
                     return;
                 }
@@ -203,6 +227,7 @@ class Studio extends Controller
                     $this->jsonMessage("Não foi possível excluir o artigo.", "error");
                     return;
                 }
+                Contents::forget("post", (int)$data["post_id"]);
                 if ($coverPath) {
                     (new Upload())->remove($coverPath);
                 }
@@ -246,10 +271,15 @@ class Studio extends Controller
                 $this->jsonMessage("Informe uma URL ou ID válido do YouTube.", "warning"); return;
             }
 
+            $siteIds = $this->chosenSites($data);
+            if (!$siteIds) return;
             $isNewPost = !$post;
             $post = $post ?: new Post();
             $post->title = $title;
-            $post->uri = str_slug(trim(strip_tags($data["uri"] ?? "")) ?: $title);
+            $post->uri = $slug = str_slug(trim(strip_tags($data["uri"] ?? "")) ?: $title);
+            for ($n = 2; Contents::taken("post", $post->uri, (int)($id ?: 0), $siteIds); $n++) {
+                $post->uri = "{$slug}-{$n}";
+            }
             $post->subtitle = $subtitle;
             $post->content = $content;
             $post->category = $categoryId;
@@ -282,6 +312,7 @@ class Studio extends Controller
                 echo json_encode(["message" => $post->message()->render()]);
                 return;
             }
+            Contents::save("post", (int)$post->id, $siteIds);
             if ($oldCoverToRemove) {
                 (new Upload())->remove(dirname(__DIR__, 3) . "/" . CONF_UPLOAD_DIR . "/" . $oldCoverToRemove);
             }
@@ -311,6 +342,7 @@ class Studio extends Controller
 
         echo $this->view->render("components/blog/post", $this->viewData($post ? "Editar artigo" : "Novo artigo", "blog", $user, [
             "post" => $post,
+            "siteIds" => $post ? Contents::sites("post", (int)$post->id) : [],
             "categories" => (new Category())->find()->order("title")->fetch(true) ?: [],
             "authors" => (new User())->find("level >= :l", "l=5")->order("first_name")->fetch(true) ?: [$user]
         ]));
@@ -639,7 +671,8 @@ class Studio extends Controller
     {
         $user = $this->guard("pages.manage");
         echo $this->view->render("components/pages/home", $this->viewData("Páginas", "pages", $user, [
-            "pages" => (new Page())->find()->order("id DESC")->fetch(true) ?: []
+            "pages" => (new Page())->find(Contents::where("page"))->order("id DESC")->fetch(true) ?: [],
+            "where" => Contents::map("page")
         ]));
     }
 
@@ -648,6 +681,10 @@ class Studio extends Controller
         $user = $this->guard("pages.manage");
         $id = filter_var($data["id"] ?? null, FILTER_VALIDATE_INT);
         $page = $id ? (new Page())->findById($id) : null;
+        if ($id && (!$page || !Contents::visible("page", $id))) {
+            redirect("/painel/pages");
+            return;
+        }
         if ($page?->template && empty($data["action"])) {
             Policies::refresh(Db::one("SELECT * FROM pages WHERE id=:id", ["id" => $id]));
             $page = (new Page())->findById($id);
@@ -659,14 +696,16 @@ class Studio extends Controller
             }
             if ($data["action"] === "delete") {
                 $target = (new Page())->findById((int)($data["page_id"] ?? 0));
-                if (!$target) {
+                if (!$target || !Contents::visible("page", (int)$target->id)) {
                     $this->jsonMessage("Página não encontrada.", "warning");
                     return;
                 }
-                $target->destroy();
+                if ($target->destroy()) Contents::forget("page", (int)$data["page_id"]);
                 echo json_encode(["redirect" => url("/painel/pages")]);
                 return;
             }
+            $siteIds = $this->chosenSites($data);
+            if (!$siteIds) return;
             $page = $page ?: new Page();
             $page->title = trim(strip_tags($data["title"] ?? ""));
             $page->uri = str_slug(trim(strip_tags(($data["uri"] ?? "") ?: $page->title)));
@@ -674,7 +713,7 @@ class Studio extends Controller
                 $this->jsonMessage("Escreva o título da página.", "warning");
                 return;
             }
-            if ((new Page())->find("uri = :u AND id != :i", "u={$page->uri}&i=" . (int)($page->id ?? 0))->count()) {
+            if (Contents::taken("page", $page->uri, (int)($id ?: 0), $siteIds)) {
                 $this->jsonMessage("Já existe uma página com este endereço.", "warning");
                 return;
             }
@@ -701,11 +740,12 @@ class Studio extends Controller
                 echo json_encode(["message" => $page->message()->render()]);
                 return;
             }
+            Contents::save("page", (int)$page->id, $siteIds);
             $this->message->success("Página salva.")->flash();
             echo json_encode(["redirect" => url("/painel/page/{$page->id}")]);
             return;
         }
-        echo $this->view->render("components/pages/form", $this->viewData($page ? "Editar página" : "Nova página", "pages", $user, ["page" => $page]));
+        echo $this->view->render("components/pages/form", $this->viewData($page ? "Editar página" : "Nova página", "pages", $user, ["page" => $page, "siteIds" => $page ? Contents::sites("page", (int)$page->id) : []]));
     }
 
     public function media(?array $data): void
@@ -931,7 +971,7 @@ class Studio extends Controller
                     $labels[] = "{$matches} em {$label}";
                 }
             }
-            $stmt = $pdo->prepare("SELECT COUNT(*) FROM shop_settings WHERE name LIKE 'site.%' AND value LIKE :path");
+            $stmt = $pdo->prepare("SELECT COUNT(*) FROM site_settings WHERE name LIKE 'site.%' AND value LIKE :path");
             $quoted = ["path" => '%"' . addcslashes($storedPath, "%_\\") . '"%'];
             $stmt->execute($quoted);
             // Rascunho e versões guardadas da página inicial também usam as imagens.
@@ -1213,9 +1253,14 @@ class Studio extends Controller
                 $question->response = trim($data["response"] ?? "");
                 $question->support_link = $supportLink;
                 $question->order_by = (int)($data["order_by"] ?? 1);
-                $question->save();
+                if (!(new Channel())->findById($question->channel_id)) { $this->jsonMessage("Escolha um assunto.", "warning"); return; }
+                $siteIds = $this->chosenSites($data);
+                if (!$siteIds) return;
+                if (!$question->save()) { echo json_encode(["message" => $question->message()->render()]); return; }
+                Contents::save("faq", (int)$question->id, $siteIds);
             } elseif ($data["action"] === "delete_question") {
-                (new Question())->findById((int)($data["question_id"] ?? 0))?->destroy();
+                $question = (new Question())->findById((int)($data["question_id"] ?? 0));
+                if ($question && Contents::visible("faq", (int)$question->id) && $question->destroy()) Contents::forget("faq", (int)$data["question_id"]);
             }
             echo json_encode(["reload" => true]);
             return;
@@ -1223,7 +1268,8 @@ class Studio extends Controller
         echo $this->view->render("components/faqs/studio", $this->viewData("Perguntas frequentes", "faqs", $user, [
             "tab" => $tab,
             "channels" => (new Channel())->find()->order("channel")->fetch(true) ?: [],
-            "questions" => (new Question())->find()->order("channel_id, order_by, id")->fetch(true) ?: []
+            "questions" => (new Question())->find(Contents::where("faq"))->order("channel_id, order_by, id")->fetch(true) ?: [],
+            "where" => Contents::map("faq")
         ]));
     }
 
@@ -1243,7 +1289,7 @@ class Studio extends Controller
     {
         $user = $this->guard("reports.view");
         echo $this->view->render("components/reports/home", $this->viewData("Relatórios", "reports", $user, [
-            "access" => (new Access())->find()->order("created_at DESC")->limit(30)->fetch(true) ?: [],
+            "access" => (new Access())->find(Sites::id() === Sites::ALL ? null : "site_id = " . Sites::id())->order("created_at DESC")->limit(30)->fetch(true) ?: [],
             "online" => (new Online())->findByActive() ?: []
         ]));
     }
@@ -1384,6 +1430,11 @@ class Studio extends Controller
     public function settings(?array $data): void
     {
         $user = $this->guard("settings.manage");
+        // Estas telas são do site principal e do servidor. Os outros sites têm os dados deles no próprio cadastro.
+        $site = Sites::current();
+        if (empty($data["action"]) && $site && !$site->is_main && $user->can("sites.manage")) {
+            redirect("/painel/sites/{$site->id}");
+        }
         $this->ensureVersionStorage();
         $settings = Settings::dados();
         if (!empty($data["action"])) {
@@ -1462,6 +1513,9 @@ class Studio extends Controller
             }
             if (!$settings->save()) { echo json_encode(["message" => $settings->message()->render()]); return; }
             Site::saveCompany($data);
+            if (!empty($settings->site_name)) {
+                Db::run("UPDATE sites SET name=:n WHERE is_main=1", ["n" => mb_substr((string)$settings->site_name, 0, 80)]);
+            }
             \Source\Support\AppLogger::log('info', 'Configurações do site atualizadas', ['event_type' => 'settings_updated', 'users_id' => $user->id, 'changed_fields' => array_values(array_intersect($fields, array_keys($data))), 'status' => 'resolved'], 'settings');
             echo json_encode(["reload" => true]);
             return;
@@ -1510,7 +1564,43 @@ class Studio extends Controller
         if ($permission && !AccessControl::can($permission, $user)) {
             redirect(($this->isHelpDeskRequest() ? "/helpdesk" : "/painel") . "/ops/403");
         }
+        $this->guardModule($user);
         return $user;
+    }
+
+    /** Módulo desligado não responde, mesmo para quem guardou o endereço. */
+    private function guardModule(User $user): void
+    {
+        $path = (string)parse_url($_SERVER["REQUEST_URI"] ?? "", PHP_URL_PATH);
+        $path = (string)strstr($path, "/painel");
+        $slug = Modules::owner($path, "painel");
+        if ($slug === null) return;
+        $module = Modules::get($slug);
+        if (!Modules::on($slug)) {
+            $this->message->warning("{$module["nome"]} está desligado" . (Sites::current() ? " em " . Sites::current()->name : "") . ".")->flash();
+            if (($_SERVER["HTTP_X_REQUESTED_WITH"] ?? "") === "XMLHttpRequest") {
+                header("Content-Type: application/json; charset=utf-8");
+                echo json_encode(["redirect" => url("/painel/dash")]);
+                exit;
+            }
+            redirect("/painel/dash");
+        }
+        if (!empty($module["porSite"]) && Sites::id() === Sites::ALL) {
+            $sites = array_filter(Sites::all(), static fn(object $site): bool => Modules::on($slug, $site->id));
+            echo $this->view->render("components/sites/choose", $this->viewData($module["nome"], $module["menu"][0][0], $user, ["module" => $module, "options" => $sites, "back" => $path]));
+            exit;
+        }
+    }
+
+    /** Lê "Aparece em" e já responde o erro. Lista vazia quer dizer que a resposta foi enviada. @return list<int> */
+    private function chosenSites(array $data): array
+    {
+        try {
+            return Contents::chosen($data);
+        } catch (ShopException $exception) {
+            $this->jsonMessage($exception->getMessage(), "warning");
+            return [];
+        }
     }
 
     private function guardDeveloper(): User
@@ -1578,7 +1668,7 @@ class Studio extends Controller
     {
         $this->ensureVersionStorage();
         return array_merge(["head" => $this->seo->render(
-            $title . " - " . CONF_SITE_NAME . " | " . cms("name"),
+            $title . " - " . (Sites::current()->name ?? "Todos os sites") . " | " . cms("name"),
             CONF_SITE_DESC,
             url($this->isHelpDeskRequest() ? "/helpdesk" : "/painel"),
             themeStudio("/assets/images/" . cms("symbol"), "default")
