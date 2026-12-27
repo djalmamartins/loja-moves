@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Source\Services\Shop;
 
+use Source\Services\Sites\Sites;
+
 /**
  * Identidade e ajustes da loja instalada.
  *
  * O perfil em config/lojas/{slug}.php traz o que muda de um nicho para outro:
  * marca, cores, textos, opções de variação e atributos de produto. Os ajustes
- * feitos no painel ficam em shop_settings e têm precedência sobre o perfil.
+ * feitos no painel ficam em shop_settings e site_settings e têm precedência sobre o perfil.
  */
 final class Store
 {
@@ -18,7 +20,7 @@ final class Store
 
     public static function slug(): string
     {
-        return getenv('STORE_PROFILE') ?: 'loja-da-tribo';
+        return Sites::context()->profile ?: (getenv('STORE_PROFILE') ?: 'loja-da-tribo');
     }
 
     public static function load(string $slug): array
@@ -72,6 +74,10 @@ final class Store
             foreach (Db::all('SELECT name, value FROM shop_settings') as $row) {
                 self::$settings[$row->name] = $row->value;
             }
+            // Página inicial, menus e aparência são de cada site. O resto é da loja.
+            foreach (Db::all('SELECT name, value FROM site_settings WHERE site_id=:s', ['s' => Sites::context()->id]) as $row) {
+                self::$settings[$row->name] = $row->value;
+            }
         }
         return self::$settings;
     }
@@ -88,7 +94,11 @@ final class Store
 
     public static function set(string $name, ?string $value): void
     {
-        Db::run('INSERT INTO shop_settings (name, value) VALUES (:n, :v) ON DUPLICATE KEY UPDATE value=VALUES(value)', ['n' => $name, 'v' => $value]);
+        if (str_starts_with($name, 'site.')) {
+            Db::run('INSERT INTO site_settings (site_id, name, value) VALUES (:s, :n, :v) ON DUPLICATE KEY UPDATE value=VALUES(value)', ['s' => Sites::context()->id, 'n' => $name, 'v' => $value]);
+        } else {
+            Db::run('INSERT INTO shop_settings (name, value) VALUES (:n, :v) ON DUPLICATE KEY UPDATE value=VALUES(value)', ['n' => $name, 'v' => $value]);
+        }
         if (self::$settings !== null) {
             self::$settings[$name] = $value;
         }

@@ -14,6 +14,7 @@ use Source\Services\Shop\Catalog;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Site;
 use Source\Services\Shop\Store as Profile;
+use Source\Services\Sites\Modules;
 
 /** O que toda tela da loja compartilha: tema, menu, carrinho e respostas de formulário. */
 abstract class Base extends Controller
@@ -33,12 +34,14 @@ abstract class Base extends Controller
         $title = isset($page['title']) ? $page['title'] . ' | ' . CONF_SITE_NAME : CONF_SITE_TITLE;
         $path = $page['path'] ?? (string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
         $image = $page['image'] ?? null;
+        $symbol = (string)Profile::profile('brand.symbol', '');
+        $shop = Modules::on('produtos');
         echo $this->view->render("components/{$template}", $data + [
-            'head' => $this->seo->render($title, $page['description'] ?? CONF_SITE_DESC, url($path), $image ?: Site::asset(Profile::profile('brand.symbol')), $page['index'] ?? true),
-            'categories' => array_values(array_filter(Catalog::categories(), static fn(object $c): bool => $c->parent_id === null)),
-            'brands' => Catalog::brands(),
-            'hasOffers' => Catalog::hasOffers(),
-            'cartCount' => Cart::current()->count(),
+            'head' => $this->seo->render($title, $page['description'] ?? CONF_SITE_DESC, url($path), $image ?: ($symbol === '' ? '' : Site::asset($symbol)), $page['index'] ?? true),
+            'categories' => array_values(array_filter($shop ? Catalog::categories() : [], static fn(object $c): bool => $c->parent_id === null)),
+            'brands' => $shop ? Catalog::brands() : [],
+            'hasOffers' => $shop && Catalog::hasOffers(),
+            'cartCount' => $shop ? Cart::current()->count() : 0,
             'customer' => Auth::user(),
             'search' => '',
         ]);
@@ -83,6 +86,6 @@ abstract class Base extends Controller
         $code = (string)($data['errcode'] ?? '404');
         $status = ctype_digit($code) && (int)$code >= 400 && (int)$code < 600 ? (int)$code : 503;
         http_response_code($status);
-        $this->page('error', ['title' => $status === 404 ? 'Página não encontrada' : 'Algo deu errado', 'index' => false], ['status' => $status]);
+        $this->page('error', ['title' => $status === 404 ? 'Página não encontrada' : ($status === 503 ? 'Em breve' : 'Algo deu errado'), 'index' => false], ['status' => $status]);
     }
 }

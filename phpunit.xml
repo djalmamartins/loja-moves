@@ -4,5 +4,5 @@
         <testsuite name="unit"><directory>tests/Unit</directory></testsuite>
         <testsuite name="integration"><directory>tests/Integration</directory></testsuite>
     </testsuites>
-    <source><include><directory suffix=".php">source/Services/Shop</directory></include></source>
+    <source><include><directory suffix=".php">source/Services/Shop</directory><directory suffix=".php">source/Services/Sites</directory></include></source>
 </phpunit>

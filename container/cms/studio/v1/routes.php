@@ -68,6 +68,24 @@ $route->post("/settings", "Studio:settings");
 
 $route->get("/ops/{errcode}", "Studio:error");
 
+/** SITES E MÓDULOS */
+$route->post("/trocar-site", "Panel:change");
+$route->get("/sites", "Panel:sites");
+$route->get("/modulos", "Panel:modules");
+$route->post("/modulos", "Panel:modules");
+foreach (["/site-novo", "/sites/{id}"] as $path) {
+    $route->get($path, "Panel:site");
+    $route->post($path, "Panel:site");
+}
+$route->get("/historico", "Panel:history");
+$route->get("/historico/p/{page}", "Panel:history");
+
+/** MINHA EMPRESA */
+foreach (["negocio" => "finance", "comercial" => "commercial", "rh" => "people"] as $path => $action) {
+    $route->get("/{$path}", "Company:{$action}");
+    $route->post("/{$path}", "Company:{$action}");
+}
+
 /** SITE */
 $route->group("/painel/site");
 foreach (["inicio" => "home", "menus" => "menus", "aparencia" => "appearance"] as $path => $action) {

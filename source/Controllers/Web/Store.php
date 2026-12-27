@@ -13,6 +13,8 @@ use Source\Services\Shop\Money;
 use Source\Services\Shop\RateLimit;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Store as Profile;
+use Source\Services\Sites\Contents;
+use Source\Services\Sites\Modules;
 use Source\Support\Pager;
 
 /** Vitrine: páginas públicas de navegação. */
@@ -22,10 +24,11 @@ class Store extends Base
 
     public function home(): void
     {
-        $featured = Catalog::listing(['featured' => true], 'novidades', 5)['items'];
-        $latest = Catalog::listing($featured ? ['featured' => false] : [], 'novidades', 5)['items'];
+        $shop = Modules::on('produtos');
+        $featured = $shop ? Catalog::listing(['featured' => true], 'novidades', 5)['items'] : [];
+        $latest = !$shop ? [] : Catalog::listing($featured ? ['featured' => false] : [], 'novidades', 5)['items'];
         $this->page('home', ['path' => '/'], [
-            'slides' => (new AppSlides())->findSlide()->order('sort_order, id')->limit(6)->fetch(true) ?: [],
+            'slides' => (Modules::on('destaques') ? (new AppSlides())->findSlide(Contents::where('slide'))->order('sort_order, id')->limit(6)->fetch(true) : null) ?: [],
             'featured' => $featured,
             'latest' => $latest,
             'photos' => array_slice(array_filter([...$latest, ...$featured], static fn(object $item): bool => (bool)$item->image), 0, 6),
@@ -135,7 +138,7 @@ class Store extends Base
 
     public function content(array $data): void
     {
-        $page = Db::one("SELECT * FROM pages WHERE uri=:u AND status='post'", ['u' => (string)$data['uri']]);
+        $page = Db::one("SELECT * FROM pages WHERE uri=:u AND status='post' AND " . Contents::where('page'), ['u' => (string)$data['uri']]);
         if (!$page) {
             $this->error(['errcode' => '404']);
             return;
@@ -145,17 +148,17 @@ class Store extends Base
 
     public function help(): void
     {
-        $this->page('help', ['title' => 'Ajuda'], ['questions' => (new Question())->find()->order('order_by, id')->fetch(true) ?: []]);
+        $this->page('help', ['title' => 'Ajuda'], ['questions' => (new Question())->find(Contents::where('faq'))->order('order_by, id')->fetch(true) ?: []]);
     }
 
     public function journal(): void
     {
-        $this->page('journal', ['title' => 'Diário'], ['posts' => Db::all("SELECT * FROM posts WHERE status='post' AND post_at<=NOW() ORDER BY post_at DESC LIMIT 24")]);
+        $this->page('journal', ['title' => 'Diário'], ['posts' => Db::all("SELECT * FROM posts WHERE status='post' AND post_at<=NOW() AND " . Contents::where('post') . " ORDER BY post_at DESC LIMIT 24")]);
     }
 
     public function article(array $data): void
     {
-        $post = Db::one("SELECT * FROM posts WHERE uri=:u AND status='post' AND post_at<=NOW()", ['u' => (string)$data['uri']]);
+        $post = Db::one("SELECT * FROM posts WHERE uri=:u AND status='post' AND post_at<=NOW() AND " . Contents::where('post'), ['u' => (string)$data['uri']]);
         if (!$post) {
             $this->error(['errcode' => '404']);
             return;
@@ -166,15 +169,18 @@ class Store extends Base
     public function sitemap(): void
     {
         header('Content-Type: application/xml; charset=utf-8');
-        $urls = [['/', null], ['/loja', null], ['/ajuda', null]];
-        foreach (Catalog::categories() as $category) {
+        $urls = array_values(array_filter([['/', null], ['/loja', null], ['/ajuda', null], ['/diario', null]], static fn(array $item): bool => Modules::allows($item[0], 'publico')));
+        $shop = Modules::on('produtos');
+        foreach ($shop ? Catalog::categories() : [] as $category) {
             $urls[] = ["/categoria/{$category->slug}", $category->updated_at];
         }
-        foreach (Db::all("SELECT slug, updated_at FROM shop_products WHERE status='active' ORDER BY id DESC LIMIT 45000") as $product) {
+        foreach ($shop ? Db::all("SELECT slug, updated_at FROM shop_products WHERE status='active' ORDER BY id DESC LIMIT 45000") : [] as $product) {
             $urls[] = ["/produto/{$product->slug}", $product->updated_at];
         }
-        foreach (Db::all("SELECT uri, updated_at FROM pages WHERE status='post'") as $page) {
-            $urls[] = ["/p/{$page->uri}", $page->updated_at];
+        foreach (['page' => ['pages', '/p'], 'post' => ['posts', '/diario']] as $kind => [$table, $base]) {
+            foreach (Modules::allows($base, 'publico') ? Db::all("SELECT uri, updated_at FROM {$table} WHERE status='post' AND post_at<=NOW() AND " . Contents::where($kind)) : [] as $item) {
+                $urls[] = ["{$base}/{$item->uri}", $item->updated_at];
+            }
         }
         echo '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
         foreach ($urls as [$path, $date]) {

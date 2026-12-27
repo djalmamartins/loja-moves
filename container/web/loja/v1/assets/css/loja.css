@@ -395,3 +395,5 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
 }
 @media(min-width:1500px){.hero__slide>.wrap{width:min(100% - 200px,1640px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+.site-logo__name{font-size:1.35rem;font-weight:800;letter-spacing:-.02em;line-height:1.1}
