@@ -219,7 +219,11 @@
     if (checkout) {
         const field = (name) => checkout.elements[name], box = $("[data-quotes]"), address = $("[data-address]");
         const subtotal = Number(checkout.dataset.subtotal);
-        let asked = "";
+        const places = ["street", "district", "city"];
+        // "typed" guarda o que a pessoa escreveu para o CEP atual, que a busca não pode apagar.
+        const typed = new Set(places.filter((name) => field(name).value));
+        places.forEach((name) => field(name).addEventListener("input", () => typed.add(name)));
+        let asked = "", current = "";
         const total = (cents) => {
             $("[data-shipping-price]").textContent = cents === null ? "a calcular" : cents ? money(cents) : "Grátis";
             $("[data-total]").textContent = money(subtotal + (cents || 0));
@@ -230,18 +234,30 @@
             const zipcode = field("zipcode").value.replace(/\D/g, "");
             if (zipcode.length !== 8 || zipcode === asked) return;
             asked = zipcode;
+            if (current && current !== zipcode) {
+                places.forEach((name) => { field(name).value = ""; });
+                typed.clear();
+            }
+            current = zipcode;
             total(null);
+            $("#erro-zipcode").textContent = "";
             box.textContent = "Consultando prazos e preços...";
             const body = new FormData();
             body.set("csrf", field("csrf").value);
             body.set("zipcode", zipcode);
             fetch(`${base}/cep/${zipcode}`).then((r) => r.json()).then((found) => {
-                ["street", "district", "city"].forEach((name) => { if (found[name]) field(name).value = found[name]; });
+                if (current !== zipcode || !found.city) return;
+                places.forEach((name) => { if (!typed.has(name) || !field(name).value) field(name).value = found[name]; });
             }).catch(() => {});
             try {
                 const data = await (await fetch(`${base}/frete`, { method: "POST", body })).json();
                 if (asked !== zipcode) return;
-                if (!data.quotes) { box.textContent = data.message; asked = ""; return; }
+                if (!data.quotes) {
+                    $("#erro-zipcode").textContent = data.message;
+                    box.textContent = "Sem opções de entrega para esse CEP.";
+                    asked = "";
+                    return;
+                }
                 box.replaceChildren(...data.quotes.map((quote, i) => {
                     const label = document.createElement("label"), input = document.createElement("input"), text = document.createElement("span"), name = document.createElement("strong"), deadline = document.createElement("small"), price = document.createElement("b");
                     label.className = "option";
@@ -255,7 +271,6 @@
                     return label;
                 }));
                 choose(data.quotes[0]);
-                $("#erro-zipcode").textContent = "";
             } catch {
                 box.textContent = OFFLINE;
                 asked = "";

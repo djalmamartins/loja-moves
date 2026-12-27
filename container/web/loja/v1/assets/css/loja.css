@@ -263,6 +263,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
 .lines a{text-decoration:none}
 .lines .quantity input{width:84px;min-height:44px;margin-top:10px}
 .lines__end{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between}
+.mini li>span:last-child{white-space:nowrap}
 .mini li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.95rem}
 .steps{display:grid;grid-template-columns:minmax(0,1fr);gap:42px}
 .split>*{min-width:0}

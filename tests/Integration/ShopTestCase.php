@@ -26,7 +26,7 @@ abstract class ShopTestCase extends TestCase
         }
         Db::run('SET FOREIGN_KEY_CHECKS=1');
         Store::forget();
-        $_COOKIE = [];
+        $_COOKIE = $_SESSION = [];
         Db::insert('shop_shipping_rates', ['name' => 'Econômica', 'price' => '20.00', 'days' => 5]);
         $this->requests = [];
         Http::fake(function (string $method, string $url): array {
