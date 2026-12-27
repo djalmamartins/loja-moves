@@ -59,6 +59,19 @@ final class SiteTest extends ShopTestCase
         self::assertFalse(Site::customized('home'), 'Nada pode ser salvo pela metade.');
     }
 
+    public function testGalleryKeepsUpToSixImagesOfTheStoreAndIgnoresTheRest(): void
+    {
+        $photos = Store::profile('gallery');
+        self::assertCount(6, $photos);
+        $row = ['image' => $photos[2]['image'], 'link' => '/ofertas'];
+        Site::saveHome(...$this->home(['gallery' => [$row, ['image' => '../../.env', 'link' => '/'], ...array_fill(0, 6, $row)]]));
+
+        self::assertSame($row, Store::profile('gallery.0'));
+        self::assertCount(5, Store::profile('gallery'), 'Seis linhas lidas, menos a que aponta para fora da biblioteca.');
+        Site::reset('home');
+        self::assertSame($photos, Store::profile('gallery'));
+    }
+
     public function testUnsafeLinksAreRefused(): void
     {
         foreach (['javascript:alert(1)', '//outro.com', 'http://inseguro.com', '/a"onclick=', 'ofertas'] as $link) {
@@ -93,6 +106,8 @@ final class SiteTest extends ShopTestCase
         self::assertSame('#ffffff', Store::profile('brand.theme.on-primary'));
         self::assertSame('#141218', Store::profile('brand.theme.on-accent'));
         self::assertSame('24px', Store::profile('brand.theme.radius'));
+
+        self::assertNotSame('#763da0', Store::profile('brand.theme.secondary'), 'O tom de apoio acompanha a cor principal.');
 
         $this->expectException(ShopException::class);
         Site::saveAppearance(['primary' => '#0a6b5a', 'accent' => '#ffcd24', 'footer' => '#eeeeee'], $none);

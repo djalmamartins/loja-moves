@@ -18,12 +18,14 @@ return [
         'logo_dark' => 'brand/loja-da-tribo/logo-escuro.svg',
         'symbol' => 'brand/loja-da-tribo/simbolo.svg',
         'theme' => [
-            'primary' => '#662d91', 'primary-dark' => '#4a1f6c', 'accent' => '#ffcd24', 'on-primary' => '#ffffff', 'on-accent' => '#141218',
-            'ink' => '#141218', 'muted' => '#66626b', 'line' => '#e4e2e7', 'paper' => '#ffffff', 'wash' => '#f1f1f3', 'footer' => '#0d1112',
-            'display' => "'Archivo', sans-serif", 'display-stretch' => '100%', 'display-weight' => '800', 'display-case' => 'uppercase', 'radius' => '6px',
-            // Letra de pincel das chamadas e o tom do texto sobre as fotos de destaque.
-            'script' => "'Marker', cursive", 'script-weight' => '400', 'script-turn' => '-5deg', 'hero-ink' => '#141218', 'hero-mark' => '#662d91',
+            'primary' => '#4d2575', 'primary-dark' => '#381955', 'secondary' => '#763da0', 'accent' => '#ffc600', 'on-primary' => '#ffffff', 'on-accent' => '#101414',
+            'ink' => '#101414', 'muted' => '#5f6166', 'line' => '#e2e2e4', 'paper' => '#ffffff', 'wash' => '#f5f5f5', 'footer' => '#101414',
+            'body' => "'Inter', system-ui, sans-serif", 'display' => "'Montserrat', sans-serif", 'display-stretch' => '100%', 'display-weight' => '850', 'display-case' => 'uppercase', 'radius' => '6px',
+            // Letra de grafite das chamadas e o tom do texto sobre as fotos de destaque.
+            'script' => "'Road Rage', cursive", 'script-weight' => '400', 'script-turn' => '-5deg', 'script-size' => '1.36', 'hero-ink' => '#101414', 'hero-mark' => '#4d2575',
         ],
+        // Fontes carregadas antes do texto aparecer.
+        'fonts' => ['inter.woff2', 'montserrat.woff2', 'road-rage.woff2'],
         // Gravado em settings na instalação; depois disso o painel manda.
         'site' => [
             'site_name' => 'Loja da Tribo', 'site_title' => 'Loja da Tribo: camisetas, bonés e moda de rua',
@@ -48,10 +50,20 @@ return [
 
     /** Chamadas no meio da página inicial: título, texto, botão, endereço, imagem e tom do texto. */
     'banners' => [
-        ['title' => '#Ra / di / cal', 'text' => 'Sempre com você', 'button' => 'Ver coleção', 'link' => '/categoria/skate', 'image' => 'brand/loja-da-tribo/banner-radical.jpg', 'tone' => 'light'],
-        ['title' => 'Sneakers / que contam / histórias', 'text' => '', 'button' => 'Ver sneakers', 'link' => '/categoria/sneakers', 'image' => 'brand/loja-da-tribo/banner-sneakers.jpg', 'tone' => 'dark', 'script' => true],
+        ['title' => '#Ra / di / cal', 'text' => 'Sempre com você', 'button' => 'Ver coleção', 'link' => '/categoria/skate', 'image' => 'brand/loja-da-tribo/banner-radical.webp', 'tone' => 'light'],
+        ['title' => 'Sneakers / que contam / histórias', 'text' => '', 'button' => 'Ver sneakers', 'link' => '/categoria/sneakers', 'image' => 'brand/loja-da-tribo/banner-sneakers.webp', 'tone' => 'dark', 'script' => true],
     ],
-    'newsletter_image' => 'brand/loja-da-tribo/mural.jpg',
+    'newsletter_image' => 'brand/loja-da-tribo/mural.webp',
+
+    /** Fotos ao lado da hashtag. Sem esta lista, entram as fotos dos produtos. */
+    'gallery' => [
+        ['image' => 'brand/loja-da-tribo/feed-1.webp', 'link' => '/categoria/skate'],
+        ['image' => 'brand/loja-da-tribo/feed-2.webp', 'link' => '/categoria/skate'],
+        ['image' => 'brand/loja-da-tribo/feed-3.webp', 'link' => '/categoria/roupas'],
+        ['image' => 'brand/loja-da-tribo/feed-4.webp', 'link' => '/categoria/acessorios'],
+        ['image' => 'brand/loja-da-tribo/feed-5.webp', 'link' => '/categoria/sneakers'],
+        ['image' => 'brand/loja-da-tribo/feed-6.webp', 'link' => '/categoria/skate'],
+    ],
 
     'benefits' => [
         ['truck', 'Frete grátis', 'acima de R$ 299,00'],
@@ -63,8 +75,8 @@ return [
     /** Como as peças variam. A ordem dos valores define a ordem dos botões na página do produto. */
     'options' => [
         'Cor' => [
-            'values' => ['Preto', 'Branco', 'Roxo', 'Amarelo', 'Cinza', 'Cru'],
-            'swatches' => ['Preto' => '#17131a', 'Branco' => '#ffffff', 'Roxo' => '#662d91', 'Amarelo' => '#ffcd24', 'Cinza' => '#5a555e', 'Cru' => '#efe8da'],
+            'values' => ['Preto', 'Branco', 'Roxo', 'Amarelo', 'Cinza', 'Cru', 'Camuflado'],
+            'swatches' => ['Preto' => '#17131a', 'Branco' => '#ffffff', 'Roxo' => '#4d2575', 'Amarelo' => '#ffc600', 'Cinza' => '#5a555e', 'Cru' => '#efe8da', 'Camuflado' => '#5d6148'],
             'mercadolivre' => 'COLOR',
         ],
         'Tamanho' => [

@@ -92,7 +92,7 @@ composer install --no-dev
 php service/commands/database-migrate.php apply
 ```
 
-Faça uma cópia do banco antes. O painel saiu de `/studio` e foi para `/painel`; o endereço antigo redireciona. Quem já conectou o Mercado Livre precisa trocar o endereço de retorno no aplicativo de lá para `/painel/loja/canais/mercadolivre/retorno`.
+Faça uma cópia do banco antes. Para trocar também as imagens da demonstração pelas novas, rode `php service/commands/install.php --renovar-demo`. O comando também cria os produtos novos da demonstração e não mexe em preços, textos, pedidos nem nas fotos enviadas pelo painel. O painel saiu de `/studio` e foi para `/painel`; o endereço antigo redireciona. Quem já conectou o Mercado Livre precisa trocar o endereço de retorno no aplicativo de lá para `/painel/loja/canais/mercadolivre/retorno`.
 
 ## Antes de vender de verdade
 
@@ -109,4 +109,18 @@ Os testes criam e apagam tabelas só em bancos com nome terminado em `_test`. Co
 
 ## Licenças de terceiros
 
-Archivo e Manrope (OFL), Permanent Marker (Apache 2.0) e Ionicons (MIT), com os textos ao lado dos arquivos. Os desenhos de produto foram feitos para a demonstração. A foto do banner principal veio do projeto original da Loja da Tribo: confira a licença dela antes de usar comercialmente.
+Archivo, Inter, Montserrat, Road Rage e Manrope (OFL) e Ionicons (MIT), com os textos ao lado dos arquivos. As imagens de produto, categoria, campanha e galeria são modelos 3D feitos para a demonstração, com a marca LOJ: troque pelas fotos dos produtos reais. A foto do banner principal veio do projeto original da Loja da Tribo: confira a licença dela antes de usar comercialmente. A logo da Tribo está em curvas, a partir da fonte Adonais, publicada para uso pessoal: o arquivo da fonte não acompanha o projeto, e a licença comercial precisa ser resolvida antes de vender ou publicar uma loja com essa logo.
+
+## Medidas das imagens
+
+| Imagem | Medida |
+| --- | --- |
+| Destaque, computador | 1920 × 850 |
+| Destaque, celular | 1080 × 1350, com a metade de cima livre para o texto |
+| Categoria | 800 × 800 |
+| Chamada | 1200 × 650 |
+| Fundo da newsletter | 1920 × 450 |
+| Galeria | 800 × 800 |
+| Produto | 1200 × 1200, fundo #F5F5F5 |
+
+Prefira WebP. Textos, preços e botões ficam em HTML, nunca na imagem.
