@@ -1,0 +1,207 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Source\Services\Shop;
+
+final class Catalog
+{
+    private const CARD = "SELECT p.id, p.name, p.slug, p.subtitle, p.created_at,
+        (SELECT path FROM shop_product_images i WHERE i.product_id=p.id ORDER BY position, id LIMIT 1) image,
+        (SELECT path FROM shop_product_images i WHERE i.product_id=p.id ORDER BY position, id LIMIT 1 OFFSET 1) image_hover,
+        MIN(v.price) price_min, MAX(v.price) price_max, MAX(v.compare_at) compare_at,
+        SUM(GREATEST(v.stock-v.reserved,0)) available, COUNT(v.id) variants
+        FROM shop_products p JOIN shop_variants v ON v.product_id=p.id AND v.active=1";
+
+    public const SORTS = [
+        'novidades' => ['Novidades', 'id DESC'],
+        'menor-preco' => ['Menor preço', 'price_min ASC, id DESC'],
+        'maior-preco' => ['Maior preço', 'price_min DESC, id DESC'],
+        'nome' => ['Nome', 'name ASC'],
+    ];
+
+    /**
+     * @param array{category?:?int,search?:?string,options?:array<string,string>,min?:?int,max?:?int,in_stock?:bool,featured?:bool,brand?:?string,offers?:bool,ids?:list<int>} $filters
+     * @return array{items:list<object>,total:int}
+     */
+    public static function listing(array $filters = [], string $sort = 'novidades', int $limit = 12, int $offset = 0): array
+    {
+        $where = ["p.status='active'"];
+        $having = [];
+        $params = [];
+        if (!empty($filters['category'])) {
+            $ids = self::branch((int)$filters['category']);
+            $where[] = 'EXISTS (SELECT 1 FROM shop_product_categories pc WHERE pc.product_id=p.id AND pc.category_id IN (' . implode(',', $ids) . '))';
+        }
+        $search = trim((string)($filters['search'] ?? ''));
+        if ($search !== '') {
+            foreach (array_slice(preg_split('/\s+/u', $search), 0, 6) as $i => $word) {
+                $where[] = "(p.name LIKE :w{$i} OR p.subtitle LIKE :w{$i} OR p.brand LIKE :w{$i} OR p.description LIKE :w{$i} OR EXISTS (SELECT 1 FROM shop_variants s WHERE s.product_id=p.id AND s.sku LIKE :w{$i}))";
+                $params["w{$i}"] = '%' . addcslashes($word, '%_\\') . '%';
+            }
+        }
+        $i = 0;
+        foreach ($filters['options'] ?? [] as $name => $value) {
+            // JSON_VALUE com caminho fixado entre aspas: nomes de opção têm acento e espaço.
+            $where[] = "JSON_UNQUOTE(JSON_EXTRACT(v.options_json, :op{$i}))=:ov{$i}";
+            $params["op{$i}"] = '$."' . str_replace(['"', '\\'], '', $name) . '"';
+            $params["ov{$i}"] = $value;
+            $i++;
+        }
+        if (isset($filters['min'])) {
+            $where[] = 'v.price>=:pmin';
+            $params['pmin'] = Money::decimal($filters['min']);
+        }
+        if (isset($filters['max'])) {
+            $where[] = 'v.price<=:pmax';
+            $params['pmax'] = Money::decimal($filters['max']);
+        }
+        if (!empty($filters['brand'])) {
+            $where[] = 'p.brand=:brand';
+            $params['brand'] = $filters['brand'];
+        }
+        if (!empty($filters['offers'])) {
+            $where[] = 'v.compare_at>v.price';
+        }
+        if (!empty($filters['ids'])) {
+            $where[] = 'p.id IN (' . implode(',', array_map('intval', $filters['ids'])) . ')';
+        }
+        if (isset($filters['featured'])) {
+            $where[] = 'p.featured=' . (int)$filters['featured'];
+        }
+        if (!empty($filters['in_stock'])) {
+            $having[] = 'available>0';
+        }
+        $sql = self::CARD . ' WHERE ' . implode(' AND ', $where) . ' GROUP BY p.id' . ($having ? ' HAVING ' . implode(' AND ', $having) : '');
+        $order = (self::SORTS[$sort] ?? self::SORTS['novidades'])[1];
+        return [
+            'total' => (int)Db::value("SELECT COUNT(*) FROM ({$sql}) counted", $params),
+            'items' => Db::all("SELECT * FROM ({$sql}) listed ORDER BY (available>0) DESC, {$order} LIMIT " . max(1, $limit) . ' OFFSET ' . max(0, $offset), $params),
+        ];
+    }
+
+    /** @return list<object> marcas com produto à venda */
+    public static function brands(): array
+    {
+        return Db::all("SELECT brand, COUNT(*) products FROM shop_products WHERE status='active' AND brand<>'' GROUP BY brand ORDER BY brand");
+    }
+
+    public static function hasOffers(): bool
+    {
+        return (bool)Db::value("SELECT 1 FROM shop_products p JOIN shop_variants v ON v.product_id=p.id WHERE p.status='active' AND v.active=1 AND v.compare_at>v.price LIMIT 1");
+    }
+
+    public static function related(int $productId, int $limit = 5): array
+    {
+        return Db::all(
+            self::CARD . " WHERE p.status='active' AND p.id<>:id AND EXISTS (SELECT 1 FROM shop_product_categories a JOIN shop_product_categories b ON b.category_id=a.category_id
+             WHERE a.product_id=p.id AND b.product_id=:id) GROUP BY p.id HAVING available>0 ORDER BY p.featured DESC, p.id DESC LIMIT " . $limit,
+            ['id' => $productId]
+        );
+    }
+
+    public static function product(string $slug): ?object
+    {
+        $product = Db::one("SELECT * FROM shop_products WHERE slug=:s AND status='active'", ['s' => $slug]);
+        return $product ? self::hydrate($product) : null;
+    }
+
+    public static function productById(int $id): ?object
+    {
+        $product = Db::one('SELECT * FROM shop_products WHERE id=:id', ['id' => $id]);
+        return $product ? self::hydrate($product, false) : null;
+    }
+
+    private static function hydrate(object $product, bool $onlyActive = true): object
+    {
+        $product->attributes = json_decode((string)$product->attributes_json, true) ?: [];
+        $product->size_chart = json_decode((string)$product->size_chart_json, true) ?: [];
+        $product->images = Db::all('SELECT * FROM shop_product_images WHERE product_id=:p ORDER BY position, id', ['p' => $product->id]);
+        $product->variants = Db::all('SELECT * FROM shop_variants WHERE product_id=:p' . ($onlyActive ? ' AND active=1' : '') . ' ORDER BY position, id', ['p' => $product->id]);
+        foreach ($product->variants as $variant) {
+            $variant->options = json_decode($variant->options_json, true) ?: [];
+            $variant->available = max(0, (int)$variant->stock - (int)$variant->reserved);
+        }
+        $product->categories = Db::all('SELECT c.* FROM shop_categories c JOIN shop_product_categories pc ON pc.category_id=c.id WHERE pc.product_id=:p ORDER BY c.position', ['p' => $product->id]);
+        return $product;
+    }
+
+    /** @return list<object> */
+    public static function categories(bool $onlyActive = true): array
+    {
+        return Db::all(
+            "SELECT c.*, (SELECT COUNT(DISTINCT pc.product_id) FROM shop_product_categories pc JOIN shop_products p ON p.id=pc.product_id AND p.status='active' WHERE pc.category_id=c.id) products
+             FROM shop_categories c" . ($onlyActive ? ' WHERE c.active=1' : '') . ' ORDER BY c.position, c.name'
+        );
+    }
+
+    public static function category(string $slug): ?object
+    {
+        return Db::one('SELECT * FROM shop_categories WHERE slug=:s AND active=1', ['s' => $slug]);
+    }
+
+    /** Valores de variação existentes nos produtos ativos, para montar os filtros. */
+    public static function optionValues(?int $categoryId = null): array
+    {
+        $sql = "SELECT DISTINCT v.options_json FROM shop_variants v JOIN shop_products p ON p.id=v.product_id AND p.status='active' WHERE v.active=1";
+        if ($categoryId) {
+            $sql .= ' AND EXISTS (SELECT 1 FROM shop_product_categories pc WHERE pc.product_id=p.id AND pc.category_id IN (' . implode(',', self::branch($categoryId)) . '))';
+        }
+        $values = [];
+        foreach (Db::all($sql) as $row) {
+            foreach (json_decode($row->options_json, true) ?: [] as $name => $value) {
+                $values[$name][$value] = true;
+            }
+        }
+        $ordered = [];
+        foreach ($values as $name => $set) {
+            $ordered[$name] = self::sortOptions($name, array_map('strval', array_keys($set)));
+        }
+        return $ordered;
+    }
+
+    /** Usa a ordem do perfil (P, M, G...) e deixa o que não estiver lá no fim. */
+    public static function sortOptions(string $name, array $values): array
+    {
+        $order = array_flip(Store::profile("options.{$name}.values", []));
+        usort($values, static fn(string $a, string $b): int => ($order[$a] ?? 999) <=> ($order[$b] ?? 999) ?: strnatcasecmp($a, $b));
+        return $values;
+    }
+
+    /** @return list<int> a categoria e as descendentes */
+    private static function branch(int $id): array
+    {
+        $children = [];
+        foreach (Db::all('SELECT id, parent_id FROM shop_categories') as $row) {
+            $children[(int)$row->parent_id][] = (int)$row->id;
+        }
+        $found = [];
+        $queue = [$id];
+        while ($queue) {
+            $current = array_pop($queue);
+            if (isset($found[$current])) {
+                continue;
+            }
+            $found[$current] = true;
+            array_push($queue, ...($children[$current] ?? []));
+        }
+        return array_keys($found);
+    }
+
+    public static function optionsLabel(string|array $options): string
+    {
+        $options = is_string($options) ? (json_decode($options, true) ?: []) : $options;
+        return implode(' / ', $options);
+    }
+
+    public static function uniqueSlug(string $table, string $name, int $exceptId = 0): string
+    {
+        $base = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower((string)transliterator_transliterate('Any-Latin; Latin-ASCII', $name))), '-') ?: 'item';
+        $base = substr($base, 0, 120);
+        $slug = $base;
+        for ($n = 2; Db::value("SELECT 1 FROM {$table} WHERE slug=:s AND id<>:id", ['s' => $slug, 'id' => $exceptId]); $n++) {
+            $slug = "{$base}-{$n}";
+        }
+        return $slug;
+    }
+}

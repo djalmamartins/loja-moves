@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Source\Controllers\Web;
+
+use Source\Core\Controller;
+use Source\Models\Auth;
+use Source\Models\Report\Access;
+use Source\Models\Report\Online;
+use Source\Models\User;
+use Source\Services\Shop\Cart;
+use Source\Services\Shop\Catalog;
+use Source\Services\Shop\ShopException;
+use Source\Services\Shop\Store as Profile;
+
+/** O que toda tela da loja compartilha: tema, menu, carrinho e respostas de formulário. */
+abstract class Base extends Controller
+{
+    public function __construct()
+    {
+        parent::__construct(moves_container_path('web', CONF_VIEW_THEME));
+    }
+
+    /** @param array{title?:string,description?:string,image?:?string,index?:bool,path?:string} $page */
+    protected function page(string $template, array $page, array $data = []): void
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+            (new Access())->report();
+            (new Online())->report();
+        }
+        $title = isset($page['title']) ? $page['title'] . ' | ' . CONF_SITE_NAME : CONF_SITE_TITLE;
+        $path = $page['path'] ?? (string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+        $image = $page['image'] ?? null;
+        echo $this->view->render("components/{$template}", $data + [
+            'head' => $this->seo->render($title, $page['description'] ?? CONF_SITE_DESC, url($path), $image ?: theme('/assets/' . Profile::profile('brand.symbol')), $page['index'] ?? true),
+            'categories' => array_values(array_filter(Catalog::categories(), static fn(object $c): bool => $c->parent_id === null)),
+            'brands' => Catalog::brands(),
+            'hasOffers' => Catalog::hasOffers(),
+            'cartCount' => Cart::current()->count(),
+            'customer' => Auth::user(),
+            'search' => '',
+        ]);
+    }
+
+    protected function customer(): ?User
+    {
+        return Auth::user();
+    }
+
+    protected function json(array $data, int $status = 200): void
+    {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    }
+
+    /** Executa uma ação de formulário: confere o CSRF e transforma erro de regra em mensagem para a tela. */
+    protected function submit(?array $data, callable $work): void
+    {
+        if (!csrf_verify($data ?? [])) {
+            $this->json(['message' => 'Sua sessão expirou. Atualize a página e tente de novo.'], 419);
+            return;
+        }
+        try {
+            $this->json($work());
+        } catch (ShopException $exception) {
+            $this->json(['message' => $exception->getMessage()], 422);
+        }
+    }
+
+    /** Páginas com dados de uma pessoa não ficam em cache compartilhado nem em buscadores. */
+    protected function privatePage(): void
+    {
+        header('Cache-Control: private, no-store');
+        header('X-Robots-Tag: noindex, nofollow');
+    }
+
+    public function error(?array $data): void
+    {
+        $code = (string)($data['errcode'] ?? '404');
+        $status = ctype_digit($code) && (int)$code >= 400 && (int)$code < 600 ? (int)$code : 503;
+        http_response_code($status);
+        $this->page('error', ['title' => $status === 404 ? 'Página não encontrada' : 'Algo deu errado', 'index' => false], ['status' => $status]);
+    }
+}

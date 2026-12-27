@@ -1,0 +1,215 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Source\Controllers\Web;
+
+use Source\Models\Faq\Question;
+use Source\Models\Slide\AppSlides;
+use Source\Services\Shop\Cart;
+use Source\Services\Shop\Catalog;
+use Source\Services\Shop\Db;
+use Source\Services\Shop\Money;
+use Source\Services\Shop\RateLimit;
+use Source\Services\Shop\ShopException;
+use Source\Services\Shop\Store as Profile;
+use Source\Support\Pager;
+
+/** Vitrine: páginas públicas de navegação. */
+class Store extends Base
+{
+    private const PER_PAGE = 12;
+
+    public function home(): void
+    {
+        $featured = Catalog::listing(['featured' => true], 'novidades', 5)['items'];
+        $latest = Catalog::listing($featured ? ['featured' => false] : [], 'novidades', 5)['items'];
+        $this->page('home', ['path' => '/'], [
+            'slides' => (new AppSlides())->findSlide()->order('post_at DESC, id ASC')->limit(3)->fetch(true) ?: [],
+            'featured' => $featured,
+            'latest' => $latest,
+            'photos' => array_slice(array_filter([...$latest, ...$featured], static fn(object $item): bool => (bool)$item->image), 0, 6),
+        ]);
+    }
+
+    public function offers(): void
+    {
+        $this->listing(['offers' => true]);
+    }
+
+    public function brands(): void
+    {
+        $this->page('brands', ['title' => 'Marcas']);
+    }
+
+    public function favorites(): void
+    {
+        $this->page('favorites', ['title' => 'Favoritos', 'index' => false]);
+    }
+
+    /** Os favoritos ficam no aparelho do cliente; aqui só voltam os cartões dos produtos pedidos. */
+    public function favoriteItems(): void
+    {
+        $ids = array_slice(array_filter(array_map('intval', explode(',', is_string($_GET['ids'] ?? null) ? $_GET['ids'] : ''))), 0, 60);
+        header('X-Robots-Tag: noindex');
+        foreach ($ids ? Catalog::listing(['ids' => $ids], 'novidades', 60)['items'] : [] as $item) {
+            echo $this->view->render('components/partials/card', ['item' => $item]);
+        }
+    }
+
+    public function subscribe(?array $data): void
+    {
+        $this->submit($data, static function () use ($data): array {
+            if (RateLimit::exceeded('newsletter', 10, 3600)) {
+                throw new ShopException('Muitas tentativas. Espere um pouco e tente de novo.');
+            }
+            $email = mb_strtolower(trim((string)($data['email'] ?? '')));
+            if (!is_email($email) || strlen($email) > 190) {
+                throw new ShopException('Confira o e-mail digitado.');
+            }
+            // A resposta é a mesma para quem já estava na lista, para não revelar quem é cliente.
+            Db::run('INSERT INTO shop_subscribers (email) VALUES (:e) ON DUPLICATE KEY UPDATE email=VALUES(email)', ['e' => $email]);
+            return ['success' => 'Pronto, você está na lista de novidades.'];
+        });
+    }
+
+    public function listing(?array $data): void
+    {
+        $offers = !empty($data['offers']);
+        $category = null;
+        if (!empty($data['slug'])) {
+            $category = Catalog::category((string)$data['slug']);
+            if (!$category) {
+                $this->error(['errcode' => '404']);
+                return;
+            }
+        }
+        $text = static fn(string $key): string => is_string($_GET[$key] ?? null) ? trim($_GET[$key]) : '';
+        $search = mb_substr($text('q'), 0, 80);
+        $options = array_filter((array)($_GET['f'] ?? []), static fn($value): bool => is_string($value) && $value !== '');
+        $available = Catalog::optionValues($category ? (int)$category->id : null);
+        $options = array_intersect_key($options, $available);
+        $brand = mb_substr($text('marca'), 0, 120);
+        $sort = isset(Catalog::SORTS[$text('ordem')]) ? $text('ordem') : 'novidades';
+        $filters = [
+            'category' => $category ? (int)$category->id : null, 'search' => $search, 'options' => $options,
+            'min' => Money::parse($text('de')), 'max' => Money::parse($text('ate')), 'in_stock' => $text('estoque') === '1', 'brand' => $brand, 'offers' => $offers,
+        ];
+        $page = max(1, (int)($_GET['p'] ?? 1));
+        $found = Catalog::listing($filters, $sort, self::PER_PAGE, ($page - 1) * self::PER_PAGE);
+        $path = $category ? "/categoria/{$category->slug}" : ($offers ? '/ofertas' : '/loja');
+        $query = array_filter(['q' => $search, 'marca' => $brand, 'f' => $options, 'de' => $text('de'), 'ate' => $text('ate'), 'estoque' => $text('estoque'), 'ordem' => $sort === 'novidades' ? '' : $sort]);
+        $pages = max(1, (int)ceil($found['total'] / self::PER_PAGE));
+        $title = $search !== '' ? "Busca por {$search}" : ($category->name ?? ($offers ? 'Ofertas' : ($brand ?: 'Todos os produtos')));
+        $this->page('listing', [
+            'title' => $title, 'description' => $category->description ?? CONF_SITE_DESC, 'path' => $path,
+            // Combinações de filtro geram infinitas páginas iguais: só a listagem limpa vai para o buscador.
+            'index' => !$query,
+        ], [
+            'title' => $title, 'category' => $category, 'products' => $found['items'], 'total' => $found['total'], 'available' => $available, 'options' => $options,
+            'sort' => $sort, 'search' => $search, 'path' => $path, 'query' => $query, 'pageNumber' => $page, 'pages' => $pages,
+        ]);
+    }
+
+    public function product(array $data): void
+    {
+        $product = Catalog::product((string)$data['slug']);
+        if (!$product || !$product->variants) {
+            $this->error(['errcode' => '404']);
+            return;
+        }
+        $names = array_keys(Profile::profile('options', []));
+        $choices = [];
+        foreach ($names as $name) {
+            $values = array_values(array_unique(array_filter(array_map(static fn(object $v): string => (string)($v->options[$name] ?? ''), $product->variants))));
+            if ($values) {
+                $choices[$name] = Catalog::sortOptions($name, $values);
+            }
+        }
+        $this->page('product', [
+            'title' => $product->name,
+            'description' => $product->subtitle ?: mb_substr(trim(strip_tags((string)$product->description)), 0, 155),
+            'image' => $product->images ? image($product->images[0]->path, 1200, 1200) : null,
+        ], ['product' => $product, 'choices' => $choices, 'related' => Catalog::related((int)$product->id), 'zipcode' => Cart::current()->zipcode()]);
+    }
+
+    public function content(array $data): void
+    {
+        $page = Db::one("SELECT * FROM pages WHERE uri=:u AND status='post'", ['u' => (string)$data['uri']]);
+        if (!$page) {
+            $this->error(['errcode' => '404']);
+            return;
+        }
+        $this->page('content', ['title' => $page->title, 'description' => mb_substr(trim(strip_tags($page->content)), 0, 155)], ['title' => $page->title, 'content' => $page->content]);
+    }
+
+    public function help(): void
+    {
+        $this->page('help', ['title' => 'Ajuda'], ['questions' => (new Question())->find()->order('order_by, id')->fetch(true) ?: []]);
+    }
+
+    public function journal(): void
+    {
+        $this->page('journal', ['title' => 'Diário'], ['posts' => Db::all("SELECT * FROM posts WHERE status='post' AND post_at<=NOW() ORDER BY post_at DESC LIMIT 24")]);
+    }
+
+    public function article(array $data): void
+    {
+        $post = Db::one("SELECT * FROM posts WHERE uri=:u AND status='post' AND post_at<=NOW()", ['u' => (string)$data['uri']]);
+        if (!$post) {
+            $this->error(['errcode' => '404']);
+            return;
+        }
+        $this->page('content', ['title' => $post->title, 'description' => $post->subtitle, 'image' => $post->cover ? image($post->cover, 1200, 630) : null], ['title' => $post->title, 'content' => $post->content, 'cover' => $post->cover]);
+    }
+
+    public function sitemap(): void
+    {
+        header('Content-Type: application/xml; charset=utf-8');
+        $urls = [['/', null], ['/loja', null], ['/ajuda', null]];
+        foreach (Catalog::categories() as $category) {
+            $urls[] = ["/categoria/{$category->slug}", $category->updated_at];
+        }
+        foreach (Db::all("SELECT slug, updated_at FROM shop_products WHERE status='active' ORDER BY id DESC LIMIT 45000") as $product) {
+            $urls[] = ["/produto/{$product->slug}", $product->updated_at];
+        }
+        foreach (Db::all("SELECT uri, updated_at FROM pages WHERE status='post'") as $page) {
+            $urls[] = ["/p/{$page->uri}", $page->updated_at];
+        }
+        echo '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+        foreach ($urls as [$path, $date]) {
+            echo '<url><loc>' . htmlspecialchars(url($path), ENT_XML1) . '</loc>' . ($date ? '<lastmod>' . substr($date, 0, 10) . '</lastmod>' : '') . '</url>';
+        }
+        echo '</urlset>';
+    }
+
+    public function robots(): void
+    {
+        header('Content-Type: text/plain; charset=utf-8');
+        echo "User-agent: *\nDisallow: /studio\nDisallow: /carrinho\nDisallow: /finalizar\nDisallow: /pedido\nDisallow: /conta\nDisallow: /*?\nSitemap: " . url('/sitemap.xml') . "\n";
+    }
+
+    /** Feed no formato do Google Merchant Center, também aceito pelo catálogo da Meta. */
+    public function feed(): void
+    {
+        header('Content-Type: application/xml; charset=utf-8');
+        $x = static fn(?string $value): string => htmlspecialchars((string)$value, ENT_XML1 | ENT_QUOTES);
+        echo '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>' . $x(CONF_SITE_NAME) . '</title><link>' . $x(url()) . '</link><description>' . $x(CONF_SITE_DESC) . '</description>';
+        foreach (Db::all("SELECT slug FROM shop_products WHERE status='active' ORDER BY id") as $row) {
+            $product = Catalog::product($row->slug);
+            if (!$product->images) {
+                continue;
+            }
+            foreach ($product->variants as $variant) {
+                $price = Money::cents($variant->price);
+                $compare = Money::cents($variant->compare_at);
+                $label = Catalog::optionsLabel($variant->options);
+                echo '<item><g:id>' . $x($variant->sku) . '</g:id><g:item_group_id>' . (int)$product->id . '</g:item_group_id><title>' . $x($product->name . ($label ? " - {$label}" : '')) . '</title><description>'
+                    . $x(trim(strip_tags((string)$product->description)) ?: $product->name) . '</description><link>' . $x(url("/produto/{$product->slug}?sku=" . rawurlencode($variant->sku))) . '</link><g:image_link>' . $x(image($product->images[0]->path, 1200, 1200)) . '</g:image_link><g:availability>'
+                    . ($variant->available ? 'in_stock' : 'out_of_stock') . '</g:availability><g:price>' . Money::decimal($compare ?: $price) . ' BRL</g:price>' . ($compare ? '<g:sale_price>' . Money::decimal($price) . ' BRL</g:sale_price>' : '')
+                    . '<g:condition>new</g:condition><g:brand>' . $x($product->brand ?: CONF_SITE_NAME) . '</g:brand>' . ($variant->gtin ? '<g:gtin>' . $x($variant->gtin) . '</g:gtin>' : '<g:identifier_exists>no</g:identifier_exists>') . '</item>';
+            }
+        }
+        echo '</channel></rss>';
+    }
+}

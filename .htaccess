@@ -1,0 +1,28 @@
+DirectoryIndex index.php
+Options -Indexes
+
+RewriteEngine On
+
+# Arquivos de configuração, código interno e dados operacionais nunca são públicos.
+<FilesMatch "^(\.env(?:\..*)?|\.gitignore|compose\.yaml|composer\.(json|lock)|phpunit\.xml|README(?:\..*)?|CLAUDE\.md)$">
+    Require all denied
+</FilesMatch>
+
+RewriteRule ^(?:\.git|config|database|docker|docs|service|source|tests|tools|vendor)(?:/|$) - [F,L,NC]
+RewriteRule ^storage/(?:backups|cache|cert|database|logs|sessions|temp|tmp)(?:/|$) - [F,L,NC]
+# Só o index.php executa. Telas do tema e arquivos enviados nunca rodam direto.
+RewriteRule ^(?:container|organic|storage)/.*\.(?:php\d?|phtml|phar)$ - [F,L,NC]
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    # O endereço do pedido contém a chave de acesso do cliente: não pode vazar como referência.
+    Header always set Referrer-Policy "same-origin"
+    <FilesMatch "\.(?:css|js|woff2|jpg|jpeg|png|webp|svg)$">
+        Header set Cache-Control "public, max-age=604800"
+    </FilesMatch>
+</IfModule>
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [QSA,L]

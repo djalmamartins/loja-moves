@@ -1,0 +1,61 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Trabalho em segundo plano da loja.
+ *
+ * Por cron, a cada minuto:  * * * * * php service/workers/shop.php
+ * Como serviço (Docker):    php service/workers/shop.php --loop
+ */
+
+require dirname(__DIR__, 2) . '/vendor/autoload.php';
+
+use Source\Services\Shop\Db;
+use Source\Services\Shop\Jobs;
+use Source\Services\Shop\Orders;
+use Source\Services\Shop\Store;
+use Source\Support\AppLogger;
+use Source\Support\Email;
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+$loop = in_array('--loop', $argv, true);
+// Um por instalação. O bloqueio é do banco, então vale também com mais de um servidor.
+if ((int)Db::value("SELECT GET_LOCK('loja_worker_" . CONF_DB_NAME . "', 0)") !== 1) {
+    fwrite(STDOUT, "Outro worker já está rodando.\n");
+    exit(0);
+}
+
+$started = time();
+$lastSweep = 0;
+do {
+    try {
+        Store::forget();
+        $jobs = Jobs::work();
+        $mail = (new Email())->sendQueue(3, 30);
+        $expired = 0;
+        if (time() - $lastSweep >= 60) {
+            $lastSweep = time();
+            $expired = Orders::expire();
+            Db::run("DELETE FROM shop_jobs WHERE status='done' AND updated_at<DATE_SUB(NOW(), INTERVAL 7 DAY)");
+            Db::run('DELETE FROM shop_carts WHERE updated_at<DATE_SUB(NOW(), INTERVAL 40 DAY)');
+            Db::run('DELETE FROM shop_rate_limits WHERE resets_at<NOW()');
+        }
+        if (!$loop || array_sum($jobs) || $expired) {
+            fwrite(STDOUT, sprintf("[%s] filas: %d feitas, %d para repetir, %d falhas; pedidos vencidos: %d; e-mails: %d\n", date('H:i:s'), $jobs['done'], $jobs['retry'], $jobs['failed'], $expired, $mail['sent'] ?? 0));
+        }
+    } catch (Throwable $exception) {
+        AppLogger::exception($exception, 'worker', ['event_type' => 'worker_cycle_failed']);
+        fwrite(STDERR, $exception->getMessage() . PHP_EOL);
+        if (!$loop) {
+            exit(1);
+        }
+    }
+    if ($loop) {
+        sleep(5);
+    }
+    // Reinicia de hora em hora para reler o .env e soltar memória e conexão.
+} while ($loop && time() - $started < 3600);

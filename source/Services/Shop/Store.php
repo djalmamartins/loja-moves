@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Source\Services\Shop;
+
+/**
+ * Identidade e ajustes da loja instalada.
+ *
+ * O perfil em config/lojas/{slug}.php traz o que muda de um nicho para outro:
+ * marca, cores, textos, opções de variação e atributos de produto. Os ajustes
+ * feitos no painel ficam em shop_settings e têm precedência sobre o perfil.
+ */
+final class Store
+{
+    private static ?array $profile = null;
+    private static ?array $settings = null;
+
+    public static function slug(): string
+    {
+        return getenv('STORE_PROFILE') ?: 'loja-da-tribo';
+    }
+
+    public static function load(string $slug): array
+    {
+        if (!preg_match('/^[a-z0-9-]+$/', $slug)) {
+            throw new \RuntimeException('Perfil de loja inválido.');
+        }
+        $file = dirname(__DIR__, 3) . "/config/lojas/{$slug}.php";
+        if (!is_file($file)) {
+            throw new \RuntimeException("Perfil de loja não encontrado: {$slug}");
+        }
+        return require $file;
+    }
+
+    /** Lê o perfil por caminho: Store::profile('brand.name'). */
+    public static function profile(string $path, mixed $default = null): mixed
+    {
+        self::$profile ??= self::load(self::slug());
+        $value = self::$profile;
+        foreach (explode('.', $path) as $key) {
+            if (!is_array($value) || !array_key_exists($key, $value)) {
+                return $default;
+            }
+            $value = $value[$key];
+        }
+        return $value;
+    }
+
+    public static function setting(string $name, ?string $default = null): ?string
+    {
+        if (self::$settings === null) {
+            self::$settings = [];
+            foreach (Db::all('SELECT name, value FROM shop_settings') as $row) {
+                self::$settings[$row->name] = $row->value;
+            }
+        }
+        return self::$settings[$name] ?? self::profile('settings', [])[$name] ?? $default;
+    }
+
+    public static function enabled(string $name): bool
+    {
+        return self::setting($name) === '1';
+    }
+
+    public static function set(string $name, ?string $value): void
+    {
+        Db::run('INSERT INTO shop_settings (name, value) VALUES (:n, :v) ON DUPLICATE KEY UPDATE value=VALUES(value)', ['n' => $name, 'v' => $value]);
+        if (self::$settings !== null) {
+            self::$settings[$name] = $value;
+        }
+    }
+
+    public static function forget(): void
+    {
+        self::$profile = null;
+        self::$settings = null;
+    }
+}

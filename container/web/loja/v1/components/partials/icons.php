@@ -1,0 +1,25 @@
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<?php foreach ([
+    'menu' => '<path d="M3 6h18M3 12h18M3 18h18"/>',
+    'search' => '<circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/>',
+    'user' => '<circle cx="12" cy="8" r="4"/><path d="M4 21c.6-4.5 3.5-7 8-7s7.4 2.5 8 7"/>',
+    'bag' => '<path d="M5 8h14l1 13H4z"/><path d="M8.5 10V7a3.5 3.5 0 0 1 7 0v3"/>',
+    'truck' => '<path d="M2 6h12v11H2zM14 10h4.500L22 13.500V17h-8z"/><circle cx="6.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/>',
+    'pix' => '<path d="m12 3 9 9-9 9-9-9z"/><path d="m8 12 4-4 4 4-4 4z"/>',
+    'swap' => '<path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/>',
+    'check' => '<path d="m4 12.5 5.5 5.500L20 7"/>',
+    'heart' => '<path d="M12 20.500 4.200 12.800a4.900 4.900 0 0 1 0-7 4.900 4.900 0 0 1 7 0l.8.800.8-.800a4.900 4.900 0 0 1 7 0 4.900 4.900 0 0 1 0 7z"/>',
+    'cart' => '<path d="M2 3h3l2.500 12h11L21 6.500H6"/><circle cx="9" cy="19.500" r="1.500"/><circle cx="17" cy="19.500" r="1.500"/>',
+    'shield' => '<path d="M12 2.500 4 5.500v6c0 5 3.300 8.300 8 10 4.700-1.700 8-5 8-10v-6z"/><path d="m8.500 12 2.500 2.500 4.500-4.500"/>',
+    'card' => '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 9.500h20M6 15h4"/>',
+    'box' => '<path d="m12 2.500 8.500 4.700v9.600L12 21.500l-8.500-4.700V7.200z"/><path d="m3.500 7.200 8.500 4.800 8.500-4.800M12 12v9.500"/>',
+    'arrow' => '<path d="M4 12h16m-5-5 5 5-5 5"/>',
+    'left' => '<path d="m15 5-7 7 7 7"/>',
+    'right' => '<path d="m9 5 7 7-7 7"/>',
+    'instagram' => '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/>',
+    'facebook' => '<path d="M14 21v-8h3l.500-3.500H14V7.500C14 6.300 14.600 6 15.600 6H17.500V3h-2.700C12 3 10.500 4.600 10.500 7.200v2.300H8V13h2.500v8z"/>',
+    'youtube' => '<rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>',
+    'whatsapp' => '<path d="M3 21l1.500-4.500A8.800 8.800 0 1 1 8 20z"/><path d="M8.500 8.500c0 4 3 7 7 7l.5-2-2.200-1-1 1c-1.300-.500-2.300-1.500-2.800-2.800l1-1-1-2.200z"/>',
+    'trash' => '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',
+] as $id => $paths): ?><symbol id="i-<?= $id ?>" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><?= $paths ?></symbol><?php endforeach; ?>
+</defs></svg>

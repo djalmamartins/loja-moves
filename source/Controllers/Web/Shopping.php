@@ -1,0 +1,195 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Source\Controllers\Web;
+
+use Source\Models\Address;
+use Source\Services\Shop\Cart;
+use Source\Services\Shop\CheckoutForm;
+use Source\Services\Shop\Freight;
+use Source\Services\Shop\Http;
+use Source\Services\Shop\Money;
+use Source\Services\Shop\Orders;
+use Source\Services\Shop\Payments;
+use Source\Services\Shop\RateLimit;
+use Source\Services\Shop\Shipping\Quote;
+use Source\Services\Shop\ShopException;
+use Source\Services\Shop\Store as Profile;
+
+/** Carrinho, frete e fechamento. */
+class Shopping extends Base
+{
+    public function cart(): void
+    {
+        $this->privatePage();
+        $cart = Cart::current();
+        $this->page('cart', ['title' => 'Carrinho', 'index' => false], ['cart' => $cart->summary(), 'zipcode' => $cart->zipcode(), 'freeOver' => Money::parse(Profile::setting('shipping.free_over'))]);
+    }
+
+    public function add(?array $data): void
+    {
+        $this->submit($data, function () use ($data): array {
+            $cart = Cart::current();
+            $cart->add((int)($data['variant_id'] ?? 0), (int)($data['quantity'] ?? 1));
+            return ['count' => $cart->count(), 'added' => true];
+        });
+    }
+
+    public function update(?array $data): void
+    {
+        $this->submit($data, function () use ($data): array {
+            Cart::current()->set((int)($data['variant_id'] ?? 0), (int)($data['quantity'] ?? 0));
+            return ['reload' => true];
+        });
+    }
+
+    public function coupon(?array $data): void
+    {
+        $this->submit($data, function () use ($data): array {
+            if (RateLimit::exceeded('coupon', 20, 600)) {
+                throw new ShopException('Muitas tentativas de cupom. Aguarde alguns minutos.');
+            }
+            $code = is_string($data['code'] ?? null) ? trim($data['code']) : '';
+            Cart::current()->applyCoupon($code === '' ? null : $code);
+            return ['reload' => true];
+        });
+    }
+
+    /** Opções de entrega para o carrinho ou, com variant_id, para um único produto. */
+    public function freight(?array $data): void
+    {
+        $this->submit($data, function () use ($data): array {
+            if (RateLimit::exceeded('freight', 60, 600)) {
+                throw new ShopException('Muitas consultas de frete. Aguarde alguns minutos.');
+            }
+            $zipcode = Freight::zipcode(is_string($data['zipcode'] ?? null) ? $data['zipcode'] : '');
+            $cart = Cart::current();
+            $variantId = (int)($data['variant_id'] ?? 0);
+            $summary = $variantId ? Cart::preview($variantId) : $cart->summary();
+            if (!$summary->items) {
+                throw new ShopException('Seu carrinho está vazio.');
+            }
+            $cart->rememberZipcode($zipcode);
+            $quotes = Freight::quotes($zipcode, $summary);
+            if (!$quotes) {
+                throw new ShopException('Ainda não entregamos nesse CEP. Fale com a gente pelo atendimento.');
+            }
+            return [
+                'state' => Freight::state($zipcode),
+                'quotes' => array_map(static fn(Quote $quote): array => [
+                    'id' => $quote->id(), 'label' => $quote->label, 'deadline' => $quote->deadline(), 'cents' => $quote->price,
+                    'price' => $quote->price ? Money::format($quote->price) : 'Grátis', 'pickup' => $quote->pickup,
+                ], $quotes),
+            ];
+        });
+    }
+
+    /** Endereço pelo CEP. A consulta sai do servidor, então o ViaCEP não recebe o IP do cliente. */
+    public function address(array $data): void
+    {
+        try {
+            $zipcode = Freight::zipcode((string)($data['zipcode'] ?? ''));
+            if (RateLimit::exceeded('zipcode', 40, 600)) {
+                throw new ShopException('Muitas consultas.');
+            }
+            $found = Http::send('GET', "https://viacep.com.br/ws/{$zipcode}/json/")->json;
+            $this->json(empty($found['erro']) && !empty($found['uf'])
+                ? ['street' => $found['logradouro'] ?? '', 'district' => $found['bairro'] ?? '', 'city' => $found['localidade'] ?? '', 'state' => $found['uf']]
+                : []);
+        } catch (\RuntimeException) {
+            // Sem o serviço de CEP a pessoa preenche o endereço à mão.
+            $this->json([]);
+        }
+    }
+
+    public function checkout(): void
+    {
+        $this->privatePage();
+        $cart = Cart::current();
+        $summary = $cart->summary();
+        if (!$summary->sellable) {
+            redirect('/carrinho');
+        }
+        $customer = $this->customer();
+        $address = $customer ? (new Address())->find('users_id=:u', "u={$customer->id}")->order('id DESC')->fetch() : null;
+        $this->page('checkout', ['title' => 'Finalizar compra', 'index' => false], [
+            'cart' => $summary, 'payments' => Payments::options(), 'zipcode' => $cart->zipcode() ?? $address->code ?? null, 'address' => $address, 'checkoutKey' => bin2hex(random_bytes(16)),
+        ]);
+    }
+
+    public function place(?array $data): void
+    {
+        $this->submit($data, function () use ($data): array {
+            if (RateLimit::exceeded('checkout', 20, 600)) {
+                throw new ShopException('Muitas tentativas. Aguarde alguns minutos.');
+            }
+            $data = array_filter($data, 'is_string');
+            $key = $data['checkout_key'] ?? '';
+            if (!preg_match('/^[a-f0-9]{32}$/', $key)) {
+                throw new ShopException('Atualize a página e tente de novo.');
+            }
+            $shipping = $data['shipping'] ?? '';
+            $form = new CheckoutForm($data, str_starts_with($shipping, 'retirada:'));
+            if ($shipping === '') {
+                $form->errors['shipping'] = 'Escolha a entrega.';
+            }
+            $payment = $data['payment'] ?? '';
+            $cart = Cart::current();
+            $summary = $cart->summary();
+            if ($summary->total > 0 && !isset(Payments::options()[$payment])) {
+                $form->errors['payment'] = 'Escolha a forma de pagamento.';
+            }
+            if ($form->errors) {
+                return ['errors' => $form->errors];
+            }
+            // Repetir um envio já concluído encontra o carrinho vazio, mas precisa chegar ao mesmo pedido.
+            $order = Orders::byCheckoutKey($key);
+            if (!$order) {
+                if ($summary->notice) {
+                    throw new ShopException($summary->notice . ' Confira o novo total.');
+                }
+                $quote = Freight::pick($shipping, $form->zipcode, $summary);
+                $total = $summary->total + $quote->price;
+                if ((int)($data['expected_total'] ?? -1) !== $total) {
+                    throw new ShopException('O total mudou para ' . Money::format($total) . '. Atualize a página para conferir antes de fechar.');
+                }
+                $order = Orders::place($cart, $form->customer, $quote, $key, $this->customer()?->id ? (int)$this->customer()->id : null);
+                $this->rememberAddress($form->customer);
+            }
+            return ['redirect' => $this->charge($order, $payment)];
+        });
+    }
+
+    /** Abre a cobrança e diz para onde o cliente vai. Falha do provedor não perde o pedido. */
+    private function charge(object $order, string $payment): string
+    {
+        $page = url("/pedido/{$order->public_token}");
+        if ($order->status !== 'pending') {
+            return $page;
+        }
+        if (Money::cents($order->total) === 0) {
+            Orders::transition((int)$order->id, 'paid', null, [], 'Pedido sem valor a pagar.');
+            return $page;
+        }
+        try {
+            return Payments::start($order, $payment)->redirect_url ?: $page;
+        } catch (ShopException) {
+            return $page . '?pagamento=falhou';
+        }
+    }
+
+    private function rememberAddress(array $customer): void
+    {
+        $user = $this->customer();
+        if (!$user || empty($customer['ship_street'])) {
+            return;
+        }
+        $address = (new Address())->find('users_id=:u', "u={$user->id}")->order('id DESC')->fetch() ?: new Address();
+        $address->users_id = $user->id;
+        foreach (['code' => 'ship_zipcode', 'street' => 'ship_street', 'number' => 'ship_number', 'complement' => 'ship_complement', 'district' => 'ship_district', 'city' => 'ship_city', 'state' => 'ship_state'] as $column => $field) {
+            $address->$column = $customer[$field];
+        }
+        $address->save();
+    }
+}
