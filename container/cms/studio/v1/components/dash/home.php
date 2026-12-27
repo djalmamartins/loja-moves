@@ -1,31 +1,20 @@
-<?php $this->layout('layouts/studio'); ?>
 <?php
-$totalViews = 0;
-foreach ($accessDays as $day) { $totalViews += (int)$day->pages; }
+use Source\Services\Shop\Money;
+
+$this->layout('layouts/studio');
+$missing = count(array_filter($steps, static fn(array $step): bool => !$step[0]));
 ?>
-<section class="studio-page-header studio-dashboard-head">
-    <div><p class="studio-eyebrow">Visão geral</p><h1 class="studio-page-title">Olá, <?= htmlspecialchars($user->first_name) ?>!</h1><p class="studio-page-description">Aqui está o resumo do conteúdo hoje. Vendas e pedidos ficam em Visão da loja.</p></div>
-    <div class="studio-page-actions"><a class="studio-btn outline" href="<?= url('/') ?>" target="_blank"><ion-icon name="globe-outline"></ion-icon>Ver a loja</a></div>
-</section>
+<section class="studio-page-header"><div><h1 class="studio-page-title">Olá, <?= htmlspecialchars($user->first_name) ?></h1><p class="studio-page-description"><?= htmlspecialchars(CONF_SITE_NAME) ?>, <?= date('d/m/Y') ?></p></div><div class="studio-page-actions"><a class="studio-btn" href="<?= url('/') ?>" target="_blank"><ion-icon name="open-outline"></ion-icon>Ver a loja</a></div></section>
 <section class="studio-dashboard-kpis">
-    <a class="studio-panel" href="<?= url('/studio/pages') ?>"><i><ion-icon name="documents-outline"></ion-icon></i><div><span>Páginas</span><strong><?= $pagesCount ?></strong><small>conteúdos cadastrados</small></div></a>
-    <a class="studio-panel" href="<?= url('/studio/blog/home') ?>"><i><ion-icon name="newspaper-outline"></ion-icon></i><div><span>Artigos</span><strong><?= $postsCount ?></strong><small><?= $publishedCount ?> publicados</small></div></a>
-    <a class="studio-panel" href="<?= url('/studio/users') ?>"><i><ion-icon name="people-outline"></ion-icon></i><div><span>Usuários</span><strong><?= $usersCount ?></strong><small><?= $onlineCount ?> online agora</small></div></a>
-    <a class="studio-panel" href="<?= url('/studio/reports') ?>"><i><ion-icon name="eye-outline"></ion-icon></i><div><span>Visualizações</span><strong><?= number_format($totalViews, 0, ',', '.') ?></strong><small>nos últimos registros</small></div></a>
+<?php if ($sales): ?>
+    <a href="<?= url('/painel/loja') ?>"><i><ion-icon name="stats-chart-outline"></ion-icon></i><div><span>Vendas em 30 dias</span><strong><?= Money::format(Money::cents($sales->total)) ?></strong><small><?= (int)$sales->orders ?> pedido(s) pago(s)</small></div></a>
+    <a href="<?= url('/painel/loja/pedidos?status=paid') ?>"><i><ion-icon name="receipt-outline"></ion-icon></i><div><span>Para enviar</span><strong><?= (int)$sales->to_ship ?></strong><small>pedidos pagos</small></div></a>
+<?php endif; ?>
+    <a href="<?= url($user->can('reports.view') ? '/painel/reports' : '/painel/dash') ?>"><i><ion-icon name="eye-outline"></ion-icon></i><div><span>Páginas vistas</span><strong><?= number_format($views, 0, ',', '.') ?></strong><small>nos últimos 7 dias</small></div></a>
+    <a href="<?= url($user->can('pages.manage') ? '/painel/pages' : '/painel/dash') ?>"><i><ion-icon name="documents-outline"></ion-icon></i><div><span>Conteúdo no ar</span><strong><?= $pagesCount ?></strong><small>páginas, e <?= $postsCount ?> artigo(s)</small></div></a>
 </section>
-
-<?php
-$dashboardLogs = $dashboardLogs ?? $logs ?? [];
-?>
-<section class="studio-dashboard-feed">
-<?php if(!empty($dashboardLogs)): ?><section class="studio-panel studio-dashboard-feed-card"><header class="studio-panel-header"><div><p class="studio-eyebrow">Sistema</p><h2 class="studio-panel-title">Logs recentes</h2></div><a class="studio-btn ghost" href="<?= url('/studio/system-logs') ?>">Ver todos</a></header><div class="studio-panel-body studio-dashboard-list"><?php foreach(array_slice((array)$dashboardLogs,0,5) as $item): ?><a href="<?= url('/studio/system-logs') ?>"><ion-icon name="pulse-outline"></ion-icon><span><strong><?= htmlspecialchars($item->message ?? $item->title ?? 'Registro do sistema') ?></strong><small><?= !empty($item->created_at)?date_fmt($item->created_at,'d/m H:i'):'' ?></small></span></a><?php endforeach; ?></div></section><?php endif; ?>
-</section>
-
-<section class="studio-dashboard-actions studio-panel-body">
-    <p class="studio-eyebrow">Ações rápidas</p>
-    <div class="studio-actions"><a class="studio-btn primary" href="<?= url('/studio/page') ?>">Nova página</a>
-    <a class="studio-btn" href="<?= url('/studio/blog/post') ?>">Novo artigo</a>
-    <a class="studio-btn" href="<?= url('/studio/slide') ?>">Novo destaque</a>
-    <a class="studio-btn" href="<?= url('/studio/faqs') ?>">Perguntas frequentes</a>
-    <a class="studio-btn" href="<?= url('/studio/settings') ?>">Configurações</a></div>
-</section>
+<div class="loja-cols">
+    <?php if ($steps): ?><section class="studio-panel"><header><div><h2><?= $missing ? 'Para a loja vender' : 'A loja está configurada' ?></h2><p><?= $missing ? ($missing === 1 ? 'Falta 1 passo.' : "Faltam {$missing} passos.") : 'Todos os passos básicos estão prontos.' ?></p></div></header>
+        <ul class="cms-steps"><?php foreach ($steps as [$done, $title, $hint, $link]): ?><li class="<?= $done ? 'done' : '' ?>"><a href="<?= url($link) ?>"><ion-icon name="<?= $done ? 'checkmark-circle' : 'time-outline' ?>"></ion-icon><span><strong><?= $title ?></strong><small><?= $done ? 'Pronto' : $hint ?></small></span></a></li><?php endforeach; ?></ul></section><?php endif; ?>
+    <section class="studio-panel"><header><div><h2>Atalhos</h2></div></header><div class="cms-links"><?php foreach ([['Novo produto', '/painel/loja/produto', 'shop.catalog'], ['Página inicial', '/painel/site/inicio', 'slides.manage'], ['Novo destaque', '/painel/slide', 'slides.manage'], ['Nova página', '/painel/page', 'pages.manage'], ['Novo artigo', '/painel/blog/post', 'articles.manage'], ['Novo cupom', '/painel/loja/cupons', 'shop.marketing'], ['Aparência', '/painel/site/aparencia', 'settings.manage']] as [$label, $link, $permission]): if ($user->can($permission)): ?><a class="studio-btn" href="<?= url($link) ?>"><?= $label ?></a><?php endif; endforeach; ?></div></section>
+</div>

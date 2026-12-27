@@ -1,7 +1,7 @@
 <?php
 
 $route->namespace("Source\\Controllers\\Studio");
-$route->group("/studio");
+$route->group("/painel");
 
 $route->get("/", "Studio:root");
 $route->get("/login", "Studio:login");
@@ -52,6 +52,7 @@ $route->post("/user/{id}", "Studio:userForm");
 $route->get("/faqs", "Studio:faqs");
 $route->post("/faqs", "Studio:faqs");
 $route->get("/slides", "Studio:slides");
+$route->post("/slides", "Studio:slides");
 $route->get("/slide", "Studio:slide");
 $route->post("/slide", "Studio:slide");
 $route->get("/slide/{id}", "Studio:slide");
@@ -67,12 +68,16 @@ $route->post("/settings", "Studio:settings");
 
 $route->get("/ops/{errcode}", "Studio:error");
 
-$route->namespace("Source\\Controllers\\Web\\Connect");
-$route->group("");
+/** SITE */
+$route->group("/painel/site");
+foreach (["inicio" => "home", "menus" => "menus", "aparencia" => "appearance"] as $path => $action) {
+    $route->get("/{$path}", "Site:{$action}");
+    $route->post("/{$path}", "Site:{$action}");
+}
 
 /** LOJA */
 $route->namespace("Source\\Controllers\\Studio");
-$route->group("/studio/loja");
+$route->group("/painel/loja");
 $route->get("/", "Shop:home");
 foreach (["produtos" => "products", "pedidos" => "orders"] as $path => $action) {
     $route->get("/{$path}", "Shop:{$action}");

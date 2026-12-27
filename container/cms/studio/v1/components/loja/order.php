@@ -5,7 +5,7 @@ use Source\Services\Shop\Orders;
 
 $this->layout('layouts/studio');
 $e = static fn($v): string => htmlspecialchars((string)$v);
-$post = url("/studio/loja/pedido/{$order->id}");
+$post = url("/painel/loja/pedido/{$order->id}");
 $paidStatuses = ['approved' => 'Aprovado', 'pending' => 'Pendente', 'rejected' => 'Recusado', 'cancelled' => 'Cancelado', 'refunded' => 'Devolvido', 'expired' => 'Vencido'];
 $button = static function (string $action, string $label, string $confirm = '', array $fields = [], string $class = '') use ($post, $e): string {
     $hidden = '';
@@ -13,7 +13,7 @@ $button = static function (string $action, string $label, string $confirm = '', 
     return '<form method="post" action="' . $post . '">' . csrf_input() . $hidden . '<button class="studio-btn ' . $class . '"' . ($confirm ? ' data-confirm-submit="' . $e($confirm) . '"' : '') . '>' . $label . '</button></form>';
 };
 ?>
-<section class="studio-page-header"><div><p class="studio-eyebrow">Pedidos · <?= Channels::LABELS[$order->channel] ?? $e($order->channel) ?></p><h1 class="studio-page-title"><?= $order->number ?></h1><p class="studio-page-description"><span class="loja-status <?= $order->status ?>"><?= Orders::LABELS[$order->status] ?></span> · feito em <?= date_fmt($order->created_at, 'd/m/Y H:i') ?></p></div><a class="studio-btn" href="<?= url('/studio/loja/pedidos') ?>">Voltar</a></section>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Pedidos · <?= Channels::LABELS[$order->channel] ?? $e($order->channel) ?></p><h1 class="studio-page-title"><?= $order->number ?></h1><p class="studio-page-description"><span class="loja-status <?= $order->status ?>"><?= Orders::LABELS[$order->status] ?></span> · feito em <?= date_fmt($order->created_at, 'd/m/Y H:i') ?></p></div><a class="studio-btn" href="<?= url('/painel/loja/pedidos') ?>">Voltar</a></section>
 <div class="loja-cols">
     <div>
         <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Itens</h2></header>

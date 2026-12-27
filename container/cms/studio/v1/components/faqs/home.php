@@ -4,7 +4,7 @@
 <section class="dash_content_app">
     <header class="dash_content_app_header">
         <h2 class="icon-comments-o">FAQs</h2>
-        <a class="icon-plus-circle btn btn-green" href="<?= url("/studio/faq/channel"); ?>">Novo Canal</a>
+        <a class="icon-plus-circle btn btn-green" href="<?= url("/painel/faq/channel"); ?>">Novo Canal</a>
     </header>
 
     <div class="dash_content_app_box">
@@ -19,17 +19,17 @@
                                 <h3><?= $channel->channel; ?></h3>
                                 <p><?= $channel->description; ?></p>
                                 <div>
-                                    <a href="<?= url("/studio/faq/channel/{$channel->id}"); ?>"
+                                    <a href="<?= url("/painel/faq/channel/{$channel->id}"); ?>"
                                        class="icon-pencil btn btn-blue">Editar Canal</a>
                                 </div>
-                                <a href="<?= url("/studio/faq/question/{$channel->id}"); ?>"
+                                <a href="<?= url("/painel/faq/question/{$channel->id}"); ?>"
                                    class="icon-plus-circle btn btn-green">Nova Pergunta</a>
                             </header>
                             <div>
                                 <?php
                                 $channelId = $channel->id;
                                 $edit = function ($id) use ($channelId) {
-                                    $url = url("/studio/faq/question/{$channelId}/{$id}");
+                                    $url = url("/painel/faq/question/{$channelId}/{$id}");
                                     return "<a href=\"{$url}\" class=\"btn btn-blue icon-pencil icon-notext\"></a>";
                                 };
                                 ?>

@@ -6,73 +6,74 @@
     <?= $head ?>
     <?php $studioCss=dirname(__DIR__).'/assets/studio.min.css'; $studioJs=dirname(__DIR__).'/assets/studio.min.js'; ?>
     <link rel="stylesheet" href="<?= themeStudio('/assets/studio.min.css', 'default') . '?v=' . filemtime($studioCss) ?>">
-    <link rel="icon" href="<?= themeStudio('/assets/images/favicon.png', 'default') ?>">
+    <link rel="icon" href="<?= themeStudio('/assets/images/' . cms('symbol'), 'default') ?>">
 </head>
-<body class="studio-body studio-v2 studio-app-<?= htmlspecialchars($app) ?>" data-environment="studio" data-editor-upload="<?= url('/studio/media/editor') ?>">
+<body class="studio-body studio-v2 studio-app-<?= htmlspecialchars($app) ?>" data-environment="studio" data-editor-upload="<?= url('/painel/media/editor') ?>">
 <a class="studio-skip-link" href="#main-content">Ir para o conteúdo</a>
-<div class="ajax_load studio-preloader" role="status" aria-live="polite"><div class="studio-preloader-card"><span class="studio-preloader-mark"><i></i><i></i><i></i></span><strong>Studio</strong><p class="ajax_load_box_title">Preparando seu painel</p><span class="studio-preloader-line"><i></i></span></div></div>
+<div class="ajax_load studio-preloader" role="status" aria-live="polite"><div class="studio-preloader-card"><span class="studio-preloader-mark"><i></i><i></i><i></i></span><strong><?= htmlspecialchars(cms('name')) ?></strong><p class="ajax_load_box_title">Preparando seu painel</p><span class="studio-preloader-line"><i></i></span></div></div>
 <div class="ajax_response"><?= flash() ?></div>
 <div class="studio-shell">
     <aside class="studio-sidebar">
-        <a class="studio-brand-v2" href="<?= url('/studio/dash') ?>">
-            <img src="<?= themeStudio('/assets/images/studio-logo.svg', 'default') ?>" alt="">
-            <span><?= htmlspecialchars(CONF_SITE_NAME) ?><small>Studio</small></span>
+        <a class="studio-brand-v2" href="<?= url('/painel/dash') ?>">
+            <img src="<?= themeStudio('/assets/images/' . cms('symbol'), 'default') ?>" alt="" width="34" height="34">
+            <span><?= htmlspecialchars(cms('name')) ?><small><?= htmlspecialchars(CONF_SITE_NAME) ?></small></span>
         </a>
-        <?php $nav = function(string $key,string $href,string $label,string $icon,string $permission) use($app,$user){if(!$user->can($permission))return '';$active=$app===$key?'active':''; return '<a class="'.$active.'" href="'.url($href).'" title="'.htmlspecialchars($label).'"><ion-icon name="'.$icon.'" class="studio-nav-icon"></ion-icon><span>'.$label.'</span></a>';}; ?>
-        <nav class="studio-nav-v2">
-            <small>VISÃO GERAL</small>
-            <?= $nav('dash','/studio/dash','Dashboard','grid-outline','dashboard.view') ?>
-            <?= $nav('reports','/studio/reports','Relatórios','stats-chart-outline','reports.view') ?>
-            <?= $nav('notifications','/studio/notifications','Notificações','notifications-outline','notifications.manage') ?>
-            <small>LOJA</small>
-            <?= $nav('loja','/studio/loja','Visão da loja','storefront-outline','shop.orders') ?>
-            <?= $nav('loja-pedidos','/studio/loja/pedidos','Pedidos','receipt-outline','shop.orders') ?>
-            <?= $nav('loja-produtos','/studio/loja/produtos','Produtos','shirt-outline','shop.catalog') ?>
-            <?= $nav('loja-categorias','/studio/loja/categorias','Categorias','file-tray-stacked-outline','shop.catalog') ?>
-            <?= $nav('loja-cupons','/studio/loja/cupons','Cupons','ticket-outline','shop.marketing') ?>
-            <?= $nav('loja-novidades','/studio/loja/novidades','Lista de e-mails','mail-outline','shop.marketing') ?>
-            <?= $nav('loja-canais','/studio/loja/canais','Mercado Livre','git-network-outline','shop.integrations') ?>
-            <?= $nav('loja-integracoes','/studio/loja/integracoes','Integrações','extension-puzzle-outline','shop.integrations') ?>
-            <small>CONTEÚDO</small>
-            <?= $nav('pages','/studio/pages','Páginas','documents-outline','pages.manage') ?>
-            <?= $nav('blog','/studio/blog/home','Artigos','newspaper-outline','articles.manage') ?>
-            <?= $nav('media','/studio/media','Mídia','images-outline','media.manage') ?>
-            <?= $nav('slides','/studio/slides','Destaques','albums-outline','slides.manage') ?>
-            <?= $nav('faqs','/studio/faqs','FAQ','help-circle-outline','faqs.manage') ?>
-            <small>GESTÃO</small>
-            <?= $nav('users','/studio/users','Usuários','people-outline','users.manage') ?>
-            <?= $nav('settings','/studio/settings','Configurações','settings-outline','settings.manage') ?>
-            <?= $nav('versions','/studio/versions','Versões','pricetags-outline','settings.manage') ?>
-            <?= $nav('system-logs','/studio/system-logs','Log','bug-outline','logs.view') ?>
+        <?php
+        $groups = [
+            '' => [['dash', '/painel/dash', 'Início', 'grid-outline', 'dashboard.view']],
+            'Loja' => [
+                ['loja', '/painel/loja', 'Vendas', 'stats-chart-outline', 'shop.orders'], ['loja-pedidos', '/painel/loja/pedidos', 'Pedidos', 'receipt-outline', 'shop.orders'],
+                ['loja-produtos', '/painel/loja/produtos', 'Produtos', 'shirt-outline', 'shop.catalog'], ['loja-categorias', '/painel/loja/categorias', 'Categorias', 'file-tray-stacked-outline', 'shop.catalog'],
+                ['loja-cupons', '/painel/loja/cupons', 'Cupons', 'ticket-outline', 'shop.marketing'], ['loja-novidades', '/painel/loja/novidades', 'Lista de e-mails', 'mail-outline', 'shop.marketing'],
+                ['loja-canais', '/painel/loja/canais', 'Mercado Livre', 'git-network-outline', 'shop.integrations'], ['loja-integracoes', '/painel/loja/integracoes', 'Integrações', 'extension-puzzle-outline', 'shop.integrations'],
+            ],
+            'Site' => [
+                ['site-inicio', '/painel/site/inicio', 'Página inicial', 'home-outline', 'slides.manage'], ['slides', '/painel/slides', 'Destaques', 'albums-outline', 'slides.manage'],
+                ['site-menus', '/painel/site/menus', 'Menus', 'list-outline', 'pages.manage'], ['pages', '/painel/pages', 'Páginas', 'documents-outline', 'pages.manage'],
+                ['blog', '/painel/blog/home', 'Blog', 'newspaper-outline', 'articles.manage'], ['faqs', '/painel/faqs', 'Perguntas frequentes', 'help-circle-outline', 'faqs.manage'],
+                ['media', '/painel/media', 'Imagens', 'images-outline', 'media.manage'], ['site-aparencia', '/painel/site/aparencia', 'Aparência', 'color-palette-outline', 'settings.manage'],
+            ],
+            'Gestão' => [
+                ['reports', '/painel/reports', 'Visitas', 'eye-outline', 'reports.view'], ['notifications', '/painel/notifications', 'Avisos', 'notifications-outline', 'notifications.manage'],
+                ['users', '/painel/users', 'Usuários', 'people-outline', 'users.manage'], ['settings', '/painel/settings', 'Configurações', 'settings-outline', 'settings.manage'],
+                ['system-logs', '/painel/system-logs', 'Registros', 'bug-outline', 'logs.view'],
+            ],
+        ];
+        ?>
+        <nav class="studio-nav-v2" aria-label="Menu do painel">
+            <?php foreach ($groups as $group => $items): $items = array_filter($items, static fn(array $item): bool => $user->can($item[4])); if (!$items) continue; ?>
+            <?php if ($group !== ''): ?><small><?= $group ?></small><?php endif; ?>
+            <?php foreach ($items as [$key, $href, $label, $icon]): ?><a <?= $app === $key ? 'class="active" aria-current="page"' : '' ?> href="<?= url($href) ?>" title="<?= $label ?>"><ion-icon name="<?= $icon ?>" class="studio-nav-icon"></ion-icon><span><?= $label ?></span></a>
+            <?php endforeach; endforeach; ?>
         </nav>
-        <div class="studio-sidebar-footer"><a href="<?= url('/') ?>" target="_blank"><ion-icon name="open-outline"></ion-icon><span>Ver a loja</span></a><a href="<?= url('/studio/sair') ?>"><ion-icon name="log-out-outline"></ion-icon><span>Sair</span></a></div>
+        <div class="studio-sidebar-footer"><a href="<?= url('/') ?>" target="_blank"><ion-icon name="open-outline"></ion-icon><span>Ver a loja</span></a><a href="<?= url('/painel/sair') ?>"><ion-icon name="log-out-outline"></ion-icon><span>Sair</span></a></div>
     </aside>
     <button class="studio-sidebar-backdrop" type="button" aria-label="Fechar menu"></button>
     <main class="studio-main" id="main-content" tabindex="-1">
         <header class="studio-topbar">
             <button class="studio-menu" type="button" aria-label="Abrir menu"><ion-icon name="apps-outline"></ion-icon></button>
-            <form class="studio-global-search" action="<?= url('/studio/buscar') ?>" method="get"><ion-icon name="search-outline"></ion-icon><input name="q" value="<?= htmlspecialchars((string)($_GET['q'] ?? '')) ?>" placeholder="Buscar páginas, artigos, categorias ou usuários..." autocomplete="off"></form>
+            <form class="studio-global-search" action="<?= url('/painel/buscar') ?>" method="get"><ion-icon name="search-outline"></ion-icon><input name="q" value="<?= htmlspecialchars((string)($_GET['q'] ?? '')) ?>" placeholder="Buscar páginas, artigos, categorias ou usuários..." autocomplete="off"></form>
             <nav class="studio-header-actions" aria-label="Atalhos do painel">
                 <button class="studio-theme-toggle" type="button" title="Alternar tema" aria-label="Ativar modo escuro" aria-pressed="false"><ion-icon name="moon-outline"></ion-icon></button>
                 <a href="<?= url('/') ?>" target="_blank" title="Ver a loja"><ion-icon name="globe-outline"></ion-icon></a>
                 <div class="studio-notifications">
-                    <button class="studio-notification-toggle" type="button" title="Notificações" data-count="<?= url('/studio/notifications/count') ?>" data-list="<?= url('/studio/notifications/list') ?>"><ion-icon name="notifications-outline"></ion-icon><small>0</small></button>
-                    <div class="studio-notification-panel"><header><span><strong>Notificações</strong><small>Atualizações do sistema</small></span><a href="<?= url('/studio/notifications') ?>">Gerenciar</a></header><div role="status" aria-live="polite"><p>Não há notificações.</p></div></div>
+                    <button class="studio-notification-toggle" type="button" title="Notificações" data-count="<?= url('/painel/notifications/count') ?>" data-list="<?= url('/painel/notifications/list') ?>"><ion-icon name="notifications-outline"></ion-icon><small data-empty>0</small></button>
+                    <div class="studio-notification-panel"><header><span><strong>Notificações</strong><small>Atualizações do sistema</small></span><a href="<?= url('/painel/notifications') ?>">Gerenciar</a></header><div role="status" aria-live="polite"><p>Não há notificações.</p></div></div>
                 </div>
                 <?php $headerPhoto=$user->photo()?image($user->photo(),160,160):themeStudio('/assets/images/avatar.jpg','default'); $headerRole=$user->accessRole(); ?>
                 <div class="studio-header-profile" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="false">
                     <img src="<?= $headerPhoto ?>" alt="<?= htmlspecialchars($user->fullName()) ?>">
-                    <span><strong><?= htmlspecialchars($user->fullName()) ?></strong><small>Administrador</small></span>
+                    <span><strong><?= htmlspecialchars($user->fullName()) ?></strong><small><?= htmlspecialchars($headerRole->name ?? 'Administrador') ?></small></span>
                     <ion-icon name="chevron-down-outline"></ion-icon>
-                    <div class="studio-profile-menu" role="menu"><header><img src="<?= $headerPhoto ?>" alt=""><span><strong><?= htmlspecialchars($user->fullName()) ?></strong><small><?= htmlspecialchars((string)$user->email) ?></small></span></header><nav><a role="menuitem" href="<?= url('/studio/user/'.$user->id) ?>"><ion-icon name="person-outline"></ion-icon><span>Minha conta</span></a><a role="menuitem" href="<?= $user->can('settings.manage')?url('/studio/settings'):url('/studio/user/'.$user->id.'#preferencias') ?>"><ion-icon name="options-outline"></ion-icon><span>Preferências</span></a><a role="menuitem" class="danger" href="<?= url('/studio/sair') ?>"><ion-icon name="log-out-outline"></ion-icon><span>Sair</span></a></nav></div>
+                    <div class="studio-profile-menu" role="menu"><header><img src="<?= $headerPhoto ?>" alt=""><span><strong><?= htmlspecialchars($user->fullName()) ?></strong><small><?= htmlspecialchars((string)$user->email) ?></small></span></header><nav><a role="menuitem" href="<?= url('/painel/user/'.$user->id) ?>"><ion-icon name="person-outline"></ion-icon><span>Minha conta</span></a><a role="menuitem" href="<?= $user->can('settings.manage')?url('/painel/settings'):url('/painel/user/'.$user->id.'#preferencias') ?>"><ion-icon name="options-outline"></ion-icon><span>Preferências</span></a><a role="menuitem" class="danger" href="<?= url('/painel/sair') ?>"><ion-icon name="log-out-outline"></ion-icon><span>Sair</span></a></nav></div>
                 </div>
             </nav>
         </header>
         <div class="studio-content"><?= $this->section('content') ?></div>
-        <footer class="studio-footer"><span><?= htmlspecialchars(CONF_SITE_NAME) ?></span><nav><a class="studio-footer-version" href="<?= url('/studio/versions?product=studio') ?>">Studio v<?= htmlspecialchars($currentVersion ?? VERSION_STUDIO) ?></a></nav></footer>
+        <footer class="studio-footer"><a href="<?= url('/painel/versions') ?>"><?= htmlspecialchars(cms('name')) ?> <?= htmlspecialchars($currentVersion ?? VERSION_STUDIO) ?></a><a class="cms-maker" href="<?= htmlspecialchars(cms('maker_url')) ?>" target="_blank" rel="noopener"><span>Feito pela</span><img class="light" src="<?= themeStudio('/assets/images/' . cms('maker_logo'), 'default') ?>" alt="<?= htmlspecialchars(cms('maker')) ?>" width="82" height="10"><img class="dark" src="<?= themeStudio('/assets/images/' . cms('maker_logo_dark'), 'default') ?>" alt="" width="82" height="10"></a></footer>
     </main>
 </div>
-<div class="studio-library-picker" id="studio-library-picker" data-library-url="<?= url('/studio/media/library') ?>" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="studio-library-title"><div class="studio-library-dialog"><header><div><small>BIBLIOTECA DE MÍDIA</small><h2 id="studio-library-title">Escolha uma imagem</h2></div><button type="button" data-library-close aria-label="Fechar"><ion-icon name="close-outline"></ion-icon></button></header><label class="studio-library-search"><ion-icon name="search-outline"></ion-icon><input type="search" placeholder="Buscar pelo nome do arquivo" data-library-search></label><div class="studio-library-grid" data-library-grid><p>Carregando imagens...</p></div><footer><span data-library-count></span><a class="studio-btn" href="<?= url('/studio/media') ?>" target="_blank"><ion-icon name="images-outline"></ion-icon>Abrir biblioteca completa</a></footer></div></div>
+<div class="studio-library-picker" id="studio-library-picker" data-library-url="<?= url('/painel/media/library') ?>" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="studio-library-title"><div class="studio-library-dialog"><header><div><small>BIBLIOTECA DE MÍDIA</small><h2 id="studio-library-title">Escolha uma imagem</h2></div><button type="button" data-library-close aria-label="Fechar"><ion-icon name="close-outline"></ion-icon></button></header><label class="studio-library-search"><ion-icon name="search-outline"></ion-icon><input type="search" placeholder="Buscar pelo nome do arquivo" data-library-search></label><div class="studio-library-grid" data-library-grid><p>Carregando imagens...</p></div><footer><span data-library-count></span><a class="studio-btn" href="<?= url('/painel/media') ?>" target="_blank"><ion-icon name="images-outline"></ion-icon>Abrir biblioteca completa</a></footer></div></div>
 <div class="studio-notification-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="studio-notification-modal-title">
     <div class="studio-notification-modal-card">
         <?= csrf_input() ?>
@@ -119,7 +120,7 @@ let studioActiveNotification=null;
 const studioHideNotifyModal=()=>{studioNotifyModal?.classList.remove('open');studioNotifyModal?.setAttribute('aria-hidden','true');studioActiveNotification=null};
 const studioShowNotifyModal=item=>{studioActiveNotification=item;studioNotifyModal.querySelector('[data-notification-title]').textContent=item.title;studioNotifyModal.querySelector('[data-notification-body]').textContent=item.body||'Sem detalhes adicionais.';studioNotifyModal.querySelector('[data-notification-date]').textContent=item.created_at;studioNotifyModal.querySelector('i').className=item.severity||'info';studioNotifyModal.querySelector('[data-notification-open]').hidden=!item.content_url;studioNotifyModal.classList.add('open');studioNotifyModal.setAttribute('aria-hidden','false');studioNotifyPanel?.classList.remove('open');studioNotifyModal.querySelector('[data-notification-later]')?.focus()};
 const studioNotifyAction=action=>{if(!studioActiveNotification)return;const form=new FormData();form.append('csrf',studioNotifyModal.querySelector('[name="csrf"]').value);form.append('action',action);fetch(studioActiveNotification.action_url,{method:'POST',body:form,headers:{'X-Requested-With':'XMLHttpRequest'}}).then(r=>r.json()).then(data=>{if(data.redirect){window.location.href=data.redirect;return}studioHideNotifyModal();studioLoadNotifyCount()}).catch(()=>{})};
-const studioLoadNotifyCount=()=>studioNotifyButton&&fetch(studioNotifyButton.dataset.count,{headers:{'X-Requested-With':'XMLHttpRequest'}}).then(r=>r.json()).then(data=>{const nextCount=Number(data.count||0);studioNotifyButton.querySelector('small').textContent=nextCount;if(studioLastNotificationCount!==null&&nextCount>studioLastNotificationCount){studioNotifySound?.play().catch(()=>{})}studioLastNotificationCount=nextCount}).catch(()=>{});
+const studioLoadNotifyCount=()=>studioNotifyButton&&fetch(studioNotifyButton.dataset.count,{headers:{'X-Requested-With':'XMLHttpRequest'}}).then(r=>r.json()).then(data=>{const nextCount=Number(data.count||0);const badge=studioNotifyButton.querySelector('small');badge.textContent=nextCount;badge.toggleAttribute('data-empty',!nextCount);if(studioLastNotificationCount!==null&&nextCount>studioLastNotificationCount){studioNotifySound?.play().catch(()=>{})}studioLastNotificationCount=nextCount}).catch(()=>{});
 studioNotifyButton?.addEventListener('click',e=>{e.stopPropagation();studioNotifyPanel?.classList.toggle('open');if(!studioNotifyPanel?.classList.contains('open'))return;fetch(studioNotifyButton.dataset.list,{headers:{'X-Requested-With':'XMLHttpRequest'}}).then(r=>r.json()).then(data=>{const box=studioNotifyPanel.querySelector('div');box.innerHTML='';if(!data.notifications?.length){box.innerHTML='<p>Não há notificações.</p>';return}data.notifications.forEach(item=>{const button=document.createElement('button');button.type='button';button.className=`${item.view?'':'unread'} ${item.severity}`;button.innerHTML=`<ion-icon name="${item.severity==='warning'?'warning-outline':item.severity==='error'?'alert-circle-outline':'notifications-outline'}"></ion-icon><span><strong></strong><em></em><small></small></span>`;button.querySelector('strong').textContent=item.title;button.querySelector('em').textContent=item.body||'';button.querySelector('small').textContent=item.created_at;button.addEventListener('click',()=>studioShowNotifyModal(item));box.appendChild(button)})}).catch(()=>{})});
 document.addEventListener('click',e=>{if(!e.target.closest('.studio-notifications'))studioNotifyPanel?.classList.remove('open');if(!e.target.closest('.studio-header-profile')){studioProfile?.classList.remove('open');studioProfile?.setAttribute('aria-expanded','false')}});
 studioNotifyModal?.querySelector('[data-notification-later]')?.addEventListener('click',studioHideNotifyModal);

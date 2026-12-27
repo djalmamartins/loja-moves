@@ -1,4 +1,5 @@
 <?php
+use Source\Services\Shop\Site;
 use Source\Services\Shop\Store;
 
 $theme = Store::profile('brand.theme');
@@ -13,6 +14,9 @@ $social = array_filter([
     'instagram' => $profileUrl('https://www.instagram.com/', CONF_SOCIAL_INSTAGRAM_PAGE), 'facebook' => $profileUrl('https://www.facebook.com/', CONF_SOCIAL_FACEBOOK_PAGE),
     'youtube' => $profileUrl('https://www.youtube.com/@', CONF_SOCIAL_YOUTUBE_PAGE), 'whatsapp' => $whatsapp,
 ]);
+$symbol = Site::asset(Store::profile('brand.symbol'));
+$menus = Site::menus();
+$link = static fn(array $item, string $current = ''): string => '<a href="' . $e($item['link']) . '"' . ($item['external'] ? ' rel="noopener" target="_blank"' : '') . ($current !== '' && $item['path'] === $current ? ' aria-current="page"' : '') . '>' . $e($item['label']) . '</a>';
 $current = substr((string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), strlen(rtrim((string)parse_url(url(), PHP_URL_PATH), '/')));
 $lines = static fn(string $text): string => implode('<br>', array_map($e, explode(' / ', $text)));
 ?>
@@ -22,8 +26,8 @@ $lines = static fn(string $text): string => implode('<br>', array_map($e, explod
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <?= $head ?>
-    <meta name="theme-color" content="<?= $theme['primary'] ?>">
-    <link rel="icon" type="image/svg+xml" href="<?= $asset(Store::profile('brand.symbol')) ?>">
+    <meta name="theme-color" content="<?= $e($theme['primary']) ?>">
+    <link rel="icon" href="<?= $symbol ?>">
     <link rel="preload" as="font" type="font/woff2" crossorigin href="<?= theme('/assets/fonts/archivo.woff2') ?>">
     <style>:root{<?php foreach ($theme as $name => $value) echo "--{$name}:{$value};"; ?>}</style>
     <link rel="stylesheet" href="<?= $asset('css/loja.css') ?>">
@@ -34,11 +38,13 @@ $lines = static fn(string $text): string => implode('<br>', array_map($e, explod
 <div class="topbar"><div class="wrap"><span><?= $e(Store::profile('texts.topbar')) ?></span><nav aria-label="Atendimento rápido"><a href="<?= url('/rastrear') ?>">Acompanhe seu pedido</a><a href="<?= url('/ajuda') ?>">Central de ajuda</a><?php if ($whatsapp): ?><a href="<?= $whatsapp ?>" rel="noopener" target="_blank">Fale conosco</a><?php endif; ?></nav></div></div>
 <header class="site-header"><div class="wrap">
     <button class="icon-button menu-button" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu"><svg><use href="#i-menu"/></svg></button>
-    <a class="site-logo" href="<?= url('/') ?>"><img src="<?= $asset(Store::profile('brand.logo')) ?>" alt="<?= $e(CONF_SITE_NAME) ?>"></a>
+    <a class="site-logo" href="<?= url('/') ?>"><img src="<?= Site::asset(Store::profile('brand.logo')) ?>" alt="<?= $e(CONF_SITE_NAME) ?>"></a>
     <nav class="menu" id="menu" aria-label="Categorias">
+        <?php if ($menus['items'] !== null): foreach (Site::links($menus['items']) as $item) echo $link($item, $current); else: ?>
         <?php foreach (array_slice($categories, 0, 6) as $item): ?><a href="<?= url("/categoria/{$item->slug}") ?>" <?= $current === "/categoria/{$item->slug}" ? 'aria-current="page"' : '' ?>><?= $e($item->name) ?></a><?php endforeach; ?>
         <?php if (count($brands) > 1): ?><a href="<?= url('/marcas') ?>" <?= $current === '/marcas' ? 'aria-current="page"' : '' ?>>Marcas</a><?php endif; ?>
         <?php if ($hasOffers): ?><a href="<?= url('/ofertas') ?>" <?= $current === '/ofertas' ? 'aria-current="page"' : '' ?>>Ofertas</a><?php endif; ?>
+        <?php endif; ?>
     </nav>
     <form class="search" action="<?= url('/loja') ?>" role="search"><input type="search" name="q" value="<?= $e($search) ?>" placeholder="<?= $e(Store::profile('texts.search', 'Buscar')) ?>" aria-label="Buscar na loja"><button aria-label="Buscar"><svg><use href="#i-search"/></svg></button></form>
     <nav class="site-header__actions" aria-label="Sua conta e carrinho">
@@ -48,18 +54,17 @@ $lines = static fn(string $text): string => implode('<br>', array_map($e, explod
     </nav>
 </div></header>
 <main id="conteudo" tabindex="-1"><?= $this->section('content') ?></main>
-<?php if ($newsletter = Store::profile('texts.newsletter')): $picture = Store::profile('newsletter_image'); ?><section class="newsletter" <?= $picture ? 'style="background-image:url(' . $asset($picture) . ')"' : '' ?>><div class="wrap">
+<?php if ($newsletter = Store::profile('texts.newsletter')): $picture = Store::profile('newsletter_image'); ?><section class="newsletter" <?= $picture ? 'style="background-image:url(' . $e(Site::picture($picture, 1920, 420)) . ')"' : '' ?>><div class="wrap">
     <div><h2 class="script"><?= $lines($newsletter) ?></h2><p><?= $e(Store::profile('texts.newsletter_text')) ?></p></div>
     <form method="post" action="<?= url('/novidades') ?>" data-ajax data-reset novalidate><?= csrf_input() ?><div><input type="email" name="email" placeholder="Seu melhor e-mail" aria-label="Seu e-mail" autocomplete="email" required aria-describedby="novidades-aviso"><button class="button button--accent">Cadastrar</button></div><p id="novidades-aviso">Ao cadastrar, você aceita receber e-mails da loja. <a href="<?= url('/p/privacidade') ?>">Privacidade</a></p><p class="form-error" data-form-error role="alert"></p></form>
 </div></section><?php endif; ?>
 <footer class="site-footer"><div class="wrap">
-    <div class="site-footer__brand"><img src="<?= $asset(Store::profile('brand.logo_dark', Store::profile('brand.logo'))) ?>" alt="<?= $e(CONF_SITE_NAME) ?>"><p><?= $e(Store::profile('brand.tagline')) ?></p>
+    <div class="site-footer__brand"><img src="<?= Site::asset(Store::profile('brand.logo_dark', Store::profile('brand.logo'))) ?>" alt="<?= $e(CONF_SITE_NAME) ?>"><p><?= $e(Store::profile('brand.tagline')) ?></p>
         <?php if ($social): ?><div class="social"><?php foreach ($social as $name => $address_): ?><a class="icon-button" href="<?= $e($address_) ?>" rel="noopener" target="_blank" aria-label="<?= ucfirst($name) ?>"><svg><use href="#i-<?= $name ?>"/></svg></a><?php endforeach; ?></div><?php endif; ?></div>
-    <nav aria-label="Institucional"><h2>Institucional</h2><a href="<?= url('/p/sobre') ?>">Sobre a loja</a><a href="<?= url('/diario') ?>">Blog</a><a href="<?= url('/p/privacidade') ?>">Privacidade</a><a href="<?= url('/p/termos') ?>">Termos de compra</a></nav>
-    <nav aria-label="Ajuda"><h2>Ajuda</h2><a href="<?= url('/ajuda') ?>">Central de ajuda</a><a href="<?= url('/p/trocas-e-devolucoes') ?>">Trocas e devoluções</a><a href="<?= url('/rastrear') ?>">Acompanhar pedido</a><?php if ($whatsapp): ?><a href="<?= $whatsapp ?>" rel="noopener" target="_blank">WhatsApp</a><?php endif; ?></nav>
-    <nav aria-label="Minha conta"><h2>Minha conta</h2><a href="<?= url('/conta') ?>">Meus pedidos</a><a href="<?= url('/conta') ?>">Meus dados</a><a href="<?= url('/favoritos') ?>">Favoritos</a><a href="<?= url('/carrinho') ?>">Carrinho</a></nav>
+    <?php foreach ($menus['footer'] as $column): ?><nav aria-label="<?= $e($column['title']) ?>"><h2><?= $e($column['title']) ?></h2><?php foreach (Site::links($column['items']) as $item) echo $link($item); ?></nav>
+    <?php endforeach; ?>
     <?php if ($signature = Store::profile('texts.signature')): ?><p class="script site-footer__signature" aria-hidden="true"><?= $lines($signature) ?></p><?php endif; ?>
-    <div class="site-footer__legal"><p>© <?= date('Y') ?> <?= $e(CONF_SITE_NAME) ?>. Todos os direitos reservados.<?= $document ? ' ' . (strlen($document) > 11 ? 'CNPJ ' : 'CPF ') . $e($document) . '.' : '' ?><?= $address ? ' ' . $e($address) . '.' : '' ?></p><?php if ($credit = Store::profile('credit')): ?><a href="<?= $e($credit[1]) ?>" rel="noopener" target="_blank"><?= $e($credit[0]) ?></a><?php endif; ?></div>
+    <div class="site-footer__legal"><p>© <?= date('Y') ?> <?= $e(CONF_SITE_NAME) ?>. Todos os direitos reservados.<?= $document ? ' ' . (strlen($document) > 11 ? 'CNPJ ' : 'CPF ') . $e($document) . '.' : '' ?><?= $address ? ' ' . $e($address) . '.' : '' ?></p><?php if (cms('credit') !== ''): ?><a href="<?= $e(cms('maker_url')) ?>" rel="noopener" target="_blank"><?= $e(cms('credit')) ?></a><?php endif; ?></div>
 </div></footer>
 <div class="toast" role="status" aria-live="polite" hidden></div>
 <script src="<?= $asset('js/loja.js') ?>" defer></script>

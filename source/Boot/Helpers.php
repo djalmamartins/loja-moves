@@ -748,6 +748,14 @@ function request_repeat(string $field, string $value): bool
     return false;
 }
 
+/** Identidade do CMS, definida em config/cms.php. */
+function cms(string $key): string
+{
+    static $identity;
+    $identity ??= require dirname(__DIR__, 2) . "/config/cms.php";
+    return (string)$identity[$key];
+}
+
 /**
  * Return the logo selected in settings when it exists, with a theme fallback.
  */

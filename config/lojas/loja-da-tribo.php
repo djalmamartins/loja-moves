@@ -52,7 +52,6 @@ return [
         ['title' => 'Sneakers / que contam / histórias', 'text' => '', 'button' => 'Ver sneakers', 'link' => '/categoria/sneakers', 'image' => 'brand/loja-da-tribo/banner-sneakers.jpg', 'tone' => 'dark', 'script' => true],
     ],
     'newsletter_image' => 'brand/loja-da-tribo/mural.jpg',
-    'credit' => ['Desenvolvido pela MOVES', 'https://moves.com.br'],
 
     'benefits' => [
         ['truck', 'Frete grátis', 'acima de R$ 299,00'],

@@ -36,7 +36,7 @@ final class Audit
                 $category = $pdo->query("SELECT id FROM notifications_categories WHERE uri = 'studio' LIMIT 1")->fetch();
                 if ($category) {
                     $notify = $pdo->prepare("INSERT INTO notifications (users_id, category, image, title, body, severity, link, view) VALUES (:user, :category, :image, :title, :body, :severity, :link, 0)");
-                    $notify->execute(["user" => $master->id, "category" => $category->id, "image" => "images/default.svg", "title" => "Alteração no sistema", "body" => $description, "severity" => $severity, "link" => url("/studio/notifications")]);
+                    $notify->execute(["user" => $master->id, "category" => $category->id, "image" => "images/default.svg", "title" => "Alteração no sistema", "body" => $description, "severity" => $severity, "link" => url("/painel/notifications")]);
                 }
             }
         } catch (\Throwable $exception) {

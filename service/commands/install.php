@@ -78,7 +78,7 @@ if (!$user->save()) {
     exit(1);
 }
 Db::run("INSERT INTO access_user_roles (user_id, role_id) SELECT :u, id FROM access_roles WHERE slug='super_admin' ON DUPLICATE KEY UPDATE role_id=VALUES(role_id)", ['u' => $user->id]);
-fwrite(STDOUT, "Administrador criado. Entre em " . url('/studio/login') . PHP_EOL);
+fwrite(STDOUT, "Administrador criado. Entre em " . url('/painel/login') . PHP_EOL);
 if (!getenv('ADMIN_PASSWORD')) {
     fwrite(STDOUT, "Senha inicial (anote agora, ela não aparece de novo): {$password}\n");
 }

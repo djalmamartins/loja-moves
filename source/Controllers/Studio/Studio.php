@@ -25,6 +25,10 @@ use Source\Support\Communication;
 use Source\Support\Access as AccessControl;
 use Source\Support\Email;
 use Source\Core\Connect;
+use Source\Services\Shop\Db;
+use Source\Services\Shop\ShopException;
+use Source\Services\Shop\Site;
+use Source\Services\Shop\Store;
 
 class Studio extends Controller
 {
@@ -42,14 +46,14 @@ class Studio extends Controller
 
     public function root(): void
     {
-        redirect(AccessControl::can("studio.access", Auth::user()) ? "/studio/dash" : "/studio/login");
+        redirect(AccessControl::can("studio.access", Auth::user()) ? "/painel/dash" : "/painel/login");
     }
 
     public function login(?array $data): void
     {
         $helpDesk = $this->isHelpDeskRequest();
         if (AccessControl::can("studio.access", Auth::user())) {
-            redirect($helpDesk ? "/studio/dash" : "/studio/dash");
+            redirect($helpDesk ? "/painel/dash" : "/painel/dash");
         }
 
         if (!empty($data)) {
@@ -77,19 +81,19 @@ class Studio extends Controller
                 echo json_encode(["message" => $this->message->warning("Sua conta não possui acesso a este ambiente.")->render()]);
                 return;
             }
-            echo json_encode(["redirect" => url($helpDesk ? "/studio/dash" : "/studio/dash")]);
+            echo json_encode(["redirect" => url($helpDesk ? "/painel/dash" : "/painel/dash")]);
             return;
         }
 
         echo $this->view->render("components/login/login", [
             "head" => $this->seo->render(
-                "Studio - " . CONF_SITE_NAME,
+                "Entrar - " . CONF_SITE_NAME . " | " . cms("name"),
                 CONF_SITE_DESC,
-                url($helpDesk ? "/helpdesk/login" : "/studio/login"),
-                themeStudio("/assets/images/favicon.png", "default")
+                url($helpDesk ? "/helpdesk/login" : "/painel/login"),
+                themeStudio("/assets/images/" . cms("symbol"), "default")
             ),
             "cookie" => filter_input(INPUT_COOKIE, "authEmail"),
-            "adminBase" => $helpDesk ? "/helpdesk" : "/studio",
+            "adminBase" => $helpDesk ? "/helpdesk" : "/painel",
             "loginEnvironment" => $helpDesk ? "helpdesk" : "studio"
         ]);
     }
@@ -98,22 +102,29 @@ class Studio extends Controller
     {
         $helpDesk = $this->isHelpDeskRequest();
         Auth::logout();
-        redirect($helpDesk ? "/helpdesk/login" : "/studio/login");
+        redirect($helpDesk ? "/helpdesk/login" : "/painel/login");
     }
 
     public function dash(): void
     {
         $user = $this->guard("dashboard.view");
-        echo $this->view->render("components/dash/home", $this->viewData("Dashboard", "dash", $user, [
-            "pagesCount" => (new Page())->find()->count(),
-            "postsCount" => (new Post())->find()->count(),
-            "publishedCount" => (new Post())->find("status = :s", "s=post")->count(),
-            "categoriesCount" => (new Category())->find()->count(),
-            "usersCount" => (new User())->find()->count(),
-            "recentPosts" => (new Post())->find()->order("id DESC")->limit(5)->fetch(true) ?: [],
-            "recentUsers" => (new User())->find()->order("id DESC")->limit(4)->fetch(true) ?: [],
-            "accessDays" => (new Access())->find()->order("created_at DESC")->limit(7)->fetch(true) ?: [],
-            "onlineCount" => (new Online())->findByActive(true) ?: 0
+        $steps = [];
+        if ($user->can("settings.manage") && $user->can("shop.integrations")) {
+            $steps = [
+                [(bool)Db::value("SELECT 1 FROM shop_products WHERE status='active' LIMIT 1"), "Publicar produtos", "Cadastre o primeiro produto", "/painel/loja/produtos"],
+                [Store::enabled("payment.mercadopago.enabled") || Store::enabled("payment.pix.enabled"), "Receber pagamentos", "Ligue o Mercado Pago ou o Pix na sua chave", "/painel/loja/integracoes#pagamento"],
+                [(Store::enabled("shipping.table.enabled") && Db::value("SELECT 1 FROM shop_shipping_rates LIMIT 1")) || Store::enabled("shipping.melhorenvio.enabled") || Store::enabled("shipping.pickup.enabled"), "Calcular a entrega", "Ligue o Melhor Envio, a tabela própria ou a retirada", "/painel/loja/integracoes#entrega"],
+                [CONF_SITE_WHATSAPP !== "" || CONF_MAIL_SUPPORT !== "", "Informar um contato", "WhatsApp ou e-mail de atendimento", "/painel/settings#contact"],
+                [CONF_MAIL_HOST !== "", "Enviar e-mails", "Sem servidor de e-mail o cliente não recebe avisos do pedido", "/painel/settings#mail"],
+            ];
+        }
+        $paid = "status IN ('paid','processing','shipped','delivered')";
+        echo $this->view->render("components/dash/home", $this->viewData("Início", "dash", $user, [
+            "pagesCount" => (int)Db::value("SELECT COUNT(*) FROM pages WHERE status='post'"),
+            "postsCount" => (int)Db::value("SELECT COUNT(*) FROM posts WHERE status='post'"),
+            "views" => (int)Db::value("SELECT COALESCE(SUM(pages),0) FROM report_access WHERE created_at>=DATE_SUB(CURDATE(), INTERVAL 6 DAY)"),
+            "sales" => $user->can("shop.orders") ? Db::one("SELECT COALESCE(SUM(IF({$paid} AND paid_at>=DATE_SUB(NOW(), INTERVAL 30 DAY),total,0)),0) total, COALESCE(SUM({$paid} AND paid_at>=DATE_SUB(NOW(), INTERVAL 30 DAY)),0) orders, COALESCE(SUM(status IN ('paid','processing')),0) to_ship FROM shop_orders") : null,
+            "steps" => $steps
         ]));
     }
 
@@ -138,11 +149,11 @@ class Studio extends Controller
         $user = $this->guard("articles.manage");
         $search = trim((string)($data["s"] ?? ""));
         if ($search !== "" && empty($data["page"])) {
-            redirect("/studio/blog/home?search=" . urlencode($search));
+            redirect("/painel/blog/home?search=" . urlencode($search));
         }
         $search = trim((string)($_GET["search"] ?? $search));
         $find = (new Post())->find($search ? "title LIKE :s" : null, $search ? "s=%{$search}%" : null);
-        $pager = new Pager(url("/studio/blog/home/p/") . "page" . ($search ? "?search=" . urlencode($search) : ""));
+        $pager = new Pager(url("/painel/blog/home/p/") . "page" . ($search ? "?search=" . urlencode($search) : ""));
         $pager->pager($find->count(), 20, (int)($data["page"] ?? 1));
 
         echo $this->view->render("components/blog/home", $this->viewData("Artigos", "blog", $user, [
@@ -158,7 +169,7 @@ class Studio extends Controller
         $id = filter_var($data["id"] ?? null, FILTER_VALIDATE_INT);
         $post = $id ? (new Post())->findById($id) : null;
         if ($id && !$post) {
-            redirect("/studio/blog/home");
+            redirect("/painel/blog/home");
             return;
         }
 
@@ -181,7 +192,7 @@ class Studio extends Controller
                 if ($coverPath) {
                     (new Upload())->remove($coverPath);
                 }
-                echo json_encode(["redirect" => url("/studio/blog/home")]);
+                echo json_encode(["redirect" => url("/painel/blog/home")]);
                 return;
             }
 
@@ -269,7 +280,7 @@ class Studio extends Controller
                 $articleMessage->target_user_id = null;
                 $articleMessage->severity = "info";
                 $articleMessage->delivery_channels = "system";
-                $articleMessage->link = $post->status === "post" ? url("/artigos/{$post->uri}") : url("/artigos");
+                $articleMessage->link = $post->status === "post" ? url("/diario/{$post->uri}") : url("/painel/blog/home");
                 $articleMessage->status = "sent";
                 $articleMessage->expires_at = date("Y-m-d H:i:s", strtotime("+1 month"));
                 if ($articleMessage->save()) {
@@ -280,7 +291,7 @@ class Studio extends Controller
                 }
             }
             $this->message->success($status === "post" ? "Artigo publicado com sucesso." : "Rascunho salvo com sucesso.")->flash();
-            echo json_encode(["redirect" => url("/studio/blog/post/{$post->id}")]);
+            echo json_encode(["redirect" => url("/painel/blog/post/{$post->id}")]);
             return;
         }
 
@@ -333,7 +344,7 @@ class Studio extends Controller
                 "title" => htmlspecialchars($item->title, ENT_QUOTES, "UTF-8"),
                 "body" => htmlspecialchars((string)$item->body, ENT_QUOTES, "UTF-8"),
                 "severity" => $item->severity ?: "info",
-                "action_url" => url("/studio/notifications/action/{$item->id}"),
+                "action_url" => url("/painel/notifications/action/{$item->id}"),
                 "content_url" => $this->safeNotificationLink((string)$item->link),
                 "created_at" => date_fmt($item->created_at, "d/m/Y H:i"),
                 "view" => (int)$item->view
@@ -348,10 +359,10 @@ class Studio extends Controller
         $id = filter_var($data["id"] ?? null, FILTER_VALIDATE_INT);
         $notification = $id ? (new Notification())->find("id = :id AND users_id = :user", "id={$id}&user={$user->id}")->fetch() : null;
         if (!$notification) {
-            redirect("/studio/dash");
+            redirect("/painel/dash");
             return;
         }
-        $link = $this->safeNotificationLink((string)$notification->link) ?: url("/studio/dash");
+        $link = $this->safeNotificationLink((string)$notification->link) ?: url("/painel/dash");
         $notification->view = 1;
         $notification->read_at = date("Y-m-d H:i:s");
         $notification->save();
@@ -376,7 +387,7 @@ class Studio extends Controller
         $notification->read_at = date("Y-m-d H:i:s");
         $notification->save();
         $response = ["read" => true];
-        if ($action === "open") { $response["redirect"] = $this->safeNotificationLink((string)$notification->link) ?: url("/studio/dash"); }
+        if ($action === "open") { $response["redirect"] = $this->safeNotificationLink((string)$notification->link) ?: url("/painel/dash"); }
         echo json_encode($response);
     }
 
@@ -527,7 +538,7 @@ class Studio extends Controller
         if ($message->status === "sent") { $this->deliverNotificationMessage($message); }
         $channelLabel = $deliveryChannels === "both" ? "notificação e e-mail" : ($deliveryChannels === "email" ? "e-mail" : "notificação");
         $this->message->success($message->status === "scheduled" ? ucfirst($channelLabel) . " agendado(a)." : ucfirst($channelLabel) . " preparado(a) para envio.")->flash();
-        echo json_encode(["redirect" => url("/studio/notifications")]);
+        echo json_encode(["redirect" => url("/painel/notifications")]);
     }
 
     public function mailQueueAction(?array $data): void
@@ -603,7 +614,7 @@ class Studio extends Controller
                 echo json_encode(["message" => $category->message()->render()]);
                 return;
             }
-            echo json_encode(["redirect" => url("/studio/blog/categories")]);
+            echo json_encode(["redirect" => url("/painel/blog/categories")]);
             return;
         }
 
@@ -635,12 +646,21 @@ class Studio extends Controller
                     return;
                 }
                 $target->destroy();
-                echo json_encode(["redirect" => url("/studio/pages")]);
+                echo json_encode(["redirect" => url("/painel/pages")]);
                 return;
             }
             $page = $page ?: new Page();
             $page->title = trim(strip_tags($data["title"] ?? ""));
-            $page->uri = str_slug(trim(strip_tags($data["uri"] ?? $page->title)));
+            $page->uri = str_slug(trim(strip_tags(($data["uri"] ?? "") ?: $page->title)));
+            if ($page->title === "" || $page->uri === "") {
+                $this->jsonMessage("Escreva o título da página.", "warning");
+                return;
+            }
+            if ((new Page())->find("uri = :u AND id != :i", "u={$page->uri}&i=" . (int)($page->id ?? 0))->count()) {
+                $this->jsonMessage("Já existe uma página com este endereço.", "warning");
+                return;
+            }
+            $page->description = mb_substr(trim(strip_tags((string)($data["description"] ?? ""))), 0, 160) ?: null;
             $page->content = $data["content"] ?? "";
             $page->author = $user->id;
             $page->status = in_array(($data["status"] ?? "draft"), ["post", "draft", "trash"], true) ? $data["status"] : "draft";
@@ -655,7 +675,8 @@ class Studio extends Controller
                 echo json_encode(["message" => $page->message()->render()]);
                 return;
             }
-            echo json_encode(["redirect" => url("/studio/page/{$page->id}")]);
+            $this->message->success("Página salva.")->flash();
+            echo json_encode(["redirect" => url("/painel/page/{$page->id}")]);
             return;
         }
         echo $this->view->render("components/pages/form", $this->viewData($page ? "Editar página" : "Nova página", "pages", $user, ["page" => $page]));
@@ -790,7 +811,7 @@ class Studio extends Controller
         $total = count($files);
         $page = max(1, (int)($data["page"] ?? 1));
         $filterQuery = http_build_query(array_filter(["q" => $search, "type" => $type, "orientation" => $orientation, "usage" => $usageFilter, "sort" => $sort !== "newest" ? $sort : "", "period" => $period !== "all" ? $period : "", "date_from" => !empty($_GET["date_from"]) ? $dateFrom : "", "date_to" => !empty($_GET["date_to"]) ? $dateTo : ""], static fn($value) => $value !== "" && $value !== null));
-        $pager = new Pager(url("/studio/media/p/") . "page" . ($filterQuery ? "?{$filterQuery}" : ""), "Página", ["Página anterior", "‹"], ["Próxima página", "›"]);
+        $pager = new Pager(url("/painel/media/p/") . "page" . ($filterQuery ? "?{$filterQuery}" : ""), "Página", ["Página anterior", "‹"], ["Próxima página", "›"]);
         $pager->pager($total, 25, $page, 2);
         $visibleFiles = array_slice($files, $pager->offset(), $pager->limit());
         foreach ($visibleFiles as &$visibleFile) {
@@ -882,6 +903,12 @@ class Studio extends Controller
                     $count += $matches;
                     $labels[] = "{$matches} em {$label}";
                 }
+            }
+            $stmt = $pdo->prepare("SELECT COUNT(*) FROM shop_settings WHERE name LIKE 'site.%' AND value LIKE :path");
+            $stmt->execute(["path" => '%"' . addcslashes($storedPath, "%_\\") . '"%']);
+            if ($stmt->fetchColumn() > 0) {
+                $count++;
+                $labels[] = "aparência ou página inicial";
             }
             foreach (["posts" => "conteúdos de artigos", "pages" => "conteúdos de páginas"] as $table => $label) {
                 $stmt = $pdo->prepare("SELECT COUNT(*) FROM `{$table}` WHERE `content` LIKE :path");
@@ -1132,19 +1159,34 @@ class Studio extends Controller
         $category = (new NotificationCategory())->findByUri("studio");
         if ($category) return $category;
         $category = new NotificationCategory();
-        $category->title = "Studio";
+        $category->title = "Painel";
         $category->uri = "studio";
-        $category->description = "Avisos operacionais do Studio";
+        $category->description = "Avisos operacionais do painel";
         $category->type = "system";
         return $category->save() ? $category : null;
     }
 
     /** @return array<int, User> */
-    public function slides(): void
+    public function slides(?array $data): void
     {
         $user = $this->guard("slides.manage");
-        echo $this->view->render("components/slides/home", $this->viewData("Banners e destaques", "slides", $user, [
-            "slides" => (new AppSlides())->find()->order("id DESC")->fetch(true) ?: []
+        if (($data["action"] ?? "") === "move") {
+            $this->respond($data, static function () use ($data): array {
+                $ids = array_map(static fn(object $s): int => (int)$s->id, Db::all("SELECT id FROM slides ORDER BY sort_order, id"));
+                $from = array_search((int)($data["slide_id"] ?? 0), $ids, true);
+                $to = $from + (($data["to"] ?? "") === "up" ? -1 : 1);
+                if ($from !== false && isset($ids[$to])) {
+                    [$ids[$from], $ids[$to]] = [$ids[$to], $ids[$from]];
+                    foreach ($ids as $place => $id) {
+                        Db::run("UPDATE slides SET sort_order=:o WHERE id=:i", ["o" => $place + 1, "i" => $id]);
+                    }
+                }
+                return ["reload" => true];
+            });
+            return;
+        }
+        echo $this->view->render("components/slides/home", $this->viewData("Destaques", "slides", $user, [
+            "slides" => (new AppSlides())->find()->order("sort_order, id")->fetch(true) ?: []
         ]));
     }
 
@@ -1153,42 +1195,50 @@ class Studio extends Controller
         $user = $this->guard("slides.manage");
         $id = filter_var($data["id"] ?? null, FILTER_VALIDATE_INT);
         $slide = $id ? (new AppSlides())->findById($id) : null;
+        if ($id && !$slide) {
+            redirect("/painel/slides");
+        }
         if (!empty($data["action"])) {
-            if (!csrf_verify($data)) {
-                $this->jsonMessage("Sessão expirada. Atualize a página.", "error");
-                return;
-            }
-            if ($data["action"] === "delete") {
-                (new AppSlides())->findById((int)($data["slide_id"] ?? 0))?->destroy();
-                echo json_encode(["redirect" => url("/studio/slides")]);
-                return;
-            }
-            $slide = $slide ?: new AppSlides();
-            $slide->title = trim(strip_tags($data["title"] ?? ""));
-            $slide->uri = str_slug($slide->title);
-            $slide->content = $data["content"] ?? "";
-            $slide->subtitle = trim(strip_tags($data["subtitle"] ?? "")) ?: null;
-            $slide->button = trim(strip_tags($data["button"] ?? "")) ?: null;
-            $link = trim((string)($data["link"] ?? ""));
-            $slide->link = preg_match("~^(https://|/)~", $link) ? $link : null;
-            $slide->author = $user->id;
-            $slide->status = in_array(($data["status"] ?? "draft"), ["post", "draft", "trash"], true) ? $data["status"] : "draft";
-            $slide->position = in_array(($data["position"] ?? "left"), ["left", "center", "right"], true) ? $data["position"] : "left";
-            $slide->post_at = date("Y-m-d H:i:s");
-            $libraryCover = $this->safeMediaSelection((string)($data["library_cover"] ?? ""));
-            if ($libraryCover) $slide->cover = $libraryCover;
-            if (!empty($_FILES["cover"]["tmp_name"])) {
-                $cover = (new Upload())->image($_FILES["cover"], $slide->uri, 1920);
-                if ($cover) $slide->cover = $cover;
-            }
-            if (!$slide->save()) {
-                echo json_encode(["message" => $slide->message()->render()]);
-                return;
-            }
-            echo json_encode(["redirect" => url("/studio/slide/{$slide->id}")]);
+            $this->respond($data, function () use ($data, $slide, $user): array {
+                if ($data["action"] === "delete") {
+                    $slide?->destroy();
+                    \Source\Support\Audit::record("delete", "slides", $slide->id ?? null);
+                    return ["redirect" => url("/painel/slides")];
+                }
+                $title = $this->text($data, "title", 120);
+                if ($title === "") {
+                    throw new ShopException("Escreva o título do destaque.");
+                }
+                $link = trim((string)($data["link"] ?? ""));
+                $isNew = !$slide;
+                $slide ??= new AppSlides();
+                $slide->title = $title;
+                $slide->uri = str_slug($title) ?: "destaque";
+                $slide->content = ($slide->content ?? "") ?: $title; // o modelo exige o campo, que a loja não mostra
+                $slide->subtitle = $this->text($data, "subtitle", 300) ?: null;
+                $slide->button = $this->text($data, "button", 60) ?: null;
+                $slide->link = $link === "" ? null : Site::link($link);
+                $slide->author = $user->id;
+                $slide->status = ($data["status"] ?? "") === "post" ? "post" : "draft";
+                $slide->position = in_array($data["position"] ?? "", ["left", "center", "right"], true) ? $data["position"] : "left";
+                $slide->cover = $this->uploadedImage("cover", "destaque") ?? $this->safeMediaSelection((string)($data["library_cover"] ?? "")) ?? $slide->cover ?? null;
+                if ($slide->status === "post" && !$slide->cover) {
+                    throw new ShopException("Escolha uma imagem antes de publicar o destaque.");
+                }
+                if ($isNew) {
+                    $slide->post_at = date("Y-m-d H:i:s");
+                    $slide->sort_order = 1 + (int)Db::value("SELECT COALESCE(MAX(sort_order),0) FROM slides");
+                }
+                if (!$slide->save()) {
+                    throw new ShopException("Não foi possível salvar o destaque.");
+                }
+                \Source\Support\Audit::record($isNew ? "create" : "update", "slides", (int)$slide->id, [], ["title" => $title, "status" => $slide->status]);
+                $this->message->success("Destaque salvo.")->flash();
+                return ["redirect" => url("/painel/slides")];
+            });
             return;
         }
-        echo $this->view->render("components/slides/form", $this->viewData($slide ? "Editar destaque" : "Novo destaque", "slides", $user, ["slide" => $slide]));
+        echo $this->view->render("components/slides/form", $this->viewData($slide ? "Editar destaque" : "Novo destaque", "slides", $user, ["slide" => $slide, "destinations" => Site::destinations()]));
     }
 
     public function reports(): void
@@ -1232,7 +1282,7 @@ class Studio extends Controller
             }
             return;
         }
-        $product = in_array($_GET["product"] ?? "", ["web", "app", "studio", "erp", "support"], true) ? $_GET["product"] : "studio";
+        $product = in_array($_GET["product"] ?? "", ["web", "studio"], true) ? $_GET["product"] : "studio";
         $stmt = $pdo->prepare("SELECT v.*,CONCAT(u.first_name,' ',u.last_name) author_name FROM movesos_versions v LEFT JOIN users u ON u.id=v.created_by WHERE v.product=:product ORDER BY v.id DESC LIMIT 50");
         $stmt->execute(["product" => $product]);
         $versions = $stmt->fetchAll() ?: [];
@@ -1449,10 +1499,10 @@ class Studio extends Controller
         $user = Auth::user();
         if (!$user || !AccessControl::can("studio.access", $user)) {
             Auth::logout();
-            redirect($this->isHelpDeskRequest() ? "/helpdesk/login" : "/studio/login");
+            redirect($this->isHelpDeskRequest() ? "/helpdesk/login" : "/painel/login");
         }
         if ($permission && !AccessControl::can($permission, $user)) {
-            redirect(($this->isHelpDeskRequest() ? "/helpdesk" : "/studio") . "/ops/403");
+            redirect(($this->isHelpDeskRequest() ? "/helpdesk" : "/painel") . "/ops/403");
         }
         return $user;
     }
@@ -1477,7 +1527,7 @@ class Studio extends Controller
         return preg_replace("~^" . preg_quote(CONF_UPLOAD_DIR . "/", "~") . "~", "", str_replace($root . "/", "", $candidate));
     }
 
-    private function safeSvgUpload(array $file): ?string
+    protected function safeSvgUpload(array $file): ?string
     {
         $tmp = (string)($file["tmp_name"] ?? "");
         if (($file["error"] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($tmp) || filesize($tmp) > 524288) return null;
@@ -1529,10 +1579,10 @@ class Studio extends Controller
             \Source\Support\AppLogger::exception($exception, "versioning", ["event_type" => "current_version_lookup_failed"]);
         }
         return array_merge(["head" => $this->seo->render(
-            $title . " - " . CONF_SITE_NAME,
+            $title . " - " . CONF_SITE_NAME . " | " . cms("name"),
             CONF_SITE_DESC,
-            url($this->isHelpDeskRequest() ? "/helpdesk" : "/studio"),
-            themeStudio("/assets/images/favicon.png", "default")
+            url($this->isHelpDeskRequest() ? "/helpdesk" : "/painel"),
+            themeStudio("/assets/images/" . cms("symbol"), "default")
         ), "title" => $title, "app" => $app, "user" => $user, "currentVersion" => $currentVersion, "adminBase" => $this->environmentBase()], $data);
     }
 
@@ -1544,7 +1594,7 @@ class Studio extends Controller
 
     private function environmentBase(): string
     {
-        return $this->isHelpDeskRequest() ? "/helpdesk" : "/studio";
+        return $this->isHelpDeskRequest() ? "/helpdesk" : "/painel";
     }
 
     private function ensureVersionStorage(): void
@@ -1570,7 +1620,7 @@ class Studio extends Controller
             if ($productColumn && !str_contains((string)$productColumn->Type, "'support'")) {
                 $pdo->exec("ALTER TABLE movesos_versions MODIFY product ENUM('web','app','studio','erp','support') NOT NULL DEFAULT 'studio'");
             }
-            $seed = $pdo->prepare("INSERT INTO movesos_versions(product,version,name,notes,status,created_by,published_at) SELECT :product,:version,'Fundação','Versão inicial deste produto no MovesOS.','current',NULL,NOW() WHERE NOT EXISTS (SELECT 1 FROM movesos_versions WHERE product=:product_check)");
+            $seed = $pdo->prepare("INSERT INTO movesos_versions(product,version,name,notes,status,created_by,published_at) SELECT :product,:version,'Fundação','Versão inicial deste produto no CMS.','current',NULL,NOW() WHERE NOT EXISTS (SELECT 1 FROM movesos_versions WHERE product=:product_check)");
             foreach (["web" => VERSION_SITE, "app" => VERSION_APP, "studio" => VERSION_STUDIO, "erp" => VERSION_ERP, "support" => VERSION_SUPPORT] as $product => $version) {
                 $seed->execute(["product" => $product, "version" => $version, "product_check" => $product]);
             }
@@ -1596,6 +1646,41 @@ class Studio extends Controller
         (new Notification())->delete("created_at < DATE_SUB(NOW(), INTERVAL 1 MONTH) OR (expires_at IS NOT NULL AND expires_at <= NOW())", null);
     }
 
+    /** Confere o CSRF, executa e devolve JSON. Erros de regra viram mensagem; o resto segue para o log. */
+    protected function respond(array $data, callable $work): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        if (!csrf_verify($data)) {
+            $this->jsonMessage('Sessão expirada. Atualize a página.', 'error');
+            return;
+        }
+        try {
+            echo json_encode($work(), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        } catch (ShopException $exception) {
+            $this->jsonMessage($exception->getMessage(), 'warning');
+        }
+    }
+
+    protected function text(array $data, string $key, int $limit): string
+    {
+        $value = $data[$key] ?? '';
+        return is_scalar($value) ? mb_substr(trim(strip_tags((string)$value)), 0, $limit) : '';
+    }
+
+    /** Guarda a imagem enviada no campo e devolve o caminho dela. Sem envio, devolve null. */
+    protected function uploadedImage(string $field, string $name, ?int $index = null, int $width = 2000): ?string
+    {
+        $file = $_FILES[$field] ?? null;
+        if ($file && $index !== null) {
+            $file = array_map(static fn($value) => is_array($value) ? ($value[$index] ?? null) : null, $file);
+        }
+        if (!$file || empty($file["tmp_name"])) {
+            return null;
+        }
+        $path = (new Upload())->image($file, $name . "-" . bin2hex(random_bytes(4)), $width);
+        return $path ?: throw new ShopException("A imagem enviada não é válida. Use JPG, PNG ou WebP.");
+    }
+
     protected function jsonMessage(string $text, string $type): void
     {
         echo json_encode(["message" => $this->message->{$type}($text)->render()]);
@@ -1603,7 +1688,7 @@ class Studio extends Controller
 
     private function safeNotificationLink(string $link): ?string
     {
-        if ($link === "") { return url("/studio/dash"); }
+        if ($link === "") { return url("/painel/dash"); }
         if (str_starts_with($link, "/") && !str_starts_with($link, "//")) { return $link; }
         $scheme = strtolower((string)parse_url($link, PHP_URL_SCHEME));
         $host = strtolower((string)parse_url($link, PHP_URL_HOST));

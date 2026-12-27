@@ -25,8 +25,8 @@ $row = function ($variant, string $i) use ($options, $e, $money): string {
     <?php return (string)ob_get_clean();
 };
 ?>
-<section class="studio-page-header"><div><p class="studio-eyebrow">Produtos</p><h1 class="studio-page-title"><?= $product ? $e($product->name) : 'Novo produto' ?></h1><p class="studio-page-description"><?= $product ? 'Alterações de estoque valem para a loja e para os marketplaces.' : 'O produto só aparece na loja quando a situação for "À venda".' ?></p></div><a class="studio-btn" href="<?= url('/studio/loja/produtos') ?>">Voltar</a></section>
-<form action="<?= url('/studio/loja/produto' . ($product ? "/{$product->id}" : '')) ?>" method="post" enctype="multipart/form-data">
+<section class="studio-page-header"><div><p class="studio-eyebrow">Produtos</p><h1 class="studio-page-title"><?= $product ? $e($product->name) : 'Novo produto' ?></h1><p class="studio-page-description"><?= $product ? 'Alterações de estoque valem para a loja e para os marketplaces.' : 'O produto só aparece na loja quando a situação for "À venda".' ?></p></div><a class="studio-btn" href="<?= url('/painel/loja/produtos') ?>">Voltar</a></section>
+<form action="<?= url('/painel/loja/produto' . ($product ? "/{$product->id}" : '')) ?>" method="post" enctype="multipart/form-data">
     <?= csrf_input() ?><input type="hidden" name="action" value="save">
     <div class="loja-cols">
         <div>
@@ -70,7 +70,7 @@ $row = function ($variant, string $i) use ($options, $e, $money): string {
 <div class="loja-cols" style="margin-top:16px">
     <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Últimos movimentos de estoque</h2></header><?php if (!$moves): ?><div class="studio-empty">Nenhum movimento ainda.</div><?php endif; ?>
         <ul class="loja-list"><?php foreach ($moves as $move): ?><li><span><?= $e($move->sku) ?><small><?= date_fmt($move->created_at, 'd/m/Y H:i') ?> · <?= ['sale' => 'Venda', 'return' => 'Devolução', 'adjust' => 'Ajuste'][$move->reason] ?? $e($move->reason) ?> <?= $e($move->reference) ?></small></span><strong><?= $move->quantity > 0 ? '+' : '' ?><?= (int)$move->quantity ?></strong></li><?php endforeach; ?></ul></section>
-    <section class="studio-panel"><p class="loja-help" style="margin-top:0">Produtos que já foram vendidos ou anunciados não podem ser excluídos. Nesses casos, mude a situação para Arquivado.</p><form action="<?= url("/studio/loja/produto/{$product->id}") ?>" method="post"><?= csrf_input() ?><input type="hidden" name="action" value="delete"><button class="studio-btn danger" data-confirm-submit="Excluir este produto?">Excluir produto</button></form></section>
+    <section class="studio-panel"><p class="loja-help" style="margin-top:0">Produtos que já foram vendidos ou anunciados não podem ser excluídos. Nesses casos, mude a situação para Arquivado.</p><form action="<?= url("/painel/loja/produto/{$product->id}") ?>" method="post"><?= csrf_input() ?><input type="hidden" name="action" value="delete"><button class="studio-btn danger" data-confirm-submit="Excluir este produto?">Excluir produto</button></form></section>
 </div>
 <?php endif; ?>
 <?php $this->start('scripts') ?><script>

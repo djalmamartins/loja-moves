@@ -12,7 +12,7 @@ $themeRoot = moves_container_path("studio", "default");
 $css = new CSS();
 // O Studio possui identidade e componentes próprios. Do Organic preservamos
 // exclusivamente o CSS do editor de conteúdo.
-foreach ([$themeRoot . "/assets/vendor/organic-editor/organic-editor.min.css", $themeRoot . "/assets/css/studio-icons.css", $themeRoot . "/assets/css/admin.css", $themeRoot . "/assets/css/studio-system.css", $themeRoot . "/assets/css/loja.css"] as $asset) {
+foreach ([$themeRoot . "/assets/vendor/organic-editor/organic-editor.min.css", $themeRoot . "/assets/css/studio-icons.css", $themeRoot . "/assets/css/admin.css", $themeRoot . "/assets/css/studio-system.css", $themeRoot . "/assets/css/loja.css", $themeRoot . "/assets/css/cms.css"] as $asset) {
     if (is_file($asset)) $css->add($asset);
 }
 $cssTarget = $themeRoot . "/assets/studio.min.css";
@@ -21,6 +21,7 @@ chmod($cssTarget, 0664);
 
 $js = new JS();
 $js->add($themeRoot . "/assets/js/scripts.js");
+$js->add($themeRoot . "/assets/js/cms.js");
 $jsTarget = $themeRoot . "/assets/studio.min.js";
 $js->minify($jsTarget);
 chmod($jsTarget, 0664);

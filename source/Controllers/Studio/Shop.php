@@ -23,7 +23,7 @@ use Source\Support\Audit;
 use Source\Support\Pager;
 use Source\Support\Upload;
 
-/** Área da loja no Studio. Reaproveita sessão, permissões, auditoria e layout do Organic Code. */
+/** Área da loja no painel. Reaproveita sessão, permissões, auditoria e layout do Organic Code. */
 class Shop extends Studio
 {
     private const SECRET_FIELDS = [
@@ -79,7 +79,7 @@ class Shop extends Studio
             $params['s'] = $status;
         }
         $where = implode(' AND ', $where);
-        $pager = $this->pagination('/studio/loja/produtos', (int)Db::value("SELECT COUNT(*) FROM shop_products p WHERE {$where}", $params));
+        $pager = $this->pagination('/painel/loja/produtos', (int)Db::value("SELECT COUNT(*) FROM shop_products p WHERE {$where}", $params));
         echo $this->view->render('components/loja/products', $this->viewData('Produtos', 'loja-produtos', $user, [
             'products' => Db::all(
                 "SELECT p.*, (SELECT path FROM shop_product_images i WHERE i.product_id=p.id ORDER BY position, id LIMIT 1) image, COUNT(v.id) variants,
@@ -97,7 +97,7 @@ class Shop extends Studio
         $id = (int)($data['id'] ?? 0);
         $product = $id ? Catalog::productById($id) : null;
         if ($id && !$product) {
-            redirect('/studio/loja/produtos');
+            redirect('/painel/loja/produtos');
         }
         if (!empty($data['action'])) {
             $this->respond($data, function () use ($data, $product, $user): array {
@@ -108,7 +108,7 @@ class Shop extends Studio
                 $this->storeImages($productId, $data);
                 Audit::record($product ? 'update' : 'create', 'shop_products', $productId, ['name' => $product->name ?? null, 'status' => $product->status ?? null], ['name' => $data['name'], 'status' => $data['status'] ?? 'draft']);
                 $this->message->success('Produto salvo.')->flash();
-                return ['redirect' => url("/studio/loja/produto/{$productId}")];
+                return ['redirect' => url("/painel/loja/produto/{$productId}")];
             });
             return;
         }
@@ -128,7 +128,7 @@ class Shop extends Studio
         }
         Db::run('DELETE FROM shop_products WHERE id=:id', ['id' => $product->id]);
         Audit::record('delete', 'shop_products', $product->id, ['name' => $product->name]);
-        return ['redirect' => url('/studio/loja/produtos')];
+        return ['redirect' => url('/painel/loja/produtos')];
     }
 
     private function saveProduct(array $data, ?object $product, int $userId): int
@@ -287,7 +287,7 @@ class Shop extends Studio
                 if ($data['action'] === 'delete') {
                     Db::run('DELETE FROM shop_categories WHERE id=:id', ['id' => $id]);
                     Audit::record('delete', 'shop_categories', $id);
-                    return ['redirect' => url('/studio/loja/categorias')];
+                    return ['redirect' => url('/painel/loja/categorias')];
                 }
                 $name = $this->text($data, 'name', 120);
                 if ($name === '') {
@@ -300,13 +300,17 @@ class Shop extends Studio
                     }
                 }
                 $row = ['name' => $name, 'parent_id' => $parent ?: null, 'description' => $this->text($data, 'description', 500) ?: null, 'position' => (int)($data['position'] ?? 0), 'active' => empty($data['active']) ? 0 : 1];
+                $image = $this->uploadedImage('image', 'categoria', null, 1200) ?? $this->safeMediaSelection((string)($data['library_image'] ?? ''));
+                if ($image || !empty($data['remove_image'])) {
+                    $row['image'] = $image;
+                }
                 if ($id) {
                     Db::update('shop_categories', $id, $row);
                 } else {
                     $id = Db::insert('shop_categories', $row + ['slug' => Catalog::uniqueSlug('shop_categories', $name)]);
                 }
                 Audit::record('update', 'shop_categories', $id, [], $row);
-                return ['redirect' => url('/studio/loja/categorias')];
+                return ['redirect' => url('/painel/loja/categorias')];
             });
             return;
         }
@@ -331,7 +335,7 @@ class Shop extends Studio
             $params['s'] = $status;
         }
         $where = implode(' AND ', $where);
-        $pager = $this->pagination('/studio/loja/pedidos', (int)Db::value("SELECT COUNT(*) FROM shop_orders WHERE {$where}", $params));
+        $pager = $this->pagination('/painel/loja/pedidos', (int)Db::value("SELECT COUNT(*) FROM shop_orders WHERE {$where}", $params));
         echo $this->view->render('components/loja/orders', $this->viewData('Pedidos', 'loja-pedidos', $user, [
             'orders' => Db::all("SELECT * FROM shop_orders WHERE {$where} ORDER BY id DESC LIMIT {$pager->limit()} OFFSET {$pager->offset()}", $params),
             'search' => $search, 'status' => $status, 'paginator' => $pager->render(),
@@ -343,7 +347,7 @@ class Shop extends Studio
         $user = $this->guard('shop.orders');
         $order = Orders::find((int)($data['id'] ?? 0));
         if (!$order) {
-            redirect('/studio/loja/pedidos');
+            redirect('/painel/loja/pedidos');
         }
         $id = (int)$order->id;
         if (!empty($data['action'])) {
@@ -355,7 +359,7 @@ class Shop extends Studio
                     case 'refund':
                         $automatic = Payments::refund($id, (int)$user->id);
                         $this->message->success($automatic ? 'Reembolso feito pelo provedor.' : 'Pedido marcado como reembolsado. Devolva o valor ao cliente pelo seu banco.')->flash();
-                        return ['redirect' => url("/studio/loja/pedido/{$id}")];
+                        return ['redirect' => url("/painel/loja/pedido/{$id}")];
                     case 'refresh':
                         if (!Payments::refreshOrder($id)) {
                             throw new ShopException('O provedor de pagamento não respondeu agora.');
@@ -394,7 +398,7 @@ class Shop extends Studio
                         break;
                 }
                 Audit::record('update', 'shop_orders', $id, ['status' => $order->status], ['status' => Orders::find($id)->status]);
-                return ['redirect' => url("/studio/loja/pedido/{$id}")];
+                return ['redirect' => url("/painel/loja/pedido/{$id}")];
             });
             return;
         }
@@ -412,11 +416,11 @@ class Shop extends Studio
                 $id = (int)($data['subscriber_id'] ?? 0);
                 Db::run('DELETE FROM shop_subscribers WHERE id=:id', ['id' => $id]);
                 Audit::record('delete', 'shop_subscribers', $id);
-                return ['redirect' => url('/studio/loja/novidades')];
+                return ['redirect' => url('/painel/loja/novidades')];
             });
             return;
         }
-        $pager = $this->pagination('/studio/loja/novidades', $total = (int)Db::value('SELECT COUNT(*) FROM shop_subscribers'));
+        $pager = $this->pagination('/painel/loja/novidades', $total = (int)Db::value('SELECT COUNT(*) FROM shop_subscribers'));
         echo $this->view->render('components/loja/subscribers', $this->viewData('Lista de e-mails', 'loja-novidades', $user, [
             'total' => $total, 'paginator' => $pager->render(),
             'subscribers' => Db::all("SELECT * FROM shop_subscribers ORDER BY id DESC LIMIT {$pager->limit()} OFFSET {$pager->offset()}"),
@@ -448,7 +452,7 @@ class Shop extends Studio
                 if ($data['action'] === 'toggle') {
                     Db::run('UPDATE shop_coupons SET active=1-active WHERE id=:id', ['id' => $id]);
                     Audit::record('update', 'shop_coupons', $id);
-                    return ['redirect' => url('/studio/loja/cupons')];
+                    return ['redirect' => url('/painel/loja/cupons')];
                 }
                 $code = Coupons::normalize((string)($data['code'] ?? ''));
                 if (!preg_match('/^[A-Z0-9-]{3,40}$/', $code)) {
@@ -468,7 +472,7 @@ class Shop extends Studio
                     'ends_at' => $ends ? date('Y-m-d 23:59:59', $ends) : null, 'max_uses' => (int)($data['max_uses'] ?? 0) ?: null, 'max_per_customer' => (int)($data['max_per_customer'] ?? 0) ?: null,
                 ]);
                 Audit::record('create', 'shop_coupons', $id, [], ['code' => $code]);
-                return ['redirect' => url('/studio/loja/cupons')];
+                return ['redirect' => url('/painel/loja/cupons')];
             });
             return;
         }
@@ -581,7 +585,7 @@ class Shop extends Studio
                     ? Jobs::push('channel.sync', ['variant_id' => $variantId], "channel.sync:{$variantId}")
                     : Jobs::push('channel.publish', ['listing_id' => (int)$listing->id], "channel.publish:{$listing->id}");
                 $this->message->success('Anúncio na fila. O resultado aparece aqui em instantes.')->flash();
-                return ['redirect' => url('/studio/loja/canais')];
+                return ['redirect' => url('/painel/loja/canais')];
             });
             return;
         }
@@ -602,7 +606,7 @@ class Shop extends Studio
             header('Location: ' . MercadoLivre::authorizationUrl($state));
         } catch (ShopException $exception) {
             $this->message->warning($exception->getMessage())->flash();
-            redirect('/studio/loja/integracoes');
+            redirect('/painel/loja/integracoes');
         }
     }
 
@@ -622,28 +626,7 @@ class Shop extends Studio
                 $this->message->error($exception->getMessage())->flash();
             }
         }
-        redirect('/studio/loja/integracoes');
-    }
-
-    /** Confere o CSRF, executa e devolve JSON. Erros de regra viram mensagem; o resto segue para o log. */
-    private function respond(array $data, callable $work): void
-    {
-        header('Content-Type: application/json; charset=utf-8');
-        if (!csrf_verify($data)) {
-            $this->jsonMessage('Sessão expirada. Atualize a página.', 'error');
-            return;
-        }
-        try {
-            echo json_encode($work(), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-        } catch (ShopException $exception) {
-            $this->jsonMessage($exception->getMessage(), 'warning');
-        }
-    }
-
-    private function text(array $data, string $key, int $limit): string
-    {
-        $value = $data[$key] ?? '';
-        return is_scalar($value) ? mb_substr(trim(strip_tags((string)$value)), 0, $limit) : '';
+        redirect('/painel/loja/integracoes');
     }
 
     /** Mantém a formatação do editor e tira o que executa código. */

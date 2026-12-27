@@ -25,7 +25,7 @@ class Store extends Base
         $featured = Catalog::listing(['featured' => true], 'novidades', 5)['items'];
         $latest = Catalog::listing($featured ? ['featured' => false] : [], 'novidades', 5)['items'];
         $this->page('home', ['path' => '/'], [
-            'slides' => (new AppSlides())->findSlide()->order('post_at DESC, id ASC')->limit(3)->fetch(true) ?: [],
+            'slides' => (new AppSlides())->findSlide()->order('sort_order, id')->limit(6)->fetch(true) ?: [],
             'featured' => $featured,
             'latest' => $latest,
             'photos' => array_slice(array_filter([...$latest, ...$featured], static fn(object $item): bool => (bool)$item->image), 0, 6),
@@ -140,7 +140,7 @@ class Store extends Base
             $this->error(['errcode' => '404']);
             return;
         }
-        $this->page('content', ['title' => $page->title, 'description' => mb_substr(trim(strip_tags($page->content)), 0, 155)], ['title' => $page->title, 'content' => $page->content]);
+        $this->page('content', ['title' => $page->title, 'description' => $page->description ?: mb_substr(trim(strip_tags($page->content)), 0, 155)], ['title' => $page->title, 'content' => $page->content]);
     }
 
     public function help(): void
@@ -186,7 +186,7 @@ class Store extends Base
     public function robots(): void
     {
         header('Content-Type: text/plain; charset=utf-8');
-        echo "User-agent: *\nDisallow: /studio\nDisallow: /carrinho\nDisallow: /finalizar\nDisallow: /pedido\nDisallow: /conta\nDisallow: /*?\nSitemap: " . url('/sitemap.xml') . "\n";
+        echo "User-agent: *\nDisallow: /painel\nDisallow: /carrinho\nDisallow: /finalizar\nDisallow: /pedido\nDisallow: /conta\nDisallow: /*?\nSitemap: " . url('/sitemap.xml') . "\n";
     }
 
     /** Feed no formato do Google Merchant Center, também aceito pelo catálogo da Meta. */
