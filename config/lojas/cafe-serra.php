@@ -11,7 +11,7 @@ return [
         'symbol' => 'brand/cafe-serra/simbolo.svg',
         'theme' => [
             'primary' => '#1f4d3a', 'primary-dark' => '#12301f', 'accent' => '#e8683f', 'on-primary' => '#ffffff', 'on-accent' => '#1b0d07',
-            'ink' => '#1c211d', 'muted' => '#5e6760', 'line' => '#d9dfd8', 'paper' => '#ffffff', 'wash' => '#eff3ee', 'footer' => '#0c1f15',
+            'ink' => '#1c211d', 'muted' => '#5e6760', 'line' => '#d9dfd8', 'paper' => '#ffffff', 'wash' => '#eff3ee', 'footer' => '#0c1f15', 'hero-back' => '#12301f',
             'display' => "'Archivo', sans-serif", 'display-stretch' => '88%', 'display-weight' => '650', 'display-case' => 'none', 'radius' => '14px',
         ],
         'site' => ['site_name' => 'Café Serra Alta', 'site_title' => 'Café Serra Alta: grãos especiais', 'site_desc' => 'Cafés especiais torrados toda semana, em grão ou moídos para o seu método.', 'mail_name' => 'Café Serra Alta'],
@@ -19,7 +19,7 @@ return [
     'texts' => [
         'topbar' => 'Frete grátis em compras a partir de R$ 180', 'featured' => 'Torra desta semana', 'latest' => 'Todos os cafés',
         'latest_eyebrow' => 'Catálogo', 'featured_eyebrow' => 'Saiu do torrador', 'newsletter' => 'Aviso de torra', 'newsletter_text' => 'Receba um e-mail quando sair café novo.',
-        'manifesto_title' => 'Da fazenda à xícara', 'manifesto' => 'Compramos direto de quem planta e torramos em lotes pequenos.', 'search' => 'Buscar café ou origem',
+        'manifesto_title' => 'Da fazenda à xícara', 'manifesto' => 'Compramos direto de quem planta e torramos em lotes pequenos.', 'search' => 'Buscar café',
     ],
     'benefits' => [
         ['truck', 'Envio em até 2 dias', 'O café sai logo depois da torra'], ['pix', 'Pague com Pix ou cartão', 'Você escolhe no fechamento'], ['swap', 'Chegou errado?', 'A gente troca o pacote'], ['shield', 'Compra segura', 'Seus dados protegidos'],

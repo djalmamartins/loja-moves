@@ -22,7 +22,7 @@ return [
             'ink' => '#141218', 'muted' => '#66626b', 'line' => '#e4e2e7', 'paper' => '#ffffff', 'wash' => '#f1f1f3', 'footer' => '#0d1112',
             'display' => "'Archivo', sans-serif", 'display-stretch' => '100%', 'display-weight' => '800', 'display-case' => 'uppercase', 'radius' => '6px',
             // Letra de pincel das chamadas e o tom do texto sobre as fotos de destaque.
-            'script' => "'Marker', cursive", 'script-weight' => '400', 'script-turn' => '-5deg', 'hero-ink' => '#141218',
+            'script' => "'Marker', cursive", 'script-weight' => '400', 'script-turn' => '-5deg', 'hero-ink' => '#141218', 'hero-mark' => '#662d91',
         ],
         // Gravado em settings na instalação; depois disso o painel manda.
         'site' => [
