@@ -20,7 +20,14 @@ $route->get("/health", static function (): void {
     echo json_encode(["data" => ["service" => "loja", "status" => "ready"]], JSON_THROW_ON_ERROR);
 });
 
-/** STUDIO vem primeiro: a loja pode sair do ar para manutenção sem travar o painel. */
+// O painel já morou em /studio: favoritos e avisos antigos continuam abrindo.
+$requested = (string)($_SERVER["REQUEST_URI"] ?? "");
+if (($_SERVER["REQUEST_METHOD"] ?? "GET") === "GET" && preg_match("~^(" . preg_quote(rtrim((string)parse_url(url(), PHP_URL_PATH), "/"), "~") . ")/studio(?=[/?]|$)~", $requested, $old)) {
+    header("Location: " . $old[1] . "/painel" . substr($requested, strlen($old[0])), true, 302);
+    exit;
+}
+
+/** O PAINEL vem primeiro: a loja pode sair do ar para manutenção sem travar o CMS. */
 require moves_container_path("studio", "default") . "/routes.php";
 require moves_container_path("web", CONF_VIEW_THEMES) . "/routes.php";
 
@@ -34,8 +41,8 @@ if ($error = (int)$route->error()) {
     }
     ob_clean();
     $path = (string)parse_url($_SERVER["REQUEST_URI"] ?? "", PHP_URL_PATH);
-    if (preg_match("~/studio(?:/|$)~", $path)) {
-        $route->redirect("/studio/ops/{$error}");
+    if (preg_match("~/painel(?:/|$)~", $path)) {
+        $route->redirect("/painel/ops/{$error}");
     } else {
         // O erro sai no próprio endereço, com o código HTTP certo para buscadores e integrações.
         (new Store())->error(["errcode" => (string)$error]);

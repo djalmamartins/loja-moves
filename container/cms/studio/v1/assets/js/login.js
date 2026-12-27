@@ -16,3 +16,11 @@ document.querySelectorAll("form").forEach((form) => form.addEventListener("submi
     }
     load.style.display = "none";
 }));
+
+document.querySelector("[data-show-password]")?.addEventListener("click", (event) => {
+    const input = document.getElementById("password");
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    event.currentTarget.textContent = show ? "Ocultar" : "Mostrar";
+    event.currentTarget.setAttribute("aria-pressed", String(show));
+});

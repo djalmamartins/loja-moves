@@ -8,7 +8,7 @@
         </header>
 
         <div class="dash_content_app_box">
-            <form class="app_form" action="<?= url("/studio/faq/channel"); ?>" method="post">
+            <form class="app_form" action="<?= url("/painel/faq/channel"); ?>" method="post">
                 <!--ACTION SPOOFING-->
                 <input type="hidden" name="action" value="create"/>
 
@@ -30,12 +30,12 @@
     <?php else: ?>
         <header class="dash_content_app_header">
             <h2 class="icon-comments-o"><?= $channel->channel; ?></h2>
-            <a href="<?= url("/studio/faq/question/{$channel->id}"); ?>"
+            <a href="<?= url("/painel/faq/question/{$channel->id}"); ?>"
                class="icon-plus-circle btn btn-green">Nova Pergunta</a>
         </header>
 
         <div class="dash_content_app_box">
-            <form class="app_form" action="<?= url("/studio/faq/channel/{$channel->id}"); ?>" method="post">
+            <form class="app_form" action="<?= url("/painel/faq/channel/{$channel->id}"); ?>" method="post">
                 <!--ACTION SPOOFING-->
                 <input type="hidden" name="action" value="update"/>
 
@@ -54,7 +54,7 @@
                 <div class="app_form_footer">
                     <button class="btn btn-blue icon-check-square-o">Atualizar</button>
                     <a href="#" class="remove_link icon-error"
-                       data-post="<?= url("/studio/faq/channel/{$channel->id}"); ?>"
+                       data-post="<?= url("/painel/faq/channel/{$channel->id}"); ?>"
                        data-action="delete"
                        data-confirm="Tem certeza que deseja excluir este canal e todas as suas perguntas e respostas?"
                        data-plan_id="<?= $channel->id; ?>">Excluir Canal</a>

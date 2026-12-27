@@ -6,7 +6,7 @@
         <?php
         $nav = function ($icon, $href, $title) use ($app) {
             $active = ($app == $href ? "active" : null);
-            $url = url("/studio/{$href}");
+            $url = url("/painel/{$href}");
             return "<a class=\"icon-{$icon} radius {$active}\" href=\"{$url}\">{$title}</a>";
         };
 

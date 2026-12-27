@@ -103,7 +103,7 @@ if (CONF_MODE === "2")
  */
 const VERSION_SITE = "1.0.0";
 const VERSION_APP = "ALFA";
-const VERSION_STUDIO = "3.0.0";
+define("VERSION_STUDIO", cms("version"));
 const VERSION_ERP = "ALFA";
 const VERSION_SUPPORT = "1.0.0";
 

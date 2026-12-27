@@ -5,7 +5,7 @@ use Source\Services\Shop\Store;
 
 $this->layout('layouts/studio');
 $e = static fn($v): string => htmlspecialchars((string)$v);
-$post = url('/studio/loja/integracoes');
+$post = url('/painel/loja/integracoes');
 $check = static fn(string $name, string $label): string => '<label class="studio-check"><input type="checkbox" name="' . str_replace('.', '_', $name) . '" value="1" ' . (Store::enabled($name) ? 'checked' : '') . '>' . $label . '</label>';
 $text = static fn(string $name, string $label, string $hint = ''): string => '<label class="studio-field studio-label">' . $label . '<input class="studio-input" name="' . str_replace('.', '_', $name) . '" value="' . htmlspecialchars((string)Store::setting($name)) . '" placeholder="' . $hint . '"></label>';
 $secret = static fn(string $name, string $label): string => '<label class="studio-field studio-label">' . $label . '<input class="studio-input" type="password" autocomplete="off" name="' . $name . '" placeholder="' . ($stored[$name] ? 'Salvo. Preencha só para trocar' : 'Ainda não configurado') . '"></label>';
@@ -33,4 +33,4 @@ $secret = static fn(string $name, string $label): string => '<label class="studi
     <div class="studio-fields-two"><?= $secret('mercadolivre_client_id', 'ID do aplicativo') ?><?= $secret('mercadolivre_client_secret', 'Chave secreta do aplicativo') ?></div>
     <div class="studio-fields-two"><?= $text('channel.mercadolivre.fee_percent', 'Comissão do anúncio (%)', '14') ?><?= $text('channel.mercadolivre.fee_fixed', 'Custo fixo por venda (R$)', '6,00') ?></div>
     <p class="loja-help">A comissão entra na sugestão de preço, para o valor líquido ser o mesmo da loja. No aplicativo do Mercado Livre, use <code><?= $e(MercadoLivre::redirectUri()) ?></code> como endereço de retorno e <code><?= url('/webhooks/mercadolivre') ?></code> para notificações de pedidos.</p>
-    <div class="loja-actions"><button class="studio-btn primary">Salvar Mercado Livre</button><?php if ($stored['mercadolivre_client_id'] && $stored['mercadolivre_client_secret']): ?><a class="studio-btn" href="<?= url('/studio/loja/canais/mercadolivre/conectar') ?>"><?= $mlConnected ? 'Reconectar conta' : 'Conectar conta' ?></a><?php endif; ?></div></form></section>
+    <div class="loja-actions"><button class="studio-btn primary">Salvar Mercado Livre</button><?php if ($stored['mercadolivre_client_id'] && $stored['mercadolivre_client_secret']): ?><a class="studio-btn" href="<?= url('/painel/loja/canais/mercadolivre/conectar') ?>"><?= $mlConnected ? 'Reconectar conta' : 'Conectar conta' ?></a><?php endif; ?></div></form></section>

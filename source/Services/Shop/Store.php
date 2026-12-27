@@ -36,7 +36,7 @@ final class Store
     /** Lê o perfil por caminho: Store::profile('brand.name'). */
     public static function profile(string $path, mixed $default = null): mixed
     {
-        self::$profile ??= self::load(self::slug());
+        self::$profile ??= self::customize(self::load(self::slug()));
         $value = self::$profile;
         foreach (explode('.', $path) as $key) {
             if (!is_array($value) || !array_key_exists($key, $value)) {
@@ -47,7 +47,25 @@ final class Store
         return $value;
     }
 
-    public static function setting(string $name, ?string $default = null): ?string
+    /** Aplica por cima do perfil o que foi editado no painel. */
+    private static function customize(array $profile): array
+    {
+        foreach (self::saved() as $name => $value) {
+            if (!str_starts_with($name, 'site.')) {
+                continue;
+            }
+            $key = substr($name, 5);
+            $value = json_decode((string)$value, true);
+            $profile[$key] = match ($key) {
+                'texts' => array_replace($profile['texts'] ?? [], (array)$value),
+                'brand' => array_replace_recursive($profile['brand'], (array)$value),
+                default => $value,
+            };
+        }
+        return $profile;
+    }
+
+    private static function saved(): array
     {
         if (self::$settings === null) {
             self::$settings = [];
@@ -55,7 +73,12 @@ final class Store
                 self::$settings[$row->name] = $row->value;
             }
         }
-        return self::$settings[$name] ?? self::profile('settings', [])[$name] ?? $default;
+        return self::$settings;
+    }
+
+    public static function setting(string $name, ?string $default = null): ?string
+    {
+        return self::saved()[$name] ?? self::profile('settings', [])[$name] ?? $default;
     }
 
     public static function enabled(string $name): bool
@@ -68,6 +91,9 @@ final class Store
         Db::run('INSERT INTO shop_settings (name, value) VALUES (:n, :v) ON DUPLICATE KEY UPDATE value=VALUES(value)', ['n' => $name, 'v' => $value]);
         if (self::$settings !== null) {
             self::$settings[$name] = $value;
+        }
+        if (str_starts_with($name, 'site.')) {
+            self::$profile = null;
         }
     }
 

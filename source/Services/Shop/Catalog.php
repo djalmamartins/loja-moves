@@ -196,7 +196,7 @@ final class Catalog
 
     public static function uniqueSlug(string $table, string $name, int $exceptId = 0): string
     {
-        $base = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower((string)transliterator_transliterate('Any-Latin; Latin-ASCII', $name))), '-') ?: 'item';
+        $base = str_slug($name) ?: 'item';
         $base = substr($base, 0, 120);
         $slug = $base;
         for ($n = 2; Db::value("SELECT 1 FROM {$table} WHERE slug=:s AND id<>:id", ['s' => $slug, 'id' => $exceptId]); $n++) {

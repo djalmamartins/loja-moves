@@ -27,7 +27,7 @@ final class MercadoLivre implements Channel
 
     public static function redirectUri(): string
     {
-        return url('/studio/loja/canais/mercadolivre/retorno');
+        return url('/painel/loja/canais/mercadolivre/retorno');
     }
 
     public static function authorizationUrl(string $state): string

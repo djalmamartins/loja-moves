@@ -1,0 +1,23 @@
+<?php
+$this->layout('layouts/studio');
+$e = static fn($v): string => htmlspecialchars((string)$v);
+$custom = $menus['items'] !== null;
+$columns = array_pad($menus['footer'], 3, ['title' => '', 'items' => []]);
+$rows = function (string $name, array $items, int $limit): void { ?>
+    <ul class="cms-rows" data-rows data-limit="<?= $limit ?>"><?php foreach ($items as $i => $item) $this->insert('components/site/partials/menu-item', compact('name', 'i', 'item')); ?></ul>
+    <template><?php $this->insert('components/site/partials/menu-item', ['name' => $name, 'i' => '__i__', 'item' => []]) ?></template><button class="studio-btn sm" type="button" data-row-add><ion-icon name="add-outline"></ion-icon>Adicionar item</button>
+<?php };
+?>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Site</p><h1 class="studio-page-title">Menus</h1><p class="studio-page-description">Os caminhos do topo e do rodapé. Escolha um destino da lista ou escreva o endereço.</p></div><div class="studio-page-actions"><a class="studio-btn" href="<?= url('/') ?>" target="_blank"><ion-icon name="open-outline"></ion-icon>Ver a loja</a></div></section>
+<form class="cms-form" method="post" action="<?= url('/painel/site/menus') ?>"><?= csrf_input() ?><input type="hidden" name="action" value="save">
+<section class="studio-panel"><header><div><h2>Menu do topo</h2><p>Fica ao lado do logo, em todas as páginas.</p></div></header><div class="cms-block__body">
+    <div class="cms-choice"><label class="studio-check"><input type="radio" name="header_mode" value="auto" data-menu-mode <?= $custom ? '' : 'checked' ?>>Automático: categorias, marcas e ofertas</label><label class="studio-check"><input type="radio" name="header_mode" value="custom" data-menu-mode <?= $custom ? 'checked' : '' ?>>Escolher os itens</label></div>
+    <div data-menu-custom <?= $custom ? '' : 'hidden' ?>><?php $rows('header', $menus['items'] ?? [], 8) ?></div>
+</div></section>
+<?php foreach ($columns as $n => $column): ?><section class="studio-panel"><header><div><h2>Rodapé, coluna <?= $n + 1 ?></h2><p>Uma coluna sem itens não aparece.</p></div></header><div class="cms-block__body">
+    <label class="studio-field studio-label cms-short">Título da coluna<input class="studio-input" name="footer[<?= $n ?>][title]" maxlength="40" value="<?= $e($column['title']) ?>"></label>
+    <?php $rows("footer[{$n}][items]", $column['items'], 10) ?>
+</div></section><?php endforeach; ?>
+<?php $this->insert('components/site/partials/destinations', ['destinations' => $destinations]) ?>
+<div class="cms-save"><?php if ($customized): ?><button class="studio-btn" name="action" value="reset" formnovalidate data-confirm-submit="Voltar os menus ao padrão da loja?">Voltar ao padrão</button><?php endif; ?><button class="studio-btn primary">Salvar menus</button></div>
+</form>

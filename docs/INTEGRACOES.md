@@ -1,6 +1,6 @@
 # Integrações
 
-Tudo se cadastra em **Studio > Integrações**. As credenciais são guardadas cifradas.
+Tudo se cadastra em **Painel > Integrações**. As credenciais são guardadas cifradas.
 
 ## Situação de cada uma
 
@@ -26,7 +26,7 @@ Gere o token, informe o CEP de origem e o documento do remetente. Peso e medidas
 
 ## Mercado Livre
 
-1. Crie um aplicativo no portal de desenvolvedores, com o endereço de retorno `https://sua-loja/studio/loja/canais/mercadolivre/retorno` e as notificações de pedidos em `https://sua-loja/webhooks/mercadolivre`.
+1. Crie um aplicativo no portal de desenvolvedores, com o endereço de retorno `https://sua-loja/painel/loja/canais/mercadolivre/retorno` e as notificações de pedidos em `https://sua-loja/webhooks/mercadolivre`.
 2. Preencha o ID e a chave no painel e conecte a conta em **Mercado Livre**.
 3. Informe a comissão para a loja sugerir o preço do anúncio.
 

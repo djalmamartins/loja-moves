@@ -12,6 +12,7 @@ use Source\Models\User;
 use Source\Services\Shop\Cart;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\ShopException;
+use Source\Services\Shop\Site;
 use Source\Services\Shop\Store as Profile;
 
 /** O que toda tela da loja compartilha: tema, menu, carrinho e respostas de formulário. */
@@ -33,7 +34,7 @@ abstract class Base extends Controller
         $path = $page['path'] ?? (string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
         $image = $page['image'] ?? null;
         echo $this->view->render("components/{$template}", $data + [
-            'head' => $this->seo->render($title, $page['description'] ?? CONF_SITE_DESC, url($path), $image ?: theme('/assets/' . Profile::profile('brand.symbol')), $page['index'] ?? true),
+            'head' => $this->seo->render($title, $page['description'] ?? CONF_SITE_DESC, url($path), $image ?: Site::asset(Profile::profile('brand.symbol')), $page['index'] ?? true),
             'categories' => array_values(array_filter(Catalog::categories(), static fn(object $c): bool => $c->parent_id === null)),
             'brands' => Catalog::brands(),
             'hasOffers' => Catalog::hasOffers(),

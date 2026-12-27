@@ -1,6 +1,6 @@
 # Loja da Tribo
 
-Loja virtual completa sobre a base Organic Code (PHP 8.2, MariaDB, pacotes MovesCode e painel Studio). A primeira marca é a Loja da Tribo. O mesmo código atende outros nichos trocando um arquivo de perfil.
+Loja virtual completa sobre a base Organic Code (PHP 8.2, MariaDB, pacotes MovesCode e o painel Moves CMS). A primeira marca é a Loja da Tribo. O mesmo código atende outros nichos trocando um arquivo de perfil.
 
 ![Página inicial](docs/imagens/inicio.jpg)
 
@@ -11,7 +11,10 @@ Loja virtual completa sobre a base Organic Code (PHP 8.2, MariaDB, pacotes Moves
 - **Pagamento**: Pix na chave da loja com QR Code, Mercado Pago (Pix, cartão e boleto) e um meio de demonstração que nunca aparece em produção.
 - **Entrega**: tabela própria por estado e peso, retirada no local e Melhor Envio (Correios, Jadlog e outras).
 - **Mercado Livre**: conexão da conta, publicação de anúncios, estoque único com a loja e entrada dos pedidos no mesmo painel.
-- **Painel** em `/studio`: produtos, pedidos, estoque, cupons, integrações, conteúdo, usuários, permissões e registro de atividades.
+- **Moves CMS** em `/painel`: produtos, pedidos, estoque, cupons, integrações, usuários, permissões e registro de atividades.
+- **Site editável pelo Moves CMS**: ordem, textos e imagens da página inicial, destaques, menus do topo e do rodapé, páginas, blog, perguntas frequentes, logo e cores da loja.
+
+![Entrada do Moves CMS](docs/imagens/cms-entrada.jpg)
 
 ## Instalar com Docker
 
@@ -75,6 +78,22 @@ O `shop.php` precisa ficar sempre rodando: ele confirma pagamentos, sincroniza o
 
 `config/lojas/cafe-serra.php` é um segundo nicho pronto, usado para provar que o núcleo não depende de moda. Cada loja tem a própria instalação e o próprio banco. Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
+## Nome e assinatura do CMS
+
+O Moves CMS tem a mesma identidade em todas as lojas, e a marca de cada loja fica separada. Nome, versão, símbolo, logo e crédito do rodapé estão em `config/cms.php`. Trocar o nome ali muda o painel, a entrada e os e-mails. As imagens ficam em `container/cms/studio/v1/assets/images/moves/`.
+
+A marca da loja muda em **Aparência**, dentro do painel, sem mexer em código.
+
+## Atualizar uma loja já instalada
+
+```bash
+git pull
+composer install --no-dev
+php service/commands/database-migrate.php apply
+```
+
+Faça uma cópia do banco antes. O painel saiu de `/studio` e foi para `/painel`; o endereço antigo redireciona. Quem já conectou o Mercado Livre precisa trocar o endereço de retorno no aplicativo de lá para `/painel/loja/canais/mercadolivre/retorno`.
+
 ## Antes de vender de verdade
 
 Leia [docs/INTEGRACOES.md](docs/INTEGRACOES.md). Em resumo: use `APP_ENV=production` e HTTPS, cadastre as credenciais no painel, faça uma compra real de valor baixo, revise os textos legais e tenha um emissor de nota fiscal, porque a loja ainda não emite NF-e.
@@ -90,4 +109,4 @@ Os testes criam e apagam tabelas só em bancos com nome terminado em `_test`. Co
 
 ## Licenças de terceiros
 
-Archivo (OFL), Permanent Marker (Apache 2.0) e Ionicons (MIT), com os textos ao lado dos arquivos. Os desenhos de produto foram feitos para a demonstração. A foto do banner principal veio do projeto original da Loja da Tribo: confira a licença dela antes de usar comercialmente.
+Archivo e Manrope (OFL), Permanent Marker (Apache 2.0) e Ionicons (MIT), com os textos ao lado dos arquivos. Os desenhos de produto foram feitos para a demonstração. A foto do banner principal veio do projeto original da Loja da Tribo: confira a licença dela antes de usar comercialmente.

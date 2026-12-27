@@ -1,0 +1,2 @@
+<?php $e = static fn($v): string => htmlspecialchars((string)$v); ?>
+<li class="cms-row" data-row><label><span>Nome</span><input class="studio-input" name="<?= $name ?>[<?= $i ?>][label]" maxlength="40" value="<?= $e($item[0] ?? '') ?>"></label><label class="grow"><span>Leva para</span><input class="studio-input" name="<?= $name ?>[<?= $i ?>][link]" list="site-destinos" value="<?= $e($item[1] ?? '') ?>" placeholder="/p/sobre"></label><?php $this->insert('components/site/partials/controls') ?></li>

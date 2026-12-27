@@ -5,9 +5,11 @@
 | Pasta | O que guarda |
 | --- | --- |
 | `config/lojas/` | Perfil de cada nicho: marca, cores, textos, variações, ficha, páginas iniciais |
+| `config/cms.php` | Nome, versão e assinatura do CMS, iguais em todas as lojas |
 | `source/Services/Shop/` | Regras da loja: catálogo, carrinho, pedidos, estoque, pagamento, frete, canais |
 | `source/Controllers/Web/` e `container/web/loja/v1/` | Vitrine |
 | `source/Controllers/Studio/Shop.php` e `container/cms/studio/v1/components/loja/` | Telas da loja no painel |
+| `source/Services/Shop/Site.php`, `source/Controllers/Studio/Site.php` e `components/site/` | Página inicial, menus e aparência, editados no painel |
 | `source/{Boot,Core,Models,Support}/` | Base Organic Code: sessão, usuários, permissões, registros, conteúdo |
 | `service/` | Instalador, migrações e o processo de segundo plano |
 
@@ -16,6 +18,10 @@
 **Uma instalação por loja.** Cada cliente tem banco, chave e credenciais próprios. É mais simples de vender, isolar e restaurar do que várias lojas no mesmo banco. Se surgir a necessidade de centenas de lojas numa instalação só, essa decisão precisa ser revista.
 
 **O perfil traz o padrão, o painel manda.** O arquivo do nicho define os valores iniciais. O que for salvo no painel fica em `shop_settings` e tem precedência.
+
+**A marca da loja não toca a do CMS.** O perfil e a tela Aparência mudam só a vitrine, os e-mails da loja e o logo no cartão de entrada. O painel lê a própria identidade de `config/cms.php`.
+
+**Edições do site em linhas `site.*`.** Página inicial, menus e aparência ficam em `shop_settings` e se combinam com o perfil. Voltar ao padrão apaga a linha. Um bloco novo, criado numa versão futura, aparece no fim da página de quem já personalizou.
 
 **Dinheiro em centavos inteiros** no código e `DECIMAL` no banco, sem ponto flutuante.
 
@@ -31,6 +37,7 @@
 
 ## O que mudou em relação ao Organic Code
 
+- O painel virou o Moves CMS, em `/painel`, com identidade própria e sem os módulos de ERP e App.
 - O painel não depende mais de jQuery nem de TinyMCE, que não estavam no repositório. O editor é o Organic Editor.
 - A fonte Gotham saiu, por ser paga, e deu lugar à Archivo.
 - Registro de erro não envia mais e-mail durante a requisição.
