@@ -1,0 +1,2 @@
+<?php $this->layout('layouts/loja'); ?>
+<div class="wrap page empty"><h1><?= $status === 404 ? 'Não achamos esta página' : 'Algo deu errado do nosso lado' ?></h1><p><?= $status === 404 ? 'O endereço mudou ou o produto saiu da loja.' : 'Tente de novo em alguns minutos. Se você estava comprando, seu pedido não foi perdido.' ?></p><a class="button" href="<?= url($status === 404 ? '/loja' : '/') ?>"><?= $status === 404 ? 'Ver produtos' : 'Voltar ao início' ?></a></div>

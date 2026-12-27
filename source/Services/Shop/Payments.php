@@ -1,0 +1,213 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Source\Services\Shop;
+
+use Source\Services\Shop\Payment\DemoGateway;
+use Source\Services\Shop\Payment\Gateway;
+use Source\Services\Shop\Payment\MercadoPagoGateway;
+use Source\Services\Shop\Payment\PaymentResult;
+use Source\Services\Shop\Payment\PixKeyGateway;
+use Source\Support\AppLogger;
+
+/** Liga pedidos aos provedores de pagamento ativos na loja. */
+final class Payments
+{
+    /** @return array<string,Gateway> */
+    public static function gateways(): array
+    {
+        $gateways = [];
+        if (Store::enabled('payment.mercadopago.enabled')) {
+            $gateways['mercadopago'] = new MercadoPagoGateway();
+        }
+        if (Store::enabled('payment.pix.enabled') && Store::setting('payment.pix.key')) {
+            $gateways['pix'] = new PixKeyGateway();
+        }
+        if (Store::enabled('payment.demo.enabled') && CONF_APP_ENV !== 'production') {
+            $gateways['demo'] = new DemoGateway();
+        }
+        return $gateways;
+    }
+
+    /** @return array<string,array{label:string,hint:string}> chave "provedor:método" */
+    public static function options(): array
+    {
+        $options = [];
+        foreach (self::gateways() as $provider => $gateway) {
+            foreach ($gateway->methods() as $method => $info) {
+                // Pix com confirmação automática dispensa oferecer também o Pix manual.
+                if ($provider === 'pix' && isset($options['mercadopago:pix'])) {
+                    continue;
+                }
+                $options["{$provider}:{$method}"] = $info;
+            }
+        }
+        return $options;
+    }
+
+    /** Abre uma cobrança. Reaproveita a que já existe para o mesmo pedido e método. */
+    public static function start(object $order, string $option): object
+    {
+        if ($order->status !== 'pending') {
+            throw new ShopException('Este pedido não está aguardando pagamento.');
+        }
+        if (!isset(self::options()[$option])) {
+            throw new ShopException('Escolha uma forma de pagamento.');
+        }
+        [$provider, $method] = explode(':', $option, 2);
+        $payment = Db::transaction(static function () use ($order, $provider, $method): object {
+            Db::one('SELECT id FROM shop_orders WHERE id=:id FOR UPDATE', ['id' => $order->id]);
+            $open = Db::one(
+                "SELECT * FROM shop_payments WHERE order_id=:o AND provider=:p AND method=:m AND status='pending' ORDER BY id DESC LIMIT 1",
+                ['o' => $order->id, 'p' => $provider, 'm' => $method]
+            );
+            if ($open) {
+                return $open;
+            }
+            $id = Db::insert('shop_payments', [
+                'order_id' => $order->id, 'provider' => $provider, 'method' => $method, 'idempotency_key' => self::uuid(), 'amount' => $order->total, 'expires_at' => $order->expires_at,
+            ]);
+            return Db::one('SELECT * FROM shop_payments WHERE id=:id', ['id' => $id]);
+        });
+        if ($payment->external_id || $payment->pix_code) {
+            return $payment;
+        }
+        try {
+            $result = self::gateways()[$provider]->create($order, Orders::items((int)$order->id), $method, $payment->idempotency_key);
+        } catch (ShopException $exception) {
+            throw $exception;
+        } catch (\Throwable $exception) {
+            AppLogger::exception($exception, 'shop', ['event_type' => 'payment_create_failed', 'order' => $order->number, 'provider' => $provider]);
+            throw new ShopException('O provedor de pagamento não respondeu. Seu pedido está guardado: tente de novo ou escolha outra forma.');
+        }
+        Db::update('shop_payments', (int)$payment->id, [
+            'external_id' => $result->externalId, 'pix_code' => $result->pixCode, 'redirect_url' => $result->redirectUrl, 'detail' => $result->detail,
+        ]);
+        self::apply((int)$payment->id, $result);
+        return Db::one('SELECT * FROM shop_payments WHERE id=:id', ['id' => $payment->id]);
+    }
+
+    /** Aplica no pedido a situação informada pelo provedor. Seguro para repetir. */
+    public static function apply(int $paymentId, PaymentResult $result, ?int $userId = null): void
+    {
+        $payment = Db::one('SELECT * FROM shop_payments WHERE id=:id', ['id' => $paymentId]);
+        if (!$payment || $payment->status === $result->status || $payment->status === 'refunded' || ($payment->status === 'approved' && $result->status !== 'refunded')) {
+            return;
+        }
+        // Cobrança e pedido mudam juntos: uma queda no meio não deixa pagamento aprovado com pedido pendente.
+        Db::transaction(static function () use ($payment, $paymentId, $result, $userId): void {
+            $orderId = (int)$payment->order_id;
+            $order = Orders::find($orderId);
+            if ($result->status === 'approved' && $result->amount !== null && $result->amount < Money::cents($order->total)) {
+                self::flag($order, 'O valor pago (' . Money::format($result->amount) . ') é menor que o total do pedido. Confira antes de enviar.');
+                return;
+            }
+            // Só um processo consegue virar o status; os demais param aqui.
+            $won = Db::run(
+                "UPDATE shop_payments SET status=:new, detail=COALESCE(:detail, detail), approved_at=IF(:new='approved', NOW(), approved_at) WHERE id=:id AND status=:old",
+                ['new' => $result->status, 'detail' => $result->detail, 'id' => $paymentId, 'old' => $payment->status]
+            )->rowCount();
+            if (!$won) {
+                return;
+            }
+            if ($result->status === 'approved') {
+                if (!in_array($order->status, ['pending', 'cancelled'], true)) {
+                    self::flag($order, 'Um segundo pagamento foi aprovado para este pedido. Reembolse a diferença ao cliente.');
+                    return;
+                }
+                try {
+                    Orders::transition($orderId, 'paid', $userId, [], 'Pagamento confirmado.');
+                } catch (ShopException $exception) {
+                    self::flag($order, $exception->getMessage() . ' Reembolse o cliente.');
+                }
+            } elseif ($result->status === 'refunded' && in_array($order->status, ['paid', 'processing', 'shipped', 'delivered'], true)) {
+                Orders::transition($orderId, 'refunded', $userId, [], 'Pagamento devolvido.');
+            } elseif ($result->status === 'rejected') {
+                Orders::event($orderId, 'payment_rejected', 'O pagamento não foi aprovado. Tente outra forma.');
+            }
+        });
+    }
+
+    public static function refreshExternal(string $provider, string $externalId): void
+    {
+        $gateway = self::gateways()[$provider] ?? null;
+        $result = $gateway?->fetch($externalId);
+        if (!$result) {
+            return;
+        }
+        $payment = Db::one('SELECT id FROM shop_payments WHERE provider=:p AND external_id=:e', ['p' => $provider, 'e' => $externalId]);
+        if ($payment) {
+            self::apply((int)$payment->id, $result);
+            return;
+        }
+        // O aviso pode chegar antes de a loja gravar o id externo: a nova tentativa da fila resolve.
+        if ($result->reference && Db::value('SELECT 1 FROM shop_orders WHERE number=:n', ['n' => $result->reference])) {
+            throw new \RuntimeException("Cobrança {$externalId} ainda não registrada para o pedido {$result->reference}.");
+        }
+    }
+
+    /** Consulta as cobranças abertas do pedido. False quando algum provedor não respondeu. */
+    public static function refreshOrder(int $orderId): bool
+    {
+        $gateways = self::gateways();
+        foreach (Db::all("SELECT * FROM shop_payments WHERE order_id=:o AND status='pending' AND external_id IS NOT NULL", ['o' => $orderId]) as $payment) {
+            try {
+                if ($result = ($gateways[$payment->provider] ?? null)?->fetch($payment->external_id)) {
+                    self::apply((int)$payment->id, $result);
+                }
+            } catch (\Throwable $exception) {
+                AppLogger::exception($exception, 'shop', ['event_type' => 'payment_refresh_failed', 'payment_id' => (int)$payment->id]);
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Confirmação feita por uma pessoa no painel, para Pix na chave ou dinheiro na retirada. */
+    public static function confirmManually(int $orderId, int $userId): void
+    {
+        $order = Orders::find($orderId);
+        $payment = Db::one("SELECT * FROM shop_payments WHERE order_id=:o AND provider IN ('pix','manual') AND status='pending' ORDER BY id DESC LIMIT 1", ['o' => $orderId]);
+        if (!$payment) {
+            $id = Db::insert('shop_payments', ['order_id' => $orderId, 'provider' => 'manual', 'method' => 'manual', 'idempotency_key' => self::uuid(), 'amount' => $order->total]);
+            $payment = (object)['id' => $id];
+        }
+        self::apply((int)$payment->id, new PaymentResult('approved', null, Money::cents($order->total), detail: 'Confirmado no painel'), $userId);
+    }
+
+    /** @return bool true quando o provedor devolveu o dinheiro; false quando o lojista precisa devolver por fora */
+    public static function refund(int $orderId, int $userId): bool
+    {
+        $payment = Db::one("SELECT * FROM shop_payments WHERE order_id=:o AND status='approved' ORDER BY id DESC LIMIT 1", ['o' => $orderId]);
+        $automatic = false;
+        if ($payment && isset(self::gateways()[$payment->provider])) {
+            try {
+                $automatic = self::gateways()[$payment->provider]->refund($payment, self::uuid($payment->idempotency_key . '|refund'));
+            } catch (\Throwable $exception) {
+                AppLogger::exception($exception, 'shop', ['event_type' => 'refund_failed', 'payment_id' => (int)$payment->id]);
+                throw new ShopException('O provedor não aceitou o reembolso. Nada foi alterado: ' . $exception->getMessage());
+            }
+        }
+        if ($payment) {
+            self::apply((int)$payment->id, new PaymentResult('refunded', $payment->external_id, Money::cents($payment->amount)), $userId);
+        } else {
+            Orders::transition($orderId, 'refunded', $userId);
+        }
+        return $automatic;
+    }
+
+    private static function flag(object $order, string $message): void
+    {
+        Orders::event((int)$order->id, 'attention', $message, null, false);
+        AppLogger::log('warning', "Pedido {$order->number}: {$message}", ['event_type' => 'payment_attention', 'order' => $order->number], 'shop');
+    }
+
+    private static function uuid(?string $seed = null): string
+    {
+        $bytes = $seed === null ? random_bytes(16) : substr(hash('sha256', $seed, true), 0, 16);
+        $bytes[6] = chr(ord($bytes[6]) & 0x0f | 0x40);
+        $bytes[8] = chr(ord($bytes[8]) & 0x3f | 0x80);
+        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
+    }
+}

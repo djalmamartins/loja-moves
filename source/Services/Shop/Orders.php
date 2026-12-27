@@ -1,0 +1,199 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Source\Services\Shop;
+
+use Source\Services\Shop\Shipping\Quote;
+
+/** Criação e ciclo de vida dos pedidos. Toda mudança de status passa por aqui, junto com o estoque. */
+final class Orders
+{
+    public const LABELS = [
+        'pending' => 'Aguardando pagamento', 'paid' => 'Pago', 'processing' => 'Em separação', 'shipped' => 'Enviado',
+        'delivered' => 'Entregue', 'cancelled' => 'Cancelado', 'refunded' => 'Reembolsado',
+    ];
+
+    private const FLOW = [
+        'pending' => ['paid', 'cancelled'],
+        'paid' => ['processing', 'shipped', 'delivered', 'refunded'],
+        'processing' => ['shipped', 'delivered', 'refunded'],
+        'shipped' => ['delivered', 'refunded'],
+        'delivered' => ['refunded'],
+        'cancelled' => ['paid'],
+        'refunded' => [],
+    ];
+
+    /**
+     * Fecha o pedido: confere estoque e preços travados, reserva as peças e grava tudo de uma vez.
+     *
+     * @param array<string,?string> $customer campos customer_* e ship_* já validados
+     * @param string $checkoutKey chave do formulário; repetir o envio devolve o mesmo pedido
+     */
+    public static function place(Cart $cart, array $customer, Quote $quote, string $checkoutKey, ?int $userId): object
+    {
+        if ($existing = self::byCheckoutKey($checkoutKey)) {
+            return $existing;
+        }
+        $key = hash('sha256', $checkoutKey);
+        $id = Db::transaction(static function () use ($cart, $customer, $quote, $key, $userId): int {
+            // A trava no carrinho faz o segundo clique esperar o primeiro terminar.
+            Db::one('SELECT id FROM shop_carts WHERE id=:id FOR UPDATE', ['id' => $cart->id() ?? 0]);
+            if ($placed = Db::value('SELECT id FROM shop_orders WHERE checkout_key=:k', ['k' => $key])) {
+                return (int)$placed;
+            }
+            $quantities = [];
+            foreach ($cart->items() as $item) {
+                $quantities[(int)$item->variant_id] = (int)$item->quantity;
+            }
+            if (!$quantities) {
+                throw new ShopException('Seu carrinho está vazio.');
+            }
+            Stock::reserve($quantities);
+
+            $items = $cart->items();
+            foreach ($items as $item) {
+                if (!$item->active || $item->status !== 'active') {
+                    throw new ShopException("{$item->name} não está mais à venda.");
+                }
+            }
+            $subtotal = $cart->subtotal();
+            $summary = $cart->summary();
+            $discount = 0;
+            $coupon = null;
+            if ($summary->coupon) {
+                $coupon = Coupons::check($summary->coupon->code, $subtotal, $customer['customer_email'], true);
+                $discount = Coupons::discount($coupon, $subtotal);
+                Db::run('UPDATE shop_coupons SET used=used+1 WHERE id=:id', ['id' => $coupon->id]);
+            }
+            $hours = max(1, (int)Store::setting('order.pending_hours', '48'));
+            $id = Db::insert('shop_orders', $customer + [
+                'public_token' => bin2hex(random_bytes(20)), 'checkout_key' => $key, 'user_id' => $userId,
+                'subtotal' => Money::decimal($subtotal), 'discount' => Money::decimal($discount), 'shipping' => Money::decimal($quote->price),
+                'total' => Money::decimal($subtotal - $discount + $quote->price), 'coupon_code' => $coupon->code ?? null,
+                'shipping_provider' => $quote->provider, 'shipping_service' => $quote->service, 'shipping_label' => $quote->label, 'shipping_days' => $quote->days,
+                'expires_at' => date('Y-m-d H:i:s', time() + $hours * 3600),
+            ]);
+            Db::update('shop_orders', $id, ['number' => self::number($id)]);
+            foreach ($items as $item) {
+                Db::insert('shop_order_items', [
+                    'order_id' => $id, 'variant_id' => $item->variant_id, 'product_id' => $item->product_id, 'name' => $item->name, 'sku' => $item->sku,
+                    'options_label' => $item->options_label, 'image' => $item->image, 'quantity' => $item->quantity,
+                    'unit_price' => Money::decimal($item->unit), 'total' => Money::decimal($item->total),
+                ]);
+            }
+            self::event($id, 'created', 'Pedido recebido.');
+            $cart->clear();
+            return $id;
+        });
+        $order = self::find($id);
+        OrderMailer::send($order, 'created');
+        return $order;
+    }
+
+    public static function number(int $id): string
+    {
+        return Store::profile('order_prefix', 'P') . str_pad((string)(1000 + $id), 5, '0', STR_PAD_LEFT);
+    }
+
+    public static function find(int $id): ?object
+    {
+        return Db::one('SELECT * FROM shop_orders WHERE id=:id', ['id' => $id]);
+    }
+
+    public static function byCheckoutKey(string $checkoutKey): ?object
+    {
+        return Db::one('SELECT * FROM shop_orders WHERE checkout_key=:k', ['k' => hash('sha256', $checkoutKey)]);
+    }
+
+    public static function byToken(string $token): ?object
+    {
+        return preg_match('/^[a-f0-9]{40}$/', $token) ? Db::one('SELECT * FROM shop_orders WHERE public_token=:t', ['t' => $token]) : null;
+    }
+
+    /** @return list<object> */
+    public static function items(int $orderId): array
+    {
+        return Db::all('SELECT * FROM shop_order_items WHERE order_id=:o ORDER BY id', ['o' => $orderId]);
+    }
+
+    /** @return list<object> */
+    public static function events(int $orderId, bool $publicOnly = true): array
+    {
+        return Db::all('SELECT * FROM shop_order_events WHERE order_id=:o' . ($publicOnly ? ' AND is_public=1' : '') . ' ORDER BY id DESC', ['o' => $orderId]);
+    }
+
+    /** @return list<string> */
+    public static function nextStatuses(object $order): array
+    {
+        // Só um pagamento que chegou tarde reabre um pedido cancelado; não é uma escolha do painel.
+        return $order->status === 'cancelled' ? [] : self::FLOW[$order->status];
+    }
+
+    /**
+     * Muda o status com a linha travada e movimenta o estoque na mesma transação.
+     * Repetir o status atual não faz nada, então avisos duplicados são inofensivos.
+     *
+     * @param array{tracking_code?:?string,tracking_url?:?string} $extra
+     */
+    public static function transition(int $orderId, string $to, ?int $userId = null, array $extra = [], ?string $message = null): bool
+    {
+        $changed = Db::transaction(static function () use ($orderId, $to, $userId, $extra, $message): bool {
+            $order = Db::one('SELECT * FROM shop_orders WHERE id=:id FOR UPDATE', ['id' => $orderId]);
+            if (!$order || $order->status === $to) {
+                return false;
+            }
+            if (!in_array($to, self::FLOW[$order->status], true)) {
+                throw new ShopException('O pedido está ' . mb_strtolower(self::LABELS[$order->status]) . ' e não pode passar para ' . mb_strtolower(self::LABELS[$to]) . '.');
+            }
+            $quantities = [];
+            foreach (self::items($orderId) as $item) {
+                if ($item->variant_id) {
+                    $quantities[(int)$item->variant_id] = ($quantities[(int)$item->variant_id] ?? 0) + (int)$item->quantity;
+                }
+            }
+            if ($quantities) {
+                if ($to === 'cancelled') {
+                    Stock::release($quantities);
+                } elseif ($to === 'paid' && $order->status === 'pending') {
+                    Stock::commit($quantities, $order->number);
+                } elseif ($to === 'paid' && !Stock::take($quantities, $order->number)) {
+                    throw new ShopException('O pagamento chegou depois do cancelamento e não há mais estoque.');
+                } elseif ($to === 'refunded' && in_array($order->status, ['paid', 'processing'], true)) {
+                    Stock::restock($quantities, $order->number);
+                }
+            }
+            if ($to === 'cancelled' && $order->coupon_code) {
+                Db::run('UPDATE shop_coupons SET used=GREATEST(CAST(used AS SIGNED)-1,0) WHERE code=:c', ['c' => $order->coupon_code]);
+            }
+            $stamp = ['paid' => 'paid_at', 'shipped' => 'shipped_at', 'delivered' => 'delivered_at', 'cancelled' => 'cancelled_at'][$to] ?? null;
+            Db::update('shop_orders', $orderId, ['status' => $to] + $extra + ($stamp ? [$stamp => date('Y-m-d H:i:s')] : []));
+            self::event($orderId, $to, $message ?? self::LABELS[$to] . '.', $userId);
+            return true;
+        });
+        if ($changed) {
+            OrderMailer::send(self::find($orderId), $to);
+        }
+        return $changed;
+    }
+
+    public static function event(int $orderId, string $type, string $message, ?int $userId = null, bool $public = true): void
+    {
+        Db::insert('shop_order_events', ['order_id' => $orderId, 'type' => $type, 'message' => mb_substr($message, 0, 500), 'is_public' => $public ? 1 : 0, 'user_id' => $userId]);
+    }
+
+    /** Cancela pedidos cujo prazo de pagamento passou. Antes confere no provedor se o pagamento não entrou. */
+    public static function expire(int $limit = 100): int
+    {
+        $count = 0;
+        foreach (Db::all("SELECT id FROM shop_orders WHERE status='pending' AND expires_at<NOW() ORDER BY expires_at LIMIT " . $limit) as $row) {
+            if (!Payments::refreshOrder((int)$row->id)) {
+                continue;
+            }
+            if (self::find((int)$row->id)->status === 'pending') {
+                $count += (int)self::transition((int)$row->id, 'cancelled', null, [], 'Cancelado porque o prazo de pagamento terminou.');
+            }
+        }
+        return $count;
+    }
+}

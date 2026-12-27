@@ -1,0 +1,58 @@
+<?php
+
+$route->namespace("Source\\Controllers\\Web");
+
+/** VITRINE */
+$route->group("");
+$route->get("/", "Store:home");
+$route->get("/loja", "Store:listing");
+$route->get("/ofertas", "Store:offers");
+$route->get("/marcas", "Store:brands");
+$route->get("/favoritos", "Store:favorites");
+$route->get("/favoritos/itens", "Store:favoriteItems");
+$route->post("/novidades", "Store:subscribe");
+$route->get("/categoria/{slug}", "Store:listing");
+$route->get("/produto/{slug}", "Store:product");
+$route->get("/ajuda", "Store:help");
+$route->get("/diario", "Store:journal");
+$route->get("/diario/{uri}", "Store:article");
+$route->get("/p/{uri}", "Store:content");
+$route->get("/sitemap.xml", "Store:sitemap");
+$route->get("/robots.txt", "Store:robots");
+$route->get("/feed/produtos.xml", "Store:feed");
+$route->get("/ops/{errcode}", "Store:error");
+
+/** COMPRA */
+$route->get("/carrinho", "Shopping:cart");
+$route->post("/carrinho/adicionar", "Shopping:add");
+$route->post("/carrinho/atualizar", "Shopping:update");
+$route->post("/carrinho/cupom", "Shopping:coupon");
+$route->post("/frete", "Shopping:freight");
+$route->get("/cep/{zipcode}", "Shopping:address");
+$route->get("/finalizar", "Shopping:checkout");
+$route->post("/finalizar", "Shopping:place");
+
+/** PEDIDO */
+$route->get("/rastrear", "Purchases:track");
+$route->post("/rastrear", "Purchases:track");
+$route->get("/pedido/{token}", "Purchases:show");
+$route->get("/pedido/{token}/status", "Purchases:status");
+$route->post("/pedido/{token}/pagar", "Purchases:pay");
+$route->post("/pedido/{token}/demonstracao", "Purchases:demo");
+$route->post("/pedido/{token}/conta", "Purchases:register");
+
+/** CONTA */
+$route->get("/conta", "Account:home");
+$route->post("/conta", "Account:update");
+$route->get("/conta/entrar", "Account:login");
+$route->post("/conta/entrar", "Account:login");
+$route->post("/conta/criar", "Account:register");
+$route->post("/conta/sair", "Account:logout");
+$route->get("/conta/esqueci", "Account:forgot");
+$route->post("/conta/esqueci", "Account:forgot");
+$route->get("/conta/nova-senha/{code}", "Account:reset");
+$route->post("/conta/nova-senha/{code}", "Account:reset");
+
+/** AVISOS DOS PROVEDORES */
+$route->post("/webhooks/mercadopago", "Webhooks:mercadoPago");
+$route->post("/webhooks/mercadolivre", "Webhooks:mercadoLivre");

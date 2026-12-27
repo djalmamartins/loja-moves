@@ -1,0 +1,290 @@
+(() => {
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+    const base = document.body.dataset.base;
+    const money = (cents) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const OFFLINE = "Sem resposta da loja. Confira sua conexão e tente de novo.";
+
+    /* Máscaras: só formatam; quem valida é o servidor. */
+    const cut = (digits, sizes, marks) => {
+        let out = "", at = 0;
+        sizes.forEach((size, i) => {
+            const part = digits.slice(at, at + size);
+            if (part) out += (i ? marks[i - 1] : "") + part;
+            at += size;
+        });
+        return out;
+    };
+    const masks = {
+        cep: (d) => cut(d, [5, 3], ["-"]),
+        phone: (d) => { const n = d.slice(0, 11); return n.length < 3 ? n : `(${n.slice(0, 2)}) ` + cut(n.slice(2), [n.length > 10 ? 5 : 4, 4], ["-"]); },
+        document: (d) => (d.length > 11 ? cut(d, [2, 3, 3, 4, 2], [".", ".", "/", "-"]) : cut(d, [3, 3, 3, 2], [".", ".", "-"])),
+    };
+    $$("[data-mask]").forEach((input) => {
+        const apply = () => { input.value = masks[input.dataset.mask](input.value.replace(/\D/g, "")); };
+        input.addEventListener("input", apply);
+        apply();
+    });
+
+    let timer;
+    const toast = (text, link) => {
+        const box = $(".toast");
+        box.replaceChildren(document.createTextNode(text));
+        if (link) {
+            const a = document.createElement("a");
+            a.href = link[0];
+            a.textContent = link[1];
+            box.append(a);
+        }
+        box.hidden = false;
+        clearTimeout(timer);
+        timer = setTimeout(() => { box.hidden = true; }, 7000);
+    };
+
+    const send = async (form) => {
+        const response = await fetch(form.action, { method: "POST", body: new FormData(form), headers: { "X-Requested-With": "XMLHttpRequest" } });
+        return response.json();
+    };
+
+    const showErrors = (form, errors = {}) => {
+        $$("[aria-invalid]", form).forEach((input) => input.removeAttribute("aria-invalid"));
+        $$("[id^=erro-]", form).forEach((note) => { note.textContent = errors[note.id.slice(5)] || ""; });
+        const names = Object.keys(errors);
+        names.forEach((name) => form.elements[name]?.setAttribute?.("aria-invalid", "true"));
+        const first = names.length && ($(`[name="${names[0]}"]`, form) || $(`#erro-${names[0]}`, form));
+        if (first) {
+            first.scrollIntoView({ block: "center" });
+            first.focus?.({ preventScroll: true });
+        }
+        return names.length;
+    };
+
+    /* Formulários de ação: todos respondem JSON com redirect, reload, errors, message ou success. */
+    $$("form[data-ajax]").forEach((form) => form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (form.dataset.busy) return;
+        const button = $("button:not([type=button])", form), note = $("[data-form-error]", form);
+        form.dataset.busy = "1";
+        button?.classList.add("is-busy");
+        if (note) note.textContent = "";
+        let leaving = false;
+        try {
+            const data = await send(form);
+            leaving = Boolean(data.redirect || data.reload);
+            if (data.redirect) location.href = data.redirect;
+            else if (data.reload) location.reload();
+            else if (data.errors) { showErrors(form, data.errors); if (note) note.textContent = "Confira os campos marcados."; }
+            else if (data.added) {
+                $$("[data-cart-count]").forEach((badge) => { badge.textContent = data.count; badge.hidden = false; });
+                toast("Está no carrinho.", [`${base}/carrinho`, "Ver carrinho"]);
+            } else if (data.message) {
+                showErrors(form);
+                if (note) note.textContent = data.message; else toast(data.message);
+                if ("reloadOnError" in form.dataset) setTimeout(() => location.reload(), 1800);
+            } else if (data.success) {
+                if ("reset" in form.dataset) form.reset();
+                toast(data.success);
+            }
+        } catch {
+            if (note) note.textContent = OFFLINE; else toast(OFFLINE);
+        }
+        if (!leaving) {
+            delete form.dataset.busy;
+            button?.classList.remove("is-busy");
+        }
+    }));
+    document.addEventListener("input", ({ target }) => {
+        target.removeAttribute("aria-invalid");
+        const note = target.name && document.getElementById(`erro-${target.name}`);
+        if (note) note.textContent = "";
+    });
+    $$("[data-autosubmit]").forEach((input) => input.addEventListener("change", () => input.form.requestSubmit()));
+
+    const menuButton = $(".menu-button");
+    menuButton?.addEventListener("click", () => menuButton.setAttribute("aria-expanded", String($(".menu").classList.toggle("is-open"))));
+
+    /* Destaques: troca manual; avança sozinho só para quem não pediu menos movimento. */
+    const hero = $("[data-carousel]"), slides = hero ? $$(".hero__slide", hero) : [];
+    if (slides.length > 1) {
+        const dots = $$(".hero__dots button", hero);
+        let current = 0, auto;
+        const show = (index) => {
+            current = index;
+            slides.forEach((slide, i) => { slide.hidden = i !== index; });
+            dots.forEach((dot, i) => (i === index ? dot.setAttribute("aria-current", "true") : dot.removeAttribute("aria-current")));
+        };
+        $$("[data-step]", hero).forEach((arrow) => arrow.addEventListener("click", () => { clearInterval(auto); show((current + Number(arrow.dataset.step) + slides.length) % slides.length); }));
+        dots.forEach((dot, i) => dot.addEventListener("click", () => { clearInterval(auto); show(i); }));
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            auto = setInterval(() => show((current + 1) % slides.length), 7000);
+            ["pointerenter", "focusin"].forEach((name) => hero.addEventListener(name, () => clearInterval(auto)));
+        }
+    }
+
+    /* Favoritos ficam neste aparelho, sem precisar de conta. */
+    const FAVORITES = "loja:favoritos";
+    const favorites = () => { try { return JSON.parse(localStorage.getItem(FAVORITES)) || []; } catch { return []; } };
+    const paintFavorites = () => {
+        const ids = favorites();
+        $$("[data-favorite]").forEach((button) => button.setAttribute("aria-pressed", String(ids.includes(Number(button.dataset.favorite)))));
+        $$("[data-favorite-count]").forEach((badge) => { badge.textContent = ids.length; badge.hidden = !ids.length; });
+    };
+    const favoriteList = $("[data-favorites]");
+    const emptyFavorites = () => { if (favoriteList) $("[data-favorites-empty]").hidden = favoriteList.children.length > 0; };
+    document.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-favorite]");
+        if (!button) return;
+        const id = Number(button.dataset.favorite), ids = favorites(), had = ids.includes(id);
+        try { localStorage.setItem(FAVORITES, JSON.stringify(had ? ids.filter((other) => other !== id) : [id, ...ids].slice(0, 60))); } catch { toast("Seu navegador não deixou guardar o favorito."); return; }
+        if (had && favoriteList) button.closest(".card").remove();
+        paintFavorites();
+        emptyFavorites();
+    });
+    if (favoriteList) {
+        const ids = favorites();
+        (ids.length ? fetch(`${favoriteList.dataset.favorites}?ids=${ids.join(",")}`).then((response) => response.text()) : Promise.resolve("")).then((html) => {
+            favoriteList.innerHTML = html;
+            paintFavorites();
+            emptyFavorites();
+        }).catch(() => { favoriteList.textContent = OFFLINE; });
+    }
+    paintFavorites();
+
+    /* Página do produto */
+    const main = $("[data-gallery-main]");
+    $$(".gallery__thumbs button").forEach((button, _, all) => button.addEventListener("click", () => {
+        main.src = button.dataset.full;
+        all.forEach((other) => other.removeAttribute("aria-current"));
+        button.setAttribute("aria-current", "true");
+    }));
+    const productForm = $("[data-product]");
+    if (productForm) {
+        const variants = JSON.parse($("#variants").textContent), radios = $$("[data-option]", productForm);
+        const buy = $("[data-buy]", productForm), stock = $("[data-stock]", productForm), compare = $("[data-compare]", productForm);
+        const picked = () => Object.fromEntries(radios.filter((r) => r.checked).map((r) => [r.dataset.option, r.value]));
+        const matches = (variant, options) => Object.entries(options).every(([name, value]) => variant.options[name] === value);
+        const refresh = () => {
+            const options = picked(), variant = variants.find((v) => matches(v, options));
+            radios.forEach((radio) => {
+                const possible = variants.some((v) => v.available > 0 && matches(v, { ...options, [radio.dataset.option]: radio.value }));
+                radio.closest(".choice").classList.toggle("is-out", !possible);
+            });
+            const available = variant?.available ?? 0;
+            buy.disabled = available < 1;
+            buy.textContent = available ? "Colocar no carrinho" : "Esgotado";
+            stock.textContent = !variant ? "Essa combinação não existe. Escolha outra." : !available ? "Esgotado nesta opção." : available <= 3 ? `Últimas ${available} unidades.` : "";
+            if (!variant) return;
+            $$('[name="variant_id"]').forEach((input) => { input.value = variant.id; });
+            $("[data-price]", productForm).textContent = variant.price;
+            compare.textContent = variant.compare;
+            compare.hidden = !variant.compare;
+            productForm.elements.quantity.max = Math.min(20, Math.max(1, available));
+        };
+        radios.forEach((radio) => radio.addEventListener("change", () => {
+            refresh();
+            $$(".gallery__thumbs button").find((button) => button.dataset.value === radio.value)?.click();
+        }));
+        const start = Object.values(picked());
+        $$(".gallery__thumbs button").find((button) => start.includes(button.dataset.value))?.click();
+        refresh();
+    }
+
+    /* Simulação de frete no produto e no carrinho */
+    $$("form[data-freight]").forEach((form) => {
+        const list = $(".freight__quotes", form);
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            list.textContent = "Consultando...";
+            try {
+                const data = await send(form);
+                list.replaceChildren(...(data.quotes || []).map((quote) => {
+                    const item = document.createElement("li"), name = document.createElement("span"), deadline = document.createElement("small"), price = document.createElement("strong");
+                    name.textContent = quote.label;
+                    deadline.textContent = quote.deadline;
+                    name.append(deadline);
+                    price.textContent = quote.price;
+                    item.append(name, price);
+                    return item;
+                }));
+                if (data.message) list.textContent = data.message;
+            } catch {
+                list.textContent = OFFLINE;
+            }
+        });
+        if ("now" in form.dataset) form.requestSubmit();
+    });
+
+    /* Fechamento */
+    const checkout = $("[data-checkout]");
+    if (checkout) {
+        const field = (name) => checkout.elements[name], box = $("[data-quotes]"), address = $("[data-address]");
+        const subtotal = Number(checkout.dataset.subtotal);
+        let asked = "";
+        const total = (cents) => {
+            $("[data-shipping-price]").textContent = cents === null ? "a calcular" : cents ? money(cents) : "Grátis";
+            $("[data-total]").textContent = money(subtotal + (cents || 0));
+            field("expected_total").value = subtotal + (cents || 0);
+        };
+        const choose = (quote) => { total(quote.cents); address.hidden = quote.pickup; };
+        const quotes = async () => {
+            const zipcode = field("zipcode").value.replace(/\D/g, "");
+            if (zipcode.length !== 8 || zipcode === asked) return;
+            asked = zipcode;
+            total(null);
+            box.textContent = "Consultando prazos e preços...";
+            const body = new FormData();
+            body.set("csrf", field("csrf").value);
+            body.set("zipcode", zipcode);
+            fetch(`${base}/cep/${zipcode}`).then((r) => r.json()).then((found) => {
+                ["street", "district", "city"].forEach((name) => { if (found[name]) field(name).value = found[name]; });
+            }).catch(() => {});
+            try {
+                const data = await (await fetch(`${base}/frete`, { method: "POST", body })).json();
+                if (asked !== zipcode) return;
+                if (!data.quotes) { box.textContent = data.message; asked = ""; return; }
+                box.replaceChildren(...data.quotes.map((quote, i) => {
+                    const label = document.createElement("label"), input = document.createElement("input"), text = document.createElement("span"), name = document.createElement("strong"), deadline = document.createElement("small"), price = document.createElement("b");
+                    label.className = "option";
+                    Object.assign(input, { type: "radio", name: "shipping", value: quote.id, checked: i === 0 });
+                    input.addEventListener("change", () => choose(quote));
+                    name.textContent = quote.label;
+                    deadline.textContent = quote.deadline;
+                    price.textContent = quote.price;
+                    text.append(name, deadline);
+                    label.append(input, text, price);
+                    return label;
+                }));
+                choose(data.quotes[0]);
+                $("#erro-zipcode").textContent = "";
+            } catch {
+                box.textContent = OFFLINE;
+                asked = "";
+            }
+        };
+        field("zipcode").addEventListener("input", quotes);
+        quotes();
+    }
+
+    /* Página do pedido: pergunta pelo pagamento, cada vez com mais intervalo. */
+    const poll = $("[data-poll]");
+    if (poll) {
+        let wait = 5000;
+        const ask = async () => {
+            if (!document.hidden) {
+                try {
+                    const data = await (await fetch(poll.dataset.poll)).json();
+                    if (data.status && data.status !== "pending") return location.replace(location.pathname);
+                } catch { /* tenta de novo no próximo ciclo */ }
+                wait = Math.min(60000, wait * 1.25);
+            }
+            setTimeout(ask, wait);
+        };
+        setTimeout(ask, wait);
+    }
+    $("[data-copy]")?.addEventListener("click", async (event) => {
+        const source = $("[data-copy-source]");
+        try { await navigator.clipboard.writeText(source.value); } catch { source.select(); document.execCommand("copy"); }
+        event.target.textContent = "Código copiado";
+        setTimeout(() => { event.target.textContent = "Copiar código"; }, 4000);
+    });
+})();

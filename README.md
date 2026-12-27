@@ -1,3 +1,93 @@
 # Loja da Tribo
 
-Loja virtual sobre a base Organic Code.
+Loja virtual completa sobre a base Organic Code (PHP 8.2, MariaDB, pacotes MovesCode e painel Studio). A primeira marca é a Loja da Tribo. O mesmo código atende outros nichos trocando um arquivo de perfil.
+
+![Página inicial](docs/imagens/inicio.jpg)
+
+## O que já funciona
+
+- **Vitrine**: destaques, categorias, marcas, ofertas, busca, filtros, favoritos, variações por cor e tamanho com foto própria, tabela de medidas, cadastro de novidades.
+- **Compra**: carrinho, frete por CEP, cupom, compra sem conta, página do pedido com rastreio, área do cliente.
+- **Pagamento**: Pix na chave da loja com QR Code, Mercado Pago (Pix, cartão e boleto) e um meio de demonstração que nunca aparece em produção.
+- **Entrega**: tabela própria por estado e peso, retirada no local e Melhor Envio (Correios, Jadlog e outras).
+- **Mercado Livre**: conexão da conta, publicação de anúncios, estoque único com a loja e entrada dos pedidos no mesmo painel.
+- **Painel** em `/studio`: produtos, pedidos, estoque, cupons, integrações, conteúdo, usuários, permissões e registro de atividades.
+
+## Instalar com Docker
+
+```bash
+git clone https://github.com/djalmamartins/loja-moves loja
+cd loja
+cp .env.example .env
+```
+
+No `.env`, preencha `APP_KEY` (gere com `openssl rand -hex 32`), `DB_PASS` e `DB_ROOT_PASS`. Depois:
+
+```bash
+docker compose up -d --build db app
+docker compose exec app composer install --no-dev
+docker compose exec app php service/commands/install.php --email=voce@loja.com --cpf=SEU_CPF --demo
+docker compose up -d worker
+```
+
+O instalador cria o banco, a identidade da loja, as páginas iniciais e o administrador, e mostra a senha uma única vez. `--demo` carrega produtos de exemplo; deixe de fora numa loja real. No Linux, dê permissão de escrita em `storage/` ao usuário do servidor.
+
+### Endereço loja.lab
+
+`loja.lab` é o endereço local. Aponte o nome para a sua máquina no arquivo `/etc/hosts`:
+
+```
+127.0.0.1 loja.lab
+```
+
+Se a porta 80 estiver livre, use `HTTP_PORT=80` no `.env` e abra `http://loja.lab`. Se já houver um servidor na porta 80, repasse o nome para a porta do contêiner. No Apache:
+
+```apache
+<VirtualHost *:80>
+    ServerName loja.lab
+    ProxyPreserveHost On
+    ProxyPass / http://127.0.0.1:8090/
+    ProxyPassReverse / http://127.0.0.1:8090/
+</VirtualHost>
+```
+
+`APP_URL` precisa ser igual ao endereço aberto no navegador.
+
+## Instalar sem Docker
+
+Precisa de PHP 8.2 com curl, gd, intl, mbstring, pdo_mysql e sodium, Composer e MariaDB 10.6 ou mais novo. Crie um banco vazio, preencha o `.env` com `DB_HOST=127.0.0.1` e rode:
+
+```bash
+composer install --no-dev
+php service/commands/install.php --email=voce@loja.com --cpf=SEU_CPF --demo
+php service/workers/shop.php --loop
+```
+
+Aponte o Apache para a pasta do projeto, com `AllowOverride All`. Só para desenvolver, `php -S localhost:8090 -t . service/router.php` também serve.
+
+O `shop.php` precisa ficar sempre rodando: ele confirma pagamentos, sincroniza o Mercado Livre, cancela pedidos vencidos e envia e-mails. Sem `--loop`, faz uma passada e termina, para uso em cron.
+
+## Abrir uma loja de outro nicho
+
+1. Copie `config/lojas/loja-da-tribo.php` e mude nome, cores, textos, opções de variação e ficha do produto.
+2. Coloque os logos em `container/web/loja/v1/assets/brand/<nome>/`.
+3. Defina `STORE_PROFILE=<nome>` no `.env`, com um banco próprio, e rode o instalador.
+
+`config/lojas/cafe-serra.php` é um segundo nicho pronto, usado para provar que o núcleo não depende de moda. Cada loja tem a própria instalação e o próprio banco. Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+
+## Antes de vender de verdade
+
+Leia [docs/INTEGRACOES.md](docs/INTEGRACOES.md). Em resumo: use `APP_ENV=production` e HTTPS, cadastre as credenciais no painel, faça uma compra real de valor baixo, revise os textos legais e tenha um emissor de nota fiscal, porque a loja ainda não emite NF-e.
+
+## Testes
+
+```bash
+composer install
+php tests/run.php
+```
+
+Os testes criam e apagam tabelas só em bancos com nome terminado em `_test`. Configure com `MOVESOS_TEST_DB`, `MOVESOS_TEST_DB_USER` e `MOVESOS_TEST_DB_PASS`.
+
+## Licenças de terceiros
+
+Archivo (OFL), Permanent Marker (Apache 2.0) e Ionicons (MIT), com os textos ao lado dos arquivos. Os desenhos de produto foram feitos para a demonstração. A foto do banner principal veio do projeto original da Loja da Tribo: confira a licença dela antes de usar comercialmente.

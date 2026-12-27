@@ -1,0 +1,38 @@
+# Arquitetura
+
+## Camadas
+
+| Pasta | O que guarda |
+| --- | --- |
+| `config/lojas/` | Perfil de cada nicho: marca, cores, textos, variações, ficha, páginas iniciais |
+| `source/Services/Shop/` | Regras da loja: catálogo, carrinho, pedidos, estoque, pagamento, frete, canais |
+| `source/Controllers/Web/` e `container/web/loja/v1/` | Vitrine |
+| `source/Controllers/Studio/Shop.php` e `container/cms/studio/v1/components/loja/` | Telas da loja no painel |
+| `source/{Boot,Core,Models,Support}/` | Base Organic Code: sessão, usuários, permissões, registros, conteúdo |
+| `service/` | Instalador, migrações e o processo de segundo plano |
+
+## Decisões
+
+**Uma instalação por loja.** Cada cliente tem banco, chave e credenciais próprios. É mais simples de vender, isolar e restaurar do que várias lojas no mesmo banco. Se surgir a necessidade de centenas de lojas numa instalação só, essa decisão precisa ser revista.
+
+**O perfil traz o padrão, o painel manda.** O arquivo do nicho define os valores iniciais. O que for salvo no painel fica em `shop_settings` e tem precedência.
+
+**Dinheiro em centavos inteiros** no código e `DECIMAL` no banco, sem ponto flutuante.
+
+**Um estoque para todos os canais.** Fazer o pedido reserva a peça, o pagamento dá baixa e o cancelamento devolve. A reserva trava a linha do banco: no teste com 8 compras ao mesmo tempo para 2 peças, só 2 foram vendidas.
+
+**Aviso externo nunca muda o pedido sozinho.** O webhook apenas põe uma consulta na fila, e a situação do pagamento vem da resposta do provedor. Repetir o aviso não repete o efeito.
+
+**Conectores trocáveis.** Um novo meio de pagamento implementa `Payment/Gateway`, uma transportadora implementa `Shipping/Carrier` e um marketplace implementa `Channel/Channel`. Pedido e estoque não conhecem nenhum deles.
+
+**Credenciais cifradas** com `APP_KEY` no banco. Elas não voltam para a tela nem aparecem nos registros.
+
+**Página do pedido por chave aleatória**, para quem compra sem conta acompanhar sem expor o número do pedido.
+
+## O que mudou em relação ao Organic Code
+
+- O painel não depende mais de jQuery nem de TinyMCE, que não estavam no repositório. O editor é o Organic Editor.
+- A fonte Gotham saiu, por ser paga, e deu lugar à Archivo.
+- Registro de erro não envia mais e-mail durante a requisição.
+- A validação de CNPJ aceitava números inválidos e foi corrigida.
+- O schema completo está em `database/migrations/`.

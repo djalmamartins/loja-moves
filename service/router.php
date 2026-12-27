@@ -1,0 +1,10 @@
+<?php
+
+/** Roteador do servidor embutido do PHP, só para desenvolvimento: php -S localhost:8090 service/router.php */
+$path = rawurldecode((string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
+if (preg_match('~^/(?:container|organic|storage/images)/.+\.(?!php)[a-z0-9]+$~i', $path) && !str_contains($path, '..') && is_file(dirname(__DIR__) . $path)) {
+    return false;
+}
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+chdir(dirname(__DIR__));
+require dirname(__DIR__) . '/index.php';

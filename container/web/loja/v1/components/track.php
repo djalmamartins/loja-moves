@@ -1,0 +1,2 @@
+<?php $this->layout('layouts/loja'); ?>
+<div class="wrap page page--narrow"><h1>Acompanhar pedido</h1><p>Use o número que está no e-mail de confirmação.</p><form class="stack" action="<?= url('/rastrear') ?>" method="post" data-ajax><?= csrf_input() ?><label class="field">Número do pedido<input name="number" required></label><label class="field">E-mail da compra<input type="email" name="email" autocomplete="email" required></label><button class="button">Ver pedido</button></form></div>

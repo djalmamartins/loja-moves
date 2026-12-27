@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Source\Services\Shop;
+
+use Source\Core\Session;
+use Source\Core\View;
+use Source\Models\Auth;
+use Source\Models\User;
+use Source\Support\Email;
+
+/** Conta do cliente. Usa a mesma tabela de usuários do Organic Code, com o papel "user". */
+final class Customers
+{
+    private const RESET_MINUTES = 60;
+
+    public static function login(string $email, string $password): User
+    {
+        $email = mb_strtolower(trim($email));
+        if (RateLimit::exceeded('login', 20, 900) || RateLimit::exceeded('login', 8, 900, $email)) {
+            throw new ShopException('Muitas tentativas. Aguarde 15 minutos ou crie uma nova senha.');
+        }
+        $auth = new Auth();
+        // A resposta é a mesma para e-mail inexistente e senha errada, para não revelar quem tem conta.
+        if (!is_email($email) || !$auth->login($email, $password)) {
+            throw new ShopException('E-mail ou senha incorretos.');
+        }
+        return Auth::user();
+    }
+
+    /** @param array{name:string,email:string,document:string,phone:?string} $person */
+    public static function register(array $person, string $password): User
+    {
+        if (RateLimit::exceeded('register', 10, 3600)) {
+            throw new ShopException('Muitos cadastros a partir desta conexão. Tente mais tarde.');
+        }
+        if (mb_strlen($password) < CONF_PASSWD_MIN_LEN || mb_strlen($password) > CONF_PASSWD_MAX_LEN) {
+            throw new ShopException('A senha precisa ter de ' . CONF_PASSWD_MIN_LEN . ' a ' . CONF_PASSWD_MAX_LEN . ' caracteres.');
+        }
+        [$first, $last] = array_pad(explode(' ', $person['name'], 2), 2, '');
+        $user = (new User())->bootstrap($first, $last, $person['email'], $person['document'], $password);
+        $user->phone_cell = $person['phone'];
+        $user->level = 1;
+        if (!$user->save()) {
+            throw new ShopException('Não foi possível criar a conta. Se você já tem cadastro com este e-mail ou CPF, entre ou crie uma nova senha.');
+        }
+        Db::run("INSERT IGNORE INTO access_user_roles (user_id, role_id) SELECT :u, id FROM access_roles WHERE slug='user'", ['u' => $user->id]);
+        (new Session())->regenerate()->set('authUser', $user->id);
+        return $user;
+    }
+
+    /** Envia o link quando a conta existe. Quem chama responde sempre a mesma coisa. */
+    public static function requestReset(string $email): void
+    {
+        $email = mb_strtolower(trim($email));
+        if (RateLimit::exceeded('reset', 10, 3600) || RateLimit::exceeded('reset', 3, 3600, $email)) {
+            return;
+        }
+        $user = Db::one('SELECT id, first_name, email FROM users WHERE email=:e', ['e' => $email]);
+        if (!$user) {
+            return;
+        }
+        $code = bin2hex(random_bytes(32));
+        Db::run('UPDATE users SET forget=:f WHERE id=:id', ['f' => hash('sha256', $code) . '|' . (time() + self::RESET_MINUTES * 60), 'id' => $user->id]);
+        $html = (new View(moves_container_path('mail', 'default')))->render('forget', [
+            'first_name' => $user->first_name, 'forget_link' => url("/conta/nova-senha/{$code}"), 'minutes' => self::RESET_MINUTES,
+        ]);
+        (new Email())->bootstrap('Crie uma nova senha', $html, $user->email, $user->first_name)->queue();
+    }
+
+    public static function resetIsValid(string $code): bool
+    {
+        return self::resetOwner($code) !== null;
+    }
+
+    public static function resetPassword(string $code, string $password): void
+    {
+        if (mb_strlen($password) < CONF_PASSWD_MIN_LEN || mb_strlen($password) > CONF_PASSWD_MAX_LEN) {
+            throw new ShopException('A senha precisa ter de ' . CONF_PASSWD_MIN_LEN . ' a ' . CONF_PASSWD_MAX_LEN . ' caracteres.');
+        }
+        $id = self::resetOwner($code) ?? throw new ShopException('Este link venceu ou já foi usado. Peça um novo.');
+        Db::run('UPDATE users SET password=:p, forget=NULL WHERE id=:id', ['p' => passwd($password), 'id' => $id]);
+        (new Session())->regenerate()->set('authUser', $id);
+    }
+
+    private static function resetOwner(string $code): ?int
+    {
+        if (!preg_match('/^[a-f0-9]{64}$/', $code)) {
+            return null;
+        }
+        $row = Db::one('SELECT id, forget FROM users WHERE forget LIKE :f', ['f' => hash('sha256', $code) . '|%']);
+        return $row && (int)substr($row->forget, 65) >= time() ? (int)$row->id : null;
+    }
+}

@@ -1,0 +1,4 @@
+<?php $this->layout('layouts/loja'); ?>
+<div class="wrap page page--narrow"><h1>Criar nova senha</h1><?php if (!empty($expired)): ?><p class="notice">Este link venceu ou já foi usado. Peça um novo abaixo.</p><?php endif; ?>
+<?php if ($code): ?><form class="stack" action="<?= url("/conta/nova-senha/{$code}") ?>" method="post" data-ajax><?= csrf_input() ?><label class="field">Nova senha, com 8 caracteres ou mais<input type="password" name="password" minlength="8" autocomplete="new-password" required></label><button class="button">Salvar e entrar</button></form>
+<?php else: ?><form class="stack" action="<?= url('/conta/esqueci') ?>" method="post" data-ajax><?= csrf_input() ?><label class="field">E-mail da conta<input type="email" name="email" autocomplete="username" required></label><button class="button">Enviar link</button></form><?php endif; ?></div>

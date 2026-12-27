@@ -1,0 +1,2 @@
+<?php $this->layout('layouts/loja'); ?>
+<div class="wrap page"><h1>Marcas</h1><ul class="brands"><?php foreach ($brands as $brand): ?><li><a href="<?= url('/loja') . '?marca=' . rawurlencode($brand->brand) ?>"><strong><?= htmlspecialchars($brand->brand) ?></strong><span><?= (int)$brand->products === 1 ? '1 produto' : (int)$brand->products . ' produtos' ?></span></a></li><?php endforeach; ?></ul></div>
