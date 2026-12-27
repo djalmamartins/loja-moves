@@ -887,7 +887,7 @@ class Studio extends Controller
     private function mediaUsage(string $storedPath): array
     {
         $locations = [
-            "posts" => ["cover", "artigos"], "pages" => ["cover", "páginas"], "slides" => ["cover", "destaques"],
+            "posts" => ["cover", "artigos"], "pages" => ["cover", "páginas"], "slides" => ["cover, cover_mobile", "destaques"],
             "categories" => ["cover", "categorias"], "shop_product_images" => ["path", "produtos"], "shop_categories" => ["image", "categorias da loja"],
             "users" => ["photo", "usuários"],
             "notifications" => ["image", "notificações"], "notifications_categories" => ["cover", "categorias de notificação"],
@@ -898,7 +898,7 @@ class Studio extends Controller
         try {
             $pdo = Connect::getInstance();
             foreach ($locations as $table => [$column, $label]) {
-                $stmt = $pdo->prepare("SELECT COUNT(*) FROM `{$table}` WHERE `{$column}` = :path");
+                $stmt = $pdo->prepare("SELECT COUNT(*) FROM `{$table}` WHERE :path IN ({$column})");
                 $stmt->execute(["path" => $storedPath]);
                 $matches = (int)$stmt->fetchColumn();
                 if ($matches > 0) {
@@ -1224,6 +1224,10 @@ class Studio extends Controller
                 $slide->status = ($data["status"] ?? "") === "post" ? "post" : "draft";
                 $slide->position = in_array($data["position"] ?? "", ["left", "center", "right"], true) ? $data["position"] : "left";
                 $slide->cover = $this->uploadedImage("cover", "destaque") ?? $this->safeMediaSelection((string)($data["library_cover"] ?? "")) ?? $slide->cover ?? null;
+                if (!empty($data["remove_mobile"])) {
+                    $slide->cover_mobile = null;
+                }
+                $slide->cover_mobile = $this->uploadedImage("cover_mobile", "destaque-celular") ?? $slide->cover_mobile ?? null;
                 if ($slide->status === "post" && !$slide->cover) {
                     throw new ShopException("Escolha uma imagem antes de publicar o destaque.");
                 }

@@ -28,7 +28,7 @@ $lines = static fn(string $text): string => implode('<br>', array_map($e, explod
     <?= $head ?>
     <meta name="theme-color" content="<?= $e($theme['primary']) ?>">
     <link rel="icon" href="<?= $symbol ?>">
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="<?= theme('/assets/fonts/archivo.woff2') ?>">
+    <?php foreach (Store::profile('brand.fonts', ['archivo.woff2']) as $font): ?><link rel="preload" as="font" type="font/woff2" crossorigin href="<?= theme("/assets/fonts/{$font}") ?>"><?php endforeach; ?>
     <style>:root{<?php foreach ($theme as $name => $value) echo "--{$name}:{$value};"; ?>}</style>
     <link rel="stylesheet" href="<?= $asset('css/loja.css') ?>">
 </head>

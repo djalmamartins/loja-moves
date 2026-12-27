@@ -165,12 +165,21 @@ final class Site
                 'image' => $image, 'tone' => ($row['tone'] ?? '') === 'dark' ? 'dark' : 'light', 'script' => !empty($row['script']),
             ];
         }
+        $gallery = [];
+        foreach (array_slice((array)($data['gallery'] ?? []), 0, 6, true) as $i => $row) {
+            $image = $upload('gallery', (int)$i) ?? self::keepImage((string)($row['image'] ?? ''), array_column((array)Store::profile('gallery', []), 'image'));
+            if ($image) {
+                $link = trim((string)($row['link'] ?? ''));
+                $gallery[] = ['image' => $image, 'link' => $link === '' ? '' : self::link($link)];
+            }
+        }
         $picture = empty($data['newsletter_remove']) ? ($upload('newsletter', 0) ?? self::keepImage((string)($data['newsletter_image'] ?? ''), [(string)Store::profile('newsletter_image', '')])) : null;
-        Db::transaction(static function () use ($home, $texts, $benefits, $banners, $picture): void {
+        Db::transaction(static function () use ($home, $texts, $benefits, $banners, $gallery, $picture): void {
             self::put('home', $home);
             self::put('texts', $texts);
             self::put('benefits', $benefits);
             self::put('banners', $banners);
+            self::put('gallery', $gallery);
             self::put('newsletter_image', $picture);
         });
     }
@@ -225,6 +234,9 @@ final class Site
         foreach (['primary', 'accent'] as $key) {
             $theme["on-{$key}"] = self::contrast($theme[$key], '#ffffff') >= 4.5 ? '#ffffff' : '#141218';
         }
+        if (isset($current['secondary'])) {
+            $theme['secondary'] = $theme['primary'] === $current['primary'] ? $current['secondary'] : self::lighten($theme['primary']);
+        }
         // Quando a palavra marcada do destaque usa a cor principal, ela acompanha a troca.
         if (($current['hero-mark'] ?? null) === $current['primary']) {
             $theme['hero-mark'] = $theme['primary'];
@@ -240,7 +252,7 @@ final class Site
     /** Volta uma tela inteira ao padrão do perfil da loja. */
     public static function reset(string $screen): void
     {
-        $keys = ['home' => ['home', 'texts', 'benefits', 'banners', 'newsletter_image'], 'menus' => ['menus'], 'appearance' => ['brand']][$screen] ?? [];
+        $keys = ['home' => ['home', 'texts', 'benefits', 'banners', 'gallery', 'newsletter_image'], 'menus' => ['menus'], 'appearance' => ['brand']][$screen] ?? [];
         foreach ($keys as $key) {
             Db::run('DELETE FROM shop_settings WHERE name=:n', ['n' => "site.{$key}"]);
         }
@@ -269,6 +281,13 @@ final class Site
     private static function darken(string $hex, float $keep): string
     {
         return '#' . implode('', array_map(static fn(string $pair): string => sprintf('%02x', (int)round(hexdec($pair) * $keep)), str_split(ltrim($hex, '#'), 2)));
+    }
+
+    /** Tom vizinho da cor principal que ainda deixa ler texto branco; se clarear demais, fica a própria cor. */
+    private static function lighten(string $hex): string
+    {
+        $mixed = '#' . implode('', array_map(static fn(string $pair): string => sprintf('%02x', (int)round(hexdec($pair) + (255 - hexdec($pair)) * 0.18)), str_split(ltrim($hex, '#'), 2)));
+        return self::contrast($mixed, '#ffffff') >= 4.5 ? $mixed : $hex;
     }
 
     private static function text(mixed $value, int $limit): string

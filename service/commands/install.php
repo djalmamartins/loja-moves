@@ -7,6 +7,11 @@ declare(strict_types=1);
  *
  *   php service/commands/install.php --email=voce@loja.com --cpf=00000000000 [--nome="Nome Sobrenome"] [--demo]
  *
+ *   php service/commands/install.php --renovar-demo
+ *
+ * --renovar-demo troca as imagens da demonstração já instalada e cria os produtos de exemplo novos.
+ * Preços, textos, pedidos e fotos enviadas pelo painel não mudam.
+ *
  * A senha vem de ADMIN_PASSWORD. Sem ela, uma senha aleatória é criada e aparece uma única vez no terminal.
  * Pode ser repetido: não sobrescreve o que já existe.
  */
@@ -26,7 +31,7 @@ use Source\Services\Shop\Store;
 if (PHP_SAPI !== 'cli') {
     exit(1);
 }
-$options = getopt('', ['email:', 'cpf:', 'nome:', 'demo']);
+$options = getopt('', ['email:', 'cpf:', 'nome:', 'demo', 'renovar-demo']);
 
 $brand = Store::profile('brand');
 if (!Db::value('SELECT site_name FROM settings LIMIT 1')) {
@@ -60,6 +65,17 @@ if (isset($options['demo'])) {
     }
 }
 
+if (isset($options['renovar-demo'])) {
+    $folder = "{$root}/database/demo/" . Store::slug();
+    if (!is_file("{$folder}/catalog.php")) {
+        fwrite(STDERR, "Este perfil não tem catálogo de demonstração.\n");
+        exit(1);
+    }
+    [$updated, $created] = renewDemo(require "{$folder}/catalog.php", $folder, $root);
+    fwrite(STDOUT, "Demonstração renovada: imagens de {$updated} produtos e {$created} produtos novos.\n");
+    exit(0);
+}
+
 if (Db::value('SELECT 1 FROM users WHERE level>=5 LIMIT 1')) {
     fwrite(STDOUT, "Administrador já existe.\n");
     exit(0);
@@ -83,16 +99,51 @@ if (!getenv('ADMIN_PASSWORD')) {
     fwrite(STDOUT, "Senha inicial (anote agora, ela não aparece de novo): {$password}\n");
 }
 
-function loadDemo(array $demo, string $folder, string $root): int
+/** Copia uma imagem da demonstração para a pasta de envios e devolve o caminho gravado no banco. */
+function demoImage(string $folder, string $root): callable
 {
     $target = "{$root}/" . CONF_UPLOAD_DIR . '/images/demo';
     if (!is_dir($target)) {
         mkdir($target, 0775, true);
     }
-    $image = static function (string $file) use ($folder, $target): string {
+    return static function (string $file) use ($folder, $target): string {
         copy("{$folder}/images/{$file}", "{$target}/{$file}");
         return "images/demo/{$file}";
     };
+}
+
+/** @param array<string,int> $categories nome => id */
+function demoProduct(array $product, array $categories, callable $image): void
+{
+    $id = Db::insert('shop_products', [
+        'name' => $product['name'], 'slug' => Catalog::uniqueSlug('shop_products', $product['name']), 'subtitle' => $product['subtitle'] ?? null,
+        'description' => $product['description'], 'brand' => $product['brand'] ?? null, 'ncm' => $product['ncm'] ?? null, 'status' => 'active',
+        'featured' => empty($product['featured']) ? 0 : 1, 'attributes_json' => json_encode($product['attributes'] ?? [], JSON_UNESCAPED_UNICODE),
+        'size_chart_json' => json_encode($product['size_chart'] ?? [], JSON_UNESCAPED_UNICODE),
+    ]);
+    foreach ((array)$product['categories'] as $name) {
+        Db::run('INSERT INTO shop_product_categories (product_id, category_id) VALUES (:p, :c)', ['p' => $id, 'c' => $categories[$name]]);
+    }
+    demoPhotos($id, $product, $image);
+    foreach ($product['variants'] as $i => $variant) {
+        Db::insert('shop_variants', [
+            'product_id' => $id, 'sku' => $variant['sku'], 'options_json' => json_encode($variant['options'] ?? new stdClass(), JSON_UNESCAPED_UNICODE),
+            'price' => $variant['price'], 'compare_at' => $variant['compare_at'] ?? null, 'stock' => $variant['stock'], 'position' => $i,
+        ] + ($product['package'] ?? []));
+    }
+}
+
+function demoPhotos(int $id, array $product, callable $image): void
+{
+    foreach (array_keys($product['images']) as $i => $key) {
+        // Chave de texto liga a foto a um valor de variação, como a cor.
+        Db::insert('shop_product_images', ['product_id' => $id, 'path' => $image($product['images'][$key]), 'alt' => $product['name'], 'position' => $i, 'option_value' => is_string($key) ? $key : null]);
+    }
+}
+
+function loadDemo(array $demo, string $folder, string $root): int
+{
+    $image = demoImage($folder, $root);
     return Db::transaction(static function () use ($demo, $image): int {
         $categories = [];
         foreach ($demo['categories'] as $i => $category) {
@@ -102,28 +153,10 @@ function loadDemo(array $demo, string $folder, string $root): int
             ]);
         }
         foreach (array_reverse($demo['products']) as $product) {
-            $id = Db::insert('shop_products', [
-                'name' => $product['name'], 'slug' => Catalog::uniqueSlug('shop_products', $product['name']), 'subtitle' => $product['subtitle'] ?? null,
-                'description' => $product['description'], 'brand' => $product['brand'] ?? null, 'ncm' => $product['ncm'] ?? null, 'status' => 'active',
-                'featured' => empty($product['featured']) ? 0 : 1, 'attributes_json' => json_encode($product['attributes'] ?? [], JSON_UNESCAPED_UNICODE),
-                'size_chart_json' => json_encode($product['size_chart'] ?? [], JSON_UNESCAPED_UNICODE),
-            ]);
-            foreach ((array)$product['categories'] as $name) {
-                Db::run('INSERT INTO shop_product_categories (product_id, category_id) VALUES (:p, :c)', ['p' => $id, 'c' => $categories[$name]]);
-            }
-            foreach (array_keys($product['images']) as $i => $key) {
-                // Chave de texto liga a foto a um valor de variação, como a cor.
-                Db::insert('shop_product_images', ['product_id' => $id, 'path' => $image($product['images'][$key]), 'alt' => $product['name'], 'position' => $i, 'option_value' => is_string($key) ? $key : null]);
-            }
-            foreach ($product['variants'] as $i => $variant) {
-                Db::insert('shop_variants', [
-                    'product_id' => $id, 'sku' => $variant['sku'], 'options_json' => json_encode($variant['options'] ?? new stdClass(), JSON_UNESCAPED_UNICODE),
-                    'price' => $variant['price'], 'compare_at' => $variant['compare_at'] ?? null, 'stock' => $variant['stock'], 'position' => $i,
-                ] + ($product['package'] ?? []));
-            }
+            demoProduct($product, $categories, $image);
         }
-        foreach ($demo['slides'] ?? [] as $slide) {
-            Db::insert('slides', ['cover' => $image($slide['image']), 'status' => 'post'] + array_diff_key($slide, ['image' => 1]));
+        foreach ($demo['slides'] ?? [] as $i => $slide) {
+            Db::insert('slides', ['cover' => $image($slide['image']), 'cover_mobile' => isset($slide['image_mobile']) ? $image($slide['image_mobile']) : null, 'status' => 'post', 'sort_order' => $i + 1] + array_diff_key($slide, ['image' => 1, 'image_mobile' => 1]));
         }
         foreach ($demo['rates'] ?? [] as $i => $rate) {
             Db::insert('shop_shipping_rates', $rate + ['position' => $i]);
@@ -133,4 +166,50 @@ function loadDemo(array $demo, string $folder, string $root): int
         }
         return count($demo['products']);
     });
+}
+
+/** @return array{0:int,1:int} produtos com imagem trocada e produtos criados */
+function renewDemo(array $demo, string $folder, string $root): array
+{
+    $image = demoImage($folder, $root);
+    $result = Db::transaction(static function () use ($demo, $image): array {
+        $categories = [];
+        foreach ($demo['categories'] as $category) {
+            $row = Db::one('SELECT id, image FROM shop_categories WHERE name=:n', ['n' => $category['name']]);
+            if (!$row) {
+                continue;
+            }
+            $categories[$category['name']] = (int)$row->id;
+            if (isset($category['image']) && str_starts_with((string)$row->image, 'images/demo/')) {
+                Db::run('UPDATE shop_categories SET image=:i WHERE id=:id', ['i' => $image($category['image']), 'id' => $row->id]);
+            }
+        }
+        $updated = $created = 0;
+        foreach (array_reverse($demo['products']) as $product) {
+            $id = (int)Db::value('SELECT product_id FROM shop_variants WHERE sku=:s', ['s' => $product['variants'][0]['sku']]);
+            if (!$id) {
+                // Quem apagou ou renomeou uma categoria da demonstração não recebe os produtos novos dela.
+                if (!array_diff((array)$product['categories'], array_keys($categories))) {
+                    demoProduct($product, $categories, $image);
+                    $created++;
+                }
+                continue;
+            }
+            // Só troca quando todas as fotos ainda são as da demonstração.
+            if (Db::value("SELECT 1 FROM shop_product_images WHERE product_id=:p AND path NOT LIKE 'images/demo/%'", ['p' => $id])) {
+                continue;
+            }
+            Db::run('DELETE FROM shop_product_images WHERE product_id=:p', ['p' => $id]);
+            demoPhotos($id, $product, $image);
+            $updated++;
+        }
+        foreach ($demo['slides'] ?? [] as $slide) {
+            Db::run("UPDATE slides SET cover=:c, cover_mobile=COALESCE(cover_mobile, :m) WHERE uri=:u AND cover LIKE 'images/demo/%'", ['c' => $image($slide['image']), 'm' => isset($slide['image_mobile']) ? $image($slide['image_mobile']) : null, 'u' => $slide['uri']]);
+        }
+        // Chamadas salvas no painel com as imagens antigas do tema passam para o formato novo.
+        Db::run("UPDATE shop_settings SET value=REGEXP_REPLACE(value, '(brand/[a-z0-9-]+/[a-z0-9-]+)[.]jpg', '\\\\1.webp') WHERE name IN ('site.banners', 'site.newsletter_image')");
+        return [$updated, $created];
+    });
+    (new \Source\Support\Thumb())->flush();
+    return $result;
 }

@@ -8,7 +8,6 @@ use Source\Models\Address;
 use Source\Services\Shop\Cart;
 use Source\Services\Shop\CheckoutForm;
 use Source\Services\Shop\Freight;
-use Source\Services\Shop\Http;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\Payments;
@@ -16,10 +15,13 @@ use Source\Services\Shop\RateLimit;
 use Source\Services\Shop\Shipping\Quote;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Store as Profile;
+use Source\Services\Shop\Zipcodes;
 
 /** Carrinho, frete e fechamento. */
 class Shopping extends Base
 {
+    private const MISSING_ZIPCODE = 'Não encontramos esse CEP. Confira os números.';
+
     public function cart(): void
     {
         $this->privatePage();
@@ -70,6 +72,9 @@ class Shopping extends Base
             if (!$summary->items) {
                 throw new ShopException('Seu carrinho está vazio.');
             }
+            if (Zipcodes::missing($zipcode)) {
+                throw new ShopException(self::MISSING_ZIPCODE);
+            }
             $cart->rememberZipcode($zipcode);
             $quotes = Freight::quotes($zipcode, $summary);
             if (!$quotes) {
@@ -85,7 +90,7 @@ class Shopping extends Base
         });
     }
 
-    /** Endereço pelo CEP. A consulta sai do servidor, então o ViaCEP não recebe o IP do cliente. */
+    /** Endereço pelo CEP. Vazio quando o CEP não existe ou o serviço não responde: a pessoa preenche à mão. */
     public function address(array $data): void
     {
         try {
@@ -93,12 +98,8 @@ class Shopping extends Base
             if (RateLimit::exceeded('zipcode', 40, 600)) {
                 throw new ShopException('Muitas consultas.');
             }
-            $found = Http::send('GET', "https://viacep.com.br/ws/{$zipcode}/json/")->json;
-            $this->json(empty($found['erro']) && !empty($found['uf'])
-                ? ['street' => $found['logradouro'] ?? '', 'district' => $found['bairro'] ?? '', 'city' => $found['localidade'] ?? '', 'state' => $found['uf']]
-                : []);
-        } catch (\RuntimeException) {
-            // Sem o serviço de CEP a pessoa preenche o endereço à mão.
+            $this->json(Zipcodes::find($zipcode) ?? []);
+        } catch (ShopException) {
             $this->json([]);
         }
     }
@@ -113,8 +114,13 @@ class Shopping extends Base
         }
         $customer = $this->customer();
         $address = $customer ? (new Address())->find('users_id=:u', "u={$customer->id}")->order('id DESC')->fetch() : null;
+        $zipcode = $cart->zipcode() ?? $address->code ?? null;
+        if ($address && preg_replace('/\D/', '', (string)$address->code) !== $zipcode) {
+            // O endereço salvo é de outro CEP: misturar os dois mandaria o pedido para o lugar errado.
+            $address = null;
+        }
         $this->page('checkout', ['title' => 'Finalizar compra', 'index' => false], [
-            'cart' => $summary, 'payments' => Payments::options(), 'zipcode' => $cart->zipcode() ?? $address->code ?? null, 'address' => $address, 'checkoutKey' => bin2hex(random_bytes(16)),
+            'cart' => $summary, 'payments' => Payments::options(), 'zipcode' => $zipcode, 'address' => $address, 'checkoutKey' => bin2hex(random_bytes(16)),
         ]);
     }
 
@@ -133,6 +139,9 @@ class Shopping extends Base
             $form = new CheckoutForm($data, str_starts_with($shipping, 'retirada:'));
             if ($shipping === '') {
                 $form->errors['shipping'] = 'Escolha a entrega.';
+            }
+            if ($form->zipcode !== '' && Zipcodes::missing($form->zipcode)) {
+                $form->errors['zipcode'] = self::MISSING_ZIPCODE;
             }
             $payment = $data['payment'] ?? '';
             $cart = Cart::current();
