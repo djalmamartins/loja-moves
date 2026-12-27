@@ -114,7 +114,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .favorite[aria-pressed=true] use{fill:currentColor}
 .tag{position:absolute;top:12px;left:12px;padding:4px 10px;border-radius:4px;background:var(--accent);color:var(--on-accent);font-size:.8rem;font-style:normal;font-weight:800;text-transform:uppercase}
 .tag--out{background:var(--ink);color:var(--paper)}
-.price{color:var(--ink);font-weight:750;font-variant-numeric:tabular-nums}
+.price{white-space:nowrap;color:var(--ink);font-weight:750;font-variant-numeric:tabular-nums}
 .price s{color:var(--muted);font-weight:400}
 .price small{color:var(--muted);font-weight:400}
 .price--big{margin:18px 0;font-size:1.75rem;line-height:1.2}
@@ -264,7 +264,8 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
 .lines .quantity input{width:84px;min-height:44px;margin-top:10px}
 .lines__end{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between}
 .mini li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.95rem}
-.steps{display:grid;gap:42px}
+.steps{display:grid;grid-template-columns:minmax(0,1fr);gap:42px}
+.split>*{min-width:0}
 .steps section>h2{margin-bottom:16px;font-size:1.3rem}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .fields--address{grid-template-columns:2fr 1fr 1fr}
@@ -275,7 +276,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
 .field-error{display:block;min-height:0;margin:4px 0 0;color:#b3261e;font-size:.9rem;font-weight:600}
 .field-error:empty{display:none}
 [aria-invalid=true]{border-color:#b3261e!important;box-shadow:0 0 0 1px #b3261e}
-.hint{color:var(--muted);font-size:.93rem}
+.hint{overflow-wrap:anywhere;color:var(--muted);font-size:.93rem}
 .notice{padding:13px 16px;border-left:5px solid var(--accent);border-radius:0;background:var(--wash)}
 .options{display:grid;gap:10px;margin-top:14px}
 .option{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius);cursor:pointer}
@@ -330,7 +331,8 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
     .topbar .wrap{justify-content:center;text-align:center}
     .topbar nav{display:none}
     .site-header .wrap{gap:0 6px;min-height:0;padding-block:6px}
-    .site-logo img{height:42px}
+    .site-logo{flex:1 1 0;min-width:0}
+    .site-logo img{height:42px;max-width:100%;object-fit:contain;object-position:0 50%}
     .search{order:4;flex-basis:100%;margin:4px 0 6px}
     .menu{display:none}
     .menu.is-open{display:block}
@@ -338,7 +340,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
     .hero__slide{min-height:0;align-items:start}
     .hero .hero__slide img{object-position:62% 100%;height:280px;top:auto;bottom:0}
     .hero__slide>.wrap{padding:28px 0 300px}
-    .hero__slide--tall{min-height:min(145vw,780px)}
+    .hero__slide--tall{min-height:clamp(560px,145vw,780px)}
     .hero .hero__slide--tall img{height:100%;object-position:50% 100%}
     .hero__slide--tall>.wrap{padding-bottom:64px}
     .hero h1,.hero h2{font-size:calc(2.35rem*var(--script-size,1))}
@@ -383,9 +385,25 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
     .site-footer__legal{display:block}
 }
 @media(max-width:600px){
+    .banner--light img{object-position:22% 50%}
+    .banner--light .button{background:#141218;color:#fff}
+    .card__buy{gap:6px}
     .banner--dark{min-height:440px;align-items:end;background:#2b2a2d}
     .banner--dark img{height:270px;object-position:0 50%;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
     .banner--dark>div{justify-self:start;width:auto;padding:0 24px 28px}
+}
+@media(max-width:380px){
+    .site-header .wrap{column-gap:2px}
+    .site-header .icon-button{min-width:40px}
+    .hero p{font-size:.95rem}
+    .grid,.grid--three{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .card>a{padding:8px}
+    .card .price{font-size:.95rem}
+    .card__buy i{width:38px;height:44px}
+    .progress{gap:4px}
+    .progress li{font-size:.66rem;overflow-wrap:normal}
+    .newsletter form>div{flex-direction:column;gap:8px}
+    .newsletter input[type=email],.newsletter .button{flex:none;border-radius:var(--radius)}
 }
 @media(min-width:901px) and (max-width:1240px){
     .hero__slide{min-height:44.27vw}

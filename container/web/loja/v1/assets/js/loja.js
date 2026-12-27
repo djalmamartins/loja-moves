@@ -172,7 +172,7 @@
             const available = variant?.available ?? 0;
             buy.disabled = available < 1;
             buy.textContent = available ? "Colocar no carrinho" : "Esgotado";
-            stock.textContent = !variant ? "Essa combinação não existe. Escolha outra." : !available ? "Esgotado nesta opção." : available <= 3 ? `Últimas ${available} unidades.` : "";
+            stock.textContent = !variant ? "Essa combinação não existe. Escolha outra." : !available ? "Esgotado nesta opção." : available === 1 ? "Última unidade." : available <= 3 ? `Últimas ${available} unidades.` : "";
             if (!variant) return;
             $$('[name="variant_id"]').forEach((input) => { input.value = variant.id; });
             $("[data-price]", productForm).textContent = variant.price;
