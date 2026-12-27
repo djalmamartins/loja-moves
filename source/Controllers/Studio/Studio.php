@@ -57,7 +57,6 @@ class Studio extends Controller
         }
 
         if (!empty($data)) {
-            $data = filter_var_array($data, FILTER_SANITIZE_FULL_SPECIAL_CHARS);
             if (!csrf_verify($data)) {
                 echo json_encode(["message" => $this->message->error("Sessão expirada. Atualize a página e tente novamente.")->render()]);
                 return;
@@ -66,13 +65,16 @@ class Studio extends Controller
                 echo json_encode(["message" => $this->message->warning("Muitas tentativas. Aguarde alguns minutos.")->render()]);
                 return;
             }
-            if (empty($data["email"]) || empty($data["password"])) {
+            // A senha vai como foi digitada: escapar os símbolos dela faria a conferência falhar.
+            $email = is_string($data["email"] ?? null) ? trim($data["email"]) : "";
+            $password = is_string($data["password"] ?? null) ? $data["password"] : "";
+            if ($email === "" || $password === "") {
                 echo json_encode(["message" => $this->message->warning("Informe e-mail e senha.")->render()]);
                 return;
             }
 
             $auth = new Auth();
-            if (!$auth->login($data["email"], $data["password"], !empty($data["save"]), 1)) {
+            if (!$auth->login($email, $password, !empty($data["save"]), 1)) {
                 echo json_encode(["message" => $auth->message()->render()]);
                 return;
             }
