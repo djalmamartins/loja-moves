@@ -17,7 +17,7 @@
 .loja-chart button:last-child b{right:0;left:auto;transform:none}
 .loja-chart button:first-child b{left:0;transform:none}
 .loja-axis{display:flex;justify-content:space-between;margin-top:6px;color:var(--studio-muted);font-size:.74rem}
-.studio-app-loja .studio-panel>header,[class*=studio-app-loja-] .studio-panel>header{padding-inline:0}
+.studio-app-security .studio-panel>header,.studio-app-loja .studio-panel>header,[class*=studio-app-loja-] .studio-panel>header{padding-inline:0}
 .loja-list{margin:0;padding:0;list-style:none}
 .loja-list li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--studio-divider);color:var(--studio-text);font-size:.84rem}
 .loja-list li:last-child{border-bottom:0}
@@ -108,3 +108,14 @@
 @media(min-width:1025px){.loja-cols.loja-mails{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .loja-mails .loja-help code{word-break:normal}
 .loja-mails form+form{margin-top:12px}
+.loja-limit{display:grid;grid-template-columns:minmax(120px,1fr) 1fr 1fr;gap:12px;align-items:end}
+.loja-limit>span{padding-bottom:12px;color:var(--studio-ink);font-size:.86rem}
+.loja-states{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:8px}
+.loja-two-step{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:start}
+.loja-two-step__code{padding:6px;border-radius:8px;background:#fff}
+.loja-two-step__code svg{display:block;width:100%;height:auto}
+.loja-codes{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.loja-codes code{color:var(--studio-ink);font-size:1rem}
+@media(max-width:560px){.loja-limit{grid-template-columns:1fr 1fr}.loja-limit>span{grid-column:1/-1;padding:0}.loja-two-step{grid-template-columns:minmax(0,1fr)}.loja-two-step__code{max-width:220px}}
+.loja-resellers td:nth-child(-n+2){overflow-wrap:anywhere}
+.loja-resellers .loja-actions{flex-direction:column;align-items:stretch}

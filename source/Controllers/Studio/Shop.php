@@ -166,6 +166,12 @@ class Shop extends Studio
             'status' => in_array($data['status'] ?? '', ['draft', 'active', 'archived'], true) ? $data['status'] : 'draft', 'featured' => empty($data['featured']) ? 0 : 1,
             'attributes_json' => json_encode($attributes, JSON_UNESCAPED_UNICODE), 'size_chart_json' => json_encode($chart, JSON_UNESCAPED_UNICODE),
         ];
+        foreach (['min_quantity', 'max_quantity'] as $limit) {
+            $row[$limit] = min(999, max(0, (int)$this->text($data, $limit, 5))) ?: null;
+        }
+        if ($row['min_quantity'] && $row['max_quantity'] && $row['min_quantity'] > $row['max_quantity']) {
+            throw new ShopException('O mínimo por pedido não pode passar do máximo.');
+        }
         // O endereço publicado não muda com o nome, para não quebrar links já compartilhados.
         if ($product) {
             $id = (int)$product->id;
@@ -217,11 +223,12 @@ class Shop extends Studio
                 throw new ShopException("O SKU {$sku} já está em uso.");
             }
             $compare = Money::parse($row['compare_at'] ?? null);
+            $wholesale = Money::parse($row['wholesale_price'] ?? null);
             $cost = Money::parse($row['cost'] ?? null);
             $gtin = preg_replace('/\D/', '', (string)($row['gtin'] ?? ''));
             $values = [
                 'sku' => $sku, 'gtin' => $gtin ?: null, 'options_json' => $options ? $signature : '{}', 'price' => Money::decimal($price),
-                'compare_at' => $compare && $compare > $price ? Money::decimal($compare) : null, 'cost' => $cost ? Money::decimal($cost) : null,
+                'compare_at' => $compare && $compare > $price ? Money::decimal($compare) : null, 'wholesale_price' => $wholesale ? Money::decimal($wholesale) : null, 'cost' => $cost ? Money::decimal($cost) : null,
                 'weight_g' => max(1, (int)($row['weight_g'] ?? 300)), 'active' => empty($row['active']) ? 0 : 1, 'position' => $position++,
             ];
             foreach (['length_cm', 'width_cm', 'height_cm'] as $side) {

@@ -14,11 +14,9 @@ final class Secrets
 
     public static function put(string $provider, array $credentials): void
     {
-        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-        $sealed = sodium_crypto_secretbox(json_encode($credentials, JSON_THROW_ON_ERROR), $nonce, self::key());
         Db::run(
             'INSERT INTO shop_credentials (provider, payload) VALUES (:p, :v) ON DUPLICATE KEY UPDATE payload=VALUES(payload)',
-            ['p' => $provider, 'v' => base64_encode($nonce . $sealed)]
+            ['p' => $provider, 'v' => self::seal(json_encode($credentials, JSON_THROW_ON_ERROR))]
         );
     }
 
@@ -37,9 +35,17 @@ final class Secrets
 
     private static function open(?string $payload): array
     {
-        if (!$payload) {
-            return [];
-        }
+        return $payload ? json_decode(self::unseal($payload), true, 16, JSON_THROW_ON_ERROR) : [];
+    }
+
+    public static function seal(string $plain): string
+    {
+        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        return base64_encode($nonce . sodium_crypto_secretbox($plain, $nonce, self::key()));
+    }
+
+    public static function unseal(string $payload): string
+    {
         $raw = (string)base64_decode($payload, true);
         $plain = sodium_crypto_secretbox_open(
             substr($raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES),
@@ -49,7 +55,7 @@ final class Secrets
         if ($plain === false) {
             throw new \RuntimeException('Não foi possível abrir as credenciais. A APP_KEY mudou desde que foram salvas?');
         }
-        return json_decode($plain, true, 16, JSON_THROW_ON_ERROR);
+        return $plain;
     }
 
     private static function key(): string

@@ -20,6 +20,7 @@ use Source\Models\Settings\Settings;
 use Source\Models\Slide\AppSlides;
 use Source\Models\User;
 use Source\Support\Pager;
+use Source\Support\TwoStep;
 use Source\Support\Upload;
 use Source\Support\Communication;
 use Source\Support\Access as AccessControl;
@@ -1500,12 +1501,18 @@ class Studio extends Controller
         echo $this->view->render("components/error/error", ["code" => $code, "errorTitle" => $content["title"], "errorMessage" => $content["message"]]);
     }
 
-    protected function guard(?string $permission = "studio.access"): User
+    protected function guard(?string $permission = "studio.access", bool $configured = true): User
     {
         $user = Auth::user();
         if (!$user || !AccessControl::can("studio.access", $user)) {
             Auth::logout();
             redirect($this->isHelpDeskRequest() ? "/helpdesk/login" : "/painel/login");
+        }
+        if (!TwoStep::passed((int)$user->id)) {
+            redirect("/painel/login/codigo");
+        }
+        if ($configured && TwoStep::required() && !TwoStep::on((int)$user->id)) {
+            redirect("/painel/seguranca");
         }
         if ($permission && !AccessControl::can($permission, $user)) {
             redirect(($this->isHelpDeskRequest() ? "/helpdesk" : "/painel") . "/ops/403");

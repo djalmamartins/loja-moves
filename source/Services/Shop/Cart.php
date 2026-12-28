@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Source\Services\Shop;
 
+use Source\Models\Auth;
+
 /** Carrinho no banco, ligado ao navegador por um cookie aleatório. O banco guarda só o hash. */
 final class Cart
 {
     private const COOKIE = 'cart';
     private const DAYS = 30;
     public const MAX_PER_ITEM = 20;
+    public const MAX_WHOLESALE = 999;
 
     private function __construct(private ?object $row)
     {
@@ -31,6 +34,11 @@ final class Cart
         return (object)['items' => $item ? [$item] : [], 'total' => $item ? Money::cents($item->price) : 0, 'coupon' => null, 'gift' => null];
     }
 
+    public static function limit(): int
+    {
+        return Wholesale::active() ? self::MAX_WHOLESALE : self::MAX_PER_ITEM;
+    }
+
     public function id(): ?int
     {
         return $this->row ? (int)$this->row->id : null;
@@ -50,6 +58,9 @@ final class Cart
 
     public function set(int $variantId, int $quantity): void
     {
+        if ($quantity > 0 && Wholesale::hidden()) {
+            throw new ShopException('Entre com sua conta de revendedor para comprar.');
+        }
         $this->persist();
         if ($quantity <= 0) {
             Db::run('DELETE FROM shop_cart_items WHERE cart_id=:c AND variant_id=:v', ['c' => $this->id(), 'v' => $variantId]);
@@ -62,13 +73,13 @@ final class Cart
         if (!$variant || $variant->available < 1) {
             throw new ShopException('Este item está sem estoque.');
         }
-        $limit = min(self::MAX_PER_ITEM, (int)$variant->available);
+        $limit = min(self::limit(), (int)$variant->available);
         Db::run(
             'INSERT INTO shop_cart_items (cart_id, variant_id, quantity) VALUES (:c, :v, :q) ON DUPLICATE KEY UPDATE quantity=VALUES(quantity)',
             ['c' => $this->id(), 'v' => $variantId, 'q' => min($quantity, $limit)]
         );
         if ($quantity > $limit) {
-            throw new ShopException("Temos {$limit} unidade(s) disponível(is) deste item. Ajustamos o carrinho.");
+            throw new ShopException($limit < (int)$variant->available ? "Cada pedido leva até {$limit} unidades deste item. Ajustamos o carrinho." : "Temos {$limit} unidade(s) disponível(is) deste item. Ajustamos o carrinho.");
         }
     }
 
@@ -76,6 +87,9 @@ final class Cart
     {
         $this->persist();
         if ($code !== null) {
+            if (Wholesale::active()) {
+                throw new ShopException('Os cupons não valem para compras no atacado.');
+            }
             Coupons::check($code, $this->subtotal(), null);
         }
         Db::update('shop_carts', $this->id(), ['coupon_code' => $code]);
@@ -95,6 +109,13 @@ final class Cart
                 }
             }
         });
+    }
+
+    public function useCredit(bool $use): void
+    {
+        $this->persist();
+        Db::update('shop_carts', $this->id(), ['use_credit' => $use ? 1 : 0]);
+        $this->row->use_credit = $use ? 1 : 0;
     }
 
     public function email(): ?string
@@ -144,7 +165,7 @@ final class Cart
     /** @return list<object> itens com preço atual; "sellable" indica se ainda dá para comprar a quantidade pedida */
     public function items(): array
     {
-        if (!$this->row) {
+        if (!$this->row || Wholesale::hidden()) {
             return [];
         }
         $items = Db::all(
@@ -172,7 +193,7 @@ final class Cart
 
     public function count(): int
     {
-        return $this->row ? (int)Db::value('SELECT COALESCE(SUM(quantity),0) FROM shop_cart_items WHERE cart_id=:c', ['c' => $this->id()]) : 0;
+        return $this->row && !Wholesale::hidden() ? (int)Db::value('SELECT COALESCE(SUM(quantity),0) FROM shop_cart_items WHERE cart_id=:c', ['c' => $this->id()]) : 0;
     }
 
     /** Totais sem frete. A promoção automática vem antes, e o cupom vale sobre o que sobra. O cupom que deixou de valer é retirado e o motivo volta em "notice". */
@@ -182,7 +203,9 @@ final class Cart
         $subtotal = array_sum(array_map(static fn(object $item): int => $item->total, $items));
         $coupon = null;
         $notice = null;
-        if ($code = $this->row->coupon_code ?? null) {
+        // Preço de atacado já é o desconto: promoções, cupom, brinde e cashback são do varejo.
+        $wholesale = Wholesale::active();
+        if (!$wholesale && $code = $this->row->coupon_code ?? null) {
             try {
                 $coupon = Coupons::check($code, $subtotal, null);
             } catch (ShopException $exception) {
@@ -191,25 +214,34 @@ final class Cart
                 $this->row->coupon_code = null;
             }
         }
-        $promo = Promotions::best($items);
+        $promo = $wholesale ? ['discount' => 0, 'label' => null] : Promotions::best($items);
         $byCoupon = $coupon ? Coupons::discount($coupon, $subtotal - $promo['discount']) : 0;
         $total = $subtotal - $promo['discount'] - $byCoupon;
-        $gifts = Gifts::match($items, $total);
+        $gifts = $wholesale ? ['gift' => null, 'hint' => null] : Gifts::match($items, $total);
+        $blocks = PurchaseRules::blocks($items, $total);
+        $balance = $items ? Credits::balance((int)(Auth::user()->id ?? 0)) : 0;
+        $credit = empty($this->row->use_credit) ? 0 : min($balance, $total);
+        $total -= $credit;
         return (object)[
             'items' => $items,
             'count' => array_sum(array_map(static fn(object $item): int => (int)$item->quantity, $items)),
             'subtotal' => $subtotal,
-            'discount' => $promo['discount'] + $byCoupon,
+            'discount' => $promo['discount'] + $byCoupon + $credit,
             'total' => $total,
             'coupon' => $coupon,
             'coupon_discount' => $byCoupon,
             'promo' => (object)$promo,
-            'hint' => Promotions::hint($items, $promo['discount']),
+            'credit' => $credit,
+            'credit_balance' => $balance,
+            'cashback' => Credits::earning($total),
+            'wholesale' => $wholesale,
+            'blocks' => $blocks,
+            'hint' => $wholesale ? null : Promotions::hint($items, $promo['discount']),
             'gift' => $gifts['gift'],
             'gift_hint' => $gifts['hint'],
             'pix_offer' => Pricing::pixDiscount($total),
             'notice' => $notice,
-            'sellable' => $items !== [] && !in_array(false, array_map(static fn(object $item): bool => (bool)$item->sellable, $items), true),
+            'sellable' => $items !== [] && !$blocks && !in_array(false, array_map(static fn(object $item): bool => (bool)$item->sellable, $items), true),
         ];
     }
 
@@ -217,7 +249,7 @@ final class Cart
     {
         if ($this->row) {
             Db::run('DELETE FROM shop_cart_items WHERE cart_id=:c', ['c' => $this->id()]);
-            Db::update('shop_carts', $this->id(), ['coupon_code' => null, 'email' => null, 'recover_hash' => null, 'recovered' => 0]);
+            Db::update('shop_carts', $this->id(), ['coupon_code' => null, 'email' => null, 'recover_hash' => null, 'recovered' => 0, 'use_credit' => 0]);
         }
     }
 

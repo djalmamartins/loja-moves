@@ -37,7 +37,7 @@ $measures = $tracking['ga4'] !== '' || $tracking['pixel'] !== '';
 <body data-base="<?= url() ?>">
 <?php $this->insert('components/partials/icons') ?>
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
-<div class="topbar"><div class="wrap"><span><?= $e(Store::profile('texts.topbar')) ?></span><nav aria-label="Atendimento rápido"><a href="<?= url('/rastrear') ?>">Acompanhe seu pedido</a><a href="<?= url('/ajuda') ?>">Central de ajuda</a><?php if ($whatsapp): ?><a href="<?= $whatsapp ?>" rel="noopener" target="_blank">Fale conosco</a><?php endif; ?></nav></div></div>
+<div class="topbar"><div class="wrap"><span><?= $e(Store::profile('texts.topbar')) ?></span><nav aria-label="Atendimento rápido"><a href="<?= url('/rastrear') ?>">Acompanhe seu pedido</a><a href="<?= url('/ajuda') ?>">Central de ajuda</a><?php if ($wholesaleMode !== 'off'): ?><a href="<?= url('/atacado') ?>">Atacado</a><?php endif; ?><?php if ($whatsapp): ?><a href="<?= $whatsapp ?>" rel="noopener" target="_blank">Fale conosco</a><?php endif; ?></nav></div></div>
 <header class="site-header"><div class="wrap">
     <button class="icon-button menu-button" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu"><svg><use href="#i-menu"/></svg></button>
     <a class="site-logo" href="<?= url('/') ?>"><img src="<?= Site::asset(Store::profile('brand.logo')) ?>" alt="<?= $e(CONF_SITE_NAME) ?>"></a>

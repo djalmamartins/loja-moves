@@ -4,7 +4,7 @@ $e = static fn($value): string => htmlspecialchars((string)$value);
 $money = static fn($value): string => $value === null || $value === '' ? '' : number_format((float)$value, 2, ',', '.');
 $chosen = array_map(static fn(object $c): int => (int)$c->id, $product->categories ?? []);
 $chart = implode("\n", array_map(static fn(array $row): string => implode('; ', $row), $product->size_chart ?? []));
-$variants = $product->variants ?? [(object)['id' => '', 'sku' => '', 'options' => [], 'price' => '', 'compare_at' => '', 'cost' => '', 'stock' => 0, 'reserved' => 0, 'gtin' => '', 'weight_g' => 300, 'length_cm' => 25, 'width_cm' => 20, 'height_cm' => 4, 'active' => 1]];
+$variants = $product->variants ?? [(object)['id' => '', 'sku' => '', 'options' => [], 'price' => '', 'compare_at' => '', 'wholesale_price' => '', 'cost' => '', 'stock' => 0, 'reserved' => 0, 'gtin' => '', 'weight_g' => 300, 'length_cm' => 25, 'width_cm' => 20, 'height_cm' => 4, 'active' => 1]];
 $row = function ($variant, string $i) use ($options, $e, $money): string {
     ob_start(); ?>
     <tr>
@@ -12,6 +12,7 @@ $row = function ($variant, string $i) use ($options, $e, $money): string {
         <td><input type="hidden" name="variants[<?= $i ?>][id]" value="<?= $e($variant->id) ?>"><input class="studio-input sku" name="variants[<?= $i ?>][sku]" value="<?= $e($variant->sku) ?>" aria-label="SKU"></td>
         <td><input class="studio-input" inputmode="decimal" name="variants[<?= $i ?>][price]" value="<?= $money($variant->price) ?>" aria-label="Preço"></td>
         <td><input class="studio-input" inputmode="decimal" name="variants[<?= $i ?>][compare_at]" value="<?= $money($variant->compare_at) ?>" aria-label="Preço de"></td>
+        <td><input class="studio-input" inputmode="decimal" name="variants[<?= $i ?>][wholesale_price]" value="<?= $money($variant->wholesale_price) ?>" aria-label="Preço de atacado"></td>
         <td><input type="hidden" name="variants[<?= $i ?>][stock_was]" value="<?= $variant->id === '' ? '' : (int)$variant->stock ?>"><input class="studio-input" type="number" min="0" name="variants[<?= $i ?>][stock]" value="<?= (int)$variant->stock ?>" aria-label="Estoque"><?php if ($variant->reserved): ?><p class="loja-help"><?= (int)$variant->reserved ?> reservada(s)</p><?php endif; ?></td>
         <td><input class="studio-input" type="number" min="1" name="variants[<?= $i ?>][weight_g]" value="<?= (int)$variant->weight_g ?>" aria-label="Peso em gramas"></td>
         <td><input class="studio-input" name="variants[<?= $i ?>][length_cm]" value="<?= $e((float)$variant->length_cm) ?>" aria-label="Comprimento"></td>
@@ -47,6 +48,7 @@ $row = function ($variant, string $i) use ($options, $e, $money): string {
                 <label class="studio-field studio-label">Situação<select class="studio-select" name="status"><?php foreach (['draft' => 'Rascunho', 'active' => 'À venda', 'archived' => 'Arquivado'] as $key => $label): ?><option value="<?= $key ?>" <?= ($product->status ?? 'draft') === $key ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></label>
                 <label class="studio-check"><input type="checkbox" name="featured" value="1" <?= !empty($product->featured) ? 'checked' : '' ?>>Mostrar nos destaques da página inicial</label>
                 <fieldset><legend class="studio-label">Categorias</legend><?php if (!$categories): ?><p class="loja-help">Crie categorias em Loja, Categorias.</p><?php endif; ?><?php foreach ($categories as $category): ?><label class="studio-check" style="display:flex;margin-top:8px"><input type="checkbox" name="categories[]" value="<?= $category->id ?>" <?= in_array((int)$category->id, $chosen, true) ? 'checked' : '' ?>><?= $e($category->name) ?></label><?php endforeach; ?></fieldset>
+                <div class="studio-fields-two"><label class="studio-field studio-label">Mínimo por pedido<input class="studio-input" type="number" min="1" max="999" name="min_quantity" value="<?= $e($product->min_quantity ?? '') ?>" placeholder="Livre"></label><label class="studio-field studio-label">Máximo por pedido<input class="studio-input" type="number" min="1" max="999" name="max_quantity" value="<?= $e($product->max_quantity ?? '') ?>" placeholder="Livre"></label></div>
                 <button class="studio-btn primary">Salvar produto</button>
             </div></section>
             <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Ficha</h2></header><div class="loja-gap">
@@ -63,10 +65,10 @@ $row = function ($variant, string $i) use ($options, $e, $money): string {
     </div>
     <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Variações, preço e estoque</h2><button class="studio-btn" type="button" data-add-variant><ion-icon name="add-outline"></ion-icon>Adicionar variação</button></header>
         <?php foreach ($options as $name => $option): ?><datalist id="op-<?= md5($name) ?>"><?php foreach ($option['values'] as $value): ?><option value="<?= $e($value) ?>"><?php endforeach; ?></datalist><?php endforeach; ?>
-        <div class="studio-table-scroll"><table class="loja-variants"><thead><tr><?php foreach ($options as $name => $option): ?><th><?= $e($name) ?></th><?php endforeach; ?><th>SKU</th><th>Preço (R$)</th><th>De (R$)</th><th>Estoque</th><th>Peso (g)</th><th>Comp. (cm)</th><th>Larg. (cm)</th><th>Alt. (cm)</th><th>Código de barras</th><th>Custo (R$)</th><th></th><th></th></tr></thead>
+        <div class="studio-table-scroll"><table class="loja-variants"><thead><tr><?php foreach ($options as $name => $option): ?><th><?= $e($name) ?></th><?php endforeach; ?><th>SKU</th><th>Preço (R$)</th><th>De (R$)</th><th>Atacado (R$)</th><th>Estoque</th><th>Peso (g)</th><th>Comp. (cm)</th><th>Larg. (cm)</th><th>Alt. (cm)</th><th>Código de barras</th><th>Custo (R$)</th><th></th><th></th></tr></thead>
         <tbody data-variants><?php foreach ($variants as $i => $variant) echo $row($variant, (string)$i); ?></tbody></table></div>
-        <template data-variant-template><?= $row((object)['id' => '', 'sku' => '', 'options' => [], 'price' => '', 'compare_at' => '', 'cost' => '', 'stock' => 0, 'reserved' => 0, 'gtin' => '', 'weight_g' => 300, 'length_cm' => 25, 'width_cm' => 20, 'height_cm' => 4, 'active' => 1], '__i__') ?></template>
-        <p class="loja-help">Produto sem variação usa uma linha só, com as opções em branco. Peso e medidas são do pacote pronto para envio e definem o frete. "De" é o preço riscado.</p>
+        <template data-variant-template><?= $row((object)['id' => '', 'sku' => '', 'options' => [], 'price' => '', 'compare_at' => '', 'wholesale_price' => '', 'cost' => '', 'stock' => 0, 'reserved' => 0, 'gtin' => '', 'weight_g' => 300, 'length_cm' => 25, 'width_cm' => 20, 'height_cm' => 4, 'active' => 1], '__i__') ?></template>
+        <p class="loja-help">Produto sem variação usa uma linha só, com as opções em branco. Peso e medidas são do pacote pronto para envio e definem o frete. "De" é o preço riscado. "Atacado" vale para revendedores aprovados.</p>
     </section>
 </form>
 <?php if ($product): ?>

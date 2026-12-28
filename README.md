@@ -11,6 +11,7 @@ Loja virtual completa sobre a base Organic Code (PHP 8.2, MariaDB, pacotes Moves
 - **Vender mais**: desconto no Pix, parcelas sem juros ao lado do preço, kits e compre junto, desconto progressivo, avaliações de quem comprou, avise-me quando chegar, lembrete de carrinho, ofertas com data e hora, brinde por valor, sugestões no carrinho, Google Analytics 4 e pixel da Meta com aceite de cookies. Cada recurso é ligado no painel; ver [como funcionam](docs/VENDER-MAIS.md).
 - **Dia a dia**: preço, estoque, situação e categoria de vários produtos de uma vez, com conferência e desfazer; relatórios de venda por período; filtros e planilhas de pedidos. Ver [como funciona](docs/DIA-A-DIA.md).
 - **Cuidar da loja**: buscas que terminam sem produto, redirecionamento de endereços antigos e textos dos e-mails, com prévia. Ver [como funciona](docs/CUIDAR-DA-LOJA.md).
+- **Regras de venda**: cashback, atacado com aprovação de revendedores, pedido mínimo e outros limites, e login do painel em duas etapas. Tudo começa desligado; ver [como funciona](docs/REGRAS-DE-VENDA.md).
 - **Pagamento**: Pix na chave da loja com QR Code, Mercado Pago (Pix, cartão e boleto) e um meio de demonstração que nunca aparece em produção.
 - **Entrega**: tabela própria por estado e peso, retirada no local e Melhor Envio (Correios, Jadlog e outras).
 - **Mercado Livre**: conexão da conta, publicação de anúncios, estoque único com a loja e entrada dos pedidos no mesmo painel.

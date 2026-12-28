@@ -7,12 +7,14 @@ namespace Source\Controllers\Web;
 use chillerlan\QRCode\Output\QRMarkupSVG;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
+use Source\Services\Shop\Credits;
 use Source\Services\Shop\Customers;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\Payment\PaymentResult;
 use Source\Services\Shop\Payments;
+use Source\Services\Shop\PurchaseRules;
 use Source\Services\Shop\RateLimit;
 use Source\Services\Shop\Reviews;
 use Source\Services\Shop\ShopException;
@@ -34,7 +36,7 @@ class Purchases extends Base
         $this->page('order', ['title' => "Pedido {$order->number}", 'index' => false], [
             'reviews' => Reviews::forOrder($order), 'events' => array_filter([Tracking::purchase($order, $items)]),
             'order' => $order, 'items' => $items, 'history' => Orders::events((int)$order->id), 'payment' => $payment,
-            'payments' => $order->status === 'pending' ? Payments::options() : [], 'failed' => ($_GET['pagamento'] ?? '') === 'falhou',
+            'payments' => $order->status === 'pending' ? Payments::options(PurchaseRules::products($order)) : [], 'cashback' => Money::percent(PurchaseRules::products($order), (string)$order->cashback_percent), 'failed' => ($_GET['pagamento'] ?? '') === 'falhou',
             'qrcode' => $order->status === 'pending' && $payment?->status === 'pending' && $payment->pix_code ? self::qrcode($payment->pix_code) : null,
             'canRegister' => !$this->customer() && !$order->user_id && !Db::value('SELECT 1 FROM users WHERE email=:e OR document=:d', ['e' => $order->customer_email, 'd' => $order->customer_document]),
         ]);
@@ -104,6 +106,7 @@ class Purchases extends Base
             );
             // Só este pedido entra na conta: ter o link prova a compra, e o e-mail sozinho não prova as outras.
             Db::run('UPDATE shop_orders SET user_id=:u WHERE id=:o', ['u' => $user->id, 'o' => $order->id]);
+            Credits::claim((int)$order->id, (int)$user->id);
             return ['redirect' => url('/conta')];
         });
     }

@@ -23,14 +23,34 @@ final class Campaigns
      */
     public static function offers(): string
     {
+        if (Wholesale::hidden()) {
+            // Sem preço na origem, nenhuma tela, busca ou catálogo tem o que mostrar por engano.
+            return '(SELECT ' . self::columns('0.00', 'NULL') . ' FROM shop_variants b)';
+        }
+        $source = self::retail();
+        if (!Wholesale::active()) {
+            return $source;
+        }
+        $percent = Money::decimal(Money::cents((string)Wholesale::percent()));
+        $price = "COALESCE(b.wholesale_price, ROUND(l.price*(100-{$percent})/100,2))";
+        return '(SELECT ' . self::columns("LEAST({$price}, b.price)", "IF({$price}<b.price, NULL, b.compare_at)") . " FROM {$source} b JOIN shop_variants l ON l.id=b.id)";
+    }
+
+    private static function columns(string $price, string $compare): string
+    {
+        return "b.id, b.product_id, b.sku, b.gtin, b.options_json, {$price} price, {$compare} compare_at, b.wholesale_price,
+                b.cost, b.stock, b.reserved, b.weight_g, b.length_cm, b.width_cm, b.height_cm, b.active, b.position, b.created_at, b.updated_at";
+    }
+
+    private static function retail(): string
+    {
         $groups = array_map(self::products(...), Db::all('SELECT * FROM shop_campaigns WHERE ' . self::RUNNING));
         if (!$groups) {
             return 'shop_variants';
         }
         $full = 'GREATEST(b.price, COALESCE(b.compare_at,0))';
         $sale = "ROUND({$full}*(100-o.percent)/100,2)";
-        return "(SELECT b.id, b.product_id, b.sku, b.gtin, b.options_json, IF({$sale}<b.price, {$sale}, b.price) price, IF({$sale}<b.price, {$full}, b.compare_at) compare_at,
-                b.cost, b.stock, b.reserved, b.weight_g, b.length_cm, b.width_cm, b.height_cm, b.active, b.position, b.created_at, b.updated_at
+        return '(SELECT ' . self::columns("IF({$sale}<b.price, {$sale}, b.price)", "IF({$sale}<b.price, {$full}, b.compare_at)") . "
                 FROM shop_variants b LEFT JOIN (SELECT product_id, MAX(percent) percent FROM (" . implode(' UNION ALL ', $groups) . ') g GROUP BY product_id) o ON o.product_id=b.product_id)';
     }
 
@@ -48,6 +68,9 @@ final class Campaigns
     /** Fim da promoção que define o preço deste produto agora. */
     public static function endsAt(int $productId): ?string
     {
+        if (Wholesale::active() || Wholesale::hidden()) {
+            return null;
+        }
         $best = null;
         foreach (Db::all('SELECT * FROM shop_campaigns WHERE ' . self::RUNNING . ' ORDER BY percent DESC, ends_at DESC') as $campaign) {
             if (Db::value('SELECT 1 FROM (' . self::products($campaign) . ') g WHERE product_id=:p LIMIT 1', ['p' => $productId])) {

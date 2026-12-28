@@ -1,7 +1,9 @@
 <?php
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Pricing;
+use Source\Services\Shop\Wholesale;
 
+$hidden = Wholesale::hidden();
 $price = Money::cents($item->price_min);
 $compare = Money::cents($item->compare_at);
 $offer = Pricing::labels($price);
@@ -13,7 +15,7 @@ $new = strtotime((string)$item->created_at) > strtotime('-30 days');
         <strong><?= htmlspecialchars($item->name) ?></strong>
         <?php if ($item->subtitle): ?><span class="card__subtitle"><?= htmlspecialchars($item->subtitle) ?></span><?php endif; ?>
         <?php if ($item->reviews) $this->insert('components/partials/stars', ['average' => (float)$item->rating, 'count' => (int)$item->reviews]); ?>
-        <span class="card__buy"><span class="price"><?php if ($compare > $price): ?><s><?= Money::format($compare) ?></s><?php elseif ($item->price_max > $item->price_min): ?><small>a partir de</small><?php endif; ?><?= Money::format($price) ?><?php if ($offer['pix']): ?><small class="price__pix"><?= $offer['pix'] ?></small><?php endif; ?><?php if ($offer['installments']): ?><small><?= $offer['installments'] ?></small><?php endif; ?></span><i aria-hidden="true"><svg><use href="#i-cart"/></svg></i></span>
+        <span class="card__buy"><span class="price"><?php if ($hidden): ?><small>Entre para ver o preço</small><?php else: ?><?php if ($compare > $price): ?><s><?= Money::format($compare) ?></s><?php elseif ($item->price_max > $item->price_min): ?><small>a partir de</small><?php endif; ?><?= Money::format($price) ?><?php if ($offer['pix']): ?><small class="price__pix"><?= $offer['pix'] ?></small><?php endif; ?><?php if ($offer['installments']): ?><small><?= $offer['installments'] ?></small><?php endif; ?><?php endif; ?></span><i aria-hidden="true"><svg><use href="#i-cart"/></svg></i></span>
         <?php if (!$item->available): ?><em class="tag tag--out">Esgotado</em><?php elseif ($compare > $price): ?><em class="tag">-<?= max(1, (int)floor(($compare - $price) / $compare * 100)) ?>%</em><?php elseif ($new): ?><em class="tag">Novo</em><?php endif; ?>
     </a>
     <button class="favorite" type="button" data-favorite="<?= (int)$item->id ?>" aria-pressed="false" aria-label="Favoritar <?= htmlspecialchars($item->name) ?>"><svg><use href="#i-heart"/></svg></button>

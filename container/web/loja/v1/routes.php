@@ -35,6 +35,7 @@ $route->get("/lembretes/{token}", "Shopping:optout");
 $route->post("/lembretes/{token}", "Shopping:optout");
 $route->post("/carrinho/atualizar", "Shopping:update");
 $route->post("/carrinho/cupom", "Shopping:coupon");
+$route->post("/carrinho/cashback", "Shopping:credit");
 $route->post("/frete", "Shopping:freight");
 $route->get("/cep/{zipcode}", "Shopping:address");
 $route->get("/finalizar", "Shopping:checkout");
@@ -53,6 +54,8 @@ $route->post("/pedido/{token}/conta", "Purchases:register");
 /** CONTA */
 $route->get("/conta", "Account:home");
 $route->post("/conta", "Account:update");
+$route->get("/atacado", "Account:reseller");
+$route->post("/atacado", "Account:reseller");
 $route->get("/conta/entrar", "Account:login");
 $route->post("/conta/entrar", "Account:login");
 $route->post("/conta/criar", "Account:register");

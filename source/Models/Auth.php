@@ -41,7 +41,7 @@ class Auth extends Model
     public static function logout(): void
     {
         $session = new Session();
-        $session->unset("authUser");
+        $session->unset("authUser")->unset("authSecond");
     }
 
     /**
@@ -126,7 +126,8 @@ class Auth extends Model
 
         //LOGIN
         (new AppLog())->register($user->id, "Realizou login");
-        (new Session())->regenerate()->set("authUser", $user->id);
+        // Um login novo passa de novo pela segunda etapa do painel.
+        (new Session())->regenerate()->unset("authSecond")->set("authUser", $user->id);
         return true;
     }
 

@@ -10,6 +10,9 @@ final class Bundles
     /** @return list<object> kits que dá para comprar agora, com as peças e o preço */
     public static function available(?int $productId = null, int $limit = 60): array
     {
+        if (self::closed()) {
+            return [];
+        }
         $rows = Db::all(
             'SELECT b.* FROM shop_bundles b WHERE b.active=1' . ($productId ? ' AND EXISTS (SELECT 1 FROM shop_bundle_items i WHERE i.bundle_id=b.id AND i.product_id=:p)' : '') . ' ORDER BY b.id DESC LIMIT ' . $limit,
             $productId ? ['p' => $productId] : []
@@ -19,22 +22,28 @@ final class Bundles
 
     public static function find(string $slug): ?object
     {
-        $row = Db::one('SELECT * FROM shop_bundles WHERE slug=:s AND active=1', ['s' => $slug]);
+        $row = self::closed() ? null : Db::one('SELECT * FROM shop_bundles WHERE slug=:s AND active=1', ['s' => $slug]);
         return $row ? self::hydrate($row) : null;
     }
 
     public static function any(): bool
     {
-        return (bool)Db::value(
+        return !self::closed() && Db::value(
             "SELECT 1 FROM shop_bundles b WHERE b.active=1 AND NOT EXISTS (SELECT 1 FROM shop_bundle_items i JOIN shop_products p ON p.id=i.product_id WHERE i.bundle_id=b.id
              AND (p.status<>'active' OR NOT EXISTS (SELECT 1 FROM shop_variants v WHERE v.product_id=p.id AND v.active=1 AND v.stock>v.reserved))) LIMIT 1"
         );
     }
 
+    /** O desconto de kit é do varejo. */
+    private static function closed(): bool
+    {
+        return Wholesale::active() || Wholesale::hidden();
+    }
+
     /** Põe no carrinho uma peça de cada produto do kit, ou nenhuma. @param array<int|string,mixed> $chosen produto => variação */
     public static function addToCart(int $bundleId, array $chosen, Cart $cart): void
     {
-        $row = Db::one('SELECT * FROM shop_bundles WHERE id=:id AND active=1', ['id' => $bundleId]);
+        $row = self::closed() ? null : Db::one('SELECT * FROM shop_bundles WHERE id=:id AND active=1', ['id' => $bundleId]);
         $bundle = $row ? self::hydrate($row) : null;
         if (!$bundle) {
             throw new ShopException('Este kit não está mais disponível.');
