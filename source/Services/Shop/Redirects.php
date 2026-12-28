@@ -126,7 +126,7 @@ final class Redirects
     public static function missing(string $address): void
     {
         $path = explode('?', self::normalize($address), 2)[0];
-        if (strlen($path) > 255 || !mb_check_encoding($path, 'UTF-8') || Tracking::secret($path) || Searches::bot() || preg_match('~\.(php|env|git|sql|zip|bak|asp|aspx|map)\b|/wp-|/\.~i', $path) || RateLimit::exceeded('missing-log', 30, 3600)) {
+        if (strlen($path) > 255 || !mb_check_encoding($path, 'UTF-8') || Tracking::secret($path) || Searches::bot() || preg_match('~\.(php|env|git|sql|zip|bak|asp|aspx|map)\b|/wp-|/\.|^/(favicon|apple-touch-icon|browserconfig|manifest|ads\.txt)~i', $path) || RateLimit::exceeded('missing-log', 30, 3600)) {
             return;
         }
         Db::run('INSERT INTO shop_missing_pages (path, last_at) VALUES (:p, NOW()) ON DUPLICATE KEY UPDATE hits=hits+1, last_at=NOW()', ['p' => $path]);

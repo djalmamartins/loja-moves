@@ -96,7 +96,7 @@ final class CareTest extends ShopTestCase
 
     public function testMissingPagesSkipOrderKeysAndAttacks(): void
     {
-        foreach (['/sumiu?email=ana@example.com', '/sumiu/', '/pedido/' . str_repeat('a', 64), '/wp-login.php', '/.env'] as $path) {
+        foreach (['/sumiu?email=ana@example.com', '/sumiu/', '/pedido/' . str_repeat('a', 64), '/wp-login.php', '/.env', '/favicon.ico', '/apple-touch-icon.png'] as $path) {
             Redirects::missing($path);
         }
         $rows = Db::all('SELECT * FROM shop_missing_pages');
