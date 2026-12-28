@@ -6,13 +6,18 @@ namespace Source\Controllers\Web;
 
 use Source\Models\Faq\Question;
 use Source\Models\Slide\AppSlides;
+use Source\Services\Shop\Bundles;
 use Source\Services\Shop\Cart;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Money;
+use Source\Services\Shop\Promotions;
 use Source\Services\Shop\RateLimit;
+use Source\Services\Shop\Reviews;
 use Source\Services\Shop\ShopException;
+use Source\Services\Shop\StockAlerts;
 use Source\Services\Shop\Store as Profile;
+use Source\Services\Shop\Tracking;
 use Source\Support\Pager;
 
 /** Vitrine: páginas públicas de navegação. */
@@ -130,7 +135,40 @@ class Store extends Base
             'title' => $product->name,
             'description' => $product->subtitle ?: mb_substr(trim(strip_tags((string)$product->description)), 0, 155),
             'image' => $product->images ? image($product->images[0]->path, 1200, 1200) : null,
-        ], ['product' => $product, 'choices' => $choices, 'related' => Catalog::related((int)$product->id), 'zipcode' => Cart::current()->zipcode()]);
+        ], ['product' => $product, 'choices' => $choices, 'related' => Catalog::related((int)$product->id), 'zipcode' => Cart::current()->zipcode(),
+            'kits' => Bundles::available((int)$product->id, 3), 'rules' => Promotions::rules((int)$product->id), 'reviews' => Reviews::of((int)$product->id),
+            'events' => [Tracking::event('view_item', Money::cents($product->variants[0]->price), [Tracking::item($product->variants[0]->sku, $product->name, Money::cents($product->variants[0]->price))])]]);
+    }
+
+    public function kits(): void
+    {
+        $this->page('kits', ['title' => 'Kits', 'description' => 'Peças que combinam, com desconto quando você leva juntas.'], ['kits' => Bundles::available()]);
+    }
+
+    public function kit(array $data): void
+    {
+        $kit = Bundles::find((string)$data['slug']);
+        if (!$kit) {
+            $this->error(['errcode' => '404']);
+            return;
+        }
+        $image = $kit->image ?: ($kit->products[0]->images[0]->path ?? null);
+        $this->page('kit', ['title' => $kit->name, 'description' => $kit->description ?: CONF_SITE_DESC, 'image' => $image ? image($image, 1200, 1200) : null], ['kit' => $kit]);
+    }
+
+    public function alert(?array $data): void
+    {
+        $this->submit($data, static function () use ($data): array {
+            if (RateLimit::exceeded('stock-alert', 10, 3600)) {
+                throw new ShopException('Muitas tentativas. Espere um pouco e tente de novo.');
+            }
+            $email = mb_strtolower(trim(is_string($data['email'] ?? null) ? $data['email'] : ''));
+            if (!is_email($email) || strlen($email) > 190) {
+                throw new ShopException('Confira o e-mail digitado.');
+            }
+            StockAlerts::add((int)($data['variant_id'] ?? 0), $email);
+            return ['success' => 'Combinado. Avisamos por e-mail quando chegar.'];
+        });
     }
 
     public function content(array $data): void
@@ -173,6 +211,9 @@ class Store extends Base
         foreach (Db::all("SELECT slug, updated_at FROM shop_products WHERE status='active' ORDER BY id DESC LIMIT 45000") as $product) {
             $urls[] = ["/produto/{$product->slug}", $product->updated_at];
         }
+        foreach (Bundles::available() as $kit) {
+            $urls[] = ["/kit/{$kit->slug}", $kit->created_at];
+        }
         foreach (Db::all("SELECT uri, updated_at FROM pages WHERE status='post'") as $page) {
             $urls[] = ["/p/{$page->uri}", $page->updated_at];
         }
@@ -186,7 +227,7 @@ class Store extends Base
     public function robots(): void
     {
         header('Content-Type: text/plain; charset=utf-8');
-        echo "User-agent: *\nDisallow: /painel\nDisallow: /carrinho\nDisallow: /finalizar\nDisallow: /pedido\nDisallow: /conta\nDisallow: /*?\nSitemap: " . url('/sitemap.xml') . "\n";
+        echo "User-agent: *\nDisallow: /painel\nDisallow: /carrinho\nDisallow: /finalizar\nDisallow: /pedido\nDisallow: /lembretes\nDisallow: /conta\nDisallow: /*?\nSitemap: " . url('/sitemap.xml') . "\n";
     }
 
     /** Feed no formato do Google Merchant Center, também aceito pelo catálogo da Meta. */

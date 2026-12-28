@@ -1,0 +1,194 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Source\Controllers\Studio;
+
+use Source\Services\Shop\Catalog;
+use Source\Services\Shop\Coupons;
+use Source\Services\Shop\Db;
+use Source\Services\Shop\Money;
+use Source\Services\Shop\Reviews;
+use Source\Services\Shop\ShopException;
+use Source\Services\Shop\Store;
+use Source\Support\Audit;
+
+/** Recursos para vender mais: kits, desconto progressivo, avaliações, carrinhos parados e avisos de chegada. */
+class Marketing extends Shop
+{
+    public const KIT_LIMIT = 6;
+
+    public function promotions(?array $data): void
+    {
+        $user = $this->guard('shop.marketing');
+        if (!empty($data['action'])) {
+            $this->respond($data, function () use ($data): array {
+                match ($data['action']) {
+                    'kit' => $this->saveKit($data),
+                    'kit_toggle' => $this->toggle('shop_bundles', (int)($data['id'] ?? 0)),
+                    'kit_delete' => $this->remove('shop_bundles', (int)($data['id'] ?? 0)),
+                    'tier' => $this->saveTier($data),
+                    'tier_toggle' => $this->toggle('shop_discount_tiers', (int)($data['id'] ?? 0)),
+                    'tier_delete' => $this->remove('shop_discount_tiers', (int)($data['id'] ?? 0)),
+                    default => throw new ShopException('Ação desconhecida.'),
+                };
+                return ['redirect' => url('/painel/loja/promocoes')];
+            });
+            return;
+        }
+        $kits = Db::all('SELECT * FROM shop_bundles ORDER BY active DESC, id DESC');
+        foreach ($kits as $kit) {
+            $kit->products = Db::all(
+                "SELECT p.id, p.name, p.status, (SELECT COALESCE(SUM(GREATEST(CAST(v.stock AS SIGNED)-v.reserved,0)),0) FROM shop_variants v WHERE v.product_id=p.id AND v.active=1) available
+                 FROM shop_bundle_items i JOIN shop_products p ON p.id=i.product_id WHERE i.bundle_id=:b ORDER BY i.position",
+                ['b' => $kit->id]
+            );
+        }
+        echo $this->view->render('components/loja/promotions', $this->viewData('Promoções', 'loja-promocoes', $user, [
+            'kits' => $kits, 'editing' => array_values(array_filter($kits, static fn(object $k): bool => (int)$k->id === (int)($_GET['editar'] ?? 0)))[0] ?? null,
+            'products' => Db::all("SELECT id, name FROM shop_products WHERE status='active' ORDER BY name"), 'categories' => Catalog::categories(),
+            'tiers' => Db::all('SELECT t.*, c.name category FROM shop_discount_tiers t LEFT JOIN shop_categories c ON c.id=t.category_id ORDER BY t.active DESC, t.kind, t.minimum'),
+        ]));
+    }
+
+    private function saveKit(array $data): void
+    {
+        $id = (int)($data['id'] ?? 0);
+        $name = $this->text($data, 'name', 160);
+        if ($name === '') {
+            throw new ShopException('Dê um nome ao kit.');
+        }
+        $percent = $this->percent($data['percent'] ?? null, true);
+        $products = array_slice(array_values(array_unique(array_filter(array_map('intval', (array)($data['products'] ?? []))))), 0, self::KIT_LIMIT);
+        if (count($products) < 2) {
+            throw new ShopException('Escolha pelo menos dois produtos diferentes.');
+        }
+        if ((int)Db::value("SELECT COUNT(*) FROM shop_products WHERE status='active' AND id IN (" . implode(',', $products) . ')') !== count($products)) {
+            throw new ShopException('Um dos produtos não está à venda.');
+        }
+        $row = ['name' => $name, 'percent' => $percent, 'description' => $this->text($data, 'description', 500) ?: null];
+        $image = $this->uploadedImage('image', 'kit', null, 1600);
+        if ($image || !empty($data['remove_image'])) {
+            $row['image'] = $image;
+        }
+        $id = Db::transaction(static function () use ($id, $row, $name, $products): int {
+            if ($id && Db::value('SELECT 1 FROM shop_bundles WHERE id=:id', ['id' => $id])) {
+                Db::update('shop_bundles', $id, $row);
+                Db::run('DELETE FROM shop_bundle_items WHERE bundle_id=:id', ['id' => $id]);
+            } else {
+                $id = Db::insert('shop_bundles', $row + ['slug' => Catalog::uniqueSlug('shop_bundles', $name)]);
+            }
+            foreach ($products as $position => $product) {
+                Db::run('INSERT INTO shop_bundle_items (bundle_id, product_id, position) VALUES (:b, :p, :n)', ['b' => $id, 'p' => $product, 'n' => $position]);
+            }
+            return $id;
+        });
+        Audit::record('update', 'shop_bundles', $id, [], $row + ['products' => $products]);
+    }
+
+    private function saveTier(array $data): void
+    {
+        $kind = ($data['kind'] ?? '') === 'subtotal' ? 'subtotal' : 'quantity';
+        $minimum = Money::parse($data['minimum'] ?? null) ?? 0;
+        if ($kind === 'quantity' && ($minimum < 200 || $minimum % 100)) {
+            throw new ShopException('Informe a quantidade de peças, a partir de 2.');
+        }
+        if ($minimum <= 0) {
+            throw new ShopException('Informe a partir de que valor o desconto vale.');
+        }
+        $category = (int)($data['category_id'] ?? 0);
+        $row = ['kind' => $kind, 'minimum' => Money::decimal($minimum), 'percent' => $this->percent($data['percent'] ?? null), 'category_id' => $category ?: null];
+        if ($category && !Db::value('SELECT 1 FROM shop_categories WHERE id=:id', ['id' => $category])) {
+            throw new ShopException('Categoria não encontrada.');
+        }
+        Audit::record('create', 'shop_discount_tiers', Db::insert('shop_discount_tiers', $row), [], $row);
+    }
+
+    public function reviews(?array $data): void
+    {
+        $user = $this->guard('shop.marketing');
+        if (!empty($data['action'])) {
+            $this->respond($data, function () use ($data): array {
+                if ($data['action'] === 'settings') {
+                    Store::set('reviews.ask.enabled', empty($data['ask']) ? '0' : '1');
+                    Store::set('reviews.ask.days', (string)max(1, min(60, (int)($data['days'] ?? 7))));
+                    Audit::record('update', 'shop_settings', null, [], ['section' => 'avaliacoes']);
+                    return ['reload' => true];
+                }
+                $id = (int)($data['id'] ?? 0);
+                $status = (string)($data['status'] ?? '');
+                if (!isset(Reviews::LABELS[$status])) {
+                    throw new ShopException('Situação inválida.');
+                }
+                Db::update('shop_reviews', $id, ['status' => $status, 'reply' => $this->text($data, 'reply', 800) ?: null]);
+                Audit::record('update', 'shop_reviews', $id, [], ['status' => $status]);
+                return ['reload' => true];
+            });
+            return;
+        }
+        $status = isset(Reviews::LABELS[$_GET['status'] ?? '']) ? (string)$_GET['status'] : '';
+        $where = $status ? 'r.status=:s' : '1=1';
+        $params = $status ? ['s' => $status] : [];
+        $pager = $this->pagination('/painel/loja/avaliacoes', (int)Db::value("SELECT COUNT(*) FROM shop_reviews r WHERE {$where}", $params));
+        echo $this->view->render('components/loja/reviews', $this->viewData('Avaliações', 'loja-avaliacoes', $user, [
+            'reviews' => Db::all("SELECT r.*, p.name product, o.number, o.customer_name FROM shop_reviews r JOIN shop_products p ON p.id=r.product_id JOIN shop_orders o ON o.id=r.order_id WHERE {$where} ORDER BY (r.status='pending') DESC, r.id DESC LIMIT {$pager->limit()} OFFSET {$pager->offset()}", $params),
+            'status' => $status, 'paginator' => $pager->render(),
+        ]));
+    }
+
+    public function carts(?array $data): void
+    {
+        $user = $this->guard('shop.marketing');
+        if (($data['action'] ?? '') === 'settings') {
+            $this->respond($data, function () use ($data): array {
+                $coupon = Coupons::normalize($this->text($data, 'coupon', 40));
+                if ($coupon !== '') {
+                    Coupons::check($coupon, PHP_INT_MAX, null);
+                }
+                Store::set('cart.reminder.enabled', empty($data['enabled']) ? '0' : '1');
+                Store::set('cart.reminder.hours', (string)max(1, min(72, (int)($data['hours'] ?? 4))));
+                Store::set('cart.reminder.coupon', $coupon);
+                Audit::record('update', 'shop_settings', null, [], ['section' => 'carrinhos']);
+                $this->message->success('Lembrete salvo.')->flash();
+                return ['reload' => true];
+            });
+            return;
+        }
+        $paid = "status IN ('paid','processing','shipped','delivered')";
+        echo $this->view->render('components/loja/carts', $this->viewData('Carrinhos e avisos', 'loja-carrinhos', $user, [
+            'carts' => Db::all(
+                "SELECT c.email, c.updated_at, c.reminded_at, SUM(i.quantity) quantity, SUM(i.quantity*v.price) total, GROUP_CONCAT(DISTINCT p.name ORDER BY p.name SEPARATOR ', ') names
+                 FROM shop_carts c JOIN shop_cart_items i ON i.cart_id=c.id JOIN shop_variants v ON v.id=i.variant_id JOIN shop_products p ON p.id=v.product_id
+                 WHERE c.updated_at<DATE_SUB(NOW(), INTERVAL 1 HOUR) GROUP BY c.id, c.email, c.updated_at, c.reminded_at ORDER BY (c.email IS NOT NULL) DESC, c.updated_at DESC LIMIT 50"
+            ),
+            'reminded' => (int)Db::value('SELECT COUNT(*) FROM shop_carts WHERE reminded_at>DATE_SUB(NOW(), INTERVAL 30 DAY)'),
+            'recovered' => Db::one("SELECT COUNT(*) orders, COALESCE(SUM(total),0) total FROM shop_orders WHERE recovered=1 AND {$paid} AND paid_at>DATE_SUB(NOW(), INTERVAL 30 DAY)"),
+            'waiting' => Db::all(
+                'SELECT p.id, p.name, v.sku, v.options_json, COUNT(*) people FROM shop_stock_alerts a JOIN shop_variants v ON v.id=a.variant_id JOIN shop_products p ON p.id=v.product_id
+                 WHERE a.notified_at IS NULL GROUP BY p.id, p.name, v.id, v.sku, v.options_json ORDER BY people DESC, p.name LIMIT 50'
+            ),
+        ]));
+    }
+
+    private function percent(mixed $typed, bool $zero = false): string
+    {
+        $value = Money::parse(is_scalar($typed) ? (string)$typed : null) ?? 0;
+        if ($value > 9000 || $value < 0 || (!$zero && $value === 0)) {
+            throw new ShopException('Informe um desconto de até 90%.');
+        }
+        return Money::decimal($value);
+    }
+
+    private function toggle(string $table, int $id): void
+    {
+        Db::run("UPDATE {$table} SET active=1-active WHERE id=:id", ['id' => $id]);
+        Audit::record('update', $table, $id);
+    }
+
+    /** Os pedidos guardam o desconto e o nome da promoção, então excluir não muda o histórico. */
+    private function remove(string $table, int $id): void
+    {
+        Db::run("DELETE FROM {$table} WHERE id=:id", ['id' => $id]);
+        Audit::record('delete', $table, $id);
+    }
+}

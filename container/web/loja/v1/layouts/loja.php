@@ -19,6 +19,7 @@ $menus = Site::menus();
 $link = static fn(array $item, string $current = ''): string => '<a href="' . $e($item['link']) . '"' . ($item['external'] ? ' rel="noopener" target="_blank"' : '') . ($current !== '' && $item['path'] === $current ? ' aria-current="page"' : '') . '>' . $e($item['label']) . '</a>';
 $current = substr((string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), strlen(rtrim((string)parse_url(url(), PHP_URL_PATH), '/')));
 $lines = static fn(string $text): string => implode('<br>', array_map($e, explode(' / ', $text)));
+$measures = $tracking['ga4'] !== '' || $tracking['pixel'] !== '';
 ?>
 <!doctype html>
 <html lang="pt-BR">
@@ -26,6 +27,7 @@ $lines = static fn(string $text): string => implode('<br>', array_map($e, explod
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <?= $head ?>
+    <?php if ($tracking['secret']): ?><meta name="referrer" content="no-referrer"><?php endif; ?>
     <meta name="theme-color" content="<?= $e($theme['primary']) ?>">
     <link rel="icon" href="<?= $symbol ?>">
     <?php foreach (Store::profile('brand.fonts', ['archivo.woff2']) as $font): ?><link rel="preload" as="font" type="font/woff2" crossorigin href="<?= theme("/assets/fonts/{$font}") ?>"><?php endforeach; ?>
@@ -43,6 +45,7 @@ $lines = static fn(string $text): string => implode('<br>', array_map($e, explod
         <?php if ($menus['items'] !== null): foreach (Site::links($menus['items']) as $item) echo $link($item, $current); else: ?>
         <?php foreach (array_slice($categories, 0, 6) as $item): ?><a href="<?= url("/categoria/{$item->slug}") ?>" <?= $current === "/categoria/{$item->slug}" ? 'aria-current="page"' : '' ?>><?= $e($item->name) ?></a><?php endforeach; ?>
         <?php if (count($brands) > 1): ?><a href="<?= url('/marcas') ?>" <?= $current === '/marcas' ? 'aria-current="page"' : '' ?>>Marcas</a><?php endif; ?>
+        <?php if ($hasKits): ?><a href="<?= url('/kits') ?>" <?= $current === '/kits' ? 'aria-current="page"' : '' ?>>Kits</a><?php endif; ?>
         <?php if ($hasOffers): ?><a href="<?= url('/ofertas') ?>" <?= $current === '/ofertas' ? 'aria-current="page"' : '' ?>>Ofertas</a><?php endif; ?>
         <?php endif; ?>
     </nav>
@@ -64,9 +67,12 @@ $lines = static fn(string $text): string => implode('<br>', array_map($e, explod
     <?php foreach ($menus['footer'] as $column): ?><nav aria-label="<?= $e($column['title']) ?>"><h2><?= $e($column['title']) ?></h2><?php foreach (Site::links($column['items']) as $item) echo $link($item); ?></nav>
     <?php endforeach; ?>
     <?php if ($signature = Store::profile('texts.signature')): ?><p class="script site-footer__signature" aria-hidden="true"><?= $lines($signature) ?></p><?php endif; ?>
-    <div class="site-footer__legal"><p>© <?= date('Y') ?> <?= $e(CONF_SITE_NAME) ?>. Todos os direitos reservados.<?= $document ? ' ' . (strlen($document) > 11 ? 'CNPJ ' : 'CPF ') . $e($document) . '.' : '' ?><?= $address ? ' ' . $e($address) . '.' : '' ?></p><?php if (cms('credit') !== ''): ?><a href="<?= $e(cms('maker_url')) ?>" rel="noopener" target="_blank"><?= $e(cms('credit')) ?></a><?php endif; ?></div>
+    <div class="site-footer__legal"><?php if ($measures): ?><button class="link" type="button" data-consent-open>Escolher cookies</button><?php endif; ?><p>© <?= date('Y') ?> <?= $e(CONF_SITE_NAME) ?>. Todos os direitos reservados.<?= $document ? ' ' . (strlen($document) > 11 ? 'CNPJ ' : 'CPF ') . $e($document) . '.' : '' ?><?= $address ? ' ' . $e($address) . '.' : '' ?></p><?php if (cms('credit') !== ''): ?><a href="<?= $e(cms('maker_url')) ?>" rel="noopener" target="_blank"><?= $e(cms('credit')) ?></a><?php endif; ?></div>
 </div></footer>
 <div class="toast" role="status" aria-live="polite" hidden></div>
+<?php if ($measures): ?><section class="consent" aria-label="Aviso de cookies" hidden><p>Usamos cookies para medir visitas e anúncios, só se você aceitar. A loja funciona igual nos dois casos. <a href="<?= url('/p/privacidade') ?>">Saiba mais</a></p><div><button class="button button--line" type="button" data-consent="nao">Recusar</button><button class="button" type="button" data-consent="sim">Aceitar</button></div></section>
+<script type="application/json" id="medicao"><?= json_encode($tracking + ['events' => array_values($events)], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
+<script src="<?= $asset('js/medicao.js') ?>" defer></script><?php endif; ?>
 <script src="<?= $asset('js/loja.js') ?>" defer></script>
 <?= $this->section('scripts') ?>
 </body>

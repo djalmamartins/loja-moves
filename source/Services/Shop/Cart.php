@@ -82,6 +82,58 @@ final class Cart
         $this->row->coupon_code = $code;
     }
 
+    /** Põe uma unidade de cada variação. Se faltar uma, nenhuma entra. @param array<int,string> $names variação => nome do produto */
+    public function addTogether(array $names): void
+    {
+        $this->persist();
+        Db::transaction(function () use ($names): void {
+            foreach ($names as $variantId => $name) {
+                try {
+                    $this->add($variantId, 1);
+                } catch (ShopException) {
+                    throw new ShopException("Não temos mais uma unidade de {$name} nesta opção.");
+                }
+            }
+        });
+    }
+
+    public function email(): ?string
+    {
+        return $this->row->email ?? null;
+    }
+
+    /** Guarda para quem mandar o lembrete se a compra parar no meio. Carrinho vazio não precisa de contato. */
+    public function rememberEmail(string $email): void
+    {
+        if ($this->row && $this->row->email !== $email && $this->count()) {
+            Db::update('shop_carts', $this->id(), ['email' => $email]);
+            $this->row->email = $email;
+        }
+    }
+
+    /** Traz para este navegador os itens de um carrinho lembrado por e-mail. O que esgotou fica de fora. */
+    public function recover(int $fromId): void
+    {
+        $this->persist();
+        if ($this->id() !== $fromId) {
+            foreach (Db::all('SELECT variant_id, quantity FROM shop_cart_items WHERE cart_id=:c ORDER BY added_at', ['c' => $fromId]) as $item) {
+                $current = (int)Db::value('SELECT quantity FROM shop_cart_items WHERE cart_id=:c AND variant_id=:v', ['c' => $this->id(), 'v' => $item->variant_id]);
+                try {
+                    $this->set((int)$item->variant_id, max($current, (int)$item->quantity));
+                } catch (ShopException) {
+                    continue;
+                }
+            }
+        }
+        Db::update('shop_carts', $this->id(), ['recovered' => 1]);
+        $this->row->recovered = 1;
+    }
+
+    public function recovered(): bool
+    {
+        return (bool)($this->row->recovered ?? false);
+    }
+
     public function rememberZipcode(string $zipcode): void
     {
         $this->persist();
@@ -123,7 +175,7 @@ final class Cart
         return $this->row ? (int)Db::value('SELECT COALESCE(SUM(quantity),0) FROM shop_cart_items WHERE cart_id=:c', ['c' => $this->id()]) : 0;
     }
 
-    /** Totais sem frete. O cupom que deixou de valer é retirado e o motivo volta em "notice". */
+    /** Totais sem frete. A promoção automática vem antes, e o cupom vale sobre o que sobra. O cupom que deixou de valer é retirado e o motivo volta em "notice". */
     public function summary(): object
     {
         $items = $this->items();
@@ -139,14 +191,20 @@ final class Cart
                 $this->row->coupon_code = null;
             }
         }
-        $discount = $coupon ? Coupons::discount($coupon, $subtotal) : 0;
+        $promo = Promotions::best($items);
+        $byCoupon = $coupon ? Coupons::discount($coupon, $subtotal - $promo['discount']) : 0;
+        $total = $subtotal - $promo['discount'] - $byCoupon;
         return (object)[
             'items' => $items,
             'count' => array_sum(array_map(static fn(object $item): int => (int)$item->quantity, $items)),
             'subtotal' => $subtotal,
-            'discount' => $discount,
-            'total' => $subtotal - $discount,
+            'discount' => $promo['discount'] + $byCoupon,
+            'total' => $total,
             'coupon' => $coupon,
+            'coupon_discount' => $byCoupon,
+            'promo' => (object)$promo,
+            'hint' => Promotions::hint($items, $promo['discount']),
+            'pix_offer' => Pricing::pixDiscount($total),
             'notice' => $notice,
             'sellable' => $items !== [] && !in_array(false, array_map(static fn(object $item): bool => (bool)$item->sellable, $items), true),
         ];
@@ -156,7 +214,7 @@ final class Cart
     {
         if ($this->row) {
             Db::run('DELETE FROM shop_cart_items WHERE cart_id=:c', ['c' => $this->id()]);
-            Db::update('shop_carts', $this->id(), ['coupon_code' => null]);
+            Db::update('shop_carts', $this->id(), ['coupon_code' => null, 'email' => null, 'recover_hash' => null, 'recovered' => 0]);
         }
     }
 

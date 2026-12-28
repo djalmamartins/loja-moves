@@ -14,6 +14,7 @@ use Source\Services\Shop\Jobs;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\Payments;
+use Source\Services\Shop\Pricing;
 use Source\Services\Shop\Secrets;
 use Source\Services\Shop\Shipments;
 use Source\Services\Shop\Shipping\CarrierException;
@@ -21,6 +22,7 @@ use Source\Services\Shop\Shipping\MelhorEnvio;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Stock;
 use Source\Services\Shop\Store;
+use Source\Services\Shop\Tracking;
 use Source\Support\Audit;
 use Source\Support\Pager;
 use Source\Support\Upload;
@@ -35,8 +37,9 @@ class Shop extends Studio
     ];
 
     private const SETTING_FIELDS = [
-        'pagamento' => ['payment.pix.key', 'payment.pix.name', 'payment.pix.city', 'payment.installments', 'payment.pix.enabled', 'payment.mercadopago.enabled', 'payment.demo.enabled', 'order.pending_hours'],
+        'pagamento' => ['payment.pix.key', 'payment.pix.name', 'payment.pix.city', 'payment.pix.discount', 'payment.installments', 'payment.installments_free', 'payment.installment_min', 'payment.pix.enabled', 'payment.mercadopago.enabled', 'payment.demo.enabled', 'order.pending_hours'],
         'entrega' => ['shipping.origin_zipcode', 'shipping.free_over', 'shipping.handling_days', 'shipping.pickup.label', 'store.document', 'store.state_register', 'shipping.table.enabled', 'shipping.pickup.enabled', 'shipping.melhorenvio.enabled', 'shipping.melhorenvio.sandbox'],
+        'medicao' => ['analytics.ga4', 'analytics.meta_pixel'],
         'mercadolivre' => ['channel.mercadolivre.fee_percent', 'channel.mercadolivre.fee_fixed'],
     ];
 
@@ -509,6 +512,7 @@ class Shop extends Studio
                 if ($section === 'tarifa') {
                     return $this->saveRate($data);
                 }
+                $this->checkSettings($section, $data);
                 foreach (self::SETTING_FIELDS[$section] ?? throw new ShopException('Seção desconhecida.') as $name) {
                     $field = str_replace('.', '_', $name);
                     // Caixa desmarcada não vem no formulário.
@@ -556,6 +560,27 @@ class Shop extends Studio
             'stored' => $stored, 'rates' => Db::all('SELECT * FROM shop_shipping_rates ORDER BY position, id'),
             'mlConnected' => (new MercadoLivre())->connected(), 'mlNickname' => Secrets::get('mercadolivre')['nickname'] ?? '',
         ]));
+    }
+
+    private function checkSettings(string $section, array $data): void
+    {
+        if ($section === 'pagamento') {
+            $discount = $this->text($data, 'payment_pix_discount', 10);
+            if ($discount !== '' && (($value = Money::parse($discount)) === null || $value < 0 || $value > Pricing::MAX_PIX_PERCENT * 100)) {
+                throw new ShopException('O desconto no Pix vai de 0 a ' . Pricing::MAX_PIX_PERCENT . '%.');
+            }
+            if ((int)$this->text($data, 'payment_installments_free', 3) > (int)$this->text($data, 'payment_installments', 3)) {
+                throw new ShopException('As parcelas sem juros não podem passar do máximo de parcelas.');
+            }
+        }
+        if ($section === 'medicao') {
+            foreach (['analytics.ga4' => 'O código do Google Analytics começa com G-. Copie de Administrador, Fluxos de dados.', 'analytics.meta_pixel' => 'O pixel da Meta é só o número do conjunto de dados.'] as $name => $message) {
+                $value = $this->text($data, str_replace('.', '_', $name), 40);
+                if ($value !== '' && !preg_match(Tracking::FORMATS[$name], $value)) {
+                    throw new ShopException($message);
+                }
+            }
+        }
     }
 
     private function saveRate(array $data): array
@@ -683,7 +708,7 @@ class Shop extends Studio
         return $clean;
     }
 
-    private function pagination(string $path, int $total): Pager
+    protected function pagination(string $path, int $total): Pager
     {
         $query = array_diff_key($_GET, ['p' => 1, 'route' => 1]);
         // O paginador troca a palavra "page" do link pelo número.

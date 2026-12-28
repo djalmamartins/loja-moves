@@ -9,15 +9,19 @@ use Source\Models\Auth;
 use Source\Models\Report\Access;
 use Source\Models\Report\Online;
 use Source\Models\User;
+use Source\Services\Shop\Bundles;
 use Source\Services\Shop\Cart;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Site;
 use Source\Services\Shop\Store as Profile;
+use Source\Services\Shop\Tracking;
 
 /** O que toda tela da loja compartilha: tema, menu, carrinho e respostas de formulário. */
 abstract class Base extends Controller
 {
+    private bool $private = false;
+
     public function __construct()
     {
         parent::__construct(moves_container_path('web', CONF_VIEW_THEME));
@@ -33,11 +37,16 @@ abstract class Base extends Controller
         $title = isset($page['title']) ? $page['title'] . ' | ' . CONF_SITE_NAME : CONF_SITE_TITLE;
         $path = $page['path'] ?? (string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
         $image = $page['image'] ?? null;
+        $address = (string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+        $address = '/' . ltrim(substr($address, strlen(rtrim((string)parse_url(url(), PHP_URL_PATH), '/'))), '/');
         echo $this->view->render("components/{$template}", $data + [
             'head' => $this->seo->render($title, $page['description'] ?? CONF_SITE_DESC, url($path), $image ?: Site::asset(Profile::profile('brand.symbol')), $page['index'] ?? true),
             'categories' => array_values(array_filter(Catalog::categories(), static fn(object $c): bool => $c->parent_id === null)),
             'brands' => Catalog::brands(),
             'hasOffers' => Catalog::hasOffers(),
+            'hasKits' => Bundles::any(),
+            'tracking' => Tracking::ids() + ['path' => Tracking::publicPath($address), 'secret' => Tracking::secret($address), 'private' => $this->private],
+            'events' => [],
             'cartCount' => Cart::current()->count(),
             'customer' => Auth::user(),
             'search' => '',
@@ -74,6 +83,7 @@ abstract class Base extends Controller
     /** Páginas com dados de uma pessoa não ficam em cache compartilhado nem em buscadores. */
     protected function privatePage(): void
     {
+        $this->private = true;
         header('Cache-Control: private, no-store');
         header('X-Robots-Tag: noindex, nofollow');
     }

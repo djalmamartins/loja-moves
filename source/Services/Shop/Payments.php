@@ -56,7 +56,7 @@ final class Payments
             throw new ShopException('Escolha uma forma de pagamento.');
         }
         [$provider, $method] = explode(':', $option, 2);
-        $payment = Db::transaction(static function () use ($order, $provider, $method): object {
+        $payment = Db::transaction(static function () use ($order, $provider, $method, $option): object {
             Db::one('SELECT id FROM shop_orders WHERE id=:id FOR UPDATE', ['id' => $order->id]);
             $open = Db::one(
                 "SELECT * FROM shop_payments WHERE order_id=:o AND provider=:p AND method=:m AND status='pending' ORDER BY id DESC LIMIT 1",
@@ -66,15 +66,18 @@ final class Payments
                 return $open;
             }
             $id = Db::insert('shop_payments', [
-                'order_id' => $order->id, 'provider' => $provider, 'method' => $method, 'idempotency_key' => self::uuid(), 'amount' => $order->total, 'expires_at' => $order->expires_at,
+                'order_id' => $order->id, 'provider' => $provider, 'method' => $method, 'idempotency_key' => self::uuid(), 'amount' => Money::decimal(Orders::due($order, $option)), 'expires_at' => $order->expires_at,
             ]);
             return Db::one('SELECT * FROM shop_payments WHERE id=:id', ['id' => $id]);
         });
         if ($payment->external_id || $payment->pix_code) {
             return $payment;
         }
+        // O provedor cobra o valor desta cobrança, que no Pix pode ser menor que o total do pedido.
+        $charged = clone $order;
+        $charged->total = $payment->amount;
         try {
-            $result = self::gateways()[$provider]->create($order, Orders::items((int)$order->id), $method, $payment->idempotency_key);
+            $result = self::gateways()[$provider]->create($charged, Orders::items((int)$order->id), $method, $payment->idempotency_key);
         } catch (ShopException $exception) {
             throw $exception;
         } catch (\Throwable $exception) {
@@ -99,8 +102,8 @@ final class Payments
         Db::transaction(static function () use ($payment, $paymentId, $result, $userId): void {
             $orderId = (int)$payment->order_id;
             $order = Orders::find($orderId);
-            if ($result->status === 'approved' && $result->amount !== null && $result->amount < Money::cents($order->total)) {
-                self::flag($order, 'O valor pago (' . Money::format($result->amount) . ') é menor que o total do pedido. Confira antes de enviar.');
+            if ($result->status === 'approved' && $result->amount !== null && $result->amount < Money::cents($payment->amount)) {
+                self::flag($order, 'O valor pago (' . Money::format($result->amount) . ') é menor que o cobrado. Confira antes de enviar.');
                 return;
             }
             // Só um processo consegue virar o status; os demais param aqui.
@@ -116,6 +119,7 @@ final class Payments
                     self::flag($order, 'Um segundo pagamento foi aprovado para este pedido. Reembolse a diferença ao cliente.');
                     return;
                 }
+                Orders::settlePix($order, Money::cents($payment->amount));
                 try {
                     Orders::transition($orderId, 'paid', $userId, [], 'Pagamento confirmado.');
                 } catch (ShopException $exception) {
@@ -171,9 +175,9 @@ final class Payments
         $payment = Db::one("SELECT * FROM shop_payments WHERE order_id=:o AND provider IN ('pix','manual') AND status='pending' ORDER BY id DESC LIMIT 1", ['o' => $orderId]);
         if (!$payment) {
             $id = Db::insert('shop_payments', ['order_id' => $orderId, 'provider' => 'manual', 'method' => 'manual', 'idempotency_key' => self::uuid(), 'amount' => $order->total]);
-            $payment = (object)['id' => $id];
+            $payment = (object)['id' => $id, 'amount' => $order->total];
         }
-        self::apply((int)$payment->id, new PaymentResult('approved', null, Money::cents($order->total), detail: 'Confirmado no painel'), $userId);
+        self::apply((int)$payment->id, new PaymentResult('approved', null, Money::cents($payment->amount), detail: 'Confirmado no painel'), $userId);
     }
 
     /** @return bool true quando o provedor devolveu o dinheiro; false quando o lojista precisa devolver por fora */

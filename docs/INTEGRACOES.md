@@ -7,6 +7,7 @@ Tudo se cadastra em **Painel > Integrações**. As credenciais são guardadas ci
 | Integração | Testado aqui | Falta |
 | --- | --- | --- |
 | Pix na chave da loja | Código e QR Code gerados, compra completa no navegador | Pagar um valor baixo com a chave real. A confirmação é manual |
+| Google Analytics 4 e pixel da Meta | O que sai do navegador, com os serviços simulados | Ver os eventos no DebugView do Google e no Gerenciador de Eventos da Meta |
 | Mercado Pago | Respostas simuladas, assinatura do webhook, reembolso | Compra com credenciais de teste e depois uma real |
 | Melhor Envio: Jadlog e outras | Cotação, compra, impressão, cancelamento e rastreio com respostas simuladas | O mesmo caminho com token do ambiente de testes |
 | Mercado Livre | Respostas simuladas de anúncio, estoque e pedido | Conectar uma conta, publicar um anúncio de teste e receber uma venda |
@@ -19,6 +20,12 @@ Nenhuma chamada foi feita às contas reais desses serviços. O conector do Merca
 1. Em **Suas integrações**, crie um aplicativo e copie o access token.
 2. Cadastre o webhook do evento **Order** com `https://sua-loja/webhooks/mercadopago` e copie a assinatura secreta.
 3. Preencha os dois no painel e ligue o meio de pagamento.
+
+As **parcelas sem juros** do painel vão no pagamento por cartão (`interest_free`, de 2 até o número que a loja mostrou). O formato veio do exemplo do SDK oficial e ainda não foi testado numa conta. Confira numa compra de teste se o Mercado Pago mostra as mesmas parcelas que a loja.
+
+## Medição
+
+Em **Integrações > Medição**, informe o código do Google Analytics 4 (`G-...`) e o número do pixel da Meta. O aviso de cookies aparece sozinho. Eventos: ver o produto, colocar no carrinho, começar o fechamento e comprar. A compra conta uma vez, quando o pagamento está confirmado e o cliente vê a página do pedido. Quem recusa os cookies ou não volta à página não é contado, então o total do Google fica abaixo do painel.
 
 ## Melhor Envio
 

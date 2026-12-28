@@ -76,6 +76,7 @@
             else if (data.errors) { showErrors(form, data.errors); if (note) note.textContent = "Confira os campos marcados."; }
             else if (data.added) {
                 $$("[data-cart-count]").forEach((badge) => { badge.textContent = data.count; badge.hidden = false; });
+                if (data.event) document.dispatchEvent(new CustomEvent("loja:evento", { detail: data.event }));
                 toast("Está no carrinho.", [`${base}/carrinho`, "Ver carrinho"]);
             } else if (data.message) {
                 showErrors(form);
@@ -173,11 +174,18 @@
             buy.disabled = available < 1;
             buy.textContent = available ? "Colocar no carrinho" : "Esgotado";
             stock.textContent = !variant ? "Essa combinação não existe. Escolha outra." : !available ? "Esgotado nesta opção." : available === 1 ? "Última unidade." : available <= 3 ? `Últimas ${available} unidades.` : "";
+            const alertMe = $("[data-alert]");
+            if (alertMe) alertMe.hidden = !variant || available > 0;
             if (!variant) return;
             $$('[name="variant_id"]').forEach((input) => { input.value = variant.id; });
             $("[data-price]", productForm).textContent = variant.price;
             compare.textContent = variant.compare;
             compare.hidden = !variant.compare;
+            ["pix", "installments"].forEach((name) => {
+                const line = $(`[data-${name}]`, productForm);
+                line.textContent = variant[name];
+                line.hidden = !variant[name];
+            });
             productForm.elements.quantity.max = Math.min(20, Math.max(1, available));
         };
         radios.forEach((radio) => radio.addEventListener("change", () => {
@@ -188,6 +196,18 @@
         $$(".gallery__thumbs button").find((button) => start.includes(button.dataset.value))?.click();
         refresh();
     }
+
+    /* Kits: o preço acompanha a opção escolhida de cada peça. */
+    $$("[data-kit]").forEach((form) => {
+        const paint = () => {
+            const full = $$("select", form).reduce((sum, select) => sum + Number(select.selectedOptions[0].dataset.cents), Number(form.dataset.fixed));
+            const price = full - Math.round(full * Number(form.dataset.percent) / 100);
+            $("[data-kit-full]", form).textContent = money(full);
+            $("[data-kit-price]", form).textContent = money(price);
+        };
+        form.addEventListener("change", paint);
+        paint();
+    });
 
     /* Simulação de frete no produto e no carrinho */
     $$("form[data-freight]").forEach((form) => {
@@ -224,11 +244,30 @@
         const typed = new Set(places.filter((name) => field(name).value));
         places.forEach((name) => field(name).addEventListener("input", () => typed.add(name)));
         let asked = "", current = "";
-        const total = (cents) => {
-            $("[data-shipping-price]").textContent = cents === null ? "a calcular" : cents ? money(cents) : "Grátis";
-            $("[data-total]").textContent = money(subtotal + (cents || 0));
-            field("expected_total").value = subtotal + (cents || 0);
+        let freight = null;
+        const sum = () => {
+            const pix = /:pix$/.test($("[name=payment]:checked", checkout)?.value || "") ? Number(checkout.dataset.pix) : 0;
+            const cents = subtotal + (freight || 0) - pix;
+            $$("[data-pix-row]").forEach((row) => { row.hidden = !pix; });
+            $("[data-total]").textContent = money(cents);
+            field("expected_total").value = cents;
         };
+        const total = (cents) => {
+            freight = cents;
+            $("[data-shipping-price]").textContent = cents === null ? "a calcular" : cents ? money(cents) : "Grátis";
+            sum();
+        };
+        $$("[name=payment]", checkout).forEach((input) => input.addEventListener("change", sum));
+        sum();
+        if (checkout.dataset.remember) {
+            field("email").addEventListener("change", () => {
+                if (!field("email").validity.valid || !field("email").value) return;
+                const body = new FormData();
+                body.set("csrf", field("csrf").value);
+                body.set("email", field("email").value);
+                fetch(checkout.dataset.remember, { method: "POST", body, keepalive: true }).catch(() => {});
+            });
+        }
         const choose = (quote) => { total(quote.cents); address.hidden = quote.pickup; };
         const quotes = async () => {
             const zipcode = field("zipcode").value.replace(/\D/g, "");

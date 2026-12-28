@@ -6,6 +6,7 @@ namespace Source\Services\Shop\Payment;
 
 use Source\Services\Shop\Http;
 use Source\Services\Shop\Money;
+use Source\Services\Shop\Pricing;
 use Source\Services\Shop\Secrets;
 use Source\Services\Shop\Store;
 
@@ -58,7 +59,7 @@ final class MercadoPagoGateway implements Gateway
             $body['expiration_time'] = self::remaining($order);
             $body['config'] = [
                 'online' => ['success_url' => $back, 'failure_url' => $back, 'pending_url' => $back, 'auto_return' => 'approved'],
-                'payment_method' => ['max_installments' => max(1, (int)Store::setting('payment.installments', '12'))],
+                'payment_method' => self::installments(Money::cents($order->total)),
             ];
             // Um item só, com o total do pedido: desconto e frete não cabem na soma dos itens.
             $body['items'] = [['external_code' => $order->number, 'title' => 'Pedido ' . $order->number . ' - ' . CONF_SITE_NAME, 'quantity' => 1, 'unit_price' => $order->total]];
@@ -124,6 +125,14 @@ final class MercadoPagoGateway implements Gateway
             $order['status_detail'] ?? null,
             $order['external_reference'] ?? null,
         );
+    }
+
+    /** O sem juros sai do mesmo cálculo que a loja mostra ao lado do preço. */
+    private static function installments(int $cents): array
+    {
+        $plan = Pricing::installments($cents);
+        return ['max_installments' => max(1, (int)Store::setting('payment.installments', '12'))]
+            + ($plan ? ['installments' => ['interest_free' => ['type' => 'range', 'values' => [2, $plan['count']]]]] : []);
     }
 
     private static function remaining(object $order): string

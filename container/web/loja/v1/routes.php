@@ -7,10 +7,13 @@ $route->group("");
 $route->get("/", "Store:home");
 $route->get("/loja", "Store:listing");
 $route->get("/ofertas", "Store:offers");
+$route->get("/kits", "Store:kits");
+$route->get("/kit/{slug}", "Store:kit");
 $route->get("/marcas", "Store:brands");
 $route->get("/favoritos", "Store:favorites");
 $route->get("/favoritos/itens", "Store:favoriteItems");
 $route->post("/novidades", "Store:subscribe");
+$route->post("/avise-me", "Store:alert");
 $route->get("/categoria/{slug}", "Store:listing");
 $route->get("/produto/{slug}", "Store:product");
 $route->get("/ajuda", "Store:help");
@@ -25,6 +28,11 @@ $route->get("/ops/{errcode}", "Store:error");
 /** COMPRA */
 $route->get("/carrinho", "Shopping:cart");
 $route->post("/carrinho/adicionar", "Shopping:add");
+$route->post("/carrinho/kit", "Shopping:addKit");
+$route->post("/carrinho/contato", "Shopping:remember");
+$route->get("/carrinho/retomar/{token}", "Shopping:recover");
+$route->get("/lembretes/{token}", "Shopping:optout");
+$route->post("/lembretes/{token}", "Shopping:optout");
 $route->post("/carrinho/atualizar", "Shopping:update");
 $route->post("/carrinho/cupom", "Shopping:coupon");
 $route->post("/frete", "Shopping:freight");
@@ -39,6 +47,7 @@ $route->get("/pedido/{token}", "Purchases:show");
 $route->get("/pedido/{token}/status", "Purchases:status");
 $route->post("/pedido/{token}/pagar", "Purchases:pay");
 $route->post("/pedido/{token}/demonstracao", "Purchases:demo");
+$route->post("/pedido/{token}/avaliar", "Purchases:review");
 $route->post("/pedido/{token}/conta", "Purchases:register");
 
 /** CONTA */

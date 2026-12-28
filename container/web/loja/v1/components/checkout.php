@@ -1,5 +1,7 @@
 <?php
 use Source\Services\Shop\Money;
+use Source\Services\Shop\Pricing;
+use Source\Services\Shop\Promotions;
 
 $this->layout('layouts/loja');
 $e = static fn($v): string => htmlspecialchars((string)$v);
@@ -8,24 +10,24 @@ $field = static function (string $name, string $label, string $value = '', strin
 };
 ?>
 <div class="wrap page"><h1>Finalizar compra</h1>
-<form class="split" action="<?= url('/finalizar') ?>" method="post" data-ajax data-checkout data-subtotal="<?= $cart->total ?>" novalidate><?= csrf_input() ?><input type="hidden" name="checkout_key" value="<?= $checkoutKey ?>"><input type="hidden" name="expected_total" value="<?= $cart->total ?>">
+<form class="split" action="<?= url('/finalizar') ?>" method="post" data-ajax data-checkout data-subtotal="<?= $cart->total ?>" data-pix="<?= $cart->pix_offer ?>" <?= $reminder ? 'data-remember="' . url('/carrinho/contato') . '"' : '' ?> novalidate><?= csrf_input() ?><input type="hidden" name="checkout_key" value="<?= $checkoutKey ?>"><input type="hidden" name="expected_total" value="<?= $cart->total ?>">
     <div class="steps">
         <section><h2>Seus dados</h2><?php if (!$customer): ?><p class="hint">Já tem conta? <a href="<?= url('/conta/entrar?ir=finalizar') ?>">Entre</a>. Não precisa de conta para comprar.</p><?php endif; ?><div class="fields">
             <?= $field('name', 'Nome e sobrenome', $customer ? $customer->fullName() : '', 'autocomplete="name" required') ?>
             <?= $field('email', 'E-mail', $customer->email ?? '', 'type="email" autocomplete="email" inputmode="email" required') ?>
             <?= $field('document', 'CPF ou CNPJ', $customer->document ?? '', 'inputmode="numeric" data-mask="document" required') ?>
-            <?= $field('phone', 'Celular com DDD', $customer->phone_cell ?? '', 'type="tel" autocomplete="tel-national" data-mask="phone" required') ?></div></section>
+            <?= $field('phone', 'Celular com DDD', $customer->phone_cell ?? '', 'type="tel" autocomplete="tel-national" data-mask="phone" required') ?></div><?php if ($reminder): ?><p class="hint">Se você parar no meio, podemos mandar um lembrete do carrinho para este e-mail.</p><?php endif; ?></section>
         <section><h2>Entrega</h2><div class="fields fields--address">
             <?= $field('zipcode', 'CEP', (string)$zipcode, 'inputmode="numeric" autocomplete="postal-code" data-mask="cep" required') ?></div>
             <div class="options" data-quotes role="radiogroup" aria-label="Opções de entrega"><p class="hint">Informe o CEP para ver prazos e preços.</p></div><span class="field-error" id="erro-shipping"></span>
             <div class="fields fields--address" data-address>
             <?= $field('street', 'Rua', $address->street ?? '', 'autocomplete="address-line1"') ?><?= $field('number', 'Número', $address->number ?? '') ?><?= $field('complement', 'Complemento', $address->complement ?? '') ?>
             <?= $field('district', 'Bairro', $address->district ?? '') ?><?= $field('city', 'Cidade', $address->city ?? '', 'autocomplete="address-level2"') ?></div></section>
-        <?php if ($cart->total > 0 || $payments): ?><section><h2>Pagamento</h2><div class="options" role="radiogroup" aria-label="Forma de pagamento"><?php foreach ($payments as $key => $option): ?><label class="option"><input type="radio" name="payment" value="<?= $e($key) ?>" <?= count($payments) === 1 ? 'checked' : '' ?>><span><strong><?= $e($option['label']) ?></strong><small><?= $e($option['hint']) ?></small></span></label><?php endforeach; ?></div><span class="field-error" id="erro-payment"></span><?php if (!$payments): ?><p class="notice">Nenhuma forma de pagamento está ligada. Ative em Integrações, no painel.</p><?php endif; ?></section><?php endif; ?>
+        <?php if ($cart->total > 0 || $payments): ?><section><h2>Pagamento</h2><div class="options" role="radiogroup" aria-label="Forma de pagamento"><?php foreach ($payments as $key => $option): ?><label class="option"><input type="radio" name="payment" value="<?= $e($key) ?>" <?= count($payments) === 1 ? 'checked' : '' ?>><span><strong><?= $e($option['label']) ?></strong><small><?= $e($option['hint']) ?></small></span><?php if ($cart->pix_offer && Pricing::isPix($key)): ?><b class="price__pix">-<?= Promotions::percentLabel(Pricing::pixPercent()) ?></b><?php endif; ?></label><?php endforeach; ?></div><span class="field-error" id="erro-payment"></span><?php if (!$payments): ?><p class="notice">Nenhuma forma de pagamento está ligada. Ative em Integrações, no painel.</p><?php endif; ?></section><?php endif; ?>
         <section><label class="field">Observação para a loja (opcional)<textarea name="note" rows="2" maxlength="500"></textarea></label></section>
     </div>
     <aside class="summary"><h2>Seu pedido</h2><ul class="mini"><?php foreach ($cart->items as $item): ?><li><span><?= (int)$item->quantity ?>× <?= $e($item->name) ?><small><?= $e($item->options_label) ?></small></span><span><?= Money::format($item->total) ?></span></li><?php endforeach; ?></ul>
-        <dl><dt>Produtos</dt><dd><?= Money::format($cart->subtotal) ?></dd><?php if ($cart->discount): ?><dt>Cupom <?= $e($cart->coupon->code) ?></dt><dd>-<?= Money::format($cart->discount) ?></dd><?php endif; ?><dt>Entrega</dt><dd data-shipping-price>a calcular</dd><dt class="total">Total</dt><dd class="total" data-total><?= Money::format($cart->total) ?></dd></dl>
+        <dl><dt>Produtos</dt><dd><?= Money::format($cart->subtotal) ?></dd><?php if ($cart->promo->discount): ?><dt><?= $e($cart->promo->label) ?></dt><dd>-<?= Money::format($cart->promo->discount) ?></dd><?php endif; ?><?php if ($cart->coupon_discount): ?><dt>Cupom <?= $e($cart->coupon->code) ?></dt><dd>-<?= Money::format($cart->coupon_discount) ?></dd><?php endif; ?><?php if ($cart->pix_offer): ?><dt data-pix-row hidden>Desconto no Pix</dt><dd data-pix-row hidden>-<?= Money::format($cart->pix_offer) ?></dd><?php endif; ?><dt>Entrega</dt><dd data-shipping-price>a calcular</dd><dt class="total">Total</dt><dd class="total" data-total><?= Money::format($cart->total) ?></dd></dl>
         <button class="button button--big">Fazer pedido</button><p class="field-error" data-form-error role="alert"></p>
         <p class="hint">Ao fazer o pedido você aceita os <a href="<?= url('/p/termos') ?>">termos de compra</a> e a <a href="<?= url('/p/privacidade') ?>">política de privacidade</a>.</p></aside>
 </form></div>

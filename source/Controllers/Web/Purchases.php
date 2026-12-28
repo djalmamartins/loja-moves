@@ -14,7 +14,9 @@ use Source\Services\Shop\Orders;
 use Source\Services\Shop\Payment\PaymentResult;
 use Source\Services\Shop\Payments;
 use Source\Services\Shop\RateLimit;
+use Source\Services\Shop\Reviews;
 use Source\Services\Shop\ShopException;
+use Source\Services\Shop\Tracking;
 
 /** Página do pedido. O endereço tem uma chave aleatória, então funciona sem conta. */
 class Purchases extends Base
@@ -28,8 +30,10 @@ class Purchases extends Base
             return;
         }
         $payment = Db::one('SELECT * FROM shop_payments WHERE order_id=:o ORDER BY id DESC LIMIT 1', ['o' => $order->id]);
+        $items = Orders::items((int)$order->id);
         $this->page('order', ['title' => "Pedido {$order->number}", 'index' => false], [
-            'order' => $order, 'items' => Orders::items((int)$order->id), 'events' => Orders::events((int)$order->id), 'payment' => $payment,
+            'reviews' => Reviews::forOrder($order), 'events' => array_filter([Tracking::purchase($order, $items)]),
+            'order' => $order, 'items' => $items, 'history' => Orders::events((int)$order->id), 'payment' => $payment,
             'payments' => $order->status === 'pending' ? Payments::options() : [], 'failed' => ($_GET['pagamento'] ?? '') === 'falhou',
             'qrcode' => $order->status === 'pending' && $payment?->status === 'pending' && $payment->pix_code ? self::qrcode($payment->pix_code) : null,
             'canRegister' => !$this->customer() && !$order->user_id && !Db::value('SELECT 1 FROM users WHERE email=:e OR document=:d', ['e' => $order->customer_email, 'd' => $order->customer_document]),
@@ -71,6 +75,19 @@ class Purchases extends Base
             }
             Payments::apply((int)$payment->id, new PaymentResult('approved', $payment->external_id, Money::cents($payment->amount)));
             return ['redirect' => url("/pedido/{$order->public_token}")];
+        });
+    }
+
+    public function review(array $data): void
+    {
+        $this->submit($data, static function () use ($data): array {
+            $order = Orders::byToken((string)$data['token']);
+            if (!$order) {
+                throw new ShopException('Pedido não encontrado.');
+            }
+            $text = static fn(string $key): string => is_string($data[$key] ?? null) ? $data[$key] : '';
+            Reviews::add($order, (int)$text('product_id'), (int)$text('rating'), $text('author'), $text('body'));
+            return ['reload' => true];
         });
     }
 

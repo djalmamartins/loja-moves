@@ -57,19 +57,20 @@ final class Orders
                     throw new ShopException("{$item->name} não está mais à venda.");
                 }
             }
-            $subtotal = $cart->subtotal();
             $summary = $cart->summary();
-            $discount = 0;
+            $subtotal = $summary->subtotal;
+            $discount = $summary->discount;
             $coupon = null;
             if ($summary->coupon) {
                 $coupon = Coupons::check($summary->coupon->code, $subtotal, $customer['customer_email'], true);
-                $discount = Coupons::discount($coupon, $subtotal);
                 Db::run('UPDATE shop_coupons SET used=used+1 WHERE id=:id', ['id' => $coupon->id]);
             }
             $hours = max(1, (int)Store::setting('order.pending_hours', '48'));
             $id = Db::insert('shop_orders', $customer + [
                 'public_token' => bin2hex(random_bytes(20)), 'checkout_key' => $key, 'user_id' => $userId,
-                'subtotal' => Money::decimal($subtotal), 'discount' => Money::decimal($discount), 'shipping' => Money::decimal($quote->price),
+                'subtotal' => Money::decimal($subtotal), 'discount' => Money::decimal($discount),
+                'promo_discount' => Money::decimal($summary->promo->discount), 'promo_label' => $summary->promo->label, 'pix_offer' => Money::decimal($summary->pix_offer),
+                'recovered' => $cart->recovered() ? 1 : 0, 'shipping' => Money::decimal($quote->price),
                 'total' => Money::decimal($subtotal - $discount + $quote->price), 'coupon_code' => $coupon->code ?? null,
                 'shipping_provider' => $quote->provider, 'shipping_service' => $quote->service, 'shipping_label' => $quote->label, 'shipping_days' => $quote->days,
                 'expires_at' => date('Y-m-d H:i:s', time() + $hours * 3600),
@@ -175,6 +176,36 @@ final class Orders
             OrderMailer::send(self::find($orderId), $to);
         }
         return $changed;
+    }
+
+    /** O Pix foi aprovado com o valor menor: o desconto prometido passa a fazer parte do pedido. */
+    public static function settlePix(object $order, int $paid): void
+    {
+        $gain = Money::cents($order->total) - $paid;
+        if ($gain > 0) {
+            Db::update('shop_orders', (int)$order->id, [
+                'pix_discount' => Money::decimal($gain), 'discount' => Money::decimal(Money::cents($order->discount) + $gain), 'total' => Money::decimal($paid),
+            ]);
+        }
+    }
+
+    /** @return array<string,int> de onde veio cada parte do desconto, para mostrar ao cliente e à loja */
+    public static function discounts(object $order): array
+    {
+        $promo = Money::cents($order->promo_discount);
+        $pix = Money::cents($order->pix_discount);
+        return array_filter([
+            (string)($order->promo_label ?: 'Promoção') => $promo,
+            trim('Cupom ' . $order->coupon_code) => Money::cents($order->discount) - $promo - $pix,
+            'Desconto no Pix' => $pix,
+        ]);
+    }
+
+    /** Quanto o cliente paga com este meio. Só o Pix tem valor diferente, e só enquanto o pedido está aberto. */
+    public static function due(object $order, string $option): int
+    {
+        $settled = Money::cents($order->pix_discount) > 0;
+        return Money::cents($order->total) - (Pricing::isPix($option) && !$settled ? Money::cents($order->pix_offer) : 0);
     }
 
     public static function event(int $orderId, string $type, string $message, ?int $userId = null, bool $public = true): void

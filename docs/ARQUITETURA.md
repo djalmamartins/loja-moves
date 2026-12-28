@@ -9,6 +9,7 @@
 | `source/Services/Shop/` | Regras da loja: catálogo, carrinho, pedidos, estoque, pagamento, frete, canais |
 | `source/Controllers/Web/` e `container/web/loja/v1/` | Vitrine |
 | `source/Controllers/Studio/Shop.php` e `container/cms/studio/v1/components/loja/` | Telas da loja no painel |
+| `source/Controllers/Studio/Marketing.php` | Promoções, avaliações, carrinhos e avisos no painel |
 | `source/Services/Shop/Site.php`, `source/Controllers/Studio/Site.php` e `components/site/` | Página inicial, menus e aparência, editados no painel |
 | `source/{Boot,Core,Models,Support}/` | Base Organic Code: sessão, usuários, permissões, registros, conteúdo |
 | `service/` | Instalador, migrações e o processo de segundo plano |
@@ -32,6 +33,14 @@
 **Conectores trocáveis.** Um novo meio de pagamento implementa `Payment/Gateway`, uma transportadora implementa `Shipping/Carrier` (ou `Shipping/LabelCarrier`, se também vende etiqueta) e um marketplace implementa `Channel/Channel`. Pedido e estoque não conhecem nenhum deles.
 
 **Comprar etiqueta é sempre decisão de uma pessoa.** `Shipments` grava a tentativa antes de chamar a transportadora e trava o pedido, então clique duplo, queda do servidor ou resposta perdida não compram duas vezes.
+
+**Desconto em ordem fixa.** Promoção automática (kit ou progressivo, a maior), depois cupom, depois Pix, só sobre produtos. O pedido guarda quanto veio de cada um.
+
+**O desconto do Pix só vira desconto quando o Pix é aprovado.** O pedido nasce com o total cheio e a oferta (`pix_offer`). A cobrança do Pix sai com o valor menor, e a aprovação ajusta o total. Quem troca para o cartão paga o total cheio.
+
+**Kit não é um produto.** É um conjunto de produtos com porcentagem. O carrinho e o pedido continuam com as variações de sempre, então estoque, etiqueta e marketplace não mudam.
+
+**Medição só com aceite.** `medicao.js` não pede nada ao Google nem à Meta antes do aceite. A chave que abre o pedido nunca vai no endereço enviado, e as páginas com dados do cliente não carregam o programa da Meta.
 
 **Credenciais cifradas** com `APP_KEY` no banco. Elas não voltam para a tela nem aparecem nos registros.
 

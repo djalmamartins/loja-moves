@@ -12,7 +12,10 @@ final class DemoGateway implements Gateway
 {
     public function methods(): array
     {
-        return ['demo' => ['label' => 'Pagamento de demonstração', 'hint' => 'Simula a aprovação. Não cobra nada.']];
+        return [
+            'demo' => ['label' => 'Pagamento de demonstração', 'hint' => 'Simula a aprovação. Não cobra nada.'],
+            'pix' => ['label' => 'Pix de demonstração', 'hint' => 'Simula um Pix, com o desconto da loja. Não cobra nada.'],
+        ];
     }
 
     public function create(object $order, array $items, string $method, string $idempotencyKey): PaymentResult
