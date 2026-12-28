@@ -79,9 +79,12 @@ foreach (["inicio" => "home", "menus" => "menus", "aparencia" => "appearance"] a
 $route->namespace("Source\\Controllers\\Studio");
 $route->group("/painel/loja");
 $route->get("/", "Shop:home");
-foreach (["produtos" => "products", "pedidos" => "orders"] as $path => $action) {
-    $route->get("/{$path}", "Shop:{$action}");
+$route->get("/produtos", "Shop:products");
+foreach (["pedidos" => "orders", "pedidos/planilha.csv" => "ordersFile", "relatorios" => "salesReports", "relatorios/{table}.csv" => "reportFile"] as $path => $action) {
+    $route->get("/{$path}", "Operations:{$action}");
 }
+$route->get("/produtos/lote", "Operations:bulk");
+$route->post("/produtos/lote", "Operations:bulk");
 $route->get("/pedido/{id}/etiqueta", "Shop:label");
 $route->get("/novidades/lista.csv", "Shop:subscribersFile");
 foreach (["novidades" => "subscribers", "produto" => "product", "produto/{id}" => "product", "categorias" => "shopCategories", "pedido/{id}" => "order", "cupons" => "coupons", "integracoes" => "integrations", "canais" => "channels"] as $path => $action) {

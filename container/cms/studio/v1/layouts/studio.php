@@ -22,7 +22,7 @@
         $groups = [
             '' => [['dash', '/painel/dash', 'Início', 'grid-outline', 'dashboard.view']],
             'Loja' => [
-                ['loja', '/painel/loja', 'Vendas', 'stats-chart-outline', 'shop.orders'], ['loja-pedidos', '/painel/loja/pedidos', 'Pedidos', 'receipt-outline', 'shop.orders'],
+                ['loja', '/painel/loja', 'Vendas', 'stats-chart-outline', 'shop.orders'], ['loja-pedidos', '/painel/loja/pedidos', 'Pedidos', 'receipt-outline', 'shop.orders'], ['loja-relatorios', '/painel/loja/relatorios', 'Relatórios', 'trending-up-outline', 'shop.orders'],
                 ['loja-produtos', '/painel/loja/produtos', 'Produtos', 'shirt-outline', 'shop.catalog'], ['loja-categorias', '/painel/loja/categorias', 'Categorias', 'file-tray-stacked-outline', 'shop.catalog'],
                 ['loja-promocoes', '/painel/loja/promocoes', 'Promoções', 'pricetags-outline', 'shop.marketing'], ['loja-cupons', '/painel/loja/cupons', 'Cupons', 'ticket-outline', 'shop.marketing'],
                 ['loja-avaliacoes', '/painel/loja/avaliacoes', 'Avaliações', 'star-outline', 'shop.marketing'], ['loja-carrinhos', '/painel/loja/carrinhos', 'Carrinhos e avisos', 'cart-outline', 'shop.marketing'], ['loja-novidades', '/painel/loja/novidades', 'Lista de e-mails', 'mail-outline', 'shop.marketing'],
