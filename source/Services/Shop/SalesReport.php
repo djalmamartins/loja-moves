@@ -64,7 +64,7 @@ final class SalesReport
     {
         [$where, $params] = $this->paid();
         $row = Db::one("SELECT COUNT(*) orders, COALESCE(SUM(o.total),0) total, COALESCE(SUM(o.discount),0) discount, COALESCE(SUM(o.shipping),0) shipping FROM shop_orders o WHERE {$where}", $params);
-        $pieces = (int)Db::value("SELECT COALESCE(SUM(i.quantity),0) FROM shop_order_items i JOIN shop_orders o ON o.id=i.order_id WHERE {$where}", $params);
+        $pieces = (int)Db::value("SELECT COALESCE(SUM(i.quantity),0) FROM shop_order_items i JOIN shop_orders o ON o.id=i.order_id WHERE {$where} AND i.gift=0", $params);
         $sales = Money::cents($row->total);
         return ['sales' => $sales, 'orders' => (int)$row->orders, 'average' => $row->orders ? intdiv($sales, (int)$row->orders) : 0, 'pieces' => $pieces, 'discount' => Money::cents($row->discount), 'shipping' => Money::cents($row->shipping)];
     }
@@ -109,7 +109,7 @@ final class SalesReport
             [$where, $params] = $name === 'produtos' ? $this->paid() : $this->lost();
             $rows = Db::all(
                 "SELECT MAX(i.name) label, MIN(i.product_id) product_id, COUNT(DISTINCT o.id) orders, SUM(i.quantity) quantity, SUM(i.total) total FROM shop_order_items i JOIN shop_orders o ON o.id=i.order_id
-                 WHERE {$where} GROUP BY COALESCE(CONCAT('p', i.product_id), i.sku) ORDER BY quantity DESC, total DESC{$cut}",
+                 WHERE {$where} AND i.gift=0 GROUP BY COALESCE(CONCAT('p', i.product_id), i.sku) ORDER BY quantity DESC, total DESC{$cut}",
                 $params
             );
         } else {

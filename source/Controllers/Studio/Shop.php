@@ -22,6 +22,7 @@ use Source\Services\Shop\Shipping\MelhorEnvio;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Stock;
 use Source\Services\Shop\Store;
+use Source\Services\Shop\Suggestions;
 use Source\Services\Shop\Tracking;
 use Source\Support\Audit;
 use Source\Support\Pager;
@@ -119,6 +120,7 @@ class Shop extends Studio
         }
         echo $this->view->render('components/loja/product', $this->viewData($product ? 'Editar produto' : 'Novo produto', 'loja-produtos', $user, [
             'product' => $product, 'categories' => Catalog::categories(false), 'options' => Store::profile('options', []), 'attributes' => Store::profile('attributes', []),
+            'suggested' => $product ? Suggestions::chosen($id) : [], 'others' => Db::all("SELECT id, name FROM shop_products WHERE status<>'archived' AND id<>:id ORDER BY name", ['id' => $id]),
             'moves' => $product ? Db::all('SELECT m.*, v.sku FROM shop_stock_moves m JOIN shop_variants v ON v.id=m.variant_id WHERE v.product_id=:p ORDER BY m.id DESC LIMIT 10', ['p' => $product->id]) : [],
         ]));
     }
@@ -175,6 +177,7 @@ class Shop extends Studio
         foreach (array_unique(array_map('intval', (array)($data['categories'] ?? []))) as $categoryId) {
             Db::run('INSERT INTO shop_product_categories (product_id, category_id) SELECT :p, id FROM shop_categories WHERE id=:c', ['p' => $id, 'c' => $categoryId]);
         }
+        Suggestions::save($id, (array)($data['suggestions'] ?? []));
         $this->saveVariants($id, (array)($data['variants'] ?? []), $userId);
         if ($product && $product->status !== $row['status']) {
             foreach ($product->variants as $variant) {

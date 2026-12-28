@@ -27,7 +27,7 @@ final class Reviews
         }
         return Db::all(
             'SELECT i.product_id, MIN(i.name) name, MIN(i.image) image, r.id review_id, r.rating FROM shop_order_items i JOIN shop_products p ON p.id=i.product_id
-             LEFT JOIN shop_reviews r ON r.order_id=i.order_id AND r.product_id=i.product_id WHERE i.order_id=:o GROUP BY i.product_id, r.id, r.rating ORDER BY MIN(i.id)',
+             LEFT JOIN shop_reviews r ON r.order_id=i.order_id AND r.product_id=i.product_id WHERE i.order_id=:o AND i.gift=0 GROUP BY i.product_id, r.id, r.rating ORDER BY MIN(i.id)',
             ['o' => $order->id]
         );
     }

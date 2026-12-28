@@ -91,7 +91,7 @@ foreach (["novidades" => "subscribers", "produto" => "product", "produto/{id}" =
     $route->get("/{$path}", "Shop:{$action}");
     $route->post("/{$path}", "Shop:{$action}");
 }
-foreach (["promocoes" => "promotions", "avaliacoes" => "reviews", "carrinhos" => "carts"] as $path => $action) {
+foreach (["promocoes" => "promotions", "ofertas" => "campaigns", "avaliacoes" => "reviews", "carrinhos" => "carts"] as $path => $action) {
     $route->get("/{$path}", "Marketing:{$action}");
     $route->post("/{$path}", "Marketing:{$action}");
 }

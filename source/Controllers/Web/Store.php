@@ -7,6 +7,7 @@ namespace Source\Controllers\Web;
 use Source\Models\Faq\Question;
 use Source\Models\Slide\AppSlides;
 use Source\Services\Shop\Bundles;
+use Source\Services\Shop\Campaigns;
 use Source\Services\Shop\Cart;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Db;
@@ -17,6 +18,7 @@ use Source\Services\Shop\Reviews;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\StockAlerts;
 use Source\Services\Shop\Store as Profile;
+use Source\Services\Shop\Suggestions;
 use Source\Services\Shop\Tracking;
 use Source\Support\Pager;
 
@@ -135,7 +137,7 @@ class Store extends Base
             'title' => $product->name,
             'description' => $product->subtitle ?: mb_substr(trim(strip_tags((string)$product->description)), 0, 155),
             'image' => $product->images ? image($product->images[0]->path, 1200, 1200) : null,
-        ], ['product' => $product, 'choices' => $choices, 'related' => Catalog::related((int)$product->id), 'zipcode' => Cart::current()->zipcode(),
+        ], ['product' => $product, 'choices' => $choices, 'related' => Suggestions::for([(int)$product->id]), 'offerEnds' => Campaigns::endsAt((int)$product->id), 'zipcode' => Cart::current()->zipcode(),
             'kits' => Bundles::available((int)$product->id, 3), 'rules' => Promotions::rules((int)$product->id), 'reviews' => Reviews::of((int)$product->id),
             'events' => [Tracking::event('view_item', Money::cents($product->variants[0]->price), [Tracking::item($product->variants[0]->sku, $product->name, Money::cents($product->variants[0]->price))])]]);
     }

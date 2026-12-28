@@ -49,6 +49,11 @@ final class Orders
             if (!$quantities) {
                 throw new ShopException('Seu carrinho está vazio.');
             }
+            // O brinde é escolhido antes da reserva: depois dela a última peça já não apareceria livre.
+            $gift = $cart->summary()->gift;
+            if ($gift) {
+                $quantities[(int)$gift->variant_id] = ($quantities[(int)$gift->variant_id] ?? 0) + 1;
+            }
             Stock::reserve($quantities);
 
             $items = $cart->items();
@@ -81,6 +86,12 @@ final class Orders
                     'order_id' => $id, 'variant_id' => $item->variant_id, 'product_id' => $item->product_id, 'name' => $item->name, 'sku' => $item->sku,
                     'options_label' => $item->options_label, 'image' => $item->image, 'quantity' => $item->quantity,
                     'unit_price' => Money::decimal($item->unit), 'total' => Money::decimal($item->total),
+                ]);
+            }
+            if ($gift) {
+                Db::insert('shop_order_items', [
+                    'order_id' => $id, 'variant_id' => $gift->variant_id, 'product_id' => $gift->product_id, 'name' => $gift->name, 'sku' => $gift->sku,
+                    'options_label' => $gift->options_label, 'image' => $gift->image, 'quantity' => 1, 'unit_price' => '0.00', 'total' => '0.00', 'gift' => 1,
                 ]);
             }
             self::event($id, 'created', 'Pedido recebido.');

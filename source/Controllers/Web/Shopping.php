@@ -6,6 +6,7 @@ namespace Source\Controllers\Web;
 
 use Source\Models\Address;
 use Source\Services\Shop\Bundles;
+use Source\Services\Shop\Campaigns;
 use Source\Services\Shop\Cart;
 use Source\Services\Shop\CartReminders;
 use Source\Services\Shop\Catalog;
@@ -21,6 +22,7 @@ use Source\Services\Shop\Shipping\Quote;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Store as Profile;
 use Source\Services\Shop\StoreMailer;
+use Source\Services\Shop\Suggestions;
 use Source\Services\Shop\Tracking;
 use Source\Services\Shop\Zipcodes;
 
@@ -34,7 +36,8 @@ class Shopping extends Base
         $this->privatePage();
         $cart = Cart::current();
         $this->contact($cart);
-        $this->page('cart', ['title' => 'Carrinho', 'index' => false], ['cart' => $cart->summary(), 'zipcode' => $cart->zipcode(), 'freeOver' => Money::parse(Profile::setting('shipping.free_over'))]);
+        $summary = $cart->summary();
+        $this->page('cart', ['title' => 'Carrinho', 'index' => false], ['cart' => $summary, 'suggestions' => $this->suggest($summary->items, 5), 'zipcode' => $cart->zipcode(), 'freeOver' => Money::parse(Profile::setting('shipping.free_over'))]);
     }
 
     public function add(?array $data): void
@@ -44,7 +47,10 @@ class Shopping extends Base
             $id = (int)($data['variant_id'] ?? 0);
             $quantity = max(1, min(Cart::MAX_PER_ITEM, (int)($data['quantity'] ?? 1)));
             $cart->add($id, $quantity);
-            return ['count' => $cart->count(), 'added' => true, 'event' => $this->added([$id], $quantity)];
+            return ['count' => $cart->count(), 'added' => true, 'event' => $this->added([$id], $quantity), 'suggestions' => array_map(static fn(object $card): array => [
+                'name' => $card->name, 'price' => ($card->price_max > $card->price_min ? 'a partir de ' : '') . Money::format(Money::cents($card->price_min)),
+                'url' => url("/produto/{$card->slug}"), 'image' => $card->image ? image($card->image, 200, 200) : '',
+            ], $this->suggest($cart->items(), 3))];
         });
     }
 
@@ -58,12 +64,17 @@ class Shopping extends Base
         });
     }
 
+    private function suggest(array $items, int $limit): array
+    {
+        return Suggestions::for(array_map(static fn(object $item): int => (int)$item->product_id, $items), $limit);
+    }
+
     private function added(array $variants, int $quantity): ?array
     {
         if (!Tracking::active()) {
             return null;
         }
-        $rows = Db::all('SELECT v.sku, v.price, v.options_json, p.name FROM shop_variants v JOIN shop_products p ON p.id=v.product_id WHERE v.id IN (' . implode(',', array_map('intval', $variants)) . ')');
+        $rows = Db::all('SELECT v.sku, v.price, v.options_json, p.name FROM ' . Campaigns::offers() . ' v JOIN shop_products p ON p.id=v.product_id WHERE v.id IN (' . implode(',', array_map('intval', $variants)) . ')');
         return Tracking::event(
             'add_to_cart',
             $quantity * array_sum(array_map(static fn(object $r): int => Money::cents($r->price), $rows)),

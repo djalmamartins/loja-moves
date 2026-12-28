@@ -121,7 +121,7 @@ final class Promotions
     /** @return list<object> */
     private static function tiers(): array
     {
-        return Db::all('SELECT t.*, c.name category FROM shop_discount_tiers t LEFT JOIN shop_categories c ON c.id=t.category_id WHERE t.active=1 ORDER BY t.kind, t.minimum');
+        return Db::all('SELECT t.*, c.name category FROM shop_discount_tiers t LEFT JOIN shop_categories c ON c.id=t.category_id WHERE t.active=1 AND (t.starts_at IS NULL OR t.starts_at<=NOW()) AND (t.ends_at IS NULL OR t.ends_at>NOW()) ORDER BY t.kind, t.minimum');
     }
 
     /** @return array{0:int,1:int} peças e valor do carrinho que contam para a regra */

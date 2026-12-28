@@ -1,5 +1,6 @@
 <?php
 use Source\Controllers\Studio\Marketing;
+use Source\Services\Shop\Campaigns;
 use Source\Services\Shop\Promotions;
 
 $this->layout('layouts/studio');
@@ -28,10 +29,11 @@ $slots = max(3, min(Marketing::KIT_LIMIT, count($picked) + 1));
 <div class="loja-cols">
     <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Desconto progressivo</h2></header><div class="studio-table-wrap"><table class="studio-table"><thead><tr><th>Regra</th><th>Situação</th><th class="studio-table-action"></th></tr></thead><tbody>
         <?php if (!$tiers): ?><tr><td colspan="3"><div class="studio-empty">Nenhuma regra criada.</div></td></tr><?php endif; ?>
-        <?php foreach ($tiers as $tier): ?><tr><td><strong><?= $e(Promotions::rule($tier)) ?></strong></td><td><span class="loja-status <?= $tier->active ? 'active' : '' ?>"><?= $tier->active ? 'Ativa' : 'Desligada' ?></span></td><td class="studio-table-action"><div class="loja-actions"><?= $action('tier_toggle', $tier, $tier->active ? 'Desligar' : 'Ligar') ?><?= $action('tier_delete', $tier, 'Excluir', 'Excluir esta regra?') ?></div></td></tr><?php endforeach; ?></tbody></table></div></section>
+        <?php foreach ($tiers as $tier): ?><tr><td><strong><?= $e(Promotions::rule($tier)) ?></strong><?php if ($tier->starts_at || $tier->ends_at): ?><small><?= trim(($tier->starts_at ? 'De ' . date_fmt($tier->starts_at, 'd/m/Y H:i') : '') . ($tier->ends_at ? ' até ' . date_fmt($tier->ends_at, 'd/m/Y H:i') : '')) ?></small><?php endif; ?></td><td><?php $state = Campaigns::state($tier); ?><span class="loja-status <?= ['running' => 'active', 'waiting' => 'pending'][$state] ?? '' ?>"><?= ['running' => 'Ativa', 'waiting' => 'Agendada', 'ended' => 'Encerrada', 'off' => 'Desligada'][$state] ?></span></td><td class="studio-table-action"><div class="loja-actions"><?= $action('tier_toggle', $tier, $tier->active ? 'Desligar' : 'Ligar') ?><?= $action('tier_delete', $tier, 'Excluir', 'Excluir esta regra?') ?></div></td></tr><?php endforeach; ?></tbody></table></div></section>
     <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Nova regra</h2></header><form class="loja-gap" method="post" action="<?= $post ?>"><?= csrf_input() ?><input type="hidden" name="action" value="tier">
         <label class="studio-field studio-label">Contar por<select class="studio-select" name="kind"><option value="quantity">Quantidade de peças</option><option value="subtotal">Valor em reais</option></select></label>
         <div class="studio-fields-two"><label class="studio-field studio-label">A partir de<input class="studio-input" name="minimum" inputmode="decimal" required placeholder="3"></label><label class="studio-field studio-label">Desconto (%)<input class="studio-input" name="percent" inputmode="decimal" required placeholder="10"></label></div>
         <label class="studio-field studio-label">Onde vale<select class="studio-select" name="category_id"><option value="">Loja toda</option><?php foreach ($categories as $category): ?><option value="<?= $category->id ?>"><?= $e($category->name) ?></option><?php endforeach; ?></select></label>
+        <div class="loja-gap"><label class="studio-field studio-label">Começa (opcional)<input class="studio-input" type="datetime-local" name="starts_at"></label><label class="studio-field studio-label">Acaba (opcional)<input class="studio-input" type="datetime-local" name="ends_at"></label></div>
         <p class="loja-help">Crie uma regra por degrau, como 2 peças com 5% e 3 peças com 10%. Vale a melhor para o cliente.</p><div><button class="studio-btn primary">Criar regra</button></div></form></section>
 </div>
