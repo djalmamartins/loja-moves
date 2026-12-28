@@ -20,7 +20,7 @@ Regras que valem saber:
 
 ## Relatórios
 
-Em **Relatórios**. Pede a permissão de pedidos. As vendas contam na data do **pagamento** e incluem frete, com descontos já aplicados. Cancelados e reembolsados ficam de fora. O valor na tabela de produtos é o dos itens, antes de descontos e frete. A comparação usa o mesmo número de dias logo antes. A previsão aparece só em "Este mês", a partir do quarto dia, e repete o ritmo até ontem. O período máximo é de dois anos.
+Em **Relatórios**. Pede a permissão de pedidos. As vendas contam na data do **pagamento** e incluem frete, com descontos já aplicados. Cancelados e reembolsados ficam de fora. O valor na tabela de produtos é o dos itens, antes de descontos e frete. A comparação usa o mesmo número de dias logo antes. A previsão aparece só em "Este mês", a partir do quarto dia e com alguma venda antes de hoje: soma o que já vendeu ao ritmo até ontem nos dias que faltam. O período máximo é de dois anos.
 
 ## Pedidos
 

@@ -69,15 +69,20 @@ final class SalesReport
         return ['sales' => $sales, 'orders' => (int)$row->orders, 'average' => $row->orders ? intdiv($sales, (int)$row->orders) : 0, 'pieces' => $pieces, 'discount' => Money::cents($row->discount), 'shipping' => Money::cents($row->shipping)];
     }
 
-    /** Ritmo do mês até ontem repetido até o fim. Só com pelo menos três dias completos. */
+    /** O que já vendeu, mais o ritmo até ontem nos dias que faltam. Só com três dias completos e alguma venda neles. */
     public function projection(): ?int
     {
         $done = $this->to->format('j') - 1;
         if ($this->period !== 'mes' || $done < 3) {
             return null;
         }
-        $sales = (new self('datas', $this->from, $this->to->modify('-1 day'), $this->channel))->totals()['sales'];
-        return (int)round($sales / $done * (int)$this->to->format('t'));
+        $before = (new self('datas', $this->from, $this->to->modify('-1 day'), $this->channel))->totals()['sales'];
+        if (!$before) {
+            return null;
+        }
+        $pace = $before / $done;
+        $today = $this->totals()['sales'] - $before;
+        return (int)round($before + max($today, $pace) + $pace * ((int)$this->to->format('t') - $done - 1));
     }
 
     /** @return array{unit:string,points:array<string,int>} centavos por dia, ou por mês em períodos longos, com os vazios zerados */

@@ -174,7 +174,9 @@ final class OperationsTest extends ShopTestCase
         $totals = $report->totals();
         self::assertSame([34000, 2, 17000, 3], [$totals['sales'], $totals['orders'], $totals['average'], $totals['pieces']]);
         self::assertSame(12000, $report->previous()->totals()['sales']);
-        self::assertSame((int)round(12000 / 9 * 31), $report->projection());
+        self::assertSame((int)round(12000 + 22000 + 12000 / 9 * 21), $report->projection(), 'o que já vendeu hoje entra na conta');
+        $quiet = SalesReport::read(['periodo' => 'mes', 'canal' => 'mercadolivre'], new \DateTimeImmutable('2026-03-10'));
+        self::assertNull($quiet->projection(), 'sem venda até ontem não há ritmo para prever');
         $series = $report->series()['points'];
         self::assertCount(10, $series);
         self::assertSame([12000, 22000], [$series['2026-03-01'], $series['2026-03-10']]);
