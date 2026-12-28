@@ -15,6 +15,7 @@ use Source\Services\Shop\Money;
 use Source\Services\Shop\Promotions;
 use Source\Services\Shop\RateLimit;
 use Source\Services\Shop\Reviews;
+use Source\Services\Shop\Searches;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\StockAlerts;
 use Source\Services\Shop\Store as Profile;
@@ -104,6 +105,9 @@ class Store extends Base
         ];
         $page = max(1, (int)($_GET['p'] ?? 1));
         $found = Catalog::listing($filters, $sort, self::PER_PAGE, ($page - 1) * self::PER_PAGE);
+        if ($search !== '' && $page === 1 && !array_filter([$options, $brand, $filters['min'], $filters['max'], $filters['in_stock'], $sort !== 'novidades'])) {
+            Searches::record($search, $found['total']);
+        }
         $path = $category ? "/categoria/{$category->slug}" : ($offers ? '/ofertas' : '/loja');
         $query = array_filter(['q' => $search, 'marca' => $brand, 'f' => $options, 'de' => $text('de'), 'ate' => $text('ate'), 'estoque' => $text('estoque'), 'ordem' => $sort === 'novidades' ? '' : $sort]);
         $pages = max(1, (int)ceil($found['total'] / self::PER_PAGE));

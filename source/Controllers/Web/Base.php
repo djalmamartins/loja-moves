@@ -12,6 +12,7 @@ use Source\Models\User;
 use Source\Services\Shop\Bundles;
 use Source\Services\Shop\Cart;
 use Source\Services\Shop\Catalog;
+use Source\Services\Shop\Redirects;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Site;
 use Source\Services\Shop\Store as Profile;
@@ -92,6 +93,14 @@ abstract class Base extends Controller
     {
         $code = (string)($data['errcode'] ?? '404');
         $status = ctype_digit($code) && (int)$code >= 400 && (int)$code < 600 ? (int)$code : 503;
+        if ($status === 404 && in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
+            $address = (string)($_SERVER['REQUEST_URI'] ?? '/');
+            if ($target = Redirects::find($address)) {
+                header("Location: {$target}", true, 301);
+                return;
+            }
+            Redirects::missing($address);
+        }
         http_response_code($status);
         $this->page('error', ['title' => $status === 404 ? 'Página não encontrada' : 'Algo deu errado', 'index' => false], ['status' => $status]);
     }

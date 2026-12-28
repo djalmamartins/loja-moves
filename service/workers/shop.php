@@ -15,7 +15,9 @@ use Source\Services\Shop\CartReminders;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Jobs;
 use Source\Services\Shop\Orders;
+use Source\Services\Shop\Redirects;
 use Source\Services\Shop\Reviews;
+use Source\Services\Shop\Searches;
 use Source\Services\Shop\Shipments;
 use Source\Services\Shop\StockAlerts;
 use Source\Services\Shop\Store;
@@ -51,6 +53,8 @@ do {
             Db::run("DELETE FROM shop_jobs WHERE status='done' AND updated_at<DATE_SUB(NOW(), INTERVAL 7 DAY)");
             Db::run('DELETE FROM shop_carts WHERE updated_at<DATE_SUB(NOW(), INTERVAL 40 DAY)');
             Db::run('DELETE FROM shop_rate_limits WHERE resets_at<NOW()');
+            Searches::prune();
+            Redirects::prune();
         }
         if (!$loop || array_sum($jobs) || $expired) {
             fwrite(STDOUT, sprintf("[%s] filas: %d feitas, %d para repetir, %d falhas; pedidos vencidos: %d; e-mails: %d\n", date('H:i:s'), $jobs['done'], $jobs['retry'], $jobs['failed'], $expired, $mail['sent'] ?? 0));
