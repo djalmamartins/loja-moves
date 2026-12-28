@@ -63,7 +63,7 @@ final class Site
     public static function defaultMenus(): array
     {
         return [
-            // null: categorias, marcas e ofertas entram sozinhas, conforme o catálogo.
+            // null: categorias, marcas, kits e ofertas entram sozinhas, conforme o catálogo.
             'items' => null,
             'footer' => [
                 ['title' => 'Institucional', 'items' => [['Sobre a loja', '/p/sobre'], ['Blog', '/diario'], ['Privacidade', '/p/privacidade'], ['Termos de compra', '/p/termos']]],
@@ -107,7 +107,7 @@ final class Site
     /** Destinos conhecidos, oferecidos ao montar menus e botões. @return array<string,string> endereço => nome */
     public static function destinations(): array
     {
-        $list = ['/loja' => 'Todos os produtos', '/ofertas' => 'Ofertas', '/marcas' => 'Marcas', '/ajuda' => 'Central de ajuda', '/diario' => 'Blog', '/rastrear' => 'Acompanhar pedido', '/conta' => 'Minha conta', '/favoritos' => 'Favoritos', '/carrinho' => 'Carrinho', self::WHATSAPP => 'WhatsApp da loja'];
+        $list = ['/loja' => 'Todos os produtos', '/ofertas' => 'Ofertas', '/kits' => 'Kits', '/marcas' => 'Marcas', '/ajuda' => 'Central de ajuda', '/diario' => 'Blog', '/rastrear' => 'Acompanhar pedido', '/conta' => 'Minha conta', '/favoritos' => 'Favoritos', '/carrinho' => 'Carrinho', self::WHATSAPP => 'WhatsApp da loja'];
         foreach (Catalog::categories() as $category) {
             $list["/categoria/{$category->slug}"] = "Categoria: {$category->name}";
         }

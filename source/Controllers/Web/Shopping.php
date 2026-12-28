@@ -5,16 +5,23 @@ declare(strict_types=1);
 namespace Source\Controllers\Web;
 
 use Source\Models\Address;
+use Source\Services\Shop\Bundles;
 use Source\Services\Shop\Cart;
+use Source\Services\Shop\CartReminders;
+use Source\Services\Shop\Catalog;
 use Source\Services\Shop\CheckoutForm;
+use Source\Services\Shop\Db;
 use Source\Services\Shop\Freight;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\Payments;
+use Source\Services\Shop\Pricing;
 use Source\Services\Shop\RateLimit;
 use Source\Services\Shop\Shipping\Quote;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Store as Profile;
+use Source\Services\Shop\StoreMailer;
+use Source\Services\Shop\Tracking;
 use Source\Services\Shop\Zipcodes;
 
 /** Carrinho, frete e fechamento. */
@@ -26,6 +33,7 @@ class Shopping extends Base
     {
         $this->privatePage();
         $cart = Cart::current();
+        $this->contact($cart);
         $this->page('cart', ['title' => 'Carrinho', 'index' => false], ['cart' => $cart->summary(), 'zipcode' => $cart->zipcode(), 'freeOver' => Money::parse(Profile::setting('shipping.free_over'))]);
     }
 
@@ -33,9 +41,85 @@ class Shopping extends Base
     {
         $this->submit($data, function () use ($data): array {
             $cart = Cart::current();
-            $cart->add((int)($data['variant_id'] ?? 0), (int)($data['quantity'] ?? 1));
-            return ['count' => $cart->count(), 'added' => true];
+            $id = (int)($data['variant_id'] ?? 0);
+            $quantity = max(1, min(Cart::MAX_PER_ITEM, (int)($data['quantity'] ?? 1)));
+            $cart->add($id, $quantity);
+            return ['count' => $cart->count(), 'added' => true, 'event' => $this->added([$id], $quantity)];
         });
+    }
+
+    public function addKit(array $data): void
+    {
+        $this->submit($data, function () use ($data): array {
+            $cart = Cart::current();
+            $chosen = is_array($data['variants'] ?? null) ? $data['variants'] : [];
+            Bundles::addToCart((int)($data['kit'] ?? 0), $chosen, $cart);
+            return ['count' => $cart->count(), 'added' => true, 'event' => $this->added(array_map('intval', array_values($chosen)), 1)];
+        });
+    }
+
+    private function added(array $variants, int $quantity): ?array
+    {
+        if (!Tracking::active()) {
+            return null;
+        }
+        $rows = Db::all('SELECT v.sku, v.price, v.options_json, p.name FROM shop_variants v JOIN shop_products p ON p.id=v.product_id WHERE v.id IN (' . implode(',', array_map('intval', $variants)) . ')');
+        return Tracking::event(
+            'add_to_cart',
+            $quantity * array_sum(array_map(static fn(object $r): int => Money::cents($r->price), $rows)),
+            array_map(static fn(object $r): array => Tracking::item($r->sku, $r->name, Money::cents($r->price), $quantity, Catalog::optionsLabel($r->options_json)), $rows)
+        );
+    }
+
+    /** Quem está na conta já deu o e-mail: o lembrete de carrinho usa esse. */
+    private function contact(Cart $cart): void
+    {
+        if (CartReminders::enabled() && ($customer = $this->customer())) {
+            $cart->rememberEmail(mb_strtolower($customer->email));
+        }
+    }
+
+    /** O e-mail digitado no fechamento, para o lembrete. A tela avisa disso ao lado do campo. */
+    public function remember(?array $data): void
+    {
+        $this->submit($data, static function () use ($data): array {
+            $email = mb_strtolower(trim(is_string($data['email'] ?? null) ? $data['email'] : ''));
+            if (CartReminders::enabled() && is_email($email) && strlen($email) <= 190 && !RateLimit::exceeded('cart-email', 10, 3600)) {
+                Cart::current()->rememberEmail($email);
+            }
+            return [];
+        });
+    }
+
+    public function recover(array $data): void
+    {
+        $this->privatePage();
+        $id = CartReminders::findByToken((string)$data['token']);
+        if ($id) {
+            Cart::current()->recover($id);
+        }
+        redirect('/carrinho');
+    }
+
+    /** Sair da lista pede um clique na página: programas de e-mail abrem os links sozinhos. */
+    public function optout(array $data): void
+    {
+        $token = (string)$data['token'];
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            $this->submit($data, static function () use ($token): array {
+                if (!StoreMailer::optout($token)) {
+                    throw new ShopException('Este link não é válido.');
+                }
+                return ['success' => 'Pronto. Você não recebe mais estes e-mails.'];
+            });
+            return;
+        }
+        $this->privatePage();
+        if (!StoreMailer::validOptout($token)) {
+            $this->error(['errcode' => '404']);
+            return;
+        }
+        $this->page('optout', ['title' => 'Parar de receber lembretes', 'index' => false], ['token' => $token]);
     }
 
     public function update(?array $data): void
@@ -112,6 +196,7 @@ class Shopping extends Base
         if (!$summary->sellable) {
             redirect('/carrinho');
         }
+        $this->contact($cart);
         $customer = $this->customer();
         $address = $customer ? (new Address())->find('users_id=:u', "u={$customer->id}")->order('id DESC')->fetch() : null;
         $zipcode = $cart->zipcode() ?? $address->code ?? null;
@@ -121,6 +206,8 @@ class Shopping extends Base
         }
         $this->page('checkout', ['title' => 'Finalizar compra', 'index' => false], [
             'cart' => $summary, 'payments' => Payments::options(), 'zipcode' => $zipcode, 'address' => $address, 'checkoutKey' => bin2hex(random_bytes(16)),
+            'reminder' => CartReminders::enabled(),
+            'events' => [Tracking::event('begin_checkout', $summary->total, array_map(static fn(object $i): array => Tracking::item($i->sku, $i->name, $i->unit, (int)$i->quantity, $i->options_label), $summary->items))],
         ]);
     }
 
@@ -159,7 +246,7 @@ class Shopping extends Base
                     throw new ShopException($summary->notice . ' Confira o novo total.');
                 }
                 $quote = Freight::pick($shipping, $form->zipcode, $summary);
-                $total = $summary->total + $quote->price;
+                $total = $summary->total + $quote->price - (Pricing::isPix($payment) ? $summary->pix_offer : 0);
                 if ((int)($data['expected_total'] ?? -1) !== $total) {
                     throw new ShopException('O total mudou para ' . Money::format($total) . '. Atualize a página para conferir antes de fechar.');
                 }

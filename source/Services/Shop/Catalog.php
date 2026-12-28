@@ -10,7 +10,9 @@ final class Catalog
         (SELECT path FROM shop_product_images i WHERE i.product_id=p.id ORDER BY position, id LIMIT 1) image,
         (SELECT path FROM shop_product_images i WHERE i.product_id=p.id ORDER BY position, id LIMIT 1 OFFSET 1) image_hover,
         MIN(v.price) price_min, MAX(v.price) price_max, MAX(v.compare_at) compare_at,
-        SUM(GREATEST(v.stock-v.reserved,0)) available, COUNT(v.id) variants
+        SUM(GREATEST(v.stock-v.reserved,0)) available, COUNT(v.id) variants,
+        (SELECT AVG(r.rating) FROM shop_reviews r WHERE r.product_id=p.id AND r.status='approved') rating,
+        (SELECT COUNT(*) FROM shop_reviews r WHERE r.product_id=p.id AND r.status='approved') reviews
         FROM shop_products p JOIN shop_variants v ON v.product_id=p.id AND v.active=1";
 
     public const SORTS = [
@@ -169,7 +171,7 @@ final class Catalog
     }
 
     /** @return list<int> a categoria e as descendentes */
-    private static function branch(int $id): array
+    public static function branch(int $id): array
     {
         $children = [];
         foreach (Db::all('SELECT id, parent_id FROM shop_categories') as $row) {

@@ -8,6 +8,7 @@ Loja virtual completa sobre a base Organic Code (PHP 8.2, MariaDB, pacotes Moves
 
 - **Vitrine**: destaques, categorias, marcas, ofertas, busca, filtros, favoritos, variações por cor e tamanho com foto própria, tabela de medidas, cadastro de novidades.
 - **Compra**: carrinho, frete por CEP, cupom, compra sem conta, página do pedido com rastreio, área do cliente.
+- **Vender mais**: desconto no Pix, parcelas sem juros ao lado do preço, kits e compre junto, desconto progressivo, avaliações de quem comprou, avise-me quando chegar, lembrete de carrinho, Google Analytics 4 e pixel da Meta com aceite de cookies. Cada recurso é ligado no painel; ver [como funcionam](docs/VENDER-MAIS.md).
 - **Pagamento**: Pix na chave da loja com QR Code, Mercado Pago (Pix, cartão e boleto) e um meio de demonstração que nunca aparece em produção.
 - **Entrega**: tabela própria por estado e peso, retirada no local e Melhor Envio (Correios, Jadlog e outras).
 - **Mercado Livre**: conexão da conta, publicação de anúncios, estoque único com a loja e entrada dos pedidos no mesmo painel.
@@ -68,7 +69,7 @@ php service/workers/shop.php --loop
 
 Aponte o Apache para a pasta do projeto, com `AllowOverride All`. Só para desenvolver, `php -S localhost:8090 -t . service/router.php` também serve.
 
-O `shop.php` precisa ficar sempre rodando: ele confirma pagamentos, sincroniza o Mercado Livre, cancela pedidos vencidos e envia e-mails. Sem `--loop`, faz uma passada e termina, para uso em cron.
+O `shop.php` precisa ficar sempre rodando: ele confirma pagamentos, sincroniza o Mercado Livre, cancela pedidos vencidos e envia e-mails, entre eles o lembrete de carrinho e o aviso de chegada. Sem `--loop`, faz uma passada e termina, para uso em cron.
 
 ## Abrir uma loja de outro nicho
 
