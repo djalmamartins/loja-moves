@@ -8,7 +8,7 @@ Tudo se cadastra em **Painel > Integrações**. As credenciais são guardadas ci
 | --- | --- | --- |
 | Pix na chave da loja | Código e QR Code gerados, compra completa no navegador | Pagar um valor baixo com a chave real. A confirmação é manual |
 | Mercado Pago | Respostas simuladas, assinatura do webhook, reembolso | Compra com credenciais de teste e depois uma real |
-| Melhor Envio | Respostas simuladas | Cotação com token do ambiente de testes |
+| Melhor Envio: Jadlog e outras | Cotação, compra, impressão, cancelamento e rastreio com respostas simuladas | O mesmo caminho com token do ambiente de testes |
 | Mercado Livre | Respostas simuladas de anúncio, estoque e pedido | Conectar uma conta, publicar um anúncio de teste e receber uma venda |
 | Consulta de CEP | Falha tratada: o cliente digita o endereço | Conferir o preenchimento automático com internet liberada |
 
@@ -22,7 +22,21 @@ Nenhuma chamada foi feita às contas reais desses serviços. O conector do Merca
 
 ## Melhor Envio
 
-Gere o token, informe o CEP de origem e o documento do remetente. Peso e medidas de cada variação definem o preço, então cadastre os do pacote pronto.
+1. Crie a conta e gere o token. O ambiente de testes (`sandbox.melhorenvio.com.br`) tem conta e token próprios: comece por ele e marque a opção no painel.
+2. Preencha o CEP de origem e o CNPJ ou CPF em **Integrações**, e o endereço, o telefone e o e-mail da loja em **Configurações**. A etiqueta usa todos.
+3. Marque as transportadoras. A Loja da Tribo começa com Jadlog .Package (econômica) e .Com (expressa).
+4. Peso e medidas de cada variação definem o preço, então cadastre os do pacote pronto.
+
+### Etiqueta
+
+No pedido pago, **Preparar etiqueta** mostra o preço sem gastar nada. **Comprar** pede confirmação e usa o saldo do Melhor Envio. Depois é só imprimir e postar.
+
+- A compra só acontece por essa confirmação, e com o preço que apareceu na tela. Se ele mudou, a loja avisa e não compra.
+- Se a resposta da compra não chegar, a etiqueta fica em "Confirmando a compra" e a loja consulta o Melhor Envio, sem comprar de novo.
+- O link de impressão abre só para quem está conectado na conta do Melhor Envio, porque a etiqueta traz dados do cliente.
+- O processo de segundo plano consulta a situação a cada 30 minutos. A postagem passa o pedido para enviado, com e-mail e rastreio ao cliente, e a entrega o conclui.
+- Com a chave da NF-e, o envio é comercial e exige CNPJ e inscrição estadual. Sem ela, sai com declaração de conteúdo, que tem indenização menor e não é aceita por toda transportadora em todos os estados.
+- Jadlog .Package Centralizado, LATAM, Azul e Buslog pedem a escolha de uma agência. A loja cota esses serviços, mas a etiqueta sai no site do Melhor Envio.
 
 ## Mercado Livre
 
@@ -35,10 +49,10 @@ Webhooks não chegam em `loja.lab`, que só existe na sua máquina. Para testá-
 ## O que ainda não existe
 
 - Emissão de NF-e. O painel avisa antes do envio e o produto já guarda o NCM.
-- Compra e impressão de etiqueta pelo painel. Hoje a loja cota o frete e guarda o código de rastreio.
 - Shopee, Amazon e Magalu. A estrutura de canais está pronta para recebê-los.
 - Disparo de campanhas. A lista de novidades sai em CSV para a ferramenta de envio.
 - Contrato direto com os Correios. Eles entram pelo Melhor Envio.
+- Contrato direto com a Jadlog. Um conector próprio implementa `Shipping/LabelCarrier`, sem mudar pedido nem painel.
 
 ## Checklist de produção
 

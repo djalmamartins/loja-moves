@@ -15,6 +15,8 @@ use Source\Services\Shop\Money;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\Payments;
 use Source\Services\Shop\Secrets;
+use Source\Services\Shop\Shipments;
+use Source\Services\Shop\Shipping\CarrierException;
 use Source\Services\Shop\Shipping\MelhorEnvio;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Stock;
@@ -34,7 +36,7 @@ class Shop extends Studio
 
     private const SETTING_FIELDS = [
         'pagamento' => ['payment.pix.key', 'payment.pix.name', 'payment.pix.city', 'payment.installments', 'payment.pix.enabled', 'payment.mercadopago.enabled', 'payment.demo.enabled', 'order.pending_hours'],
-        'entrega' => ['shipping.origin_zipcode', 'shipping.free_over', 'shipping.handling_days', 'shipping.pickup.label', 'shipping.melhorenvio.services', 'store.document', 'shipping.table.enabled', 'shipping.pickup.enabled', 'shipping.melhorenvio.enabled', 'shipping.melhorenvio.sandbox'],
+        'entrega' => ['shipping.origin_zipcode', 'shipping.free_over', 'shipping.handling_days', 'shipping.pickup.label', 'store.document', 'store.state_register', 'shipping.table.enabled', 'shipping.pickup.enabled', 'shipping.melhorenvio.enabled', 'shipping.melhorenvio.sandbox'],
         'mercadolivre' => ['channel.mercadolivre.fee_percent', 'channel.mercadolivre.fee_fixed'],
     ];
 
@@ -365,16 +367,17 @@ class Shop extends Studio
                             throw new ShopException('O provedor de pagamento não respondeu agora.');
                         }
                         break;
-                    case 'label':
-                        if ($order->shipping_provider !== 'melhorenvio') {
-                            throw new ShopException('Este pedido não usa o Melhor Envio.');
-                        }
-                        try {
-                            $protocol = (new MelhorEnvio())->sendToCart($order, Orders::items($id));
-                        } catch (\RuntimeException $exception) {
-                            throw new ShopException($exception->getMessage());
-                        }
-                        Orders::event($id, 'label', "Envio colocado no carrinho do Melhor Envio ({$protocol}).", (int)$user->id, false);
+                    case 'label_prepare':
+                        Shipments::prepare($id, $this->text($data, 'invoice_key', 60), (int)$user->id);
+                        break;
+                    case 'label_buy':
+                        Shipments::buy($id, (int)($data['price'] ?? 0), (int)$user->id);
+                        break;
+                    case 'label_cancel':
+                        Shipments::cancel($id, (int)$user->id);
+                        break;
+                    case 'label_refresh':
+                        Shipments::refresh($id);
                         break;
                     case 'note':
                         if (($note = $this->text($data, 'note', 500)) !== '') {
@@ -403,9 +406,27 @@ class Shop extends Studio
             return;
         }
         echo $this->view->render('components/loja/order', $this->viewData("Pedido {$order->number}", 'loja-pedidos', $user, [
-            'order' => $order, 'items' => Orders::items($id), 'events' => Orders::events($id, false), 'next' => Orders::nextStatuses($order),
+            'order' => $order, 'shipment' => Shipments::current($order), 'items' => Orders::items($id), 'events' => Orders::events($id, false), 'next' => Orders::nextStatuses($order),
             'payments' => Db::all('SELECT * FROM shop_payments WHERE order_id=:o ORDER BY id DESC', ['o' => $id]),
         ]));
+    }
+
+    /** Abre a etiqueta no site da transportadora, numa aba nova. */
+    public function label(array $data): void
+    {
+        $this->guard('shop.orders');
+        $id = (int)($data['id'] ?? 0);
+        try {
+            $url = Shipments::printUrl($id);
+        } catch (ShopException $exception) {
+            $this->message->error($exception->getMessage())->flash();
+            redirect("/painel/loja/pedido/{$id}");
+            return;
+        }
+        Audit::record('export', 'shop_shipments', $id);
+        header('Cache-Control: private, no-store');
+        header("Location: {$url}", true, 302);
+        exit;
     }
 
     public function subscribers(?array $data): void
@@ -507,8 +528,19 @@ class Shop extends Studio
                         Secrets::put($provider, $next);
                     }
                 }
+                $warning = null;
+                if ($section === 'entrega') {
+                    Store::set('shipping.melhorenvio.services', implode(',', array_unique(array_filter(array_map('intval', (array)($data['carriers'] ?? []))))));
+                    if (Secrets::get('melhorenvio')) {
+                        try {
+                            (new MelhorEnvio())->refreshServices();
+                        } catch (CarrierException $exception) {
+                            $warning = 'Entrega salva, mas a lista de transportadoras não foi atualizada. ' . $exception->getMessage();
+                        }
+                    }
+                }
                 Audit::record('update', 'shop_settings', null, [], ['section' => $section]);
-                $this->message->success('Integração salva.')->flash();
+                $warning ? $this->message->warning($warning)->flash() : $this->message->success('Integração salva.')->flash();
                 return ['reload' => true];
             });
             return;
