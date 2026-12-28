@@ -132,7 +132,7 @@ class Marketing extends Shop
         $pager = $this->pagination('/painel/loja/avaliacoes', (int)Db::value("SELECT COUNT(*) FROM shop_reviews r WHERE {$where}", $params));
         echo $this->view->render('components/loja/reviews', $this->viewData('Avaliações', 'loja-avaliacoes', $user, [
             'reviews' => Db::all("SELECT r.*, p.name product, o.number, o.customer_name FROM shop_reviews r JOIN shop_products p ON p.id=r.product_id JOIN shop_orders o ON o.id=r.order_id WHERE {$where} ORDER BY (r.status='pending') DESC, r.id DESC LIMIT {$pager->limit()} OFFSET {$pager->offset()}", $params),
-            'status' => $status, 'paginator' => $pager->render(),
+            'status' => $status, 'paginator' => $pager->render('studio-pagination'),
         ]));
     }
 

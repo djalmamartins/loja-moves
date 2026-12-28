@@ -92,7 +92,7 @@ class Shop extends Studio
                  FROM shop_products p LEFT JOIN shop_variants v ON v.product_id=p.id WHERE {$where} GROUP BY p.id ORDER BY p.id DESC LIMIT {$pager->limit()} OFFSET {$pager->offset()}",
                 $params
             ),
-            'search' => $search, 'status' => $status, 'paginator' => $pager->render(),
+            'search' => $search, 'status' => $status, 'paginator' => $pager->render('studio-pagination'),
         ]));
     }
 
@@ -324,29 +324,6 @@ class Shop extends Studio
         echo $this->view->render('components/loja/categories', $this->viewData('Categorias', 'loja-categorias', $user, ['categories' => $all, 'editing' => $editing]));
     }
 
-    public function orders(?array $data): void
-    {
-        $user = $this->guard('shop.orders');
-        $search = trim((string)($_GET['q'] ?? ''));
-        $status = isset(Orders::LABELS[$_GET['status'] ?? '']) ? $_GET['status'] : '';
-        $where = ['1=1'];
-        $params = [];
-        if ($search !== '') {
-            $where[] = '(number LIKE :q OR customer_name LIKE :q OR customer_email LIKE :q OR tracking_code LIKE :q)';
-            $params['q'] = "%{$search}%";
-        }
-        if ($status) {
-            $where[] = 'status=:s';
-            $params['s'] = $status;
-        }
-        $where = implode(' AND ', $where);
-        $pager = $this->pagination('/painel/loja/pedidos', (int)Db::value("SELECT COUNT(*) FROM shop_orders WHERE {$where}", $params));
-        echo $this->view->render('components/loja/orders', $this->viewData('Pedidos', 'loja-pedidos', $user, [
-            'orders' => Db::all("SELECT * FROM shop_orders WHERE {$where} ORDER BY id DESC LIMIT {$pager->limit()} OFFSET {$pager->offset()}", $params),
-            'search' => $search, 'status' => $status, 'paginator' => $pager->render(),
-        ]));
-    }
-
     public function order(array $data): void
     {
         $user = $this->guard('shop.orders');
@@ -446,7 +423,7 @@ class Shop extends Studio
         }
         $pager = $this->pagination('/painel/loja/novidades', $total = (int)Db::value('SELECT COUNT(*) FROM shop_subscribers'));
         echo $this->view->render('components/loja/subscribers', $this->viewData('Lista de e-mails', 'loja-novidades', $user, [
-            'total' => $total, 'paginator' => $pager->render(),
+            'total' => $total, 'paginator' => $pager->render('studio-pagination'),
             'subscribers' => Db::all("SELECT * FROM shop_subscribers ORDER BY id DESC LIMIT {$pager->limit()} OFFSET {$pager->offset()}"),
         ]));
     }

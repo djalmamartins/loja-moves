@@ -10,6 +10,7 @@
 | `source/Controllers/Web/` e `container/web/loja/v1/` | Vitrine |
 | `source/Controllers/Studio/Shop.php` e `container/cms/studio/v1/components/loja/` | Telas da loja no painel |
 | `source/Controllers/Studio/Marketing.php` | Promoções, avaliações, carrinhos e avisos no painel |
+| `source/Controllers/Studio/Operations.php` | Alteração em lote, relatórios e lista de pedidos no painel |
 | `source/Services/Shop/Site.php`, `source/Controllers/Studio/Site.php` e `components/site/` | Página inicial, menus e aparência, editados no painel |
 | `source/{Boot,Core,Models,Support}/` | Base Organic Code: sessão, usuários, permissões, registros, conteúdo |
 | `service/` | Instalador, migrações e o processo de segundo plano |
