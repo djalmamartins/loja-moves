@@ -46,13 +46,15 @@ final class Freight
     public static function quotes(string $zipcode, object $summary): array
     {
         $state = (string)self::state($zipcode);
+        // O brinde vai na mesma caixa, então pesa na cotação.
+        $parcel = isset($summary->gift) ? [...$summary->items, $summary->gift] : $summary->items;
         $quotes = [];
         if (Store::enabled('shipping.melhorenvio.enabled')) {
-            $quotes = self::attempt(new MelhorEnvio(), $zipcode, $state, $summary->items);
+            $quotes = self::attempt(new MelhorEnvio(), $zipcode, $state, $parcel);
         }
         // Com a transportadora fora do ar, a tabela própria mantém a loja vendendo.
         if (Store::enabled('shipping.table.enabled') || (!$quotes && Store::enabled('shipping.melhorenvio.enabled'))) {
-            array_push($quotes, ...(new TableCarrier())->quote($zipcode, $state, $summary->items));
+            array_push($quotes, ...(new TableCarrier())->quote($zipcode, $state, $parcel));
         }
         usort($quotes, static fn(Quote $a, Quote $b): int => [$a->price, $a->days] <=> [$b->price, $b->days]);
 

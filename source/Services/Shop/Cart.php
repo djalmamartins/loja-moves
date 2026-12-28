@@ -27,8 +27,8 @@ final class Cart
     /** Resumo de uma unidade fora do carrinho, para simular o frete na página do produto. */
     public static function preview(int $variantId): object
     {
-        $item = Db::one("SELECT v.*, 1 quantity FROM shop_variants v JOIN shop_products p ON p.id=v.product_id AND p.status='active' WHERE v.id=:v AND v.active=1", ['v' => $variantId]);
-        return (object)['items' => $item ? [$item] : [], 'total' => $item ? Money::cents($item->price) : 0, 'coupon' => null];
+        $item = Db::one("SELECT v.*, 1 quantity FROM " . Campaigns::offers() . " v JOIN shop_products p ON p.id=v.product_id AND p.status='active' WHERE v.id=:v AND v.active=1", ['v' => $variantId]);
+        return (object)['items' => $item ? [$item] : [], 'total' => $item ? Money::cents($item->price) : 0, 'coupon' => null, 'gift' => null];
     }
 
     public function id(): ?int
@@ -152,7 +152,7 @@ final class Cart
                     GREATEST(CAST(v.stock AS SIGNED)-v.reserved,0) available, v.active, p.id product_id, p.name, p.slug, p.status,
                     (SELECT path FROM shop_product_images i WHERE i.product_id=p.id
                      ORDER BY (i.option_value IS NOT NULL AND JSON_SEARCH(v.options_json, 'one', i.option_value) IS NOT NULL) DESC, position, id LIMIT 1) image
-             FROM shop_cart_items ci JOIN shop_variants v ON v.id=ci.variant_id JOIN shop_products p ON p.id=v.product_id
+             FROM shop_cart_items ci JOIN " . Campaigns::offers() . " v ON v.id=ci.variant_id JOIN shop_products p ON p.id=v.product_id
              WHERE ci.cart_id=:c ORDER BY ci.added_at, ci.variant_id",
             ['c' => $this->id()]
         );
@@ -194,6 +194,7 @@ final class Cart
         $promo = Promotions::best($items);
         $byCoupon = $coupon ? Coupons::discount($coupon, $subtotal - $promo['discount']) : 0;
         $total = $subtotal - $promo['discount'] - $byCoupon;
+        $gifts = Gifts::match($items, $total);
         return (object)[
             'items' => $items,
             'count' => array_sum(array_map(static fn(object $item): int => (int)$item->quantity, $items)),
@@ -204,6 +205,8 @@ final class Cart
             'coupon_discount' => $byCoupon,
             'promo' => (object)$promo,
             'hint' => Promotions::hint($items, $promo['discount']),
+            'gift' => $gifts['gift'],
+            'gift_hint' => $gifts['hint'],
             'pix_offer' => Pricing::pixDiscount($total),
             'notice' => $notice,
             'sellable' => $items !== [] && !in_array(false, array_map(static fn(object $item): bool => (bool)$item->sellable, $items), true),

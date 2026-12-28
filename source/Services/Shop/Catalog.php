@@ -13,7 +13,7 @@ final class Catalog
         SUM(GREATEST(v.stock-v.reserved,0)) available, COUNT(v.id) variants,
         (SELECT AVG(r.rating) FROM shop_reviews r WHERE r.product_id=p.id AND r.status='approved') rating,
         (SELECT COUNT(*) FROM shop_reviews r WHERE r.product_id=p.id AND r.status='approved') reviews
-        FROM shop_products p JOIN shop_variants v ON v.product_id=p.id AND v.active=1";
+        FROM shop_products p JOIN ";
 
     public const SORTS = [
         'novidades' => ['Novidades', 'id DESC'],
@@ -21,6 +21,11 @@ final class Catalog
         'maior-preco' => ['Maior preço', 'price_min DESC, id DESC'],
         'nome' => ['Nome', 'name ASC'],
     ];
+
+    private static function card(): string
+    {
+        return self::CARD . Campaigns::offers() . ' v ON v.product_id=p.id AND v.active=1';
+    }
 
     /**
      * @param array{category?:?int,search?:?string,options?:array<string,string>,min?:?int,max?:?int,in_stock?:bool,featured?:bool,brand?:?string,offers?:bool,ids?:list<int>} $filters
@@ -74,7 +79,7 @@ final class Catalog
         if (!empty($filters['in_stock'])) {
             $having[] = 'available>0';
         }
-        $sql = self::CARD . ' WHERE ' . implode(' AND ', $where) . ' GROUP BY p.id' . ($having ? ' HAVING ' . implode(' AND ', $having) : '');
+        $sql = self::card() . ' WHERE ' . implode(' AND ', $where) . ' GROUP BY p.id' . ($having ? ' HAVING ' . implode(' AND ', $having) : '');
         $order = (self::SORTS[$sort] ?? self::SORTS['novidades'])[1];
         return [
             'total' => (int)Db::value("SELECT COUNT(*) FROM ({$sql}) counted", $params),
@@ -90,16 +95,7 @@ final class Catalog
 
     public static function hasOffers(): bool
     {
-        return (bool)Db::value("SELECT 1 FROM shop_products p JOIN shop_variants v ON v.product_id=p.id WHERE p.status='active' AND v.active=1 AND v.compare_at>v.price LIMIT 1");
-    }
-
-    public static function related(int $productId, int $limit = 5): array
-    {
-        return Db::all(
-            self::CARD . " WHERE p.status='active' AND p.id<>:id AND EXISTS (SELECT 1 FROM shop_product_categories a JOIN shop_product_categories b ON b.category_id=a.category_id
-             WHERE a.product_id=p.id AND b.product_id=:id) GROUP BY p.id HAVING available>0 ORDER BY p.featured DESC, p.id DESC LIMIT " . $limit,
-            ['id' => $productId]
-        );
+        return (bool)Db::value("SELECT 1 FROM shop_products p JOIN " . Campaigns::offers() . " v ON v.product_id=p.id WHERE p.status='active' AND v.active=1 AND v.compare_at>v.price LIMIT 1");
     }
 
     public static function product(string $slug): ?object
@@ -108,18 +104,19 @@ final class Catalog
         return $product ? self::hydrate($product) : null;
     }
 
-    public static function productById(int $id): ?object
+    /** Com $selling, os preços são os de agora, já com a promoção do momento. Sem ele, são os cadastrados. */
+    public static function productById(int $id, bool $selling = false): ?object
     {
         $product = Db::one('SELECT * FROM shop_products WHERE id=:id', ['id' => $id]);
-        return $product ? self::hydrate($product, false) : null;
+        return $product ? self::hydrate($product, $selling) : null;
     }
 
-    private static function hydrate(object $product, bool $onlyActive = true): object
+    private static function hydrate(object $product, bool $selling = true): object
     {
         $product->attributes = json_decode((string)$product->attributes_json, true) ?: [];
         $product->size_chart = json_decode((string)$product->size_chart_json, true) ?: [];
         $product->images = Db::all('SELECT * FROM shop_product_images WHERE product_id=:p ORDER BY position, id', ['p' => $product->id]);
-        $product->variants = Db::all('SELECT * FROM shop_variants WHERE product_id=:p' . ($onlyActive ? ' AND active=1' : '') . ' ORDER BY position, id', ['p' => $product->id]);
+        $product->variants = Db::all('SELECT * FROM ' . ($selling ? Campaigns::offers() : 'shop_variants') . ' v WHERE product_id=:p' . ($selling ? ' AND active=1' : '') . ' ORDER BY position, id', ['p' => $product->id]);
         foreach ($product->variants as $variant) {
             $variant->options = json_decode($variant->options_json, true) ?: [];
             $variant->available = max(0, (int)$variant->stock - (int)$variant->reserved);

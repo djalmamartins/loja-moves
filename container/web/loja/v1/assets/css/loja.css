@@ -85,7 +85,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .benefits p{margin:0;color:var(--muted);font-size:.94rem;line-height:1.4}
 .benefits strong{display:block;color:var(--ink);text-transform:var(--display-case)}
 .section{padding-block:64px 0}
-.product+.section{padding-bottom:72px}
+.product+.section,.section--last{padding-bottom:72px}
 .section__head{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:28px}
 .section__head a{display:inline-flex;align-items:center;gap:8px;padding:10px 0;font-size:.94rem;font-weight:700;text-decoration:none;white-space:nowrap}
 .section__head a:hover{text-decoration:underline}
@@ -367,8 +367,16 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
 .site-footer__signature{margin:0;font-size:calc(2.3rem*var(--script-size,1));line-height:1.15;transform:rotate(-8deg)}
 .site-footer__legal{grid-column:1/-1;display:flex;justify-content:space-between;gap:24px;padding-top:24px;border-top:1px solid rgb(255 255 255/.2);font-size:.9rem}
 .site-footer__legal p{margin:0}
-.toast{position:fixed;right:20px;bottom:20px;z-index:40;display:flex;align-items:center;gap:16px;max-width:min(440px,100% - 40px);padding:15px 20px;border-radius:var(--radius);background:var(--ink);color:#fff;font-weight:600}
+.toast{position:fixed;right:20px;bottom:20px;z-index:60;display:flex;align-items:center;gap:16px;max-width:min(440px,100% - 40px);padding:15px 20px;border-radius:var(--radius);background:var(--ink);color:#fff;font-weight:600}
 .toast a{color:var(--accent);white-space:nowrap}
+.toast:has(ul){flex-wrap:wrap}
+.toast p{flex:1 0 100%;margin:0;font-size:.9rem}
+.toast ul{display:grid;flex:1 0 100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.toast li a{display:block;color:#fff;font-size:.8rem;line-height:1.3;text-decoration:none;white-space:normal}
+.toast li img{display:block;width:100%;height:auto;margin-bottom:6px;border-radius:var(--radius);aspect-ratio:1;object-fit:cover}
+.toast li small{display:block;font-weight:400}
+.offer-ends{margin:0 0 14px;font-weight:600}
+.lines small+small{margin-top:2px}
 
 @media(hover:hover){.card:hover .card__hover{opacity:1}}
 @media(min-width:901px){.filters>summary{display:none}.filters:not([open])::details-content{content-visibility:visible}}

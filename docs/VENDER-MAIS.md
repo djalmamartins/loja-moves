@@ -22,3 +22,22 @@ Kit e desconto progressivo não somam: vale o maior. O cupom incide sobre o que 
 - **Privacidade:** numa loja já instalada, o texto da página Privacidade não muda sozinho. Antes de ligar o lembrete ou a medição, edite a página para falar deles. O texto novo está em `config/lojas/loja-da-tribo.php`.
 - **E-mails:** o lembrete, o avise-me e o pedido de avaliação dependem do processo de segundo plano e do envio de e-mail configurado.
 - **Loja já instalada:** rode `php service/commands/database-migrate.php apply` para criar as tabelas da migração 007.
+
+## Ofertas com data e hora
+
+Em **Ofertas e brindes**. Cada promoção tem começo, fim, porcentagem e alcance: loja toda, uma categoria (com as que ficam dentro dela) ou produtos escolhidos.
+
+- O preço cadastrado não muda. A vitrine, o carrinho e o XML de produtos calculam o preço na hora, então a oferta começa e termina no minuto certo mesmo com o worker parado.
+- O desconto parte do preço cheio, e o cliente paga o menor entre o cadastrado e o da oferta. Duas ofertas no mesmo produto não somam: vale a maior.
+- Quem já fechou o pedido mantém o preço. Quem está com o carrinho aberto quando a oferta acaba vê o novo total antes de fechar.
+- O painel de produtos e a alteração em lote mostram sempre o preço cadastrado. Anúncios do Mercado Livre não mudam.
+
+O desconto progressivo também aceita começo e fim.
+
+## Brinde por valor
+
+Conta o valor dos produtos com os descontos, sem frete. Vai um brinde por pedido, o de maior valor atingido que tenha estoque. Ele entra no pedido por R$ 0,00, reserva e baixa estoque como os outros itens, pesa no frete e volta ao estoque no cancelamento. Um produto em rascunho pode ser brinde sem aparecer na loja.
+
+## Sugestões
+
+"Combina com" aparece na página do produto, no aviso de item adicionado e no carrinho. A ordem é: o que a loja escolheu no cadastro do produto, o que outros clientes levaram junto no último ano, produtos da mesma categoria e destaques. Só entra o que tem estoque.

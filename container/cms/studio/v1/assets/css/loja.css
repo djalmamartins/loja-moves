@@ -86,6 +86,10 @@
 .loja-rule:has([name=action] [value=price]:checked) .for-price,.loja-rule:has([name=action] [value=sale]:checked) .for-sale,.loja-rule:has([name=action] [value=stock]:checked) .for-stock,.loja-rule:has([name=action] [value=status]:checked) .for-status,.loja-rule:has([name=action] [value^=category]:checked) .for-category{display:block}
 .loja-rule:has([name=action] [value=sale]:checked)~.for-sale-help{display:block}
 .loja-period:not(:has([value=datas]:checked)) .for-dates{display:none}
+.loja-scope .for-category,.loja-scope .for-products{display:none}
+.loja-scope:has([name=scope] [value=category]:checked) .for-category{display:grid}
+.loja-scope:has([name=scope] [value=products]:checked) .for-products{display:block}
+.loja-picklist{display:grid;gap:8px;max-height:220px;margin-top:8px;padding:10px 12px;overflow:auto;border:1px solid var(--studio-border);border-radius:8px}
 .loja-chart.dense{gap:1px}
 .loja-chart.dense button i{right:0;left:0;border-radius:2px 2px 0 0}
 .loja-reports{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;margin-top:16px}

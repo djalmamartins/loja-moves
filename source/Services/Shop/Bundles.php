@@ -55,8 +55,7 @@ final class Bundles
     {
         $bundle->products = [];
         foreach (Db::all('SELECT product_id FROM shop_bundle_items WHERE bundle_id=:b ORDER BY position, product_id', ['b' => $bundle->id]) as $item) {
-            $product = Catalog::productById((int)$item->product_id);
-            $product->variants = array_values(array_filter($product->variants, static fn(object $v): bool => (bool)$v->active));
+            $product = Catalog::productById((int)$item->product_id, true);
             if ($product->status !== 'active' || !array_filter($product->variants, static fn(object $v): bool => $v->available > 0)) {
                 return null;
             }

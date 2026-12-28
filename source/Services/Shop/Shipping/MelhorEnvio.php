@@ -117,14 +117,15 @@ final class MelhorEnvio implements LabelCarrier
         }
         $measured = $products = [];
         foreach ($items as $item) {
-            $variant = Db::one('SELECT sku, weight_g, length_cm, width_cm, height_cm FROM shop_variants WHERE id=:id', ['id' => $item->variant_id]);
+            $variant = Db::one('SELECT sku, price, weight_g, length_cm, width_cm, height_cm FROM shop_variants WHERE id=:id', ['id' => $item->variant_id]);
             if (!$variant) {
                 throw new ShopException("O item {$item->sku} não existe mais no catálogo. Gere a etiqueta direto no Melhor Envio.");
             }
-            $variant->price = $item->unit_price;
+            // O brinde sai de graça para o cliente, mas viaja com o valor que tem.
+            $variant->price = $item->gift ? $variant->price : $item->unit_price;
             $variant->quantity = $item->quantity;
             $measured[] = $variant;
-            $products[] = ['name' => $item->name, 'quantity' => (int)$item->quantity, 'unitary_value' => (float)$item->unit_price];
+            $products[] = ['name' => $item->name, 'quantity' => (int)$item->quantity, 'unitary_value' => (float)$variant->price];
         }
         $from = $this->sender($invoiceKey !== null);
         $to = $this->recipient($order);

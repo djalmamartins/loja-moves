@@ -27,7 +27,7 @@
     });
 
     let timer;
-    const toast = (text, link) => {
+    const toast = (text, link, products = []) => {
         const box = $(".toast");
         box.replaceChildren(document.createTextNode(text));
         if (link) {
@@ -35,6 +35,20 @@
             a.href = link[0];
             a.textContent = link[1];
             box.append(a);
+        }
+        if (products.length) {
+            const list = document.createElement("ul");
+            products.forEach((product) => {
+                const item = document.createElement("li"), a = document.createElement("a"), name = document.createElement("strong"), price = document.createElement("small");
+                a.href = product.url;
+                name.textContent = product.name;
+                price.textContent = product.price;
+                if (product.image) a.append(Object.assign(new Image(56, 56), { src: product.image, alt: "" }));
+                a.append(name, price);
+                item.append(a);
+                list.append(item);
+            });
+            box.append(Object.assign(document.createElement("p"), { textContent: "Combina com:" }), list);
         }
         box.hidden = false;
         clearTimeout(timer);
@@ -77,7 +91,7 @@
             else if (data.added) {
                 $$("[data-cart-count]").forEach((badge) => { badge.textContent = data.count; badge.hidden = false; });
                 if (data.event) document.dispatchEvent(new CustomEvent("loja:evento", { detail: data.event }));
-                toast("Está no carrinho.", [`${base}/carrinho`, "Ver carrinho"]);
+                toast("Está no carrinho.", [`${base}/carrinho`, "Ver carrinho"], data.suggestions);
             } else if (data.message) {
                 showErrors(form);
                 if (note) note.textContent = data.message; else toast(data.message);
