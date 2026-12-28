@@ -10,24 +10,30 @@ use Source\Support\Email;
 
 final class OrderMailer
 {
-    private const SUBJECTS = [
-        'created' => 'Recebemos o pedido %s', 'paid' => 'Pagamento confirmado: pedido %s', 'shipped' => 'Seu pedido %s foi enviado',
-        'cancelled' => 'Pedido %s cancelado', 'refunded' => 'Reembolso do pedido %s',
-    ];
+    private const MOMENTS = ['created', 'paid', 'shipped', 'cancelled', 'refunded'];
 
     /** Um e-mail que não entra na fila nunca pode derrubar a venda. */
     public static function send(object $order, string $moment): void
     {
-        if (!isset(self::SUBJECTS[$moment]) || !$order->customer_email || $order->channel !== 'site') {
+        if (!in_array($moment, self::MOMENTS, true) || !$order->customer_email || $order->channel !== 'site') {
             return;
         }
         try {
-            $html = (new View(moves_container_path('mail', 'default')))->render('order', [
-                'order' => $order, 'items' => Orders::items((int)$order->id), 'moment' => $moment, 'link' => url("/pedido/{$order->public_token}"),
-            ]);
-            (new Email())->bootstrap(sprintf(self::SUBJECTS[$moment], $order->number), $html, $order->customer_email, $order->customer_name)->queue();
+            [$subject, $html] = self::render($order, Orders::items((int)$order->id), $moment);
+            (new Email())->bootstrap($subject, $html, $order->customer_email, $order->customer_name)->queue();
         } catch (\Throwable $exception) {
             AppLogger::exception($exception, 'shop', ['event_type' => 'order_mail_failed', 'order' => $order->number]);
         }
+    }
+
+    /** @return array{0:string,1:string} assunto e HTML */
+    public static function render(object $order, array $items, string $moment): array
+    {
+        $texts = MailTexts::get($moment === 'shipped' && $order->shipping_provider === 'retirada' ? 'pickup' : $moment, [
+            'nome' => explode(' ', $order->customer_name)[0], 'pedido' => (string)$order->number, 'prazo' => date_fmt((string)$order->expires_at, 'd/m \à\s H:i'),
+        ]);
+        return [$texts['subject'], (new View(moves_container_path('mail', 'default')))->render('order', $texts + [
+            'order' => $order, 'items' => $items, 'moment' => $moment, 'link' => url("/pedido/{$order->public_token}"), 'footer' => MailTexts::footer(),
+        ])];
     }
 }

@@ -27,6 +27,7 @@
                 ['loja-promocoes', '/painel/loja/promocoes', 'Promoções', 'pricetags-outline', 'shop.marketing'], ['loja-ofertas', '/painel/loja/ofertas', 'Ofertas e brindes', 'time-outline', 'shop.marketing'], ['loja-cupons', '/painel/loja/cupons', 'Cupons', 'ticket-outline', 'shop.marketing'],
                 ['loja-avaliacoes', '/painel/loja/avaliacoes', 'Avaliações', 'star-outline', 'shop.marketing'], ['loja-carrinhos', '/painel/loja/carrinhos', 'Carrinhos e avisos', 'cart-outline', 'shop.marketing'], ['loja-novidades', '/painel/loja/novidades', 'Lista de e-mails', 'mail-outline', 'shop.marketing'],
                 ['loja-canais', '/painel/loja/canais', 'Mercado Livre', 'git-network-outline', 'shop.integrations'], ['loja-integracoes', '/painel/loja/integracoes', 'Integrações', 'extension-puzzle-outline', 'shop.integrations'],
+                ['loja-buscas', '/painel/loja/buscas', 'Buscas', 'search-outline', 'shop.marketing'], ['loja-enderecos', '/painel/loja/enderecos', 'Endereços antigos', 'arrow-redo-outline', 'shop.marketing'], ['loja-emails', '/painel/loja/emails', 'Textos dos e-mails', 'document-text-outline', 'shop.marketing'],
             ],
             'Site' => [
                 ['site-inicio', '/painel/site/inicio', 'Página inicial', 'home-outline', 'slides.manage'], ['slides', '/painel/slides', 'Destaques', 'albums-outline', 'slides.manage'],

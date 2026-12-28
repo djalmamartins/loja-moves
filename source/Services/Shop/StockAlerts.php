@@ -30,8 +30,9 @@ final class StockAlerts
             if (!Db::run('UPDATE shop_stock_alerts SET notified_at=NOW() WHERE id=:id AND notified_at IS NULL', ['id' => $alert->id])->rowCount()) {
                 continue;
             }
-            $sent += (int)StoreMailer::send($alert->email, '', "{$alert->name} voltou", [
-                'title' => 'Chegou de novo', 'text' => 'Você pediu para avisarmos quando este produto voltasse. Não reservamos a peça: ela fica com quem comprar primeiro.',
+            $texts = MailTexts::get('alert', ['produto' => $alert->name]);
+            $sent += (int)StoreMailer::send($alert->email, '', $texts['subject'], [
+                'title' => $texts['title'], 'text' => $texts['text'],
                 'button' => 'Ver produto', 'link' => url("/produto/{$alert->slug}?sku=" . rawurlencode($alert->sku)),
                 'items' => [(object)['name' => $alert->name, 'detail' => Catalog::optionsLabel($alert->options_json)]],
             ]);

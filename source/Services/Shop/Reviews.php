@@ -71,8 +71,9 @@ final class Reviews
             if (!$won || !$open || StoreMailer::optedOut($order->customer_email)) {
                 continue;
             }
-            $sent += (int)StoreMailer::send($order->customer_email, $order->customer_name, 'O que você achou da sua compra?', [
-                'title' => 'O que você achou?', 'text' => 'Sua opinião ajuda quem está escolhendo agora. Leva um minuto.',
+            $texts = MailTexts::get('review', ['nome' => explode(' ', $order->customer_name)[0], 'pedido' => (string)$order->number]);
+            $sent += (int)StoreMailer::send($order->customer_email, $order->customer_name, $texts['subject'], [
+                'title' => $texts['title'], 'text' => $texts['text'],
                 'button' => 'Avaliar', 'link' => url("/pedido/{$order->public_token}#avaliar"),
                 'items' => array_map(static fn(object $item): object => (object)['name' => $item->name, 'detail' => ''], array_values($open)), 'optout' => true,
             ]);

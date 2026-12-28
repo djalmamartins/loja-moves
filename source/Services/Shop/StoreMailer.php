@@ -15,14 +15,18 @@ final class StoreMailer
     public static function send(string $email, string $name, string $subject, array $content): bool
     {
         try {
-            $html = (new View(moves_container_path('mail', 'default')))->render('notice', $content + [
-                'items' => [], 'optoutLink' => empty($content['optout']) ? null : url('/lembretes/' . self::optoutToken($email)),
-            ]);
-            return (new Email())->bootstrap($subject, $html, $email, $name)->queue();
+            return (new Email())->bootstrap($subject, self::render($email, $content), $email, $name)->queue();
         } catch (\Throwable $exception) {
             AppLogger::exception($exception, 'shop', ['event_type' => 'store_mail_failed']);
             return false;
         }
+    }
+
+    public static function render(string $email, array $content): string
+    {
+        return (new View(moves_container_path('mail', 'default')))->render('notice', $content + [
+            'items' => [], 'optoutLink' => empty($content['optout']) ? null : url('/lembretes/' . self::optoutToken($email)), 'footer' => MailTexts::footer(),
+        ]);
     }
 
     /** O link de saída leva só o hash do e-mail, assinado, para ninguém tirar outra pessoa da lista. */

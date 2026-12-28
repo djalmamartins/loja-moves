@@ -45,9 +45,9 @@ final class CartReminders
             }
             $done[$cart->email] = true;
             $coupon = self::coupon();
-            $sent += (int)StoreMailer::send($cart->email, '', 'Seu carrinho está guardado', [
-                'title' => 'Seu carrinho está guardado',
-                'text' => 'Você começou uma compra e não terminou. Os itens continuam aqui, mas o estoque não fica reservado.' . ($coupon ? " Use o cupom {$coupon} para fechar com desconto." : ''),
+            $texts = MailTexts::get('reminder');
+            $sent += (int)StoreMailer::send($cart->email, '', $texts['subject'], [
+                'title' => $texts['title'], 'text' => $texts['text'] . ($coupon ? " Use o cupom {$coupon} para fechar com desconto." : ''),
                 'button' => 'Voltar ao carrinho', 'link' => url("/carrinho/retomar/{$token}"), 'items' => $items, 'optout' => true,
             ]);
         }
