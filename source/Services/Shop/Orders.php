@@ -63,6 +63,12 @@ final class Orders
                 }
             }
             $summary = $cart->summary();
+            if ($summary->blocks) {
+                throw new ShopException($summary->blocks[0]);
+            }
+            if (!$quote->pickup && !PurchaseRules::delivers((string)($customer['ship_state'] ?? ''))) {
+                throw new ShopException('Não entregamos neste estado.');
+            }
             $subtotal = $summary->subtotal;
             $discount = $summary->discount;
             $coupon = null;
@@ -75,12 +81,15 @@ final class Orders
                 'public_token' => bin2hex(random_bytes(20)), 'checkout_key' => $key, 'user_id' => $userId,
                 'subtotal' => Money::decimal($subtotal), 'discount' => Money::decimal($discount),
                 'promo_discount' => Money::decimal($summary->promo->discount), 'promo_label' => $summary->promo->label, 'pix_offer' => Money::decimal($summary->pix_offer),
-                'recovered' => $cart->recovered() ? 1 : 0, 'shipping' => Money::decimal($quote->price),
+                'recovered' => $cart->recovered() ? 1 : 0, 'credit_used' => Money::decimal($summary->credit), 'cashback_percent' => Credits::percent(), 'wholesale' => $summary->wholesale ? 1 : 0, 'shipping' => Money::decimal($quote->price),
                 'total' => Money::decimal($subtotal - $discount + $quote->price), 'coupon_code' => $coupon->code ?? null,
                 'shipping_provider' => $quote->provider, 'shipping_service' => $quote->service, 'shipping_label' => $quote->label, 'shipping_days' => $quote->days,
                 'expires_at' => date('Y-m-d H:i:s', time() + $hours * 3600),
             ]);
             Db::update('shop_orders', $id, ['number' => self::number($id)]);
+            if ($summary->credit && Credits::spend((int)$userId, $id, $summary->credit)) {
+                throw new ShopException('Seu saldo de cashback mudou. Atualize a página para conferir o total.');
+            }
             foreach ($items as $item) {
                 Db::insert('shop_order_items', [
                     'order_id' => $id, 'variant_id' => $item->variant_id, 'product_id' => $item->product_id, 'name' => $item->name, 'sku' => $item->sku,
@@ -178,6 +187,17 @@ final class Orders
             if ($to === 'cancelled' && $order->coupon_code) {
                 Db::run('UPDATE shop_coupons SET used=GREATEST(CAST(used AS SIGNED)-1,0) WHERE code=:c', ['c' => $order->coupon_code]);
             }
+            if (in_array($to, ['cancelled', 'refunded'], true)) {
+                Credits::giveBack($orderId);
+                Credits::revoke($orderId);
+            } elseif ($to === 'paid') {
+                // Um pagamento que chegou depois do cancelamento usa o cashback de novo.
+                $credit = Money::cents($order->credit_used);
+                if ($order->status === 'cancelled' && $credit && ($short = Credits::spend((int)$order->user_id, $orderId, $credit))) {
+                    self::event($orderId, 'attention', 'O pagamento chegou depois do cancelamento e faltaram ' . Money::format($short) . ' de cashback no saldo do cliente.', null, false);
+                }
+                Credits::grant($order);
+            }
             $stamp = ['paid' => 'paid_at', 'shipped' => 'shipped_at', 'delivered' => 'delivered_at', 'cancelled' => 'cancelled_at'][$to] ?? null;
             Db::update('shop_orders', $orderId, ['status' => $to] + $extra + ($stamp ? [$stamp => date('Y-m-d H:i:s')] : []));
             self::event($orderId, $to, $message ?? self::LABELS[$to] . '.', $userId);
@@ -205,9 +225,11 @@ final class Orders
     {
         $promo = Money::cents($order->promo_discount);
         $pix = Money::cents($order->pix_discount);
+        $credit = Money::cents($order->credit_used);
         return array_filter([
             (string)($order->promo_label ?: 'Promoção') => $promo,
-            trim('Cupom ' . $order->coupon_code) => Money::cents($order->discount) - $promo - $pix,
+            trim('Cupom ' . $order->coupon_code) => Money::cents($order->discount) - $promo - $pix - $credit,
+            'Cashback usado' => $credit,
             'Desconto no Pix' => $pix,
         ]);
     }

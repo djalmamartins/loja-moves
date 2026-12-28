@@ -30,8 +30,11 @@ final class Payments
         return $gateways;
     }
 
-    /** @return array<string,array{label:string,hint:string}> chave "provedor:método" */
-    public static function options(): array
+    /**
+     * @param ?int $products valor em produtos, para deixar só as formas aceitas nesse valor
+     * @return array<string,array{label:string,hint:string}> chave "provedor:método"
+     */
+    public static function options(?int $products = null): array
     {
         $options = [];
         foreach (self::gateways() as $provider => $gateway) {
@@ -43,7 +46,7 @@ final class Payments
                 $options["{$provider}:{$method}"] = $info;
             }
         }
-        return $options;
+        return $products === null ? $options : array_filter($options, static fn(string $key): bool => PurchaseRules::accepts($key, $products), ARRAY_FILTER_USE_KEY);
     }
 
     /** Abre uma cobrança. Reaproveita a que já existe para o mesmo pedido e método. */
@@ -52,7 +55,7 @@ final class Payments
         if ($order->status !== 'pending') {
             throw new ShopException('Este pedido não está aguardando pagamento.');
         }
-        if (!isset(self::options()[$option])) {
+        if (!isset(self::options(PurchaseRules::products($order))[$option])) {
             throw new ShopException('Escolha uma forma de pagamento.');
         }
         [$provider, $method] = explode(':', $option, 2);

@@ -17,6 +17,7 @@ use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Site;
 use Source\Services\Shop\Store as Profile;
 use Source\Services\Shop\Tracking;
+use Source\Services\Shop\Wholesale;
 
 /** O que toda tela da loja compartilha: tema, menu, carrinho e respostas de formulário. */
 abstract class Base extends Controller
@@ -48,6 +49,8 @@ abstract class Base extends Controller
             'hasKits' => Bundles::any(),
             'tracking' => Tracking::ids() + ['path' => Tracking::publicPath($address), 'secret' => Tracking::secret($address), 'private' => $this->private],
             'events' => [],
+            'wholesaleMode' => Wholesale::mode(),
+            'priceHidden' => Wholesale::hidden(),
             'cartCount' => Cart::current()->count(),
             'customer' => Auth::user(),
             'search' => '',

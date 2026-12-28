@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Source\Controllers\Web;
 
 use Source\Models\Auth;
+use Source\Services\Shop\Credits;
 use Source\Services\Shop\Customers;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\ShopException;
+use Source\Services\Shop\Wholesale;
 
 /** Área do cliente. */
 class Account extends Base
@@ -21,7 +23,33 @@ class Account extends Base
         }
         $this->page('account', ['title' => 'Minha conta', 'index' => false], [
             'orders' => Db::all('SELECT * FROM shop_orders WHERE user_id=:u ORDER BY id DESC LIMIT 50', ['u' => $customer->id]),
+            'balance' => Credits::balance((int)$customer->id), 'credits' => Credits::of((int)$customer->id), 'reseller' => Wholesale::mode() === 'off' ? null : (Wholesale::request((int)$customer->id) ?? false),
         ]);
+    }
+
+    /** Pedido para comprar no atacado. A pessoa precisa de conta; a loja aprova no painel. */
+    public function reseller(?array $data): void
+    {
+        if (Wholesale::mode() === 'off') {
+            $this->error(['errcode' => '404']);
+            return;
+        }
+        $customer = $this->customer();
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+            if ($customer) {
+                $this->privatePage();
+            }
+            $this->page('reseller', ['title' => 'Atacado', 'description' => 'Cadastro de revendedores.'], ['request' => $customer ? Wholesale::request((int)$customer->id) : null]);
+            return;
+        }
+        $this->submit($data, function () use ($data, $customer): array {
+            if (!$customer) {
+                throw new ShopException('Entre na sua conta de novo.');
+            }
+            $text = fn(string $key): string => preg_replace('/\s+/u', ' ', trim(strip_tags($this->field($data, $key))));
+            Wholesale::ask($customer, $text('company'), $text('document'), $text('state_register'), $text('note'));
+            return ['reload' => true];
+        });
     }
 
     public function login(?array $data): void
@@ -31,12 +59,12 @@ class Account extends Base
                 redirect('/conta');
             }
             $this->privatePage();
-            $this->page('login', ['title' => 'Entrar', 'index' => false], ['next' => ($_GET['ir'] ?? '') === 'finalizar' ? 'finalizar' : '']);
+            $this->page('login', ['title' => 'Entrar', 'index' => false], ['next' => in_array($_GET['ir'] ?? '', ['finalizar', 'atacado'], true) ? $_GET['ir'] : '']);
             return;
         }
         $this->submit($data, function () use ($data): array {
             Customers::login($this->field($data, 'email'), $this->field($data, 'password'));
-            return ['redirect' => url(($data['next'] ?? '') === 'finalizar' ? '/finalizar' : '/conta')];
+            return ['redirect' => url(['finalizar' => '/finalizar', 'atacado' => '/atacado'][$this->field($data, 'next')] ?? '/conta')];
         });
     }
 
@@ -61,7 +89,7 @@ class Account extends Base
                 return ['errors' => $errors];
             }
             Customers::register($person, $this->field($data, 'password'));
-            return ['redirect' => url('/conta')];
+            return ['redirect' => url($this->field($data, 'next') === 'atacado' ? '/atacado' : '/conta')];
         });
     }
 

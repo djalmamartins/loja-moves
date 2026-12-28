@@ -94,6 +94,9 @@ final class Promotions
     public static function rules(int $productId): array
     {
         $rules = [];
+        if (Wholesale::active() || Wholesale::hidden()) {
+            return $rules;
+        }
         foreach (self::tiers() as $tier) {
             if ($tier->category_id === null || isset(self::members((int)$tier->category_id)[$productId])) {
                 $rules[] = self::rule($tier);

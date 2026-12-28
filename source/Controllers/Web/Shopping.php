@@ -24,6 +24,7 @@ use Source\Services\Shop\Store as Profile;
 use Source\Services\Shop\StoreMailer;
 use Source\Services\Shop\Suggestions;
 use Source\Services\Shop\Tracking;
+use Source\Services\Shop\Wholesale;
 use Source\Services\Shop\Zipcodes;
 
 /** Carrinho, frete e fechamento. */
@@ -45,7 +46,7 @@ class Shopping extends Base
         $this->submit($data, function () use ($data): array {
             $cart = Cart::current();
             $id = (int)($data['variant_id'] ?? 0);
-            $quantity = max(1, min(Cart::MAX_PER_ITEM, (int)($data['quantity'] ?? 1)));
+            $quantity = max(1, min(Cart::limit(), (int)($data['quantity'] ?? 1)));
             $cart->add($id, $quantity);
             return ['count' => $cart->count(), 'added' => true, 'event' => $this->added([$id], $quantity), 'suggestions' => array_map(static fn(object $card): array => [
                 'name' => $card->name, 'price' => ($card->price_max > $card->price_min ? 'a partir de ' : '') . Money::format(Money::cents($card->price_min)),
@@ -153,6 +154,14 @@ class Shopping extends Base
         });
     }
 
+    public function credit(?array $data): void
+    {
+        $this->submit($data, static function () use ($data): array {
+            Cart::current()->useCredit(($data['use'] ?? '') === '1');
+            return ['reload' => true];
+        });
+    }
+
     /** Opções de entrega para o carrinho ou, com variant_id, para um único produto. */
     public function freight(?array $data): void
     {
@@ -164,6 +173,9 @@ class Shopping extends Base
             $cart = Cart::current();
             $variantId = (int)($data['variant_id'] ?? 0);
             $summary = $variantId ? Cart::preview($variantId) : $cart->summary();
+            if (Wholesale::hidden()) {
+                throw new ShopException('Entre com sua conta de revendedor para ver o frete.');
+            }
             if (!$summary->items) {
                 throw new ShopException('Seu carrinho está vazio.');
             }
@@ -216,7 +228,7 @@ class Shopping extends Base
             $address = null;
         }
         $this->page('checkout', ['title' => 'Finalizar compra', 'index' => false], [
-            'cart' => $summary, 'payments' => Payments::options(), 'zipcode' => $zipcode, 'address' => $address, 'checkoutKey' => bin2hex(random_bytes(16)),
+            'cart' => $summary, 'payments' => Payments::options($summary->total), 'zipcode' => $zipcode, 'address' => $address, 'checkoutKey' => bin2hex(random_bytes(16)),
             'reminder' => CartReminders::enabled(),
             'events' => [Tracking::event('begin_checkout', $summary->total, array_map(static fn(object $i): array => Tracking::item($i->sku, $i->name, $i->unit, (int)$i->quantity, $i->options_label), $summary->items))],
         ]);
@@ -244,7 +256,7 @@ class Shopping extends Base
             $payment = $data['payment'] ?? '';
             $cart = Cart::current();
             $summary = $cart->summary();
-            if ($summary->total > 0 && !isset(Payments::options()[$payment])) {
+            if ($summary->total > 0 && !isset(Payments::options($summary->total)[$payment])) {
                 $form->errors['payment'] = 'Escolha a forma de pagamento.';
             }
             if ($form->errors) {

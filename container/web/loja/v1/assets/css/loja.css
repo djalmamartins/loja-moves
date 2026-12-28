@@ -483,3 +483,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
 }
 @media(min-width:1500px){.hero__slide>.wrap{width:min(100% - 200px,1640px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.stack--narrow{max-width:560px}
+.summary__credit{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-bottom:12px;padding:10px 12px;border:1px dashed var(--primary);border-radius:var(--radius);font-size:.94rem}
+.summary__blocks{display:grid;gap:6px;margin:0;padding:12px 14px;border-left:5px solid #b3261e;background:#fff;list-style:none;font-size:.94rem}
+.product__info .notice{margin:16px 0}

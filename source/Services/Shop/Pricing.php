@@ -9,13 +9,14 @@ final class Pricing
 {
     public const MAX_PIX_PERCENT = 50;
 
-    public static function pixPercent(): float
+    /** Com $products, só vale se a loja aceita Pix nesse valor. */
+    public static function pixPercent(?int $products = null): float
     {
         $percent = self::percent(Store::setting('payment.pix.discount'));
         if ($percent <= 0) {
             return 0.0;
         }
-        $accepts = array_filter(array_keys(Payments::options()), self::isPix(...));
+        $accepts = array_filter(array_keys(Payments::options($products)), self::isPix(...));
         return $accepts ? min((float)self::MAX_PIX_PERCENT, $percent) : 0.0;
     }
 
@@ -27,7 +28,7 @@ final class Pricing
     /** Desconto do Pix sobre os produtos, já sem os outros descontos. O frete não entra. */
     public static function pixDiscount(int $products): int
     {
-        return Money::percent($products, (string)self::pixPercent());
+        return Money::percent($products, (string)self::pixPercent($products));
     }
 
     /** @return array{count:int,value:int}|null maior parcelamento sem juros para este valor */

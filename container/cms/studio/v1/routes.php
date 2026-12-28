@@ -9,6 +9,11 @@ $route->post("/login", "Studio:login");
 $route->get("/sair", "Studio:logout");
 $route->get("/logoff", "Studio:logout");
 
+$route->get("/login/codigo", "Security:code");
+$route->post("/login/codigo", "Security:code");
+$route->get("/seguranca", "Security:settings");
+$route->post("/seguranca", "Security:settings");
+
 $route->get("/dash", "Studio:dash");
 $route->get("/buscar", "Studio:search");
 $route->get("/blog/home", "Studio:posts");
@@ -92,6 +97,10 @@ foreach (["novidades" => "subscribers", "produto" => "product", "produto/{id}" =
     $route->post("/{$path}", "Shop:{$action}");
 }
 $route->get("/emails/previa/{type}", "Care:mailPreview");
+foreach (["regras" => "rules", "atacado" => "wholesale"] as $path => $action) {
+    $route->get("/{$path}", "Rules:{$action}");
+    $route->post("/{$path}", "Rules:{$action}");
+}
 foreach (["buscas" => "searches", "enderecos" => "redirects", "emails" => "mails"] as $path => $action) {
     $route->get("/{$path}", "Care:{$action}");
     $route->post("/{$path}", "Care:{$action}");

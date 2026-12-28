@@ -167,3 +167,5 @@ html[data-theme=dark] .studio-v2 .studio-btn.primary{background:#7f1fc4;color:#f
 .studio-v2 .studio-theme-toggle ion-icon{color:inherit!important}
 .studio-v2 .studio-version-grid>.studio-panel+.studio-panel{margin-top:0}
 @media(max-width:700px){.studio-v2 .studio-list-filter{flex-flow:row wrap!important}.studio-v2 .studio-list-filter>label{flex:1 0 100%}.studio-v2 .studio-list-filter>select{flex:1 1 0}}
+.cms-login.cms-login--code{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+.cms-login__hint{margin:0;color:#4b5568;font-size:.86rem}

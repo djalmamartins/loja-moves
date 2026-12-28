@@ -114,17 +114,17 @@ class Care extends Shop
         $type = isset(MailTexts::TYPES[$data['type'] ?? '']) ? $data['type'] : 'created';
         $item = static fn(string $name, string $detail): object => (object)['quantity' => 1, 'name' => $name, 'options_label' => $detail, 'detail' => $detail, 'gift' => 0, 'total' => '129.90'];
         header('X-Robots-Tag: noindex');
-        if (in_array($type, ['reminder', 'alert', 'review'], true)) {
-            $texts = MailTexts::get($type, ['nome' => 'Ana', 'pedido' => '000123', 'produto' => 'Produto de exemplo']);
+        if (in_array($type, ['reminder', 'alert', 'review', 'reseller_yes', 'reseller_no'], true)) {
+            $texts = MailTexts::get($type, ['nome' => 'Ana', 'pedido' => '000123', 'produto' => 'Produto de exemplo', 'empresa' => 'Empresa Exemplo']);
             echo StoreMailer::render('exemplo@example.com', [
-                'title' => $texts['title'], 'text' => $texts['text'], 'items' => [$item('Produto de exemplo', 'Tamanho M')], 'link' => url('/'),
-                'button' => ['reminder' => 'Voltar ao carrinho', 'alert' => 'Ver produto', 'review' => 'Avaliar'][$type], 'optout' => $type !== 'alert',
+                'title' => $texts['title'], 'text' => $texts['text'], 'items' => str_starts_with($type, 'reseller') ? [] : [$item('Produto de exemplo', 'Tamanho M')], 'link' => url('/'),
+                'button' => ['reminder' => 'Voltar ao carrinho', 'alert' => 'Ver produto', 'review' => 'Avaliar', 'reseller_yes' => 'Ver produtos', 'reseller_no' => 'Ver meu cadastro'][$type], 'optout' => in_array($type, ['reminder', 'review'], true),
             ]);
             return;
         }
         $order = (object)[
             'number' => '000123', 'customer_name' => 'Ana Exemplo', 'expires_at' => date('Y-m-d H:i:s', time() + 86400), 'public_token' => 'exemplo', 'shipping_provider' => $type === 'pickup' ? 'retirada' : 'tabela',
-            'tracking_code' => $type === 'shipped' ? 'AA123456789BR' : '', 'discount' => '0.00', 'promo_discount' => '0.00', 'promo_label' => '',
+            'tracking_code' => $type === 'shipped' ? 'AA123456789BR' : '', 'discount' => '0.00', 'promo_discount' => '0.00', 'promo_label' => '', 'credit_used' => '0.00',
             'coupon_code' => null, 'pix_discount' => '0.00', 'pix_offer' => '0.00', 'shipping' => '18.00', 'total' => '147.90',
         ];
         echo OrderMailer::render($order, [$item('Produto de exemplo', 'Tamanho M')], $type === 'pickup' ? 'shipped' : $type)[1];

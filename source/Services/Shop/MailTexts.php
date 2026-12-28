@@ -18,6 +18,8 @@ final class MailTexts
         'reminder' => ['Lembrete de carrinho', 'Seu carrinho está guardado', 'Seu carrinho está guardado', 'Você começou uma compra e não terminou. Os itens continuam aqui, mas o estoque não fica reservado.', ['loja']],
         'alert' => ['Produto voltou', '{produto} voltou', 'Chegou de novo', 'Você pediu para avisarmos quando este produto voltasse. Não reservamos a peça: ela fica com quem comprar primeiro.', ['produto', 'loja']],
         'review' => ['Pedido de avaliação', 'O que você achou da sua compra?', 'O que você achou?', 'Sua opinião ajuda quem está escolhendo agora. Leva um minuto.', ['nome', 'pedido', 'loja']],
+        'reseller_yes' => ['Revendedor aprovado', 'Seu cadastro de revendedor foi aprovado', 'Cadastro aprovado', 'Olá, {nome}. Entre na sua conta para ver os preços de atacado.', ['nome', 'empresa', 'loja']],
+        'reseller_no' => ['Revendedor recusado', 'Sobre o seu cadastro de revendedor', 'Não aprovamos o cadastro agora', 'Olá, {nome}. Fale com a gente se quiser corrigir os dados ou tirar dúvidas.', ['nome', 'empresa', 'loja']],
     ];
     public const LIMITS = ['subject' => 150, 'title' => 120, 'text' => 1500];
 
