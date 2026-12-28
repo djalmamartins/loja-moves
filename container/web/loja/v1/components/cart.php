@@ -25,4 +25,4 @@ $missing = $freeOver ? $freeOver - $cart->total : 0;
         <?php if ($cart->sellable): ?><a class="button button--big" href="<?= url('/finalizar') ?>">Finalizar compra</a><?php else: ?><p class="field-error">Ajuste os itens marcados para continuar.</p><?php endif; ?>
         <a class="summary__back" href="<?= url('/loja') ?>">Continuar comprando</a></aside>
 </div><?php endif; ?></div>
-<?php if ($suggestions): ?><section class="wrap section"><header class="section__head"><h2>Combina com o seu carrinho</h2></header><div class="grid"><?php foreach ($suggestions as $item) $this->insert('components/partials/card', ['item' => $item]); ?></div></section><?php endif; ?>
+<?php if ($suggestions): ?><section class="wrap section section--last"><header class="section__head"><h2>Combina com o seu carrinho</h2></header><div class="grid"><?php foreach ($suggestions as $item) $this->insert('components/partials/card', ['item' => $item]); ?></div></section><?php endif; ?>
