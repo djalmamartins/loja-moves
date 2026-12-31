@@ -43,7 +43,12 @@ final class Starter
                     Store::set('site.benefits', self::json($kit['benefits'] ?? self::BENEFITS[$layout['sale'] !== 'cart' ? 'quote' : ($layout['structure'] === 'cardapio' ? 'food' : 'cart')]));
                 }
             }
-            return ['categories' => self::categories($kit['categories']), 'home' => $home];
+            $created = self::categories($kit['categories']);
+            if ($home && !empty($kit['home'])) {
+                Store::forget();
+                HomePage::begin($kit['home'], "Página do modelo {$layout['name']}");
+            }
+            return ['categories' => $created, 'home' => $home];
         });
         Store::forget();
         return $result;

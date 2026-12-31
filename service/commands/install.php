@@ -11,9 +11,11 @@ declare(strict_types=1);
  *
  *   php service/commands/install.php --renovar-demo
  *
+ * --demo carrega os produtos de exemplo do perfil. Numa loja da plataforma, diga qual: --demo=demo-praia.
  * --marca põe o nome da loja no lugar do nome do perfil, com um logo provisório. É como a plataforma cria lojas.
  * --modelo faz a loja nascer com o modelo de um ramo, já com as categorias e os textos dele. Os nomes estão em docs/LAYOUTS.md.
- * --renovar-demo troca as imagens da demonstração já instalada e cria os produtos de exemplo novos.
+ * --renovar-demo troca as imagens da demonstração já instalada e cria os produtos e banners de exemplo novos.
+ * Numa loja da plataforma, diga qual: --renovar-demo=demo-praia.
  * Preços, textos, pedidos e fotos enviadas pelo painel não mudam.
  *
  * A senha vem de ADMIN_PASSWORD. Sem ela, uma senha aleatória é criada e aparece uma única vez no terminal.
@@ -30,6 +32,7 @@ require $root . '/vendor/autoload.php';
 use Source\Models\User;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Db;
+use Source\Services\Shop\HomePage;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Nameplate;
 use Source\Services\Shop\Starter;
@@ -38,7 +41,7 @@ use Source\Services\Shop\Store;
 if (PHP_SAPI !== 'cli') {
     exit(1);
 }
-$options = getopt('', ['email:', 'cpf:', 'nome:', 'modelo:', 'marca:', 'demo', 'renovar-demo']);
+$options = getopt('', ['email:', 'cpf:', 'nome:', 'modelo:', 'marca:', 'demo::', 'renovar-demo::']);
 
 $brand = Store::profile('brand');
 $name = trim((string)($options['marca'] ?? ''));
@@ -84,9 +87,9 @@ if (!Db::value('SELECT 1 FROM faq_channels LIMIT 1')) {
 }
 
 if (isset($options['demo'])) {
-    $folder = "{$root}/database/demo/" . Store::slug();
+    $folder = "{$root}/database/demo/" . (is_string($options['demo']) ? basename($options['demo']) : Store::slug());
     if (!is_file("{$folder}/catalog.php")) {
-        fwrite(STDERR, "Este perfil não tem catálogo de demonstração.\n");
+        fwrite(STDERR, "Não há catálogo de demonstração com esse nome.\n");
         exit(1);
     }
     if (Db::value('SELECT 1 FROM shop_products LIMIT 1')) {
@@ -98,7 +101,7 @@ if (isset($options['demo'])) {
 }
 
 if (isset($options['renovar-demo'])) {
-    $folder = "{$root}/database/demo/" . Store::slug();
+    $folder = "{$root}/database/demo/" . (is_string($options['renovar-demo']) ? basename($options['renovar-demo']) : Store::slug());
     if (!is_file("{$folder}/catalog.php")) {
         fwrite(STDERR, "Este perfil não tem catálogo de demonstração.\n");
         exit(1);
@@ -179,6 +182,14 @@ function loadDemo(array $demo, string $folder, string $root): int
     return Db::transaction(static function () use ($demo, $image): int {
         $categories = [];
         foreach ($demo['categories'] as $i => $category) {
+            // Uma loja que nasceu com um modelo já pode ter a categoria, ainda sem foto.
+            if ($here = (int)Db::value('SELECT id FROM shop_categories WHERE name=:n AND parent_id IS NULL', ['n' => $category['name']])) {
+                $categories[$category['name']] = $here;
+                if (isset($category['image'])) {
+                    Db::run('UPDATE shop_categories SET image=:i WHERE id=:id AND image IS NULL', ['i' => $image($category['image']), 'id' => $here]);
+                }
+                continue;
+            }
             $categories[$category['name']] = Db::insert('shop_categories', [
                 'name' => $category['name'], 'slug' => Catalog::uniqueSlug('shop_categories', $category['name']), 'position' => $i,
                 'description' => $category['description'] ?? null, 'image' => isset($category['image']) ? $image($category['image']) : null,
@@ -188,7 +199,7 @@ function loadDemo(array $demo, string $folder, string $root): int
             demoProduct($product, $categories, $image);
         }
         foreach ($demo['slides'] ?? [] as $i => $slide) {
-            Db::insert('slides', ['cover' => $image($slide['image']), 'cover_mobile' => isset($slide['image_mobile']) ? $image($slide['image_mobile']) : null, 'status' => 'post', 'sort_order' => $i + 1] + array_diff_key($slide, ['image' => 1, 'image_mobile' => 1]));
+            demoSlide($slide, $i, $image);
         }
         foreach ($demo['rates'] ?? [] as $i => $rate) {
             Db::insert('shop_shipping_rates', $rate + ['position' => $i]);
@@ -196,8 +207,29 @@ function loadDemo(array $demo, string $folder, string $root): int
         foreach ($demo['coupons'] ?? [] as $coupon) {
             Db::insert('shop_coupons', $coupon);
         }
+        foreach ($demo['posts'] ?? [] as $i => $post) {
+            $uri = str_slug($post['title']);
+            if (!Db::value('SELECT 1 FROM posts WHERE uri=:u', ['u' => $uri])) {
+                Db::insert('posts', ['title' => $post['title'], 'subtitle' => $post['subtitle'], 'uri' => $uri, 'content' => $post['content'], 'cover' => $image($post['image']), 'status' => 'post', 'post_at' => date('Y-m-d H:i:s', time() - 60 - $i * 86400)]);
+            }
+        }
+        // A página de exemplo só entra enquanto ninguém editou a da loja.
+        if (isset($demo['home']) && !HomePage::draft() && !array_filter(HomePage::versions(), static fn(object $version): bool => $version->author !== null)) {
+            HomePage::begin(array_map(static function (array $section) use ($categories): array {
+                if (str_starts_with((string)($section['source'] ?? ''), 'category:')) {
+                    $section['source'] = 'category:' . $categories[substr($section['source'], 9)];
+                }
+                return $section;
+            }, $demo['home']), 'Página da demonstração');
+        }
         return count($demo['products']);
     });
+}
+
+/** Põe na loja um banner da demonstração. */
+function demoSlide(array $slide, int $i, callable $image): void
+{
+    Db::insert('slides', ['cover' => $image($slide['image']), 'cover_mobile' => isset($slide['image_mobile']) ? $image($slide['image_mobile']) : null, 'status' => 'post', 'sort_order' => $i + 1] + array_diff_key($slide, ['image' => 1, 'image_mobile' => 1]));
 }
 
 /** @return array{0:int,1:int} produtos com imagem trocada e produtos criados */
@@ -235,7 +267,13 @@ function renewDemo(array $demo, string $folder, string $root): array
             demoPhotos($id, $product, $image);
             $updated++;
         }
-        foreach ($demo['slides'] ?? [] as $slide) {
+        // Banner novo só entra em loja que ainda mostra algum da demonstração.
+        $showing = (bool)Db::value("SELECT 1 FROM slides WHERE cover LIKE 'images/demo/%' LIMIT 1");
+        foreach ($demo['slides'] ?? [] as $i => $slide) {
+            if ($showing && !Db::value('SELECT 1 FROM slides WHERE uri=:u', ['u' => $slide['uri']])) {
+                demoSlide($slide, $i, $image);
+                continue;
+            }
             Db::run("UPDATE slides SET cover=:c, cover_mobile=COALESCE(cover_mobile, :m) WHERE uri=:u AND cover LIKE 'images/demo/%'", ['c' => $image($slide['image']), 'm' => isset($slide['image_mobile']) ? $image($slide['image_mobile']) : null, 'u' => $slide['uri']]);
         }
         // Chamadas salvas no painel com as imagens antigas do tema passam para o formato novo.
