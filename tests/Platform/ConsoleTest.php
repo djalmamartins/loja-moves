@@ -1,0 +1,185 @@
+<?php
+
+declare(strict_types=1);
+
+namespace LojaTests\Platform;
+
+use PDO;
+use PHPUnit\Framework\Attributes\Depends;
+use Source\Support\Totp;
+
+/** O painel da Moves: quem entra, o que a tela consegue fazer e o que nem ela alcança. */
+final class ConsoleTest extends PlatformCase
+{
+    private const EMAIL = 'equipe@example.com';
+
+    private static string $password;
+    private static string $jar = '';
+    private static string $csrf = '';
+    private static string $key;
+
+    public function testTheDoorAsksForPasswordAndPhone(): void
+    {
+        self::invite();
+        foreach (['/', '/nova', '/planos', '/loja/qualquer', '/andamento'] as $path) {
+            [$status, $headers] = self::http(self::host(), $path);
+            self::assertSame(303, $status, $path);
+            self::assertContains('Location: /entrar', $headers, $path);
+        }
+        self::visit('/entrar');
+        self::send('/entrar', ['email' => self::EMAIL, 'password' => 'errada']);
+        self::assertStringContainsString('não conferem', self::visit('/entrar')[2]);
+
+        self::send('/entrar', ['email' => self::EMAIL, 'password' => self::$password]);
+        self::assertContains('Location: /codigo', self::visit('/')[1], 'Só a senha não abre o painel.');
+        preg_match('~<code>([A-Z2-7 ]+)</code>~', self::visit('/codigo')[2], $key);
+        self::$key = str_replace(' ', '', $key[1]);
+        self::send('/codigo', ['code' => '000000']);
+        self::assertSame(303, self::visit('/')[0]);
+
+        $code = Totp::code(self::$key, intdiv(time(), 30));
+        self::send('/codigo', ['code' => $code]);
+        self::assertSame(200, self::visit('/')[0]);
+
+        // Outra pessoa, com a senha e o mesmo código já usado, não entra nem vê a chave do celular.
+        $mine = [self::$jar, self::$csrf];
+        [self::$jar, self::$csrf] = ['', ''];
+        self::visit('/entrar');
+        self::send('/entrar', ['email' => self::EMAIL, 'password' => self::$password]);
+        $page = self::visit('/codigo');
+        self::assertSame(200, $page[0]);
+        self::assertStringNotContainsString('<code>', $page[2]);
+        self::$pdo->exec('UPDATE `' . self::$env['PLATFORM_DB_NAME'] . '`.platform_admins SET last_login_at=NULL');
+        self::send('/codigo', ['code' => $code]);
+        self::assertSame(303, self::visit('/')[0]);
+        [self::$jar, self::$csrf] = $mine;
+    }
+
+    #[Depends('testTheDoorAsksForPasswordAndPhone')]
+    public function testAStoreIsBornFromTheScreen(): void
+    {
+        self::send('/planos', ['name' => 'Teste', 'price' => '1.099,90', 'active' => '1']);
+        self::assertStringContainsString('R$ 1.099,90', self::visit('/planos')[2]);
+        $form = ['name' => 'Loja <b>nova</b>', 'slug' => self::slug('tela'), 'host' => self::domain('tela'), 'email' => 'dona@example.com', 'cpf' => '529.982.247-25', 'model' => 'pet-shop', 'plan' => '1'];
+        foreach (['cpf' => '11111111111', 'slug' => 'painel', 'host' => self::host(), 'model' => 'nao-existe'] as $field => $wrong) {
+            self::send('/nova', [$field => $wrong] + $form);
+            self::assertStringContainsString('class="notice error"', self::visit('/nova')[2], $field);
+        }
+        self::assertSame(0, (int)self::central('SELECT COUNT(*) FROM tenant_requests'));
+
+        self::send('/nova', $form);
+        self::assertSame(404, self::get('tela', '/')[0], 'A tela só anota; quem cria é o comando.');
+        self::assertStringNotContainsString('52998224725', (string)self::central('SELECT payload FROM tenant_requests'));
+        self::ok(self::platform('atender'));
+        self::assertSame('done', self::central('SELECT status FROM tenant_requests'));
+        self::assertNull(self::central('SELECT payload FROM tenant_requests'));
+        self::assertSame(200, self::get('tela', '/')[0]);
+        self::assertSame(self::EMAIL, self::central("SELECT actor FROM tenant_events WHERE event='created'"));
+
+        $list = self::visit('/')[2];
+        self::assertStringContainsString('Loja &lt;b&gt;nova&lt;/b&gt;', $list);
+        self::assertStringContainsString('R$ 1.099,90', $list);
+    }
+
+    #[Depends('testAStoreIsBornFromTheScreen')]
+    public function testTheAccessLinkShowsOnceAndOpensOnlyThatStore(): void
+    {
+        $page = '/loja/' . self::slug('tela');
+        self::send($page, ['action' => 'reveal']);
+        self::assertSame(1, preg_match('~value="http://([^/"]+)(/conta/nova-senha/[0-9a-f]+)"~', self::visit($page)[2], $link));
+        self::assertStringNotContainsString($link[2], self::visit($page)[2]);
+        self::assertNull(self::central('SELECT result FROM tenant_requests'));
+        self::assertSame(self::domain('tela'), $link[1]);
+
+        [, $headers, $body] = self::get('tela', $link[2]);
+        $cookie = self::cookie($headers);
+        self::http(self::domain('tela'), $link[2], ["Cookie: {$cookie}", 'X-Requested-With: XMLHttpRequest'], self::fields($body) + ['password' => 'senha-da-dona-1', 'password_re' => 'senha-da-dona-1', 'password_confirm' => 'senha-da-dona-1']);
+        [, $headers, $body] = self::get('tela', '/painel/login');
+        $cookie = self::cookie($headers);
+        [, $headers] = self::http(self::domain('tela'), '/painel/login', ["Cookie: {$cookie}", 'X-Requested-With: XMLHttpRequest'], self::fields($body) + ['email' => 'dona@example.com', 'password' => 'senha-da-dona-1']);
+        self::assertSame(200, self::get('tela', '/painel/dash', self::cookie($headers) ?: $cookie)[0]);
+    }
+
+    #[Depends('testAStoreIsBornFromTheScreen')]
+    public function testSuspendingFromTheScreenWaitsForTheCommand(): void
+    {
+        $page = '/loja/' . self::slug('tela');
+        self::send($page, ['action' => 'suspend']);
+        self::send($page, ['action' => 'suspend']);
+        self::assertSame(1, (int)self::central("SELECT COUNT(*) FROM tenant_requests WHERE kind='suspend'"), 'Clique duplo vira um pedido só.');
+        self::ok(self::platform('atender'));
+        self::assertSame(503, self::get('tela', '/')[0]);
+        self::send($page, ['action' => 'resume']);
+        self::ok(self::platform('atender'));
+        self::assertSame(200, self::get('tela', '/')[0]);
+    }
+
+    #[Depends('testTheDoorAsksForPasswordAndPhone')]
+    public function testAFormFromAnotherPageIsRefused(): void
+    {
+        $before = self::central('SELECT COUNT(*) FROM plans');
+        self::http(self::host(), '/planos', ['Cookie: ' . self::$jar], ['name' => 'Intruso', 'price' => '1,00', 'csrf' => 'x']);
+        self::assertSame($before, self::central('SELECT COUNT(*) FROM plans'));
+        self::visit('/planos');
+    }
+
+    public function testTheScreenUserNeverReachesStorePasswordsOrDatabases(): void
+    {
+        $user = self::$env['PLATFORM_DB_USER'] . '_painel';
+        $pdo = new PDO('mysql:host=' . CONF_DB_HOST . ';port=' . CONF_DB_PORT . ';dbname=' . self::$env['PLATFORM_DB_NAME'], $user, hash_hmac('sha256', 'painel-da-moves', self::$env['PLATFORM_KEY']), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        self::assertNotFalse($pdo->query('SELECT slug FROM tenants'));
+        foreach (['SELECT db_pass FROM tenants', 'SELECT app_key FROM tenants', "UPDATE tenants SET status='active'", 'DELETE FROM tenant_domains', 'UPDATE tenant_events SET actor=NULL', "INSERT INTO platform_admins (name,email,password) VALUES ('x','x','x')", 'SELECT * FROM mysql.user', 'CREATE DATABASE `' . self::$prefix . 'x`'] as $sql) {
+            try {
+                $pdo->query($sql);
+                self::fail("Devia ser negado: {$sql}");
+            } catch (\PDOException $exception) {
+                self::assertContains((int)$exception->errorInfo[1], [1044, 1142, 1143], $sql);
+            }
+        }
+        // E o usuário do site não alcança a equipe nem os pedidos.
+        $site = new PDO('mysql:host=' . CONF_DB_HOST . ';port=' . CONF_DB_PORT . ';dbname=' . self::$env['PLATFORM_DB_NAME'], self::$env['PLATFORM_DB_USER'], self::$env['PLATFORM_DB_PASS'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $this->expectException(\PDOException::class);
+        $site->query('SELECT * FROM platform_admins');
+    }
+
+    private static function host(): string
+    {
+        return self::$env['PLATFORM_HOST'];
+    }
+
+    private static function invite(): void
+    {
+        $result = self::platform('equipe', '--email=' . self::EMAIL, '--nome=Equipe');
+        self::ok($result);
+        self::assertSame(1, preg_match('/: ([0-9a-f]{16})/', $result[1], $match));
+        self::$password = $match[1];
+    }
+
+    private static function visit(string $path): array
+    {
+        return self::keep(self::http(self::host(), $path, self::$jar !== '' ? ['Cookie: ' . self::$jar] : []));
+    }
+
+    private static function send(string $path, array $form): array
+    {
+        return self::keep(self::http(self::host(), $path, ['Cookie: ' . self::$jar], $form + ['csrf' => self::$csrf]));
+    }
+
+    private static function keep(array $answer): array
+    {
+        self::$jar = self::cookie($answer[1]) ?: self::$jar;
+        // Entrar troca a sessão e o código do formulário junto: o próximo vem da página seguinte.
+        if (preg_match('/name="csrf" value="([0-9a-f]+)"/', $answer[2], $match)) {
+            self::$csrf = $match[1];
+        } elseif ($answer[0] === 303 && self::cookie($answer[1]) !== '') {
+            self::visit('/codigo');
+            self::visit('/');
+        }
+        return $answer;
+    }
+
+    private static function central(string $sql): mixed
+    {
+        return self::$pdo->query(preg_replace('/ (FROM) (\w+)/', ' $1 `' . self::$env['PLATFORM_DB_NAME'] . '`.$2', $sql, 1))->fetchColumn();
+    }
+}

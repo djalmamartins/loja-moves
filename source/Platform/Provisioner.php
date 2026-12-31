@@ -13,6 +13,8 @@ final class Provisioner
     private const RESERVED = ['admin', 'ajuda', 'api', 'app', 'assinar', 'blog', 'central', 'cdn', 'conta', 'email', 'ftp', 'imap', 'loja', 'mail', 'moves', 'moveshop', 'painel', 'pop', 'smtp', 'status', 'suporte', 'teste', 'www'];
 
     private PDO $pdo;
+    /** Quem pediu, para o histórico da loja. */
+    public string $actor = 'linha de comando';
 
     /** @param callable(string):void $say */
     public function __construct(private $say)
@@ -40,26 +42,26 @@ final class Provisioner
         foreach (['tenants', 'tenant_domains'] as $table) {
             $this->pdo->exec("GRANT SELECT ON `{$name}`.`{$table}` TO {$this->account($user)}");
         }
+        $console = Central::consoleUser();
+        $this->user($console, Central::consolePassword());
+        foreach ([
+            'SELECT (id, slug, name, status, profile, model, owner_email, plan_id, created_at), UPDATE (plan_id) ON `tenants`', 'SELECT ON `tenant_domains`', 'SELECT, INSERT ON `tenant_events`',
+            'SELECT, INSERT, UPDATE, DELETE ON `tenant_requests`', 'SELECT, INSERT, UPDATE ON `plans`', 'SELECT, UPDATE ON `platform_admins`', 'SELECT, INSERT, UPDATE, DELETE ON `platform_attempts`',
+        ] as $grant) {
+            $this->pdo->exec('GRANT ' . str_replace(' ON `', " ON `{$name}`.`", $grant) . " TO {$this->account($console)}");
+        }
         ($this->say)('Banco central pronto.');
     }
 
     /** Registra a loja e cria banco, usuário e pastas. Rodar de novo continua de onde parou. */
     public function create(string $slug, string $name, string $email, string $domain, string $profile, ?string $model): Tenant
     {
-        if (!preg_match('/^[a-z](?:[a-z0-9]|-(?=[a-z0-9])){2,39}$/', $slug) || in_array($slug, self::RESERVED, true)) {
-            throw new PlatformException('Nome curto inválido ou reservado. Use de 3 a 40 letras minúsculas, números e hífens, começando por letra.');
-        }
         $name = trim($name);
-        if ($name === '' || mb_strlen($name) > 120) {
-            throw new PlatformException('Informe o nome da loja, com até 120 caracteres.');
-        }
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new PlatformException('Informe o e-mail do lojista.');
-        }
+        self::check($slug, $name, $email);
         if (!preg_match('/^[a-z0-9-]+$/', $profile) || !is_file(dirname(__DIR__, 2) . "/config/lojas/{$profile}.php")) {
             throw new PlatformException("Perfil não encontrado em config/lojas: {$profile}");
         }
-        $host = $this->validHost($domain);
+        $host = self::validHost($domain);
         $this->central();
 
         $tenant = Tenants::bySlug($slug, $this->pdo);
@@ -128,11 +130,25 @@ final class Provisioner
         $this->event($tenant->id, $status);
     }
 
+    /** Muda a situação só se ela ainda é a esperada. */
+    public function change(string $slug, string $from, string $to): void
+    {
+        if ($this->tenant($slug)->status !== $from) {
+            throw new PlatformException($from === Tenant::ACTIVE ? 'Só dá para suspender uma loja que está no ar.' : 'Só dá para reativar uma loja suspensa.');
+        }
+        $this->status($slug, $to);
+    }
+
+    public function plan(string $slug, ?int $plan): void
+    {
+        $this->pdo->prepare('UPDATE tenants SET plan_id=? WHERE id=?')->execute([$plan, $this->tenant($slug)->id]);
+    }
+
     /** Acrescenta um endereço à loja. O principal é o que os clientes veem; os outros levam a ele. */
     public function domain(string $slug, string $domain, bool $primary): void
     {
         $tenant = $this->tenant($slug);
-        $host = $this->validHost($domain);
+        $host = self::validHost($domain);
         $owner = $this->pdo->prepare('SELECT tenant_id FROM tenant_domains WHERE host=?');
         $owner->execute([$host]);
         $owner = $owner->fetchColumn();
@@ -169,9 +185,68 @@ final class Provisioner
         return Tenants::bySlug($slug, $this->pdo) ?? throw new PlatformException("Loja não encontrada: {$slug}");
     }
 
-    private function validHost(string $domain): string
+    /** O que dá para conferir antes de mexer em qualquer banco. O painel usa as mesmas regras. */
+    public static function check(string $slug, string $name, string $email): void
     {
-        return Tenants::host($domain) ?: throw new PlatformException('Informe o endereço da loja sem http, por exemplo: minhaloja.com.br');
+        if (!preg_match('/^[a-z](?:[a-z0-9]|-(?=[a-z0-9])){2,39}$/D', $slug) || in_array($slug, self::RESERVED, true)) {
+            throw new PlatformException('Nome curto inválido ou reservado. Use de 3 a 40 letras minúsculas, números e hífens, começando por letra.');
+        }
+        if ($name === '' || mb_strlen($name) > 120) {
+            throw new PlatformException('Informe o nome da loja, com até 120 caracteres.');
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new PlatformException('Informe o e-mail do lojista.');
+        }
+    }
+
+    public static function validHost(string $domain): string
+    {
+        $host = Tenants::host($domain) ?: throw new PlatformException('Informe o endereço da loja sem http, por exemplo: minhaloja.com.br');
+        if ($host === Central::consoleHost()) {
+            throw new PlatformException('Este endereço é o do painel da Moves.');
+        }
+        return $host;
+    }
+
+    /** Monta a loja por dentro e a põe no ar. @param array<string,string> $env */
+    public function open(Tenant $tenant, string $name, string $email, string $cpf, ?string $model, array $env = []): void
+    {
+        [$code] = $this->inside($tenant, 'service/commands/install.php', ["--marca={$name}", "--email={$email}", "--cpf={$cpf}", ...($model ? ["--modelo={$model}"] : [])], $env);
+        if ($code !== 0) {
+            throw new PlatformException("A criação parou no meio. A loja {$tenant->slug} segue fechada; corrija e tente de novo para continuar.");
+        }
+        $this->status($tenant->slug, Tenant::ACTIVE);
+    }
+
+    /** Roda um comando dentro de uma loja só. @return array{0:int,1:string} código de saída e a última linha escrita */
+    public function inside(Tenant $tenant, string $script, array $arguments = [], array $env = [], bool $quiet = false): array
+    {
+        $root = dirname(__DIR__, 2);
+        $process = proc_open([PHP_BINARY, "{$root}/{$script}", ...$arguments], [1 => ['pipe', 'w'], 2 => STDERR], $pipes, $root, ['LOJA' => $tenant->slug] + $env + getenv());
+        if (!is_resource($process)) {
+            return [1, ''];
+        }
+        $last = '';
+        while (($line = fgets($pipes[1])) !== false) {
+            $last = rtrim($line);
+            if (!$quiet) {
+                ($this->say)($last);
+            }
+        }
+        return [proc_close($process), $last];
+    }
+
+    /** Endereço, válido por sete dias, em que o lojista escolhe a senha do painel. */
+    public function accessLink(string $slug): string
+    {
+        $tenant = $this->tenant($slug);
+        $email = $this->pdo->prepare('SELECT owner_email FROM tenants WHERE id=?');
+        $email->execute([$tenant->id]);
+        [$code, $link] = $this->inside($tenant, 'service/commands/access-link.php', [(string)$email->fetchColumn()], [], true);
+        if ($code !== 0 || !filter_var($link, FILTER_VALIDATE_URL)) {
+            throw new PlatformException('O e-mail do lojista não tem mais conta no painel da loja.');
+        }
+        return $link;
     }
 
     private function central(): void
@@ -208,6 +283,6 @@ final class Provisioner
 
     private function event(int $tenantId, string $event, ?string $detail = null): void
     {
-        $this->pdo->prepare('INSERT INTO tenant_events (tenant_id, event, detail) VALUES (?, ?, ?)')->execute([$tenantId, $event, $detail]);
+        $this->pdo->prepare('INSERT INTO tenant_events (tenant_id, event, detail, actor) VALUES (?, ?, ?, ?)')->execute([$tenantId, $event, $detail, $this->actor]);
     }
 }

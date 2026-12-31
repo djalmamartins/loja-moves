@@ -69,6 +69,18 @@ final class Customers
         (new Email())->bootstrap('Crie uma nova senha', $html, $user->email, $user->first_name)->queue();
     }
 
+    /** Endereço, válido por sete dias, em que alguém da equipe da loja escolhe a senha. Só para os comandos. */
+    public static function invite(string $email): ?string
+    {
+        $id = Db::value('SELECT id FROM users WHERE email=:e AND level>=5', ['e' => mb_strtolower(trim($email))]);
+        if (!$id) {
+            return null;
+        }
+        $code = bin2hex(random_bytes(32));
+        Db::run('UPDATE users SET forget=:f WHERE id=:id', ['f' => hash('sha256', $code) . '|' . (time() + 7 * 86400), 'id' => $id]);
+        return url("/conta/nova-senha/{$code}");
+    }
+
     public static function resetIsValid(string $code): bool
     {
         return self::resetOwner($code) !== null;

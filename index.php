@@ -1,4 +1,10 @@
 <?php
+require __DIR__ . "/source/Platform/load.php";
+if (\Source\Platform\Gate::isConsole()) {
+    require __DIR__ . "/source/Platform/Console.php";
+    (new \Source\Platform\Console())->run();
+    exit;
+}
 ob_start();
 require __DIR__ . "/vendor/autoload.php";
 

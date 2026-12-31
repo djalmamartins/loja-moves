@@ -17,6 +17,12 @@ final class Gate
         return PHP_SAPI === 'cli' ? self::fromCommand() : self::fromRequest();
     }
 
+    /** O endereço pedido é o do painel da Moves? */
+    public static function isConsole(): bool
+    {
+        return Central::enabled() && Central::consoleHost() !== '' && Tenants::host((string)($_SERVER['HTTP_HOST'] ?? '')) === Central::consoleHost();
+    }
+
     public static function fromCommand(): Tenant
     {
         $slug = (string)getenv('LOJA');
