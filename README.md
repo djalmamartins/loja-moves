@@ -106,6 +106,18 @@ php service/commands/database-migrate.php apply
 
 Faça uma cópia do banco antes. Para trocar também as imagens da demonstração pelas novas, rode `php service/commands/install.php --renovar-demo`. O comando também cria os produtos novos da demonstração e não mexe em preços, textos, pedidos nem nas fotos enviadas pelo painel. O painel saiu de `/studio` e foi para `/painel`; o endereço antigo redireciona. Quem já conectou o Mercado Livre precisa trocar o endereço de retorno no aplicativo de lá para `/painel/loja/canais/mercadolivre/retorno`.
 
+### Loja da Tribo com o catálogo de exemplo anterior
+
+Depois dos comandos acima, com cópia do banco e da pasta `storage`, rode uma vez:
+
+```bash
+php service/commands/trocar-demo.php
+```
+
+Ele arquiva os produtos de exemplo antigos, sem apagar, cria os novos com as cores, troca categorias, banners e página inicial e leva os endereços antigos para as categorias novas. A página de antes e o rascunho aberto ficam nas versões, em **Página inicial**. Pedidos, clientes, cupons, pagamentos, entregas e configurações não mudam. Numa loja que já passou pela troca, o mesmo comando leva só os ajustes posteriores da página inicial e das marcas. Produtos criados por você continuam à venda e aparecem listados no fim.
+
+Preços, tamanhos, estoques, medidas, pesos e descrições dos produtos novos são exemplos. Composição e código fiscal (NCM) ficam vazios até você preencher.
+
 ## Antes de vender de verdade
 
 Leia [docs/INTEGRACOES.md](docs/INTEGRACOES.md). Em resumo: use `APP_ENV=production` e HTTPS, cadastre as credenciais no painel, faça uma compra real de valor baixo, revise os textos legais e tenha um emissor de nota fiscal, porque a loja ainda não emite NF-e.
@@ -121,18 +133,21 @@ Os testes criam e apagam tabelas só em bancos com nome terminado em `_test`. Co
 
 ## Licenças de terceiros
 
-Archivo, Inter, Montserrat, Road Rage e Manrope (OFL) e Ionicons (MIT), com os textos ao lado dos arquivos. As imagens de produto, categoria, campanha e galeria são modelos 3D feitos para a demonstração, com a marca LOJ: troque pelas fotos dos produtos reais. A foto do banner principal veio do projeto original da Loja da Tribo: confira a licença dela antes de usar comercialmente. A logo da Tribo está em curvas, a partir da fonte Adonais, publicada para uso pessoal: o arquivo da fonte não acompanha o projeto, e a licença comercial precisa ser resolvida antes de vender ou publicar uma loja com essa logo.
+Archivo, Inter, Montserrat, Road Rage e Manrope (OFL) e Ionicons (MIT), com os textos ao lado dos arquivos. As imagens de produto, categoria, campanha e galeria da Loja da Tribo foram enviadas pelo dono da loja, que informou tê-las produzido; aqui ficam só versões reduzidas para a web. A foto da pista de skate, usada em um banner e na categoria Skate, é a mesma do projeto original da Loja da Tribo: confira a licença dela antes de usar comercialmente. A logo da Tribo está em curvas, a partir da fonte Adonais, publicada para uso pessoal: o arquivo da fonte não acompanha o projeto, e a licença comercial precisa ser resolvida antes de vender ou publicar uma loja com essa logo.
 
 ## Medidas das imagens
 
 | Imagem | Medida |
 | --- | --- |
-| Banner do topo, computador | 1920 × 850 |
+| Banner do topo, computador | 1920 × 850. Arte que já traz o texto: até 1920 × 640, aparece inteira |
 | Banner do topo, celular | 1080 × 1350, com a metade de cima livre para o texto |
 | Categoria | 800 × 800 |
+| Marca | 1200 × 800 |
 | Chamada | 1200 × 650 |
+| Arte com texto no meio da página | 1920 × 640; celular 1080 × 1350 |
+| Arte do rodapé (`signature_image` no perfil) | 640 de largura, fundo transparente |
 | Fundo da newsletter | 1920 × 450 |
 | Galeria | 800 × 800 |
 | Produto | 1200 × 1200, fundo #F5F5F5 |
 
-Prefira WebP. Textos, preços e botões ficam em HTML, nunca na imagem.
+Prefira WebP. Textos, preços e botões ficam em HTML; a exceção são as artes que já trazem o texto: no topo, com **Texto sobre a imagem** desmarcado; no meio da página, com **A arte já traz o texto** marcado.

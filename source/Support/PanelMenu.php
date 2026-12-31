@@ -25,6 +25,7 @@ final class PanelMenu
         'produtos' => ['label' => 'Produtos', 'icon' => 'shirt-outline', 'section' => 'Gestão', 'items' => [
             ['loja-produtos', '/painel/loja/produtos', 'Produtos', 'shop.catalog'],
             ['loja-categorias', '/painel/loja/categorias', 'Categorias', 'shop.catalog'],
+            ['loja-marcas', '/painel/loja/marcas', 'Marcas', 'shop.catalog'],
             ['loja-avaliacoes', '/painel/loja/avaliacoes', 'Avaliações', 'shop.marketing'],
         ]],
         'clientes' => ['label' => 'Clientes', 'icon' => 'people-outline', 'section' => 'Gestão', 'items' => [

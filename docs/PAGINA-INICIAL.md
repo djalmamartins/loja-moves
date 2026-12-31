@@ -16,7 +16,7 @@ Fica em **Loja virtual, Página inicial**. À esquerda estão as seções; ao la
 | --- | --- |
 | Banners do topo | O carrossel, com os banners da tela própria |
 | Vitrine de produtos | Em destaque, mais novos, em oferta ou de uma categoria. Até 5, 10 ou 15 produtos, em grade ou em carrossel com setas |
-| Chamadas com imagem | Até seis imagens grandes com botão |
+| Chamadas com imagem | Até seis imagens grandes com botão. Com **A arte já traz o texto**, a imagem aparece inteira, na largura do conteúdo, e vira o link |
 | Atalhos de categoria | As categorias escolhidas ou as primeiras do menu |
 | Vídeo com produto | Até quatro vídeos do YouTube ou do Vimeo, deitados ou em pé, com o produto que aparece neles |
 | Depoimentos | As avaliações aprovadas com texto e nota 4 ou 5, ou textos escritos pela loja |

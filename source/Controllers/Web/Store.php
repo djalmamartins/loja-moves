@@ -6,6 +6,7 @@ namespace Source\Controllers\Web;
 
 use Source\Models\Faq\Question;
 use Source\Services\Shop\Banners;
+use Source\Services\Shop\Brands;
 use Source\Services\Shop\Bundles;
 use Source\Services\Shop\Campaigns;
 use Source\Services\Shop\Cart;
@@ -93,7 +94,7 @@ class Store extends Base
 
     public function brands(): void
     {
-        $this->page('brands', ['title' => 'Marcas']);
+        $this->page('brands', ['title' => 'Marcas', 'path' => '/marcas'], ['brands' => Brands::all()]);
     }
 
     public function favorites(): void
@@ -163,6 +164,7 @@ class Store extends Base
             // Combinações de filtro geram infinitas páginas iguais: só a listagem limpa vai para o buscador.
             'index' => !$query,
         ], [
+            'brand' => !$category && !$offers && $search === '' ? Brands::find($brand) : null,
             'title' => $title, 'category' => $category, 'banner' => $category ? (Banners::shown('category', $category)[0] ?? null) : null, 'products' => $found['items'], 'total' => $found['total'], 'available' => $available, 'options' => $options,
             'sort' => $sort, 'search' => $search, 'path' => $path, 'query' => $query, 'pageNumber' => $page, 'pages' => $pages,
         ]);
