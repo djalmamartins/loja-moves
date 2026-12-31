@@ -1,0 +1,94 @@
+/* Estrutura Serviços: orçamento no lugar do carrinho. Entra depois de estrutura.css. */
+.wrap{width:min(1360px,100% - 48px)}
+.site-header .wrap{min-height:88px;gap:20px}
+.site-logo img{height:46px}
+.menu{gap:0 clamp(14px,1.35vw,20px)}
+.menu a,.menu__item>.menu__label{font-size:.92rem;font-weight:500}
+.site-header__actions{gap:4px}
+.serv-ask{min-height:44px;margin-left:10px;padding-inline:20px;white-space:nowrap}
+.shop-notice{background:var(--wash);color:var(--ink)}
+@media(min-width:901px){.mega__tabs{width:min(1360px,100% - 48px)}}
+
+.hero--split{background:var(--wash)}
+.hero--split .hero__slide{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);min-height:clamp(420px,37vw,560px)}
+.hero--split .hero__text{padding-left:max(24px,50vw - 680px)}
+.hero--split h1,.hero--split h2{font-size:clamp(2.4rem,4.3vw,4.1rem)}
+.hero--split .hero__dots{left:calc(max(24px,50vw - 680px) - 4px)}
+.hero--split .button--accent{min-height:52px;padding-inline:28px}
+
+/* Áreas de atuação */
+.shortcuts{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;padding-top:0;margin-top:-34px;position:relative}
+.shortcuts a{padding:16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--paper)}
+.shortcuts a:hover{border-color:var(--primary)}
+.shortcuts span{width:64px;height:64px;margin-bottom:14px;border-radius:max(calc(var(--radius) - 4px),0px)}
+.shortcuts strong{font-size:1.02rem}
+main>:first-child.shortcuts,.section+.shortcuts,.benefits+.shortcuts{margin-top:36px}
+
+/* Lista de serviços: título à esquerda, serviços à direita */
+@media(min-width:901px){
+    .services .section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:56px;align-items:start}
+    .services .section__head{position:sticky;top:120px;display:block}
+    .services .section__head h2{margin-bottom:14px;font-size:clamp(1.9rem,2.9vw,2.7rem)}
+}
+.services .grid{grid-template-columns:minmax(0,1fr);gap:0;border-top:1px solid var(--line)}
+.service{background:none}
+.service>a{padding:0}
+.service__text{display:flex;min-width:0;flex:1;flex-direction:column}
+.service__text>strong{font-size:1.2rem}
+.service .card__subtitle{margin-top:6px;font-size:.98rem;line-height:1.45}
+.service__more{display:inline-flex;align-items:center;gap:8px;color:var(--primary);font-size:.95rem;font-weight:700}
+.service__more svg{width:18px;height:18px}
+.service__end{display:flex;flex-direction:column;gap:8px}
+.service .price{font-size:1.15rem}
+.service .price s,.service .price small{display:block;font-size:.86rem;line-height:1.3}
+.services .service{border-bottom:1px solid var(--line);border-radius:0}
+.services .service>a{flex-direction:row;align-items:center;gap:24px;padding:18px 0}
+.services .card__image{width:112px;flex:none;margin:0;border-radius:var(--radius);background:var(--wash)}
+.services .service__end{align-items:flex-end;text-align:right}
+/* Nas outras páginas, em cartões */
+.listing .service,.product~.section .service{border:1px solid var(--line);background:var(--paper)}
+.listing .service:hover,.product~.section .service:hover{border-color:var(--primary)}
+.listing .service>a,.product~.section .service>a{padding:14px 14px 18px}
+.listing .service__text,.product~.section .service__text{padding-bottom:16px}
+.listing .grid--three{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.listing .card__image,.product~.section .card__image{border-radius:max(calc(var(--radius) - 4px),0px);background:var(--wash);aspect-ratio:4/3}
+[data-sale=quote] .filters__price,[data-sale=quote] .listing__head form{display:none}
+
+/* Página do serviço */
+.product{gap:64px}
+.gallery__main{aspect-ratio:1.1}
+.service-facts{margin:24px 0;padding:18px 0;border-block:1px solid var(--line)}
+.service-ask{margin-top:24px}
+form+.service-ask{margin-top:12px}
+.product .stock:empty{display:none}
+.service-about{margin-top:28px;font-size:1.06rem}
+
+.benefits{margin-top:40px}
+.benefits .wrap{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));padding-block:28px;border-block:1px solid var(--line)}
+.benefits .wrap>div+div{border:0}
+.benefits svg{width:32px;height:32px;color:var(--primary)}
+/* Seis itens de menu não cabem ao lado do logo e do botão: o menu desce para a linha dele */
+@media(min-width:901px) and (max-width:1420px){
+    .site-header>.wrap{flex-wrap:wrap;gap:0 20px;padding-top:12px}
+    .site-header>.wrap .menu{order:6;flex-basis:100%;justify-content:flex-start}
+}
+@media(max-width:900px){
+    .wrap{width:calc(100% - 32px)}
+    .site-header .wrap{min-height:0;gap:0 6px}
+    .site-logo img{height:36px}
+    .serv-ask{min-height:44px;margin-left:4px;padding-inline:14px;font-size:.92rem}
+    .hero--split .hero__slide{grid-template-columns:minmax(0,1fr);min-height:0}
+    .hero--split .hero__text{padding:32px 16px 16px}
+    .hero--split .hero__dots{left:0}
+    .shortcuts{margin-top:20px}
+    .shortcuts a{width:150px;flex:none;padding:12px}
+    .shortcuts span{width:52px;height:52px;margin-bottom:10px}
+    .services .service>a{flex-wrap:wrap;gap:12px 14px;align-items:flex-start}
+    .services .card__image{width:84px}
+    .services .service__text{flex:1 1 0}
+    .services .service__end{flex:1 1 100%;flex-direction:row;align-items:center;justify-content:space-between;padding-left:98px;text-align:left}
+    .listing .grid--three,.product~.section .grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:400px){.site-header__actions .icon-button[href$="/conta"]{display:none}}
+/* Sem carrinho, os atalhos dele saem do rodapé */
+[data-sale=quote] .site-footer a[href$="/carrinho"],[data-sale=price] .site-footer a[href$="/carrinho"],.site-footer a[href$="/favoritos"]{display:none}

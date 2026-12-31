@@ -28,6 +28,17 @@ final class ModelsTest extends ShopTestCase
         return array_filter(Layouts::all(), static fn(array $layout): bool => (bool)$layout['kit']);
     }
 
+    public function testThereIsOneModelForEachOfTheFortyThreeSegments(): void
+    {
+        $models = self::models();
+        self::assertCount(43, $models);
+        self::assertCount(43, array_unique(array_column($models, 'name')));
+        self::assertCount(7, array_unique(array_column($models, 'structure')));
+        foreach (['mercado', 'cardapio', 'casa', 'pecas', 'servicos', 'comum'] as $structure) {
+            self::assertArrayNotHasKey($structure, Layouts::all(), 'Uma estrutura sozinha não é um layout.');
+        }
+    }
+
     public function testEveryModelIsCompleteAndReadable(): void
     {
         foreach (self::models() as $slug => $model) {
@@ -79,6 +90,15 @@ final class ModelsTest extends ShopTestCase
         Layouts::publish('esportes');
         self::assertSame($before, Db::value('SELECT COUNT(*) FROM shop_categories'));
         self::assertSame('cart', Layouts::sale());
+    }
+
+    public function testQuoteModelsDoNotSellThroughTheCart(): void
+    {
+        foreach (['servicos-financeiros' => true, 'turismo' => true, 'educacao' => false, 'supermercados' => false] as $slug => $quotes) {
+            Layouts::pretend($slug);
+            self::assertSame($quotes, Layouts::quotes(), $slug);
+        }
+        self::assertStringEndsWith('/ajuda', Site::contact('Oi'), 'Sem WhatsApp, o pedido vai para a ajuda.');
     }
 
     public function testStandardHasNoStartingPoint(): void
