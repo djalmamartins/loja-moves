@@ -7,8 +7,11 @@ declare(strict_types=1);
  *
  *   php service/commands/install.php --email=voce@loja.com --cpf=00000000000 [--nome="Nome Sobrenome"] [--demo]
  *
+ *   php service/commands/install.php --modelo=pet-shop --email=... --cpf=...
+ *
  *   php service/commands/install.php --renovar-demo
  *
+ * --modelo faz a loja nascer com o modelo de um ramo, já com as categorias e os textos dele. Os nomes estão em docs/LAYOUTS.md.
  * --renovar-demo troca as imagens da demonstração já instalada e cria os produtos de exemplo novos.
  * Preços, textos, pedidos e fotos enviadas pelo painel não mudam.
  *
@@ -27,12 +30,13 @@ use Source\Models\User;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Layouts;
+use Source\Services\Shop\Starter;
 use Source\Services\Shop\Store;
 
 if (PHP_SAPI !== 'cli') {
     exit(1);
 }
-$options = getopt('', ['email:', 'cpf:', 'nome:', 'demo', 'renovar-demo']);
+$options = getopt('', ['email:', 'cpf:', 'nome:', 'modelo:', 'demo', 'renovar-demo']);
 
 $brand = Store::profile('brand');
 if (!Db::value('SELECT site_name FROM settings LIMIT 1')) {
@@ -41,9 +45,18 @@ if (!Db::value('SELECT site_name FROM settings LIMIT 1')) {
 }
 
 // Layout com que a loja nasce. Depois disso quem escolhe é o painel.
-$layout = Store::profile('layout');
+$model = $options['modelo'] ?? null;
+if ($model !== null && !isset(Layouts::all()[$model])) {
+    fwrite(STDERR, 'Modelo desconhecido. Use um destes: ' . implode(', ', array_keys(array_filter(Layouts::all(), static fn(array $layout): bool => (bool)$layout['kit']))) . ".\n");
+    exit(1);
+}
+$layout = $model ?? Store::profile('layout');
 if ($layout && !Store::stored('layout.active') && isset(Layouts::all()[$layout])) {
     Store::set('layout.active', $layout);
+    if ($model !== null && Layouts::all()[$model]['kit']) {
+        $created = Starter::apply($model)['categories'];
+        fwrite(STDOUT, 'Modelo ' . Layouts::all()[$model]['name'] . ": {$created} categorias criadas.\n");
+    }
 }
 
 foreach (Store::profile('pages', []) as $uri => [$title, $html]) {

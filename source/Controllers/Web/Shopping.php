@@ -14,6 +14,7 @@ use Source\Services\Shop\CheckoutForm;
 use Source\Services\Shop\CheckoutLook;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Freight;
+use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\Payments;
@@ -45,6 +46,7 @@ class Shopping extends Base
     public function add(?array $data): void
     {
         $this->submit($data, function () use ($data): array {
+            $this->sells();
             $cart = Cart::current();
             $id = (int)($data['variant_id'] ?? 0);
             $quantity = max(1, min(Cart::limit(), (int)($data['quantity'] ?? 1)));
@@ -59,11 +61,20 @@ class Shopping extends Base
     public function addKit(array $data): void
     {
         $this->submit($data, function () use ($data): array {
+            $this->sells();
             $cart = Cart::current();
             $chosen = is_array($data['variants'] ?? null) ? $data['variants'] : [];
             Bundles::addToCart((int)($data['kit'] ?? 0), $chosen, $cart);
             return ['count' => $cart->count(), 'added' => true, 'event' => $this->added(array_map('intval', array_values($chosen)), 1)];
         });
+    }
+
+    /** Nos modelos de serviço só com orçamento, nada entra no carrinho, nem por um endereço antigo. */
+    private function sells(): void
+    {
+        if (Layouts::quotes()) {
+            throw new ShopException('Este serviço é contratado direto com a gente. Peça um orçamento.');
+        }
     }
 
     private function suggest(array $items, int $limit): array

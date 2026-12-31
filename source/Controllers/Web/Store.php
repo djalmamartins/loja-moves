@@ -157,7 +157,7 @@ class Store extends Base
         $path = $category ? "/categoria/{$category->slug}" : ($offers ? '/ofertas' : '/loja');
         $query = array_filter(['q' => $search, 'marca' => $brand, 'f' => $options, 'de' => $text('de'), 'ate' => $text('ate'), 'estoque' => $text('estoque'), 'ordem' => $sort === 'novidades' ? '' : $sort]);
         $pages = max(1, (int)ceil($found['total'] / self::PER_PAGE));
-        $title = $search !== '' ? "Busca por {$search}" : ($category->name ?? ($offers ? 'Ofertas' : ($brand ?: 'Todos os produtos')));
+        $title = $search !== '' ? "Busca por {$search}" : ($category->name ?? ($offers ? 'Ofertas' : ($brand ?: (Layouts::sale() === 'cart' ? 'Todos os produtos' : 'Todos os serviços'))));
         $this->page('listing', [
             'title' => $title, 'description' => $category->description ?? CONF_SITE_DESC, 'path' => $path,
             // Combinações de filtro geram infinitas páginas iguais: só a listagem limpa vai para o buscador.
@@ -188,13 +188,13 @@ class Store extends Base
             'description' => $product->subtitle ?: mb_substr(trim(strip_tags((string)$product->description)), 0, 155),
             'image' => $product->images ? image($product->images[0]->path, 1200, 1200) : null,
         ], ['product' => $product, 'choices' => $choices, 'related' => Suggestions::for([(int)$product->id]), 'offerEnds' => Campaigns::endsAt((int)$product->id), 'zipcode' => Cart::current()->zipcode(),
-            'kits' => Bundles::available((int)$product->id, 3), 'rules' => Promotions::rules((int)$product->id), 'limits' => PurchaseRules::label($product), 'cashback' => Wholesale::hidden() ? 0.0 : Credits::percent(), 'maxQuantity' => Cart::limit(), 'reviews' => Reviews::of((int)$product->id),
+            'kits' => Layouts::quotes() ? [] : Bundles::available((int)$product->id, 3), 'rules' => Promotions::rules((int)$product->id), 'limits' => PurchaseRules::label($product), 'cashback' => Wholesale::hidden() ? 0.0 : Credits::percent(), 'maxQuantity' => Cart::limit(), 'reviews' => Reviews::of((int)$product->id),
             'events' => Wholesale::hidden() ? [] : [Tracking::event('view_item', Money::cents($product->variants[0]->price), [Tracking::item($product->variants[0]->sku, $product->name, Money::cents($product->variants[0]->price))])]]);
     }
 
     public function kits(): void
     {
-        $this->page('kits', ['title' => 'Kits', 'description' => 'Peças que combinam, com desconto quando você leva juntas.'], ['kits' => Bundles::available()]);
+        $this->page('kits', ['title' => 'Kits', 'description' => 'Peças que combinam, com desconto quando você leva juntas.'], ['kits' => Layouts::quotes() ? [] : Bundles::available()]);
     }
 
     public function kit(array $data): void
@@ -296,7 +296,7 @@ class Store extends Base
             if (!$product->images) {
                 continue;
             }
-            foreach (Wholesale::hidden() ? [] : $product->variants as $variant) {
+            foreach (Wholesale::hidden() || Layouts::quotes() ? [] : $product->variants as $variant) {
                 $price = Money::cents($variant->price);
                 $compare = Money::cents($variant->compare_at);
                 $label = Catalog::optionsLabel($variant->options);

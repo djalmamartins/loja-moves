@@ -36,11 +36,11 @@ $shared = compact('e', 'lines', 'link', 'menus', 'current', 'whatsapp', 'social'
     <meta name="theme-color" content="<?= $e($theme['primary']) ?>">
     <link rel="icon" href="<?= $symbol ?>">
     <?php foreach (array_unique(Store::profile('brand.fonts', ['archivo.woff2'])) as $font): ?><link rel="preload" as="font" type="font/woff2" crossorigin href="<?= strtok($asset("fonts/{$font}"), '?') ?>"><?php endforeach; ?>
-    <style>:root{<?php foreach ($theme as $name => $value) echo "--{$name}:{$value};"; ?>}</style>
+    <style>:root{<?php foreach ($theme as $name => $value) echo "--{$name}:{$value};"; ?>}<?= Layouts::faces() ?></style>
     <link rel="stylesheet" href="<?= $asset('css/loja.css') ?>">
-<?php if ($stylesheet = Layouts::stylesheet()): ?>    <link rel="stylesheet" href="<?= $stylesheet ?>">
-<?php endif; ?></head>
-<body data-base="<?= url() ?>"<?= $bare ? ' class="is-bare"' : '' ?>>
+<?php foreach (Layouts::stylesheets() as $stylesheet): ?>    <link rel="stylesheet" href="<?= $stylesheet ?>">
+<?php endforeach; ?></head>
+<body data-base="<?= url() ?>"<?= Layouts::sale() === 'cart' ? '' : ' data-sale="' . Layouts::sale() . '"' ?><?= $bare ? ' class="is-bare"' : '' ?>>
 <?php $this->insert('components/partials/icons') ?>
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
 <?php if (!$bare && ($strip = Banners::shown('strip')[0] ?? null)) $this->insert('components/partials/banner', ['banner' => $strip]) ?>

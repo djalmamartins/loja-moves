@@ -290,7 +290,7 @@
             });
             const available = variant?.available ?? 0;
             buy.disabled = available < 1;
-            buy.textContent = available ? "Colocar no carrinho" : "Esgotado";
+            buy.textContent = available ? buy.dataset.buy || "Colocar no carrinho" : buy.dataset.none || "Esgotado";
             stock.textContent = !variant ? "Essa combinação não existe. Escolha outra." : !available ? "Esgotado nesta opção." : available === 1 ? "Última unidade." : available <= 3 ? `Últimas ${available} unidades.` : "";
             const alertMe = $("[data-alert]");
             if (alertMe) alertMe.hidden = !variant || available > 0;

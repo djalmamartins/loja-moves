@@ -79,6 +79,8 @@ final class Store
             $value = json_decode((string)$value, true);
             $profile[$key] = match ($key) {
                 'texts' => array_replace($profile['texts'] ?? [], (array)$value),
+                // Opções e campos de ficha trazidos por um modelo se somam aos do perfil, nunca trocam.
+                'options', 'attributes' => (array)($profile[$key] ?? []) + (array)$value,
                 'brand' => array_replace_recursive($profile['brand'], Layouts::fitting((array)$value)),
                 default => $value,
             };
