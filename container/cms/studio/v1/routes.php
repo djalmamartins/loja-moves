@@ -77,6 +77,7 @@ $route->get("/ops/{errcode}", "Studio:error");
 /** SITE */
 $route->group("/painel/site");
 $route->get("/inicio/previa", "Site:homePreview");
+$route->get("/menus/previa", "Site:menuPreview");
 $route->get("/layouts/previa/{slug}", "Site:layoutPreview");
 $route->get("/checkout/previa", "Site:checkoutPreview");
 $route->get("/aparencia/{id}/previa", "Site:lookPreview");

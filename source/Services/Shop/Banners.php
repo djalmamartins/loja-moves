@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Source\Services\Shop;
 
-/** Imagens de divulgação em três lugares da loja, com data para entrar e para sair. Ficam na tabela slides. */
+/** Imagens de divulgação em quatro lugares da loja, com data para entrar e para sair. Ficam na tabela slides. */
 final class Banners
 {
     /** Nome, onde aparece, quantos cabem, medida no computador e medida no celular. */
@@ -12,14 +12,18 @@ final class Banners
         'home' => ['Topo da página inicial', 'O carrossel grande, na ordem da lista.', 6, [1920, 850], [1080, 1350]],
         'strip' => ['Faixa em todas as páginas', 'Uma faixa fina acima do menu. Vale a primeira da lista que estiver no ar.', 1, [1920, 90], [1080, 160]],
         'category' => ['Topo da categoria', 'Acima dos produtos. O da própria categoria passa na frente do geral.', 1, [1920, 400], [1080, 600]],
+        'menu' => ['Menu grande', 'Ao lado das subcategorias, só no computador. Aparece quando o menu grande está ligado em Menus.', 1, [600, 720], [600, 720]],
     ];
 
-    /** Os que o cliente vê agora. Na categoria: primeiro o dela, depois o da categoria acima, depois o geral. */
+    /** Lugares em que o banner pode ser de uma categoria só. */
+    public const BY_CATEGORY = ['category', 'menu'];
+
+    /** Os que o cliente vê agora. Na categoria e no menu: primeiro o dela, depois o da categoria acima, depois o geral. */
     public static function shown(string $place, ?object $category = null): array
     {
         $order = 'sort_order, id';
         $where = '';
-        if ($place === 'category') {
+        if (in_array($place, self::BY_CATEGORY, true)) {
             $near = array_values(array_unique([(int)($category->id ?? 0), (int)($category->parent_id ?? 0), 0]));
             $where = ' AND category_id IN (' . implode(',', $near) . ')';
             $order = 'FIELD(category_id,' . implode(',', $near) . '), ' . $order;
@@ -43,7 +47,7 @@ final class Banners
         };
     }
 
-    /** Os três lugares com os banners de cada um, para a lista do painel. */
+    /** Os lugares com os banners de cada um, para a lista do painel. */
     public static function grouped(): array
     {
         $groups = array_fill_keys(array_keys(self::PLACES), []);
@@ -66,7 +70,7 @@ final class Banners
             throw new ShopException('Escreva o título do banner.');
         }
         $place = is_string($data['place'] ?? null) && isset(self::PLACES[$data['place']]) ? $data['place'] : 'home';
-        $category = $place === 'category' ? (int)($data['category_id'] ?? 0) : 0;
+        $category = in_array($place, self::BY_CATEGORY, true) ? (int)($data['category_id'] ?? 0) : 0;
         if ($category && !Db::value('SELECT id FROM shop_categories WHERE id=:i', ['i' => $category])) {
             throw new ShopException('Escolha uma categoria que ainda existe.');
         }

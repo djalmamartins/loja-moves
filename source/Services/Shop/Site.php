@@ -67,6 +67,7 @@ final class Site
     public static function defaultMenus(): array
     {
         return [
+            'style' => 'simple',
             // null: categorias, marcas, kits e ofertas entram sozinhas, conforme o catálogo.
             'items' => null,
             'footer' => [
@@ -209,7 +210,7 @@ final class Site
                 $footer[] = ['title' => self::text($column['title'] ?? '', 40) ?: 'Mais', 'items' => $items];
             }
         }
-        self::put('menus', ['items' => $header, 'footer' => $footer]);
+        self::put('menus', ['style' => ($data['style'] ?? '') === 'mega' ? 'mega' : 'simple', 'items' => $header, 'footer' => $footer]);
     }
 
     /** Fontes que acompanham a loja: nome, família e arquivo. */
