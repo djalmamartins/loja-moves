@@ -53,7 +53,7 @@ class Shopping extends Base
             $cart->add($id, $quantity);
             return ['count' => $cart->count(), 'added' => true, 'event' => $this->added([$id], $quantity), 'suggestions' => array_map(static fn(object $card): array => [
                 'name' => $card->name, 'price' => ($card->price_max > $card->price_min ? 'a partir de ' : '') . Money::format(Money::cents($card->price_min)),
-                'url' => url("/produto/{$card->slug}"), 'image' => $card->image ? image($card->image, 200, 200) : '',
+                'url' => url("/produto/{$card->slug}"), 'image' => $card->image ? image($card->image, 200, Layouts::height($card->image, 200)) : '',
             ], $this->suggest($cart->items(), 3))];
         });
     }

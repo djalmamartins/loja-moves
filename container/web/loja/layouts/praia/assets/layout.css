@@ -211,8 +211,6 @@ a.card>span:last-child{font-size:.9rem;line-height:20px}
 .praia-voices figure{display:flex;min-height:253px;flex-direction:column;margin:0;padding:16px 18px 18px;border:1px solid var(--line);border-radius:10px;font-size:.89rem;line-height:22px}
 .praia-voice__top{display:flex;min-height:22px;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
 .praia-voice__top time{margin-left:auto;color:var(--muted);font-size:.75rem}
-.praia-voices .stars::before,.praia-voices .stars{--gold:#d98a00}
-.praia-voices .stars::before{background-image:linear-gradient(90deg,var(--gold) var(--rate),#cfcfcf var(--rate))}
 .praia-voices blockquote{margin:0 0 12px;color:var(--muted);overflow-wrap:anywhere}
 .praia-voices figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:auto;font-size:.82rem}
 .praia-voices figcaption i{display:grid;width:30px;height:30px;place-items:center;border-radius:50%;background:var(--primary);color:var(--on-primary);font-size:.68rem;font-style:normal;font-weight:500}
@@ -283,11 +281,22 @@ a.card>span:last-child{font-size:.9rem;line-height:20px}
 .praia-floats [data-top] svg{transform:rotate(180deg)}
 .has-dialog .praia-floats{display:none}
 
+/* Estrelas em dourado escuro: a cor de destaque deste layout é clara demais sobre o branco */
+.stars::before{background-image:linear-gradient(90deg,#c27800 var(--rate),#cfcfcf var(--rate))}
+
 /* Produto e lista: a foto em pé manda */
 .product{grid-template-columns:minmax(0,1.15fr) minmax(340px,1fr);gap:64px}
 .gallery{grid-template-columns:88px minmax(0,1fr);gap:12px}
-.gallery__main{aspect-ratio:3/4}
-.gallery__thumbs img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}
+/* O quadro acompanha a foto: em pé fica inteira, sem cortar o rosto. */
+.gallery__main{aspect-ratio:auto}
+.gallery__main:empty{aspect-ratio:2/3}
+.gallery__main img,.gallery__thumbs img{display:block;width:100%;height:auto}
+.gallery__thumbs{align-self:start}
+.kit__items img,.kit__items a,.lines img{display:block;height:auto}
+.kit__items li{container-type:inline-size}
+.kit__items li+li::before{top:calc(min(50cqw,120px)*1.5 - 18px)}
+.toast li img{aspect-ratio:2/3}
+.card__mosaic--2 img{height:100%}
 .product__info h1{font-size:clamp(1.6rem,2.2vw,2rem)}
 .price--big{font-size:1.7rem;font-weight:400}
 legend,.freight>label,.fold summary,.quantity,.field{font-weight:400}
@@ -358,6 +367,7 @@ legend,.freight>label,.fold summary,.quantity,.field{font-weight:400}
     .praia-shelf>.grid:not(.grid--row),.grid,.grid--three,.listing .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 10px}
     .shelf__arrows,.praia-voices .shelf__arrows{display:none}
     .card .price s{display:block}
+    .tag,.tag--out{top:0;left:0;padding:1px 7px;font-size:.75rem}
     .card__terms{font-size:.75rem;line-height:18px}
     .praia-voices{padding-inline:0}
     .praia-voices .grid.grid--row{--show:1.12}

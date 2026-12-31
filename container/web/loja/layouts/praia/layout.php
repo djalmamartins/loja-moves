@@ -11,6 +11,8 @@ return [
     'version' => '1.0.0',
     // Atalhos de categoria na página inicial. Passou de quatro, vira carrossel.
     'tiles' => 10,
+    // Foto de produto em pé, duas partes de largura para três de altura, em toda a loja.
+    'photo' => 1.5,
     'kit' => [
         'categories' => ['Biquínis' => ['Conjuntos', 'Tops', 'Calcinhas'], 'Maiôs' => [], 'Saídas de praia' => ['Vestidos', 'Saias e shorts'], 'Cangas' => [], 'Acessórios' => ['Chapéus', 'Bolsas', 'Óculos']],
         'options' => ['Tamanho' => ['PP', 'P', 'M', 'G', 'GG'], 'Cor' => ['Preto', 'Branco', 'Areia', 'Verde', 'Azul', 'Coral', 'Estampado']],

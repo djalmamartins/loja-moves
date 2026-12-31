@@ -212,6 +212,16 @@ final class Layouts
         return self::all()[self::active()]['tiles'];
     }
 
+    /**
+     * Altura com que cortar uma foto de produto nesta largura. O normal é quadrado; um layout com `photo` (altura dividida
+     * pela largura) mantém em pé a foto que já é em pé, para não cortar o rosto de quem veste. As outras seguem quadradas.
+     */
+    public static function height(string $path, int $width): int
+    {
+        $shape = self::all()[self::active()]['photo'];
+        return $shape > 1 && self::upright($path) ? (int)round($width * $shape) : $width;
+    }
+
     /** O layout em uso só recebe pedido de orçamento, sem compra pela loja? */
     public static function quotes(): bool
     {
@@ -405,7 +415,7 @@ final class Layouts
             'name' => (string)$manifest['name'], 'segment' => (string)($manifest['segment'] ?? ''), 'description' => (string)($manifest['description'] ?? ''),
             'version' => (string)($manifest['version'] ?? '1.0.0'), 'price' => (float)($manifest['price'] ?? 0), 'free' => $free,
             'directory' => $directory, 'theme' => (array)($manifest['theme'] ?? []), 'fonts' => (array)($manifest['fonts'] ?? []), 'families' => (array)($manifest['families'] ?? []),
-            'group' => (string)($manifest['group'] ?? ''), 'words' => (string)($manifest['words'] ?? ''), 'structure' => basename($directory), 'cover' => (string)($manifest['cover'] ?? 'capa.webp'), 'sale' => (string)($manifest['sale'] ?? 'cart'), 'kit' => (array)($manifest['kit'] ?? []), 'tiles' => max(1, min(12, (int)($manifest['tiles'] ?? 4))),
+            'group' => (string)($manifest['group'] ?? ''), 'words' => (string)($manifest['words'] ?? ''), 'structure' => basename($directory), 'cover' => (string)($manifest['cover'] ?? 'capa.webp'), 'sale' => (string)($manifest['sale'] ?? 'cart'), 'kit' => (array)($manifest['kit'] ?? []), 'tiles' => max(1, min(12, (int)($manifest['tiles'] ?? 4))), 'photo' => max(1.0, min(2.0, (float)($manifest['photo'] ?? 1))),
         ];
     }
 
