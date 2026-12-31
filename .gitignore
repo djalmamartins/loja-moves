@@ -15,6 +15,7 @@ storage/cert/
 storage/files/
 storage/images/
 storage/logs/
+storage/lojas/
 storage/output/
 storage/sessions/
 storage/temp/

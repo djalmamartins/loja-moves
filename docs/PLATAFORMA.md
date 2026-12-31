@@ -1,0 +1,83 @@
+# Várias lojas numa instalação
+
+A Moveshop pode atender muitos lojistas com o mesmo código. O endereço acessado diz qual loja abre. Sem as linhas `PLATFORM_` no `.env`, nada disto vale e a instalação continua sendo de uma loja só.
+
+## O que separa uma loja da outra
+
+| O quê | Como |
+| --- | --- |
+| Produtos, pedidos, clientes | Um banco por loja, com um usuário de banco que só enxerga aquele banco |
+| Chaves de pagamento, frete e marketplace | Cifradas com uma chave própria de cada loja |
+| Fotos e arquivos | `storage/lojas/<loja>/`, e as fotos só saem no endereço da própria loja |
+| Acesso ao painel e à conta | Sessões numa pasta por loja: entrar numa não vale em outra |
+| Tarefas em segundo plano | Um processo por loja, que só conhece os dados dela |
+
+O banco central guarda só o cadastro: nome, endereço, situação e, cifradas com `PLATFORM_KEY`, a senha do banco e a chave de cada loja. O site lê esse cadastro com um usuário que não pode alterar nada. Endereço desconhecido mostra "Loja não encontrada"; não existe loja padrão.
+
+O que a separação não cobre: quem conseguir executar código no servidor alcança a `PLATFORM_KEY` e, com ela, todas as lojas. Por isso o painel não aceita código enviado pelo lojista, e layouts entram só pela Moves.
+
+## Preparar
+
+No `.env`:
+
+```
+APP_ENV=production
+PLATFORM_DB_NAME=moveshop_central
+PLATFORM_DB_USER=moveshop_leitura
+PLATFORM_DB_PASS=uma senha longa
+PLATFORM_KEY=resultado de openssl rand -hex 32
+PLATFORM_SCHEME=https
+DB_HOST=127.0.0.1
+```
+
+Em `.env.plataforma`, que só quem roda os comandos precisa ler (`chmod 600`):
+
+```
+PLATFORM_ADMIN_USER=usuário que cria bancos e usuários
+PLATFORM_ADMIN_PASS=senha dele
+```
+
+```bash
+php service/commands/moveshop.php preparar
+```
+
+Guarde uma cópia da `PLATFORM_KEY` fora do servidor. Sem ela, as senhas e chaves das lojas não abrem mais.
+
+Opcionais: `PLATFORM_DB_HOST` e `PLATFORM_DB_PORT`, `PLATFORM_DB_PREFIX` (começo do nome dos bancos, `moveshop_`) e `PLATFORM_DB_CLIENT` (de onde os usuários de banco podem entrar, `%`).
+
+## Criar uma loja
+
+```bash
+php service/commands/moveshop.php criar --loja=pet-da-ana --nome="Pet da Ana" \
+  --endereco=petdaana.com.br --email=ana@exemplo.com --cpf=CPF_DA_ANA --modelo=pet-shop
+```
+
+A loja nasce com o modelo, as categorias do ramo, um logo provisório com o nome e o painel em `/painel`. A senha inicial aparece uma vez. Os modelos estão em [Layouts](LAYOUTS.md). Se algo parar no meio, a loja fica fechada e o mesmo comando continua de onde parou.
+
+Os comandos precisam rodar com o mesmo usuário do servidor web, ou a pasta `storage/lojas/` precisa ficar com ele.
+
+## Dia a dia
+
+```bash
+php service/commands/moveshop.php listar
+php service/commands/moveshop.php suspender --loja=pet-da-ana
+php service/commands/moveshop.php reativar --loja=pet-da-ana
+php service/commands/moveshop.php endereco --loja=pet-da-ana --endereco=www.petdaana.com.br [--principal]
+php service/commands/moveshop.php atualizar
+```
+
+- **Suspender** fecha vitrine e painel e não apaga nada. Pagamentos já feitos continuam sendo confirmados.
+- **Endereço** novo leva ao principal. O domínio também precisa apontar para o servidor e ter certificado HTTPS.
+- **Atualizar** aplica as migrações em todas as lojas depois de um `git pull`. Uma loja com erro não impede as outras. Faça uma cópia dos bancos antes.
+
+Um comando dentro de uma loja só leva o nome dela: `LOJA=pet-da-ana php service/commands/two-step-off.php ana@exemplo.com`.
+
+O processo de segundo plano é um para todas: `php service/workers/plataforma.php --loop`. No Docker, troque o comando do serviço `worker` no `compose.yaml` por este.
+
+## Servidor web
+
+Todos os domínios apontam para a mesma pasta. No Apache, um `VirtualHost` padrão com `AllowOverride All` basta; o `.htaccess` protege sessões, registros e as fotos das outras lojas. Com outro servidor, essas regras precisam ser refeitas nele.
+
+## Testes
+
+`php tests/run.php --testsuite platform` cria duas lojas de verdade e tenta passar de uma para a outra por endereço, sessão, banco, chave e arquivo. Precisa de um usuário de banco que possa criar bancos e usuários; sem ele, é pulado. O teste usa o servidor embutido do PHP, então mudanças no `.htaccess` precisam ser conferidas num Apache.

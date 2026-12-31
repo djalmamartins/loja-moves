@@ -22,7 +22,7 @@ $_SERVER["REQUEST_URI"] = $_SERVER["REQUEST_URI"] ?? "/cli/mail-queue";
 $root = dirname(__DIR__, 2);
 require $root . "/vendor/autoload.php";
 
-$lock = fopen(sys_get_temp_dir() . "/loja-mail-queue.lock", "c");
+$lock = fopen(sys_get_temp_dir() . "/loja-mail-queue" . (CONF_TENANT !== "" ? "-" . CONF_TENANT : "") . ".lock", "c");
 if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {
     fwrite(STDOUT, "A fila de e-mails já está sendo processada.\n");
     exit(0);

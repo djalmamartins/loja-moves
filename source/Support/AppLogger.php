@@ -169,7 +169,7 @@ final class AppLogger
 
     private static function fallback(string $level, string $message, array $context, string $channel): void
     {
-        $directory = dirname(__DIR__, 2) . '/storage/logs';
+        $directory = dirname(__DIR__, 2) . '/' . CONF_UPLOAD_DIR . '/logs';
         if (!is_dir($directory)) {
             @mkdir($directory, 0775, true);
         }

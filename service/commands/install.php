@@ -11,6 +11,7 @@ declare(strict_types=1);
  *
  *   php service/commands/install.php --renovar-demo
  *
+ * --marca põe o nome da loja no lugar do nome do perfil, com um logo provisório. É como a plataforma cria lojas.
  * --modelo faz a loja nascer com o modelo de um ramo, já com as categorias e os textos dele. Os nomes estão em docs/LAYOUTS.md.
  * --renovar-demo troca as imagens da demonstração já instalada e cria os produtos de exemplo novos.
  * Preços, textos, pedidos e fotos enviadas pelo painel não mudam.
@@ -30,15 +31,21 @@ use Source\Models\User;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Layouts;
+use Source\Services\Shop\Nameplate;
 use Source\Services\Shop\Starter;
 use Source\Services\Shop\Store;
 
 if (PHP_SAPI !== 'cli') {
     exit(1);
 }
-$options = getopt('', ['email:', 'cpf:', 'nome:', 'modelo:', 'demo', 'renovar-demo']);
+$options = getopt('', ['email:', 'cpf:', 'nome:', 'modelo:', 'marca:', 'demo', 'renovar-demo']);
 
 $brand = Store::profile('brand');
+$name = trim((string)($options['marca'] ?? ''));
+if ($name !== '') {
+    $brand['name'] = $name;
+    $brand['site'] = ['site_name' => $name, 'site_title' => $name, 'mail_name' => $name] + $brand['site'];
+}
 if (!Db::value('SELECT site_name FROM settings LIMIT 1')) {
     Db::run('UPDATE settings SET ' . implode(', ', array_map(static fn(string $c): string => "{$c}=:{$c}", array_keys($brand['site']))), $brand['site']);
     fwrite(STDOUT, "Identidade aplicada: {$brand['name']}\n");
@@ -57,6 +64,11 @@ if ($layout && !Store::stored('layout.active') && isset(Layouts::all()[$layout])
         $created = Starter::apply($model)['categories'];
         fwrite(STDOUT, 'Modelo ' . Layouts::all()[$model]['name'] . ": {$created} categorias criadas.\n");
     }
+}
+
+// Depois do modelo, para o logo nascer na cor dele.
+if ($name !== '') {
+    Nameplate::hang($name);
 }
 
 foreach (Store::profile('pages', []) as $uri => [$title, $html]) {
