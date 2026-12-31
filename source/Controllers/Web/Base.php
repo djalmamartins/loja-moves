@@ -23,7 +23,7 @@ use Source\Services\Shop\Wholesale;
 abstract class Base extends Controller
 {
     /** Medição desligada, para as prévias do painel. */
-    protected const SILENT = ['ga4' => '', 'pixel' => '', 'path' => '/', 'secret' => false, 'private' => true];
+    protected const SILENT = Tracking::NONE + ['path' => '/', 'secret' => false, 'private' => true];
 
     private bool $private = false;
 

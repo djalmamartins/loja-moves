@@ -128,3 +128,15 @@
 .loja-instagram{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;max-width:640px}
 .loja-instagram a,.loja-instagram img{display:block;width:100%;height:auto;border-radius:8px}
 @media (max-width:600px){.loja-instagram{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.loja-codes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px}
+.loja-code{display:grid;grid-template-rows:auto auto 1fr;gap:6px;min-width:0}
+.loja-code__top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.loja-code .loja-help{margin:0}
+.loja-code .loja-help a{color:var(--studio-primary,#1f5fd6);font-weight:600;white-space:nowrap}
+.loja-code .studio-input:disabled{opacity:.65;cursor:not-allowed}
+.loja-networks .studio-panel>.loja-help{margin:0 0 18px}
+.loja-networks .studio-panel>.loja-note{margin:20px 0 0}
+.loja-networks__save{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:16px 0 24px}
+.loja-networks__save .loja-help{max-width:75ch;margin:0}
+.loja-networks__save .studio-btn{flex:none}
+@media (max-width:760px){.loja-codes{grid-template-columns:minmax(0,1fr)}.loja-networks__save{flex-direction:column;align-items:stretch}}

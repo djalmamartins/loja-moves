@@ -24,6 +24,7 @@ $route->get("/p/{uri}", "Store:content");
 $route->get("/sitemap.xml", "Store:sitemap");
 $route->get("/robots.txt", "Store:robots");
 $route->get("/feed/produtos.xml", "Store:feed");
+$route->get("/medicao", "Shopping:measure");
 $route->get("/ops/{errcode}", "Store:error");
 
 /** COMPRA */

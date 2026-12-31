@@ -407,11 +407,12 @@ final class HomePage
     private static function gallery(array $section): array
     {
         $feed = ($section['source'] ?? '') === 'own' ? null : Instagram::feed();
-        $written = Instagram::handle((string)($section['profile'] ?? ''));
-        $handle = $feed['username'] ?? $written ?? Instagram::handle((string)CONF_SOCIAL_INSTAGRAM_PAGE);
+        // O arroba vem de Redes e anúncios. O escrito na página, de antes daquela tela, só vale enquanto ela estiver vazia.
+        $handle = $feed['username'] ?? Instagram::handle((string)CONF_SOCIAL_INSTAGRAM_PAGE) ?? Instagram::handle((string)($section['profile'] ?? ''));
         $section['handle'] = $handle ?? '';
         $section['profile_url'] = $handle ? Instagram::profileUrl($handle) : '';
-        if ($section['title'] === '' && ($feed || $written)) {
+        // Título vazio ou que é só um arroba acompanha o arroba da loja, para o texto e o endereço não discordarem.
+        if ($handle && preg_match('/^(?:@[a-z0-9._]+)?$/i', $section['title'])) {
             $section['title'] = "@{$handle}";
         }
         $names = $feed || !$section['items'] ? [] : Site::destinations();
