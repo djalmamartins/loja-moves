@@ -18,7 +18,7 @@ São 44 modelos, um para cada ramo e mais o Moda praia, sobre oito estruturas de
 | --- | --- | --- |
 | Tecnologia | 5 | Busca grande no topo, oferta ao lado do destaque, ficha técnica aberta |
 | Moda | 7 | Logo no centro, destaque de ponta a ponta, fotos em pé |
-| Moda praia | 1 | Cabeçalho transparente sobre o banner, categorias em pé, vitrines em carrossel, vídeos com o do meio maior, rodapé claro |
+| Moda praia | 1 | Cabeçalho transparente sobre o banner, categorias em pé, vitrines em carrossel, vídeos com o do meio maior, cadastro sobre foto larga e rodapé na cor da marca |
 | Mercado | 9 | Atalhos redondos, grade cheia, botão Adicionar em cada produto |
 | Cardápio | 3 | Lista com descrição e foto, prato da vez em destaque, botão Pedir |
 | Casa | 8 | Destaque em duas partes, categorias em mosaico, fotos grandes sem moldura |
@@ -128,7 +128,9 @@ A loja nasce com a página inicial montada: banners, vantagens, categorias, novi
 | Vídeo | 9:16; capa de 540 x 960 |
 | Notícia | 940 x 800 |
 
-Com um endereço de arquivo `.mp4`, o vídeo toca sozinho e sem som enquanto está na tela. Os do YouTube e do Vimeo abrem ao toque. A primeira coluna do rodapé em Menus vira a linha de páginas; as outras ficam ao lado das categorias.
+Com um endereço de arquivo `.mp4`, o vídeo toca sozinho e sem som enquanto está na tela. Os do YouTube e do Vimeo abrem ao toque. 
+
+No fim da página, a cor de fundo é a do rodapé em Visual da loja, e o texto por cima é claro. A foto larga atrás do cadastro é a imagem do cadastro de e-mails da página inicial: use uma foto deitada, com pelo menos 1920 de largura e a pessoa à esquerda, porque o texto fica à direita. Ela só aparece na página inicial; sem foto, e nas outras páginas, o cadastro vira uma faixa baixa. O desenho discreto ao fundo é o símbolo da marca, quando ele é um SVG de uma cor só. Contato, redes e pagamentos sem cadastro não aparecem.
 
 No Moda, use fotos em pé, de 900 x 1200. Se todas as fotos da loja forem quadradas, os quadros também ficam quadrados.
 

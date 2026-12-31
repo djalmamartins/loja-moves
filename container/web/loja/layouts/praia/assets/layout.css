@@ -239,43 +239,61 @@ a.card>span:last-child{font-size:.9rem;line-height:20px}
 .praia-follow .wrap{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:24px}
 .praia-follow img{display:block;width:100%}
 
-/* Rodapé claro: marca, categorias, atendimento e cadastro */
-.site-footer{margin-top:24px;border-top:1px solid var(--line);background:var(--paper);color:var(--ink)}
-.site-footer .wrap{display:block;padding-block:36px 30px}
-.site-footer h2{margin-bottom:14px;color:var(--muted);font-size:.78rem;font-weight:400;line-height:22px;letter-spacing:.12em;text-transform:uppercase}
-.site-footer nav a{color:var(--ink);font-size:.89rem}
-.praia-footer__top{display:flex;gap:56px;padding-bottom:26px}
-.praia-footer__top>*{flex:388 1 0;min-width:0}
-.praia-footer__top>.site-footer__brand{flex-grow:430}
-.praia-footer__top>.praia-footer__news{flex-grow:517}
-.praia-footer__top nav a{padding:3px 0;line-height:22.3px}
-.praia-footer__care a{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:.89rem;line-height:22px;text-decoration:none;overflow-wrap:anywhere}
-.praia-footer__care svg{width:18px;height:18px;flex:none}
-.site-footer__brand{max-width:none;padding-top:2px;text-align:center}
-.site-footer__brand img{height:44px;margin:0 auto 12px}
-.site-footer__brand p{margin:12px 0 0;font-size:.95rem;font-style:italic}
-.social{justify-content:center;margin:0}
-.praia-footer__news h2{margin-bottom:8px}
-.praia-footer__news p{margin:0;font-size:.89rem;line-height:22px}
-.praia-footer__news img{display:block;width:100%;height:auto;margin-bottom:12px}
-.praia-footer__news input:not([type=hidden]){display:block;width:100%;min-height:44px;margin-top:8px;padding:8px 0;border:0;border-bottom:1px solid #bbb;border-radius:0;background:none;color:var(--ink);font-size:.89rem;font-weight:300}
-.praia-footer__news input::placeholder{color:var(--muted)}
-.praia-footer__news .button{width:100%;margin-top:16px;border-radius:var(--radius);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase}
-.praia-footer__news .form-error{background:none}
-.praia-footer__news form #novidades-aviso{margin-top:8px;color:var(--muted);font-size:.78rem;line-height:18px}
-.praia-footer__pages{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 32px;padding:15px 0;border-block:1px solid var(--line)}
-.site-footer .praia-footer__pages a{padding:3px 0;line-height:22px}
-.praia-footer__trust{display:flex;justify-content:space-between;gap:32px;padding-block:27px 30px}
-.praia-footer__trust h2{margin-bottom:12px}
-.praia-footer__trust ul{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
-.praia-footer__trust li{display:grid;min-width:44px;height:29px;padding-inline:8px;place-items:center;border:1px solid var(--line);border-radius:4px;font-size:.75rem;font-weight:500}
-.praia-seal{display:inline-flex;align-items:center;gap:12px;margin:0;padding:7px 19px 7px 12px;border:1px solid var(--line);border-radius:8px;font-size:.95rem;line-height:1.25}
-.praia-seal svg{width:30px;height:30px;stroke-width:1.3}
-.praia-seal small{display:block;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase}
-.site-footer__legal{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 24px;padding-top:22px;border-color:var(--line);font-size:.81rem;text-align:center}
-.site-footer__legal .link{order:0;color:var(--ink);font-size:.81rem;font-weight:300}
+/* Fim da página: cadastro sobre a foto, que se desfaz na cor do rodapé, e a marca d'água do símbolo */
+.praia-end{--cream:#fff;--soft:#fff;--rule:rgb(255 255 255/.3);margin-top:64px;border:0;background:var(--footer);color:var(--cream)}
+.praia-end.is-deep{--cream:#f6efe2;--soft:color-mix(in srgb,#f6efe2 82%,var(--footer));--rule:color-mix(in srgb,#f6efe2 24%,var(--footer))}
+.site-footer.praia-end .wrap{position:relative;display:block;width:min(1600px,100% - 96px);padding-block:0}
+.praia-end h2,.praia-end__label{margin:0 0 12px;color:var(--soft);font-size:.78rem;font-weight:400;line-height:22px;letter-spacing:.12em;text-transform:uppercase}
+.praia-end a{color:var(--cream)}
+.praia-end .praia-end__news h2{margin:0;color:var(--cream);font-family:var(--script);font-size:2.25rem;font-weight:400;line-height:1.18;letter-spacing:0;text-transform:none;text-wrap:balance}
+.praia-end__news{padding-top:56px}
+.praia-end__ask{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:28px 72px;align-items:end;padding-bottom:48px;border-bottom:1px solid var(--rule)}
+.praia-end__label{margin-bottom:8px}
+.praia-end form{display:grid;grid-template-columns:1fr 1fr auto;gap:0 24px;align-items:end;margin:0}
+.praia-end form input:not([type=hidden]){width:100%;min-width:0;height:48px;padding:0;border:0;border-bottom:1px solid var(--soft);border-radius:0;background:none;color:var(--cream);font-size:1rem;font-weight:300}
+.praia-end form input::placeholder{color:var(--soft);opacity:1}
+.praia-end form input:-webkit-autofill{-webkit-text-fill-color:var(--cream);transition:background-color 99999s}
+.praia-end form .button{min-height:48px;padding:0 32px;border:1px solid var(--cream);border-radius:var(--radius);background:var(--cream);color:var(--footer);font-size:.82rem;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
+.praia-end form .button:hover{background:transparent;color:var(--cream)}
+.praia-end :focus-visible{outline:2px solid var(--cream);outline-offset:3px}
+.praia-end form p{grid-column:1/-1;margin:12px 0 0;color:var(--soft);font-size:.85rem;line-height:20px}
+.praia-end form .form-error{order:1;margin:0;background:none;color:var(--cream);font-weight:500}
+.praia-end form .form-error:not(:empty){margin-top:12px}
+.praia-end form #novidades-aviso{order:2}
+.praia-end__news.has-picture{position:relative;display:flex;align-items:center;min-height:clamp(520px,38vw,700px);padding-block:56px 72px}
+.praia-end__picture{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:0 6%}
+.has-picture::after{content:"";position:absolute;inset:0 0 -1px;background:linear-gradient(to top,var(--footer),transparent 34%),linear-gradient(to left,color-mix(in srgb,var(--footer) 94%,transparent) 32%,color-mix(in srgb,var(--footer) 84%,transparent) 50%,transparent 72%)}
+.has-picture .wrap{z-index:1}
+.has-picture .praia-end__ask{grid-template-columns:minmax(0,1fr);width:min(520px,44%);margin-left:auto;padding:0;border:0}
+.has-picture form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.praia-end .has-picture .button{grid-column:1/-1;margin-top:24px}
+.praia-end__body{position:relative;overflow:hidden;padding-top:48px}
+.praia-end__mark{position:absolute;right:-70px;bottom:-50px;width:640px;height:436px;background:var(--cream);opacity:.07;-webkit-mask:var(--mark) center/contain no-repeat;mask:var(--mark) center/contain no-repeat;pointer-events:none}
+.praia-end__top{display:flex;gap:40px clamp(28px,4vw,72px)}
+.praia-end__top>*{flex:none;min-width:150px;max-width:260px}
+.praia-end__top>.praia-end__brand{flex:1 0 220px;max-width:none}
+@media(max-width:1400px){.praia-end__top{flex-wrap:wrap}.praia-end__top>*{flex:1 1 0;min-width:130px}.praia-end__top>.praia-end__brand{flex:0 0 100%}}
+.praia-end__brand>img{display:block;width:auto;max-width:min(260px,100%);height:auto;max-height:64px;margin:0}
+.praia-end__brand>img.is-forced{filter:brightness(0) invert(1)}
+.praia-end__brand p{max-width:32ch;margin:16px 0 0;color:var(--soft);font-size:.95rem;line-height:1.5}
+.praia-end .social{justify-content:flex-start;gap:10px;margin:22px 0 0}
+.praia-end .social a{display:grid;width:44px;height:44px;place-items:center;border-radius:50%;background:var(--cream);color:var(--footer)}
+.praia-end nav a,.praia-end__care a{display:block;padding:4px 0;font-size:.96rem;line-height:22px;text-decoration:none;overflow-wrap:anywhere}
+.praia-end__care a{display:flex;align-items:center;gap:10px}
+.praia-end nav a:hover,.praia-end__care a:hover{text-decoration:underline;text-underline-offset:4px}
+.praia-end__care svg{width:18px;height:18px;flex:none}
+.praia-end__pay{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:44px}
+.praia-end__pay h2{margin:0}
+.praia-end__pay ul{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.praia-end__pay li{padding:0 10px;border:1px solid var(--rule);border-radius:4px;font-size:.8rem;line-height:28px}
+.praia-end__pay p{display:flex;align-items:center;gap:8px;margin:0;font-size:.85rem}
+.praia-end__pay svg{width:20px;height:20px}
+.praia-end .site-footer__legal{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:4px 28px;margin-top:28px;padding-block:20px 28px;border-top:1px solid var(--rule);color:var(--soft);font-size:.85rem}
+.praia-end .site-footer__legal a,.praia-end .site-footer__legal .link{order:0;color:var(--soft);font-size:.85rem;font-weight:300}
+.praia-end.is-short .praia-end__body{padding-top:0}
+.praia-end.is-short .site-footer__legal{margin-top:0;border:0}
 .praia-floats{position:fixed;right:12px;bottom:20px;z-index:15;display:grid;gap:12px}
-.praia-floats>*{display:grid;width:48px;height:48px;padding:0;place-items:center;border:0;border-radius:50%;background:var(--footer);color:#fff;box-shadow:0 2px 10px rgb(0 0 0/.25);cursor:pointer}
+.praia-floats>*{display:grid;width:48px;height:48px;padding:0;place-items:center;border:0;border-radius:50%;background:var(--footer);color:#fff;outline:1px solid rgb(255 255 255/.45);outline-offset:-1px;box-shadow:0 2px 10px rgb(0 0 0/.25);cursor:pointer}
 .praia-floats a{background:#1b7f46}
 .praia-floats svg{width:24px;height:24px}
 .praia-floats [data-top] svg{transform:rotate(180deg)}
@@ -316,7 +334,6 @@ legend,.freight>label,.fold summary,.quantity,.field{font-weight:400}
     .benefits svg{width:38px;height:38px}
     .praia-tile strong{bottom:32px;font-size:1.3rem}
     .praia-voices .grid.grid--row{--show:2}
-    .praia-footer__top{gap:32px}
     .product{gap:40px}
 }
 @media(max-width:900px){
@@ -389,19 +406,26 @@ legend,.freight>label,.fold summary,.quantity,.field{font-weight:400}
     .praia-follow{padding-top:40px}
     .praia-follow p{font-size:1.25rem;line-height:1.4}
     .praia-follow .wrap{grid-template-columns:repeat(3,minmax(0,1fr))}
-    .site-footer .wrap{padding-block:32px 24px}
-    .praia-footer__top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 16px}
-    .site-footer__brand,.praia-footer__news{grid-column:1/-1}
-    .praia-footer__top nav a{padding:9px 0}
-    .praia-footer__care a{padding:9px 0;font-size:.85rem}
-    .praia-footer__news input:not([type=hidden]){font-size:1rem}
-    .praia-footer__pages{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;padding:12px 0}
-    .site-footer .praia-footer__pages a{padding:9px 0}
-    .praia-footer__trust{flex-direction:column;gap:24px}
+    .praia-end{margin-top:40px}
+    .site-footer.praia-end .wrap{width:calc(100% - 40px)}
+    .praia-end .praia-end__news h2{font-size:1.8rem}
+    .praia-end__news{padding-top:44px}
+    .praia-end__ask,.has-picture .praia-end__ask,.praia-end form{grid-template-columns:minmax(0,1fr)}
+    .praia-end__ask{padding-bottom:36px}
+    .has-picture .praia-end__ask{width:auto}
+    .praia-end form .button{width:100%;margin-top:24px}
+    .praia-end__news.has-picture{display:block;min-height:0;padding-block:330px 0}
+    .praia-end__picture{height:470px;object-position:18% 0}
+    .has-picture::after{background:linear-gradient(to bottom,transparent 190px,color-mix(in srgb,var(--footer) 94%,transparent) 330px,var(--footer) 430px)}
+    .praia-end__top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 16px}
+    .praia-end__top>*,.praia-end__top>.praia-end__brand{min-width:0;max-width:none}
+    .praia-end__brand,.praia-end__care{grid-column:1/-1}
+    .praia-end nav a,.praia-end__care a{padding:9px 0}
+    .praia-end__mark{right:-120px;bottom:0;width:440px;height:300px}
+    .praia-end .site-footer__legal{padding-bottom:88px}
     .praia-floats{right:12px;bottom:12px}
     .product{grid-template-columns:minmax(0,1fr);gap:24px}
     .gallery{grid-template-columns:minmax(0,1fr)}
     .gallery__thumbs button{width:64px}
     .listing{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:28px}
 }
-@media(max-width:360px){.praia-footer__top{grid-template-columns:minmax(0,1fr)}}

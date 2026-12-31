@@ -1,11 +1,11 @@
 <?php
 
-/** Layout Moda praia: cabeçalho sobre a foto, categorias em pé, vitrines em carrossel, vídeos e rodapé claro. */
+/** Layout Moda praia: cabeçalho sobre a foto, categorias em pé, vitrines em carrossel, vídeos e fim de página na cor da marca. */
 return [
     'contract' => 1,
     'name' => 'Moda praia',
     'segment' => 'Biquínis, maiôs, saídas de praia, moda fitness e resort',
-    'description' => 'Cabeçalho transparente sobre uma foto de ponta a ponta, categorias em pé, vitrines em carrossel, vídeos curtos com o produto e rodapé claro.',
+    'description' => 'Cabeçalho transparente sobre uma foto de ponta a ponta, categorias em pé, vitrines em carrossel, vídeos curtos com o produto e fim de página na cor da marca.',
     'words' => 'biquini maio saida praia piscina verao canga sunga beachwear resort boutique',
     'group' => 'Moda e beleza',
     'version' => '1.0.0',
