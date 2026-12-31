@@ -28,8 +28,8 @@ return [
         'fonts' => ['inter.woff2', 'montserrat.woff2', 'road-rage.woff2'],
         // Gravado em settings na instalação; depois disso o painel manda.
         'site' => [
-            'site_name' => 'Loja da Tribo', 'site_title' => 'Loja da Tribo: camisetas, bonés e moda de rua',
-            'site_desc' => 'Camisetas, moletons, bonés e acessórios para quem vive o skate e a cultura de rua. Envio para todo o Brasil.',
+            'site_name' => 'Loja da Tribo', 'site_title' => 'Loja da Tribo: tênis, roupas e skate',
+            'site_desc' => 'Tênis, camisetas, moletons, bonés e skates para quem vive o skate e a cultura de rua. Envio para todo o Brasil.',
             'mail_name' => 'Loja da Tribo',
         ],
     ],
@@ -50,20 +50,25 @@ return [
 
     /** Chamadas no meio da página inicial: título, texto, botão, endereço, imagem e tom do texto. */
     'banners' => [
-        ['title' => '#Ra / di / cal', 'text' => 'Sempre com você', 'button' => 'Ver coleção', 'link' => '/categoria/skate', 'image' => 'brand/loja-da-tribo/banner-radical.webp', 'tone' => 'light'],
-        ['title' => 'Sneakers / que contam / histórias', 'text' => '', 'button' => 'Ver sneakers', 'link' => '/categoria/sneakers', 'image' => 'brand/loja-da-tribo/banner-sneakers.webp', 'tone' => 'dark', 'script' => true],
+        ['title' => '#Ra / di / cal', 'text' => 'Sempre com você', 'button' => 'Ver skates', 'link' => '/categoria/skate', 'image' => 'brand/loja-da-tribo/chamada-radical.webp', 'tone' => 'light'],
+        ['title' => 'Moletom / da tribo', 'text' => '', 'button' => 'Ver moletons', 'link' => '/categoria/moletons', 'image' => 'brand/loja-da-tribo/chamada-moletons.webp', 'tone' => 'dark', 'script' => true],
+        ['title' => 'Da rua / para a pista', 'text' => '', 'button' => 'Ver camisetas', 'link' => '/categoria/camisetas', 'image' => 'brand/loja-da-tribo/chamada-asfalto.webp', 'tone' => 'dark', 'script' => true],
+        ['title' => 'Com / ple / te', 'text' => 'O seu rolê', 'button' => 'Ver acessórios', 'link' => '/categoria/acessorios', 'image' => 'brand/loja-da-tribo/chamada-acessorios.webp', 'tone' => 'light'],
     ],
-    'newsletter_image' => 'brand/loja-da-tribo/mural.webp',
+    'newsletter_image' => 'brand/loja-da-tribo/mural-tribo.webp',
 
     /** Fotos ao lado da hashtag. Sem esta lista, entram as fotos dos produtos. */
     'gallery' => [
-        ['image' => 'brand/loja-da-tribo/feed-1.webp', 'link' => '/categoria/skate'],
-        ['image' => 'brand/loja-da-tribo/feed-2.webp', 'link' => '/categoria/skate'],
-        ['image' => 'brand/loja-da-tribo/feed-3.webp', 'link' => '/categoria/roupas'],
-        ['image' => 'brand/loja-da-tribo/feed-4.webp', 'link' => '/categoria/acessorios'],
-        ['image' => 'brand/loja-da-tribo/feed-5.webp', 'link' => '/categoria/sneakers'],
-        ['image' => 'brand/loja-da-tribo/feed-6.webp', 'link' => '/categoria/skate'],
+        ['image' => 'brand/loja-da-tribo/mural-1.webp', 'link' => '/loja'],
+        ['image' => 'brand/loja-da-tribo/mural-2.webp', 'link' => '/categoria/roupas'],
+        ['image' => 'brand/loja-da-tribo/mural-3.webp', 'link' => '/categoria/camisetas'],
+        ['image' => 'brand/loja-da-tribo/mural-4.webp', 'link' => '/categoria/tenis'],
+        ['image' => 'brand/loja-da-tribo/mural-5.webp', 'link' => '/categoria/bones'],
+        ['image' => 'brand/loja-da-tribo/mural-6.webp', 'link' => '/categoria/skate'],
     ],
+
+    /** Quantos produtos cada vitrine da página inicial mostra: 5, 10 ou 15. */
+    'shelves' => ['featured' => 5, 'latest' => 10],
 
     'benefits' => [
         ['truck', 'Frete grátis', 'acima de R$ 299,00'],
@@ -75,8 +80,9 @@ return [
     /** Como as peças variam. A ordem dos valores define a ordem dos botões na página do produto. */
     'options' => [
         'Cor' => [
-            'values' => ['Preto', 'Branco', 'Roxo', 'Amarelo', 'Cinza', 'Cru', 'Camuflado'],
-            'swatches' => ['Preto' => '#17131a', 'Branco' => '#ffffff', 'Roxo' => '#4d2575', 'Amarelo' => '#ffc600', 'Cinza' => '#5a555e', 'Cru' => '#efe8da', 'Camuflado' => '#5d6148'],
+            'values' => ['Preto', 'Branco', 'Roxo', 'Amarelo', 'Laranja', 'Vermelho', 'Vinho', 'Cinza', 'Cru', 'Camuflado', 'Roxo e branco', 'Roxo e preto', 'Preto e branco'],
+            'swatches' => ['Preto' => '#17131a', 'Branco' => '#ffffff', 'Roxo' => '#4d2575', 'Amarelo' => '#ffc600', 'Cinza' => '#5a555e', 'Cru' => '#efe8da', 'Camuflado' => '#5d6148',
+                'Laranja' => '#f58220', 'Vermelho' => '#d01217', 'Vinho' => '#5a1224', 'Roxo e branco' => 'linear-gradient(90deg, #4d2575 50%, #ffffff 50%)', 'Roxo e preto' => 'linear-gradient(90deg, #4d2575 50%, #17131a 50%)', 'Preto e branco' => 'linear-gradient(90deg, #17131a 50%, #ffffff 50%)'],
             'mercadolivre' => 'COLOR',
         ],
         'Tamanho' => [

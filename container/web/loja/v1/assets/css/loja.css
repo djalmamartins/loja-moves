@@ -44,7 +44,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .menu__sub a{display:block;padding:11px 20px;border:0;font-weight:600;text-transform:none}
 .menu__sub a:hover,.menu__sub a[aria-current]{background:var(--wash);color:var(--primary)}
 @media(hover:hover) and (min-width:901px){.menu__item:hover .menu__sub{display:block}}
-.search{display:flex;width:230px;background:var(--wash);border-radius:var(--radius)}
+.search{display:flex;width:252px;background:var(--wash);border-radius:var(--radius)}
 .search input{flex:1;min-width:0;padding:11px 0 11px 16px}
 .search input::placeholder{color:var(--muted)}
 .search:focus-within{outline:2px solid var(--primary)}
@@ -525,7 +525,8 @@ body.is-bare .site-header .wrap{display:flex;min-height:88px;gap:22px;padding-bl
 @media(max-width:900px){body.is-bare .site-header .wrap{min-height:0;padding-block:10px}.is-bare .site-header__safe{display:none}}
 
 /* Banners só de imagem: a arte já traz o texto e não pode ser cortada. */
-.hero__slide--whole{min-height:0!important;aspect-ratio:1920/850}
+.hero__slide--whole{min-height:0!important;aspect-ratio:var(--art,1920/850)}
+.hero--whole{padding-bottom:56px}
 .hero .hero__slide--whole img{height:100%;object-position:50%}
 .hero__link{position:absolute;inset:0;z-index:1}
 .hero__link:focus-visible{outline-offset:-4px}
@@ -650,3 +651,7 @@ body.is-bare .site-header .wrap{display:flex;min-height:88px;gap:22px;padding-bl
     .videos--tall>*{scroll-snap-align:start}
     .voice{padding:20px}
 }
+
+/* Vitrine da página inicial: a última fileira não fica com um buraco quando a tela mostra menos produtos por linha. */
+@media(max-width:900px){.grid--shelf>:last-child:nth-child(5),.grid--shelf>:last-child:nth-child(15){display:none}}
+@media(min-width:901px) and (max-width:1180px){.grid--shelf>:last-child:nth-child(5),.grid--shelf>:last-child:nth-child(10),.grid--shelf>:nth-last-child(2):nth-child(9){display:none}}

@@ -170,6 +170,7 @@ function loadDemo(array $demo, string $folder, string $root): int
             $categories[$category['name']] = Db::insert('shop_categories', [
                 'name' => $category['name'], 'slug' => Catalog::uniqueSlug('shop_categories', $category['name']), 'position' => $i,
                 'description' => $category['description'] ?? null, 'image' => isset($category['image']) ? $image($category['image']) : null,
+                'parent_id' => isset($category['parent']) ? $categories[$category['parent']] : null,
             ]);
         }
         foreach (array_reverse($demo['products']) as $product) {

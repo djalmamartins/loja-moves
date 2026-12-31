@@ -399,7 +399,7 @@ final class HomePage
     private static function fixedBlocks(): array
     {
         $profile = [];
-        foreach (['texts', 'benefits', 'banners', 'gallery'] as $key) {
+        foreach (['texts', 'benefits', 'banners', 'gallery', 'shelves'] as $key) {
             $profile[$key] = Store::profile($key, []);
         }
         return self::fromBlocks(Site::blocks(), $profile);
@@ -412,7 +412,7 @@ final class HomePage
         $sections = [];
         foreach ($blocks as $block => $show) {
             [$type, $fields] = match ($block) {
-                'featured', 'latest' => ['products', ['eyebrow' => $text("{$block}_eyebrow"), 'title' => $text($block, $block === 'featured' ? 'Destaques' : 'Novidades'), 'source' => $block, 'count' => 5]],
+                'featured', 'latest' => ['products', ['eyebrow' => $text("{$block}_eyebrow"), 'title' => $text($block, $block === 'featured' ? 'Destaques' : 'Novidades'), 'source' => $block, 'count' => (int)($profile['shelves'][$block] ?? 5)]],
                 'tiles' => ['tiles', ['categories' => []]],
                 'benefits' => ['benefits', ['items' => (array)($profile['benefits'] ?? [])]],
                 'banners' => ['banners', ['items' => array_map(static fn(array $item): array => $item + ['title' => '', 'text' => '', 'button' => '', 'link' => '', 'image' => '', 'tone' => 'light', 'script' => false], array_values((array)($profile['banners'] ?? [])))]],
