@@ -24,8 +24,9 @@ $current = substr((string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH
 $lines = static fn(string $text): string => implode('<br>', array_map($e, explode(' / ', $text)));
 $measures = $tracking['ga4'] !== '' || $tracking['pixel'] !== '';
 $bare = !empty($bare) ? $bare : false;
+$front = !empty($front);
 // O que o topo e o rodapé precisam, venham do padrão ou de um layout. $bare é a página só com o logo: o checkout ou, com o valor 'landing', uma landing page sem menu.
-$shared = compact('e', 'lines', 'link', 'menus', 'current', 'whatsapp', 'social', 'address', 'document', 'company', 'hours', 'measures', 'bare');
+$shared = compact('e', 'lines', 'link', 'menus', 'current', 'whatsapp', 'social', 'address', 'document', 'company', 'hours', 'measures', 'bare', 'front');
 ?>
 <!doctype html>
 <html lang="pt-BR">
