@@ -1,6 +1,6 @@
 # Integrações
 
-No painel: **Pagamentos** para o Mercado Pago e o Pix, **Entregas** para o Melhor Envio e o frete, **Integrações** para a medição e o Mercado Livre. As credenciais são guardadas cifradas.
+No painel: **Pagamentos** para o Mercado Pago e o Pix, **Entregas** para o Melhor Envio e o frete, **Integrações** para o Instagram, a medição e o Mercado Livre. As credenciais são guardadas cifradas.
 
 ## Situação de cada uma
 
@@ -11,6 +11,7 @@ No painel: **Pagamentos** para o Mercado Pago e o Pix, **Entregas** para o Melho
 | Mercado Pago | Respostas simuladas, assinatura do webhook, reembolso | Compra com credenciais de teste e depois uma real |
 | Melhor Envio: Jadlog e outras | Cotação, compra, impressão, cancelamento e rastreio com respostas simuladas | O mesmo caminho com token do ambiente de testes |
 | Mercado Livre | Respostas simuladas de anúncio, estoque e pedido | Conectar uma conta, publicar um anúncio de teste e receber uma venda |
+| Instagram | Conexão, busca, renovação e desconexão com respostas simuladas. Ver [INSTAGRAM.md](INSTAGRAM.md) | Criar o aplicativo na Meta e conectar uma conta de teste |
 | Consulta de CEP | Falha tratada: o cliente digita o endereço | Conferir o preenchimento automático com internet liberada |
 
 Nenhuma chamada foi feita às contas reais desses serviços. O conector do Mercado Livre foi escrito sem acesso à documentação durante o desenvolvimento e é o que mais precisa de conferência.

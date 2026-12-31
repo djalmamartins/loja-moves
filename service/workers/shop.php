@@ -16,6 +16,7 @@ require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 use Source\Services\Shop\CartReminders;
 use Source\Services\Shop\Db;
+use Source\Services\Shop\Instagram;
 use Source\Services\Shop\Jobs;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\Redirects;
@@ -55,6 +56,7 @@ do {
                 StockAlerts::notify();
                 CartReminders::send();
                 Reviews::ask();
+                Instagram::refresh();
             }
             Db::run("DELETE FROM shop_jobs WHERE status='done' AND updated_at<DATE_SUB(NOW(), INTERVAL 7 DAY)");
             Db::run('DELETE FROM shop_carts WHERE updated_at<DATE_SUB(NOW(), INTERVAL 40 DAY)');

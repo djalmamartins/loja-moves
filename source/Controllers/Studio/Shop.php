@@ -11,6 +11,7 @@ use Source\Services\Shop\Channel\MercadoLivre;
 use Source\Services\Shop\Channels;
 use Source\Services\Shop\Coupons;
 use Source\Services\Shop\Db;
+use Source\Services\Shop\Instagram as InstagramAccount;
 use Source\Services\Shop\Jobs;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\PlanLimits;
@@ -580,7 +581,7 @@ class Shop extends Studio
         echo $this->view->render('components/loja/integrations', $this->viewData(['pagamentos' => 'Pagamentos', 'entregas' => 'Entregas'][$screen] ?? 'Integrações', "loja-{$screen}", $user, [
             'screen' => $screen,
             'stored' => $stored, 'rates' => Db::all('SELECT * FROM shop_shipping_rates ORDER BY position, id'),
-            'mlConnected' => (new MercadoLivre())->connected(), 'mlNickname' => Secrets::get('mercadolivre')['nickname'] ?? '',
+            'mlConnected' => (new MercadoLivre())->connected(), 'mlNickname' => Secrets::get('mercadolivre')['nickname'] ?? '', 'instagram' => $screen === 'integracoes' ? InstagramAccount::status() : [],
         ]));
     }
 

@@ -1,6 +1,7 @@
 <?php
 /** Uma seção do editor da página inicial e das landing pages. $s é a seção e $categories, as categorias da loja. */
 use Source\Services\Shop\HomePage;
+use Source\Services\Shop\Instagram;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Site;
 
@@ -54,8 +55,11 @@ $items = function (string $partial, string $add, int $max, string $class = '') u
             <?= $input('title', 'Título', 80, 'Notícias', ' data-summary') ?><label class="studio-field studio-label">Quantidade<select class="studio-select" name="<?= $base ?>[count]"><?php foreach (HomePage::NEWS as $many): ?><option value="<?= $many ?>" <?= $s['count'] === $many ? 'selected' : '' ?>>Até <?= $many ?> textos</option><?php endforeach; ?></select></label>
             <p class="cms-hint">Os textos vêm de <a href="<?= url('/painel/blog/home') ?>">Notícias</a>.</p>
         <?php break; case 'gallery': ?>
-            <?= $input('title', 'Hashtag ou perfil', 40, 'Vazio não mostra a seção', ' data-summary') ?><?= $input('text', 'Texto', 120) ?>
-            <p class="cms-hint">Fotos quadradas. Sem nenhuma, entram as fotos dos produtos.</p><?php $items('photo', 'Adicionar foto', 6); ?>
+            <?php $account = Instagram::status(); $saved = Instagram::handle((string)CONF_SOCIAL_INSTAGRAM_PAGE); ?>
+            <?= $input('profile', 'Arroba do Instagram', 80, $saved ? "@{$saved}" : '@sualoja', ' autocapitalize="none" spellcheck="false"') ?><?= $input('title', 'Título', 40, 'Vazio mostra o arroba', ' data-summary') ?><?= $input('text', 'Texto', 120) ?>
+            <label class="studio-field studio-label">Fotos<select class="studio-select" name="<?= $base ?>[source]"><option value="instagram">Últimas publicações do Instagram</option><option value="own" <?= ($s['source'] ?? '') === 'own' ? 'selected' : '' ?>>Só as escolhidas abaixo</option></select></label>
+            <p class="cms-hint"><?php if ($account['connected']): ?>Conta conectada: @<?= $e($account['username']) ?>. As fotos abaixo entram se o Instagram falhar.<?php else: ?>Para trazer as publicações sozinhas, conecte a conta. Até lá, valem as fotos abaixo.<?php endif; ?> <a href="<?= url('/painel/loja/integracoes#instagram') ?>"><?= $account['connected'] ? 'Ver a conexão' : 'Conectar Instagram' ?></a></p>
+            <p class="cms-hint">Fotos quadradas, até seis. Sem nenhuma, a maioria dos layouts mostra as fotos dos produtos.</p><?php $items('photo', 'Adicionar foto', 6); ?>
         <?php endswitch; ?>
         <div class="home-section__tools"><button type="button" data-row-move="up"><ion-icon name="chevron-up-outline"></ion-icon>Subir</button><button type="button" data-row-move="down"><ion-icon name="chevron-down-outline"></ion-icon>Descer</button><?php if ($limit !== 1): ?><button type="button" data-section-copy><ion-icon name="copy-outline"></ion-icon>Repetir</button><?php endif; ?><button type="button" class="danger" data-row-remove><ion-icon name="trash-outline"></ion-icon>Remover</button></div>
     </div>

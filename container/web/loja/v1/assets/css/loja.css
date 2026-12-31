@@ -163,6 +163,9 @@ main>:is(.section,.tiles):last-of-type,main>[data-section]:last-of-type>:is(.sec
 .community__text svg{width:50px;height:50px;flex:none}
 .community p{margin:0}
 .community strong{display:block;font-size:1.45rem;font-weight:800}
+.community__profile{display:block;margin-top:4px;font-weight:700}
+.community__text a{color:inherit;text-decoration:none}
+.community__text a:hover{text-decoration:underline;text-underline-offset:4px}
 .community__photos{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
 .community__photos img{border-radius:10px;width:100%}
 .newsletter{background:var(--primary-dark) center/cover;color:#fff}
