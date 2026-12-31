@@ -14,8 +14,8 @@ return [
 
     'maker' => 'Moves',
     'maker_url' => 'https://moves.com.br',
-    // Crédito no rodapé das lojas. Deixe vazio para não mostrar.
-    'credit' => 'Desenvolvido pela Moves',
+    // Assinatura no rodapé das lojas, seguida do coração e do logo. Deixe vazio para não mostrar.
+    'credit' => 'Desenvolvido com',
 
     // Caminhos a partir de container/cms/studio/v1/assets/images/
     'symbol' => 'moves/moveshop.svg',

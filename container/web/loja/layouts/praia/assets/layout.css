@@ -206,7 +206,7 @@ a.card>span:last-child{font-size:.9rem;line-height:20px}
 .praia-voices .wrap{display:grid;grid-template-columns:minmax(220px,1fr) 3.4fr;gap:40px 6vw;width:min(1600px,100% - 96px)}
 .praia-voices__head h2{margin:0;font-size:2.4rem;line-height:1.15}
 .praia-voices__head p{display:flex;align-items:center;gap:16px;margin:22px 0 0}
-.praia-voices__head b{font-family:var(--script);font-size:3.6rem;font-weight:400;line-height:1}
+.praia-voices__head b{font-family:var(--script);font-size:3.6rem;font-weight:400;line-height:1;white-space:nowrap}
 .praia-voices__head small{display:block;margin-top:4px;color:var(--muted);font-size:.85rem;line-height:1.35}
 .praia-voices[style*="--count:1"] blockquote{max-width:24em;font-size:1.9rem}
 .praia-voices__list{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:40px}
@@ -247,7 +247,7 @@ a.card>span:last-child{font-size:.9rem;line-height:20px}
 /* Fim da página: cadastro sobre a foto, que se desfaz na cor do rodapé, e a marca d'água do símbolo */
 .praia-end{--cream:#fff;--soft:#fff;--rule:rgb(255 255 255/.3);margin-top:64px;border:0;background:var(--footer);color:var(--cream)}
 .praia-end.is-deep{--cream:#f6efe2;--soft:color-mix(in srgb,#f6efe2 82%,var(--footer));--rule:color-mix(in srgb,#f6efe2 24%,var(--footer))}
-.site-footer.praia-end .wrap{position:relative;display:block;width:min(1600px,100% - 96px);padding-block:0}
+.site-footer.praia-end .wrap{position:relative;display:block;width:min(1600px,100% - 144px);padding-block:0}
 .praia-end h2,.praia-end__label{margin:0 0 12px;color:var(--soft);font-size:.78rem;font-weight:400;line-height:22px;letter-spacing:.12em;text-transform:uppercase}
 .praia-end a{color:var(--cream)}
 .praia-end .praia-end__news h2{margin:0;color:var(--cream);font-family:var(--script);font-size:2.25rem;font-weight:400;line-height:1.18;letter-spacing:0;text-transform:none;text-wrap:balance}
@@ -295,7 +295,8 @@ a.card>span:last-child{font-size:.9rem;line-height:20px}
 .praia-end__pay p{display:flex;align-items:center;gap:8px;margin:0;font-size:.85rem}
 .praia-end__pay svg{width:20px;height:20px}
 .praia-end .site-footer__legal{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:4px 28px;margin-top:28px;padding-block:20px 28px;border-top:1px solid var(--rule);color:var(--soft);font-size:.85rem}
-.praia-end .site-footer__legal a,.praia-end .site-footer__legal .link{order:0;color:var(--soft);font-size:.85rem;font-weight:300}
+.praia-end .site-footer__legal .maker{order:3;color:var(--cream);font-size:.85rem;font-weight:300}
+.praia-end .site-footer__legal .link{order:0;color:var(--soft);font-size:.85rem;font-weight:300}
 .praia-end.is-short .praia-end__body{padding-top:0}
 .praia-end.is-short .site-footer__legal{margin-top:0;border:0}
 .praia-floats{position:fixed;right:12px;bottom:20px;z-index:15;display:grid;gap:12px}
@@ -438,7 +439,8 @@ legend,.freight>label,.fold summary,.quantity,.field{font-weight:400}
     .praia-end__brand,.praia-end__care{grid-column:1/-1}
     .praia-end nav a,.praia-end__care a{padding:9px 0}
     .praia-end__mark{right:-120px;bottom:0;width:440px;height:300px}
-    .praia-end .site-footer__legal{padding-bottom:88px}
+    .praia-end .site-footer__legal{padding-bottom:80px}
+    .praia-end .maker{width:100%;margin-top:12px}
     .praia-floats{right:12px;bottom:12px}
     .product{grid-template-columns:minmax(0,1fr);gap:24px}
     .gallery{grid-template-columns:minmax(0,1fr)}

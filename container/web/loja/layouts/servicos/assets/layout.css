@@ -50,7 +50,7 @@ main>:first-child.shortcuts,.section+.shortcuts,.benefits+.shortcuts{margin-top:
 .listing .service:hover,.product~.section .service:hover{border-color:var(--primary)}
 .listing .service>a,.product~.section .service>a{padding:14px 14px 18px}
 .listing .service__text,.product~.section .service__text{padding-bottom:16px}
-.listing .grid--three{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.listing .grid--three{grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}
 .listing .card__image,.product~.section .card__image{border-radius:max(calc(var(--radius) - 4px),0px);background:var(--wash);aspect-ratio:4/3}
 [data-sale=quote] .filters__price,[data-sale=quote] .listing__head form{display:none}
 

@@ -147,6 +147,8 @@ php tests/run.php
 
 Os testes criam e apagam tabelas só em bancos com nome terminado em `_test`. Configure com `MOVESOS_TEST_DB`, `MOVESOS_TEST_DB_USER` e `MOVESOS_TEST_DB_PASS`.
 
+`php tests/run.php --testsuite browser` abre as páginas da loja, em cada estrutura de layout, e as do painel, de 320 a 1920 px, e falha se alguma passar da largura da tela, que é o que faz aparecer a barra de rolagem embaixo. Precisa do Chrome instalado, ou de `CHROME_BIN` com o caminho dele; sem ele, só a conferência das folhas de estilo roda.
+
 ## Licenças de terceiros
 
 Archivo, Inter, Montserrat, Road Rage e Manrope (OFL) e Ionicons (MIT), com os textos ao lado dos arquivos. As imagens de produto, categoria, campanha e galeria da Loja da Tribo foram enviadas pelo dono da loja, que informou tê-las produzido; aqui ficam só versões reduzidas para a web. A foto da pista de skate, usada em um banner e na categoria Skate, é a mesma do projeto original da Loja da Tribo: confira a licença dela antes de usar comercialmente. A logo da Tribo está em curvas, a partir da fonte Adonais, publicada para uso pessoal: o arquivo da fonte não acompanha o projeto, e a licença comercial precisa ser resolvida antes de vender ou publicar uma loja com essa logo.
