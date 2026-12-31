@@ -98,6 +98,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .benefits strong{display:block;color:var(--ink);text-transform:var(--display-case)}
 .section{padding-block:64px 0}
 .product+.section,.section--last{padding-bottom:72px}
+/* Última seção da página: sem fundo próprio, ela não pode encostar na faixa de e-mails nem no rodapé. */
+main>:is(.section,.tiles):last-of-type,main>[data-section]:last-of-type>:is(.section,.tiles){padding-bottom:72px}
 .section__head{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:28px}
 .section__head a{display:inline-flex;align-items:center;gap:8px;padding:10px 0;font-size:.94rem;font-weight:700;text-decoration:none;white-space:nowrap}
 .section__head a:hover{text-decoration:underline}
@@ -450,6 +452,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
     .consent{flex-direction:column;align-items:stretch;right:10px;bottom:10px;left:10px;padding:16px}
     .consent .button{flex:1}
     .section{padding-top:44px}
+    main>:is(.section,.tiles):last-of-type,main>[data-section]:last-of-type>:is(.section,.tiles){padding-bottom:48px}
     .manifesto{margin-top:48px}
     .tiles{gap:12px}
     .manifesto .wrap{gap:20px;padding-block:48px}
