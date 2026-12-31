@@ -114,7 +114,7 @@ Depois dos comandos acima, com cópia do banco e da pasta `storage`, rode uma ve
 php service/commands/trocar-demo.php
 ```
 
-Ele arquiva os produtos de exemplo antigos, sem apagar, cria os novos com as cores, troca categorias, banners e página inicial e leva os endereços antigos para as categorias novas. A página de antes e o rascunho aberto ficam nas versões, em **Página inicial**. Pedidos, clientes, cupons, pagamentos, entregas e configurações não mudam. Numa loja que já passou pela troca, o mesmo comando leva só os ajustes posteriores da página inicial. Produtos criados por você continuam à venda e aparecem listados no fim.
+Ele arquiva os produtos de exemplo antigos, sem apagar, cria os novos com as cores, troca categorias, banners e página inicial e leva os endereços antigos para as categorias novas. A página de antes e o rascunho aberto ficam nas versões, em **Página inicial**. Pedidos, clientes, cupons, pagamentos, entregas e configurações não mudam. Numa loja que já passou pela troca, o mesmo comando leva só os ajustes posteriores da página inicial e das marcas. Produtos criados por você continuam à venda e aparecem listados no fim.
 
 Preços, tamanhos, estoques, medidas, pesos e descrições dos produtos novos são exemplos. Composição e código fiscal (NCM) ficam vazios até você preencher.
 
@@ -142,6 +142,7 @@ Archivo, Inter, Montserrat, Road Rage e Manrope (OFL) e Ionicons (MIT), com os t
 | Banner do topo, computador | 1920 × 850. Arte que já traz o texto: até 1920 × 640, aparece inteira |
 | Banner do topo, celular | 1080 × 1350, com a metade de cima livre para o texto |
 | Categoria | 800 × 800 |
+| Marca | 1200 × 800 |
 | Chamada | 1200 × 650 |
 | Arte com texto no meio da página | 1920 × 640; celular 1080 × 1350 |
 | Arte do rodapé (`signature_image` no perfil) | 640 de largura, fundo transparente |

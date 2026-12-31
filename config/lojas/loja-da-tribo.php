@@ -69,6 +69,12 @@ return [
     /** Vitrines da página inicial que ficam numa fileira só, passando para o lado quando não cabem. */
     'carousels' => ['latest'],
 
+    /** Como as marcas aparecem na página Marcas. O nome é o do campo Marca dos produtos. */
+    'brands' => [
+        'Tribo' => ['image' => 'brand/loja-da-tribo/marca-tribo.webp', 'text' => 'Tênis, roupas, acessórios e skate com o símbolo da tribo.', 'position' => 1],
+        'Asfalto' => ['image' => 'brand/loja-da-tribo/marca-asfalto.webp', 'text' => 'Camisetas, bonés e skates com a coroa e a cidade na estampa.', 'position' => 2],
+    ],
+
     'benefits' => [
         ['truck', 'Frete grátis', 'acima de R$ 299,00'],
         ['shield', 'Compra segura', 'Seus dados protegidos'],

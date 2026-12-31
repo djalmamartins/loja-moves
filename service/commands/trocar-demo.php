@@ -9,7 +9,7 @@ declare(strict_types=1);
  *
  * Faça antes uma cópia do banco e da pasta storage. Os produtos antigos ficam arquivados, os banners antigos viram
  * rascunho e a página inicial de antes fica nas versões. Pedidos, pagamentos, entregas e configurações não mudam.
- * Numa loja já trocada, leva só os ajustes feitos depois na página inicial. Sem nada novo, repetir não muda nada.
+ * Numa loja já trocada, leva só os ajustes feitos depois, na página inicial e nas marcas. Sem nada novo, repetir não muda nada.
  */
 if (PHP_SAPI !== 'cli') {
     exit(1);
@@ -37,16 +37,19 @@ if (!$user) {
     fwrite(STDERR, "Crie o administrador com install.php antes da troca. Nada foi mudado.\n");
     exit(1);
 }
-if (DemoSwap::outdated()) {
+$folder = "{$root}/database/demo/" . Store::slug();
+$catalog = require "{$folder}/catalog.php";
+if (DemoSwap::needsHome()) {
     $notes = DemoSwap::adjust($user);
     fwrite(STDOUT, "Página inicial ajustada: dois banners no topo, um no meio e uma fileira de lançamentos. A de antes está nas versões.\n");
     foreach ($notes as $note) {
         fwrite(STDOUT, "{$note}\n");
     }
+}
+if (DemoSwap::needsBrands()) {
+    fwrite(STDOUT, 'Produtos que passaram para a marca Asfalto: ' . DemoSwap::brands($catalog) . "\n");
     exit(0);
 }
-$folder = "{$root}/database/demo/" . Store::slug();
-$catalog = require "{$folder}/catalog.php";
 
 $result = DemoSwap::clear($catalog);
 fwrite(STDOUT, "Produtos antigos arquivados: {$result['archived']}\n");

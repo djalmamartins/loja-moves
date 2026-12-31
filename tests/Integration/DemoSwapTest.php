@@ -124,9 +124,9 @@ final class DemoSwapTest extends ShopTestCase
         $page['texts']['topbar'] = 'Faixa do rascunho';
         HomePage::saveDraft($page, 0, 0);
 
-        self::assertTrue(DemoSwap::outdated());
+        self::assertTrue(DemoSwap::needsHome());
         self::assertSame([], DemoSwap::adjust(0));
-        self::assertTrue(DemoSwap::done());
+        self::assertTrue(DemoSwap::needsBrands());
 
         foreach ([[HomePage::current(), 'Faixa dele'], [HomePage::draft()->page, 'Faixa do rascunho']] as [$now, $topbar]) {
             $sections = array_column($now['sections'], null, 'id');
@@ -136,5 +136,22 @@ final class DemoSwapTest extends ShopTestCase
         }
         self::assertSame(['tribo-real', 'tribo-pista'], array_column(Db::all("SELECT uri FROM slides WHERE status='post' ORDER BY sort_order"), 'uri'));
         self::assertSame([], HomePage::problems(HomePage::current()));
+    }
+
+    public function testOnlyAsfaltoProductsStillMarkedAsTriboChangeBrand(): void
+    {
+        Store::set('demo.troca', 'tribo-2026-2');
+        $brand = static fn(int $variant): string => (string)Db::value('SELECT p.brand FROM shop_products p JOIN shop_variants v ON v.product_id=p.id WHERE v.id=:v', ['v' => $variant]);
+        $set = static fn(int $variant, array $row) => Db::update('shop_products', (int)Db::value('SELECT product_id FROM shop_variants WHERE id=:v', ['v' => $variant]), $row);
+        [$renamed, $named, $tribo, $chosen] = [$this->variant(), $this->variant(), $this->variant(), $this->variant()];
+        Db::update('shop_variants', $renamed, ['sku' => 'TR-BAS-ROX-U']);
+        $set($renamed, ['brand' => 'Tribo', 'name' => 'Boné da rua']);
+        $set($named, ['brand' => 'Tribo', 'name' => 'Regata Asfalto']);
+        $set($tribo, ['brand' => 'Tribo']);
+        $set($chosen, ['brand' => 'Outra', 'name' => 'Camiseta Asfalto']);
+
+        self::assertSame(2, DemoSwap::brands(self::catalog()));
+        self::assertTrue(DemoSwap::done());
+        self::assertSame(['Asfalto', 'Asfalto', 'Tribo', 'Outra'], array_map($brand, [$renamed, $named, $tribo, $chosen]));
     }
 }

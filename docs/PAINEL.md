@@ -11,7 +11,7 @@ O menu lateral é separado em **Gestão**, **Canais de venda** e **Geral**, e s�
 | Início | abre direto |
 | Análises | Relatórios, Visitas, Buscas |
 | Vendas | Resumo de vendas, Pedidos |
-| Produtos | Produtos, Categorias, Avaliações |
+| Produtos | Produtos, Categorias, Marcas, Avaliações |
 | Clientes | Clientes, Atacado |
 | Promoções | Promoções, Ofertas e brindes, Cupons, Regras de venda |
 | Marketing | Carrinhos e avisos, Lista de e-mails, Textos dos e-mails |

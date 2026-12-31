@@ -15,7 +15,8 @@ final class DemoSwap
 {
     private const DONE = 'demo.troca';
     private const FIRST = 'tribo-2026';
-    private const VERSION = 'tribo-2026-2';
+    private const HOME = 'tribo-2026-2';
+    private const VERSION = 'tribo-2026-3';
 
     /** Começo do SKU dos produtos de exemplo anteriores e a categoria que os substitui. */
     private const OLD = [
@@ -30,9 +31,36 @@ final class DemoSwap
     }
 
     /** A troca foi feita antes de a página inicial ganhar o banner do meio. */
-    public static function outdated(): bool
+    public static function needsHome(): bool
     {
         return self::version() === self::FIRST;
+    }
+
+    /** A página inicial já está pronta, mas a Asfalto ainda não é uma marca. */
+    public static function needsBrands(): bool
+    {
+        return self::version() === self::HOME;
+    }
+
+    /**
+     * Passa para a marca Asfalto os produtos dela que ainda estão como Tribo. Marca trocada no painel fica como está.
+     *
+     * @return int quantos produtos mudaram
+     */
+    public static function brands(array $catalog): int
+    {
+        return Db::transaction(static function () use ($catalog): int {
+            $skus = [];
+            foreach ($catalog['products'] as $product) {
+                if ($product['brand'] === 'Asfalto') {
+                    array_push($skus, ...array_column($product['variants'], 'sku'));
+                }
+            }
+            $marks = implode(',', array_fill(0, count($skus), '?'));
+            $changed = Db::run("UPDATE shop_products p SET brand='Asfalto' WHERE brand='Tribo' AND status<>'archived' AND (name LIKE '%Asfalto%' OR EXISTS (SELECT 1 FROM shop_variants v WHERE v.product_id=p.id AND v.sku IN ({$marks})))", $skus)->rowCount();
+            Store::set(self::DONE, self::VERSION);
+            return $changed;
+        });
     }
 
     private static function version(): ?string
@@ -76,7 +104,7 @@ final class DemoSwap
                 $page['texts']['signature'] = Store::original()['texts']['signature'];
                 HomePage::saveDraft($page, 0, $userId);
             }
-            Store::set(self::DONE, self::VERSION);
+            Store::set(self::DONE, self::HOME);
             return $notes;
         });
     }
