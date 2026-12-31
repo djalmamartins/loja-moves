@@ -9,40 +9,13 @@ use PHPUnit\Framework\Attributes\Depends;
 /** O lojista cria a própria loja: só depois de provar o e-mail, uma vez por pessoa, e o teste acaba no dia certo. */
 final class SignupTest extends PlatformCase
 {
-    private static string $mail;
-    /** @var resource */
-    private static $smtp;
-
-    public static function setUpBeforeClass(): void
-    {
-        self::$mail = sys_get_temp_dir() . '/moveshop-mail-' . bin2hex(random_bytes(4));
-        mkdir(self::$mail);
-        $socket = stream_socket_server('tcp://127.0.0.1:0');
-        $port = substr(strrchr(stream_socket_get_name($socket, false), ':'), 1);
-        fclose($socket);
-        self::$smtp = proc_open([PHP_BINARY, __DIR__ . '/smtp.php', $port, self::$mail], [], $pipes);
-        foreach (['HOST' => '127.0.0.1', 'PORT' => $port, 'SECURE' => 'none', 'FROM' => 'moveshop@example.com'] as $key => $value) {
-            putenv("PLATFORM_MAIL_{$key}={$value}");
-        }
-        parent::setUpBeforeClass();
-    }
-
-    public static function tearDownAfterClass(): void
-    {
-        parent::tearDownAfterClass();
-        proc_terminate(self::$smtp);
-        array_map('unlink', glob(self::$mail . '/*') ?: []);
-        rmdir(self::$mail);
-        foreach (['HOST', 'PORT', 'SECURE', 'FROM'] as $key) {
-            putenv("PLATFORM_MAIL_{$key}");
-        }
-    }
+    use FakeMail;
 
     public function testThePageStaysClosedUntilMovesOpensIt(): void
     {
         self::assertSame(503, self::visit('/')[0]);
         self::assertSame(503, self::signup('fechada')[0]);
-        // Aberta sem os dias de teste, também não vale.
+        // Aberta sem contato, termos e privacidade, também não vale.
         self::$pdo->exec('UPDATE `' . self::$env['PLATFORM_DB_NAME'] . '`.platform_settings SET signup_open=1');
         self::assertSame(503, self::visit('/')[0]);
         self::assertSame(0, (int)self::central('SELECT COUNT(*) FROM signups'));

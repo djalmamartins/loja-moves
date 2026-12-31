@@ -49,9 +49,21 @@ const wait = document.querySelector("[data-wait]");
 if (wait) {
     const timer = setInterval(async () => {
         const answer = await fetch(`${location.pathname}/estado`).then((response) => response.json()).catch(() => null);
-        if (answer && ["done", "failed", "discarded"].includes(answer.status)) {
+        // No cadastro, espera o fim; na mensalidade, qualquer mudança.
+        const signup = location.pathname.startsWith("/loja/");
+        if (answer && (signup ? ["done", "failed", "discarded"].includes(answer.status) : answer.status !== wait.dataset.wait)) {
             clearInterval(timer);
             location.reload();
         }
     }, 2000);
 }
+
+// Cancelar pede dois toques, sem abrir janela.
+document.querySelector("[data-sure]")?.addEventListener("click", (event) => {
+    const button = event.currentTarget;
+    if (button.dataset.sure !== "sim") {
+        event.preventDefault();
+        button.dataset.sure = "sim";
+        button.textContent = "Confirmar cancelamento";
+    }
+});

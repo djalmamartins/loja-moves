@@ -12,6 +12,7 @@ use Source\Services\Shop\Coupons;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Jobs;
 use Source\Services\Shop\Money;
+use Source\Services\Shop\PlanLimits;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\Payments;
 use Source\Services\Shop\Pricing;
@@ -171,6 +172,9 @@ class Shop extends Studio
         }
         if ($row['min_quantity'] && $row['max_quantity'] && $row['min_quantity'] > $row['max_quantity']) {
             throw new ShopException('O mínimo por pedido não pode passar do máximo.');
+        }
+        if ($row['status'] !== 'archived' && (!$product || $product->status === 'archived')) {
+            PlanLimits::products();
         }
         // O endereço publicado não muda com o nome, para não quebrar links já compartilhados.
         if ($product) {

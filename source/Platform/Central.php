@@ -19,6 +19,7 @@ final class Central
     private static ?PDO $admin = null;
     private static ?PDO $console = null;
     private static ?PDO $signup = null;
+    private static ?PDO $account = null;
 
     /** Sem PLATFORM_DB_NAME, a instalação é de uma loja só e nada daqui entra em ação. */
     public static function enabled(): bool
@@ -60,6 +61,12 @@ final class Central
     public static function signup(): PDO
     {
         return self::$signup ??= self::connect(self::roleUser('cadastro'), self::rolePassword('cadastro'), self::name());
+    }
+
+    /** Conexão da página da mensalidade: vê a situação da loja e anota o que o lojista pediu. */
+    public static function account(): PDO
+    {
+        return self::$account ??= self::connect(self::roleUser('conta'), self::rolePassword('conta'), self::name());
     }
 
     /** Os usuários de cada tela são criados por "preparar"; a senha sai da PLATFORM_KEY, então não há mais uma para guardar. */

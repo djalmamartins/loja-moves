@@ -4,6 +4,7 @@ if ($site = \Source\Platform\Gate::site()) {
     require __DIR__ . "/source/Platform/Site.php";
     require __DIR__ . "/source/Platform/Signup.php";
     require __DIR__ . "/source/Platform/Console.php";
+    require __DIR__ . "/source/Platform/Account.php";
     (new ("\\Source\\Platform\\{$site}")())->run();
     exit;
 }

@@ -58,9 +58,11 @@ final class ConsoleTest extends PlatformCase
     #[Depends('testTheDoorAsksForPasswordAndPhone')]
     public function testAStoreIsBornFromTheScreen(): void
     {
-        self::send('/planos', ['name' => 'Teste', 'price' => '1.099,90', 'active' => '1']);
-        self::assertStringContainsString('R$ 1.099,90', self::visit('/planos')[2]);
-        $form = ['name' => 'Loja <b>nova</b>', 'slug' => self::slug('tela'), 'host' => self::domain('tela'), 'email' => 'dona@example.com', 'cpf' => '529.982.247-25', 'model' => 'pet-shop', 'plan' => '1'];
+        self::send('/planos', ['name' => 'Teste', 'price' => '1.099,90', 'max_products' => '1.500', 'active' => '1']);
+        $plans = self::visit('/planos')[2];
+        self::assertStringContainsString('R$ 1.099,90', $plans);
+        self::assertStringContainsString('1.500 produtos<br>Equipe sem limite', $plans);
+        $form = ['name' => 'Loja <b>nova</b>', 'slug' => self::slug('tela'), 'host' => self::domain('tela'), 'email' => 'dona@example.com', 'cpf' => '529.982.247-25', 'model' => 'pet-shop', 'plan' => (string)self::central("SELECT id FROM plans WHERE name='Teste'")];
         foreach (['cpf' => '11111111111', 'slug' => 'painel', 'host' => self::host(), 'model' => 'nao-existe'] as $field => $wrong) {
             self::send('/nova', [$field => $wrong] + $form);
             self::assertStringContainsString('class="notice error"', self::visit('/nova')[2], $field);
@@ -133,6 +135,30 @@ final class ConsoleTest extends PlatformCase
         self::assertSame('0', (string)self::central('SELECT signup_open FROM platform_settings'));
     }
 
+    #[Depends('testTheTeamStretchesATrialOrMarksTheStoreAsHired')]
+    public function testTheTeamSetsUpTheBillingAndWritesDownAPayment(): void
+    {
+        $token = 'APP_USR-chave-de-teste-123456';
+        self::send('/cobranca', ['billing_on' => '1', 'grace_days' => '3', 'mp_token' => $token, 'mp_secret' => 'segredo-de-teste-123']);
+        $page = self::visit('/cobranca')[2];
+        self::assertStringContainsString('continua desligada', $page, 'Falta e-mail e contato.');
+        self::assertStringNotContainsString($token, $page);
+        self::assertSame(['0', '3'], [(string)self::central('SELECT billing_on FROM platform_settings'), (string)self::central('SELECT grace_days FROM platform_settings')]);
+        $sealed = self::central("SELECT value FROM platform_secrets WHERE name='mp_token'");
+        self::assertSame($token, self::openVault($sealed));
+        self::send('/cobranca', ['grace_days' => '7', 'mp_token' => '', 'mp_secret' => '']);
+        self::assertSame($sealed, self::central("SELECT value FROM platform_secrets WHERE name='mp_token'"), 'Vazio mantém a chave.');
+
+        $page = '/loja/' . self::slug('tela');
+        self::send($page, ['action' => 'paid', 'amount' => '59,00', 'until' => '2020-01-01']);
+        self::assertSame(0, (int)self::central('SELECT COUNT(*) FROM invoices'));
+        $until = date('Y-m-d', strtotime('+30 days'));
+        self::send($page, ['action' => 'paid', 'amount' => '59,00', 'until' => $until]);
+        self::assertSame($until, self::central('SELECT paid_until FROM tenants'));
+        self::assertStringContainsString('Em dia até', self::visit('/')[2]);
+        self::assertStringContainsString('R$ 59,00', self::visit($page)[2]);
+    }
+
     #[Depends('testTheDoorAsksForPasswordAndPhone')]
     public function testAFormFromAnotherPageIsRefused(): void
     {
@@ -146,7 +172,7 @@ final class ConsoleTest extends PlatformCase
     {
         $pdo = self::screen('painel');
         self::assertNotFalse($pdo->query('SELECT slug FROM tenants'));
-        self::denies($pdo, ['SELECT db_pass FROM tenants', 'SELECT app_key FROM tenants', "UPDATE tenants SET status='active'", 'DELETE FROM tenant_domains', 'UPDATE tenant_events SET actor=NULL', "INSERT INTO platform_admins (name,email,password) VALUES ('x','x','x')", 'SELECT result FROM signups', 'SELECT * FROM mysql.user', 'CREATE DATABASE `' . self::$prefix . 'x`']);
+        self::denies($pdo, ['SELECT db_pass FROM tenants', 'SELECT app_key FROM tenants', "UPDATE tenants SET status='active'", 'DELETE FROM tenant_domains', 'UPDATE tenant_events SET actor=NULL', "INSERT INTO platform_admins (name,email,password) VALUES ('x','x','x')", 'SELECT result FROM signups', 'SELECT value FROM platform_secrets', 'UPDATE invoices SET amount=1', 'UPDATE subscriptions SET price=1', 'SELECT * FROM mysql.user', 'CREATE DATABASE `' . self::$prefix . 'x`']);
         // E o usuário do site não alcança a equipe nem os pedidos.
         $site = new PDO('mysql:host=' . CONF_DB_HOST . ';port=' . CONF_DB_PORT . ';dbname=' . self::$env['PLATFORM_DB_NAME'], self::$env['PLATFORM_DB_USER'], self::$env['PLATFORM_DB_PASS'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
         $this->expectException(\PDOException::class);

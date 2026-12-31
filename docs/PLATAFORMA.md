@@ -58,7 +58,7 @@ A entrada pede sempre senha e código do celular. O painel não cria nem fecha l
 
 Loja criada pelo painel não tem senha inicial. A ficha mostra, uma vez, um link válido por sete dias em que o lojista escolhe a senha dele. O envio do link ainda é por sua conta.
 
-Os planos guardam nome, preço e descrição, e começam vazios. São só anotação: nada é cobrado e nenhum limite é aplicado ainda. Layouts pagos também ainda não têm liberação por loja.
+Os planos têm nome, preço, limite de produtos e limite de pessoas na equipe, e mudam em Planos. A instalação começa com três valores de partida, R$ 59, R$ 149 e R$ 349. Ao chegar no limite, a loja não acrescenta mais; o que já existe continua funcionando, mesmo depois de baixar de plano. Produto arquivado não conta. Layouts pagos ainda não têm liberação por loja.
 
 ## Cadastro do lojista
 
@@ -73,7 +73,34 @@ O endereço `/?layout=pet-shop` abre a página com o layout já escolhido, para 
 
 Como se protege: nada é criado antes de a pessoa confirmar pelo e-mail e clicar no botão; cada CPF e cada e-mail abre um teste só; há limite de tentativas por endereço de internet e por e-mail; o usuário de banco da página não lê dados das lojas. O CPF fica cifrado até a loja ser criada e depois some do banco central, onde resta só um código para reconhecer repetição. Quem não confirma é apagado em sete dias. Com um proxy na frente, o servidor web precisa repassar o endereço real do visitante, ou o limite vale para todos juntos.
 
-O teste termina no fim do último dia. Três dias antes, e de novo quando acaba, o lojista recebe um e-mail; a loja é suspensa, e nada é apagado. Na ficha da loja, a equipe muda a data ou marca como contratada. Trocar os dias de teste vale só para cadastros novos. Os e-mails, a criação e o fim do teste são feitos por `atender --loop`.
+O teste termina no fim do último dia. Três dias antes, e de novo quando acaba, o lojista recebe um e-mail; a loja é suspensa, e nada é apagado. Na ficha da loja, a equipe muda a data, anota um pagamento ou deixa a loja sem cobrança. Trocar os dias de teste vale só para cadastros novos. Os e-mails, a criação e o fim do teste são feitos por `atender --loop`.
+
+## Mensalidade
+
+A Moves cobra por assinaturas do Mercado Pago, com a conta dela. Começa desligada: ninguém é cobrado nem suspenso por atraso. Para ligar, em Cobrança no painel da Moves:
+
+1. A chave de acesso (Access Token) e a assinatura secreta dos avisos, que o painel grava cifradas e não mostra de novo.
+2. No Mercado Pago, em Suas integrações, Webhooks, o endereço que a tela mostra, com o evento Planos e assinaturas.
+3. O contato em Cadastro, o endereço `PLATFORM_SIGNUP_HOST` e o e-mail da plataforma. Sem e-mail, ninguém pode ser avisado, e por isso ninguém é suspenso.
+
+O lojista contrata em Mensalidade, no menu do perfil do painel dele, ou pelo link dos e-mails, que vale 30 dias e só abre a loja dele. O link também funciona com a loja fora do ar. Quem tem o link pode contratar, trocar de plano e cancelar, então ele deve ir só para o lojista. O cartão é informado no Mercado Pago e nunca passa pela Moveshop.
+
+| Situação | O que acontece |
+| --- | --- |
+| Contrata durante o teste | A primeira cobrança é no dia seguinte ao fim do teste |
+| Pagamento aprovado | A loja fica em dia por um mês a partir da data da cobrança |
+| Cartão recusado | O lojista recebe um e-mail, e o prazo não anda |
+| Prazo vencido | Um e-mail avisa. Passados os dias de tolerância, contados do aviso, a loja é suspensa, e nada é apagado |
+| Pagamento entra depois | A loja volta sozinha, a não ser que a equipe a tenha suspendido |
+| Troca de plano | O valor novo vale da próxima cobrança; os limites mudam na hora |
+| Cancelamento | As cobranças param, e a loja fica no ar até o fim do período |
+| Devolução ou contestação | Só é anotada. O que fazer com a loja é decisão da equipe |
+
+O aviso do Mercado Pago nunca vale como pagamento: `atender --loop` consulta a conta da Moves e anota o que ela diz. Cada assinatura também é conferida de hora em hora, então um aviso perdido não perde um pagamento. O banco aceita uma assinatura viva por loja.
+
+Suspender uma loja pela equipe não para a cobrança: cancele também a assinatura, na ficha dela. Mudar o preço de um plano não muda quem já assina. Pagamento por fora, como Pix ou transferência, se anota na ficha, com o valor e até que dia vale.
+
+A integração foi feita pela documentação e só foi testada com respostas simuladas. Antes de ligar, faça uma assinatura com uma conta de teste do Mercado Pago.
 
 ## Criar uma loja pelo comando
 
@@ -110,4 +137,4 @@ Todos os domínios apontam para a mesma pasta. No Apache, um `VirtualHost` padr�
 
 ## Testes
 
-`php tests/run.php --testsuite platform` cria duas lojas de verdade e tenta passar de uma para a outra por endereço, sessão, banco, chave e arquivo. Também entra no painel da Moves, cria e suspende uma loja por ele, faz o cadastro do lojista até o fim do teste e confere o que cada tela não alcança. Precisa de um usuário de banco que possa criar bancos e usuários; sem ele, é pulado. O teste usa o servidor embutido do PHP, então mudanças no `.htaccess` precisam ser conferidas num Apache.
+`php tests/run.php --testsuite platform` cria duas lojas de verdade e tenta passar de uma para a outra por endereço, sessão, banco, chave e arquivo. Também entra no painel da Moves, cria e suspende uma loja por ele, faz o cadastro do lojista até o fim do teste, percorre a mensalidade com um Mercado Pago simulado e confere o que cada tela não alcança. Precisa de um usuário de banco que possa criar bancos e usuários; sem ele, é pulado. O teste usa o servidor embutido do PHP, então mudanças no `.htaccess` precisam ser conferidas num Apache.

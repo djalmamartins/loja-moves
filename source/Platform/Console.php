@@ -50,6 +50,7 @@ final class Console extends Site
             $path === '/' => $post ? $this->queue() : $this->shops(),
             $path === '/nova' => $this->create($post),
             $path === '/planos' => $this->plans($post),
+            $path === '/cobranca' => $this->billing($post),
             $path === '/cadastro' => $this->signups($post),
             $path === '/senha' => $this->password($post),
             $path === '/andamento' => $this->progress(),
@@ -83,7 +84,7 @@ final class Console extends Site
     private function shops(): void
     {
         $search = mb_substr(trim($this->query('q')), 0, 100);
-        $status = isset(self::STATUS[$this->query('situacao')]) || $this->query('situacao') === 'teste' ? $this->query('situacao') : '';
+        $status = isset(self::STATUS[$this->query('situacao')]) || in_array($this->query('situacao'), ['teste', 'atraso'], true) ? $this->query('situacao') : '';
         $plan = $this->query('plano');
         [$where, $values] = [['1=1'], []];
         if ($search !== '') {
@@ -92,6 +93,8 @@ final class Console extends Site
         }
         if ($status === 'teste') {
             $where[] = "t.trial_ends_on IS NOT NULL AND t.status='active'";
+        } elseif ($status === 'atraso') {
+            $where[] = "t.trial_ends_on IS NULL AND t.paid_until<CURDATE() AND (t.status='active' OR t.closed_by='late')";
         } elseif ($status !== '') {
             $where[] = 't.status=?';
             $values[] = $status;
@@ -110,7 +113,7 @@ final class Console extends Site
         $this->view('shops', [
             'title' => 'Lojas', 'app' => 'shops', 'search' => $search, 'status' => $status, 'plan' => $plan, 'total' => $total, 'page' => $page, 'pages' => $pages, 'counts' => $counts, 'trials' => $this->rows("SELECT COUNT(*) total FROM tenants WHERE status='active' AND trial_ends_on IS NOT NULL")[0]->total,
             'monthly' => $this->rows("SELECT COALESCE(SUM(p.price), 0) total FROM tenants t JOIN plans p ON p.id=t.plan_id WHERE t.status='active' AND t.trial_ends_on IS NULL")[0]->total,
-            'shops' => $this->rows('SELECT t.id, t.slug, t.name, t.status, t.model, t.owner_email, t.trial_ends_on, t.created_at, p.name plan, (SELECT d.host FROM tenant_domains d WHERE d.tenant_id=t.id AND d.is_primary=1 LIMIT 1) host FROM tenants t LEFT JOIN plans p ON p.id=t.plan_id WHERE ' . $where . ' ORDER BY t.id DESC LIMIT ' . self::PAGE . ' OFFSET ' . ($page - 1) * self::PAGE, $values),
+            'shops' => $this->rows('SELECT t.id, t.slug, t.name, t.status, t.model, t.owner_email, t.trial_ends_on, t.paid_until, t.created_at, p.name plan, (SELECT d.host FROM tenant_domains d WHERE d.tenant_id=t.id AND d.is_primary=1 LIMIT 1) host FROM tenants t LEFT JOIN plans p ON p.id=t.plan_id WHERE ' . $where . ' ORDER BY t.id DESC LIMIT ' . self::PAGE . ' OFFSET ' . ($page - 1) * self::PAGE, $values),
             'plans' => $this->rows('SELECT id, name FROM plans ORDER BY price, name'),
         ] + $this->waiting());
     }
@@ -168,7 +171,7 @@ final class Console extends Site
 
     private function shop(string $slug, bool $post): void
     {
-        $shop = $this->rows('SELECT t.id, t.slug, t.name, t.status, t.model, t.owner_email, t.plan_id, t.trial_ends_on, t.created_at FROM tenants t WHERE t.slug=?', [$slug])[0] ?? null;
+        $shop = $this->rows('SELECT t.id, t.slug, t.name, t.status, t.model, t.owner_email, t.plan_id, t.trial_ends_on, t.paid_until, t.late_since, t.closed_by, t.created_at FROM tenants t WHERE t.slug=?', [$slug])[0] ?? null;
         if (!$shop) {
             $this->missing();
             return;
@@ -184,6 +187,9 @@ final class Console extends Site
             'url' => Env::get('PLATFORM_SCHEME', 'https') . '://' . ($domains[0]->host ?? ''),
             'ready' => (bool)$this->rows("SELECT id FROM tenant_requests WHERE slug=? AND result IS NOT NULL LIMIT 1", [$slug]),
             'plans' => $this->rows('SELECT id, name, price FROM plans WHERE active=1 OR id=? ORDER BY price, name', [(int)$shop->plan_id]),
+            'live' => $this->rows("SELECT s.*, p.name plan FROM subscriptions s JOIN plans p ON p.id=s.plan_id WHERE s.tenant_id=? ORDER BY s.id DESC LIMIT 1", [$shop->id])[0] ?? null,
+            'invoices' => $this->rows('SELECT amount, status, due_on, actor FROM invoices WHERE tenant_id=? ORDER BY due_on DESC, id DESC LIMIT 12', [$shop->id]),
+            'pay' => Central::signupHost() !== '' ? Billing::link($slug, 30) : null, 'billing' => (bool)$this->rows('SELECT billing_on FROM platform_settings')[0]->billing_on,
             'events' => $this->rows('SELECT event, detail, actor, created_at FROM tenant_events WHERE tenant_id=? ORDER BY id DESC LIMIT 20', [$shop->id]),
         ] + $this->waiting($slug));
     }
@@ -209,9 +215,24 @@ final class Console extends Site
             if ($date === false || ($date && ($date->format('Y-m-d') !== $this->input('date') || $date < new \DateTimeImmutable('today') || $date > new \DateTimeImmutable('+1 year')))) {
                 $this->back($here, 'Escolha uma data de hoje em diante, até um ano.');
             }
-            $this->write('UPDATE tenants SET trial_ends_on=?, trial_notice=0 WHERE id=?', [$date?->format('Y-m-d'), $shop->id]);
+            $this->write('UPDATE tenants SET trial_ends_on=?, trial_notice=0, paid_until=NULL, late_since=NULL WHERE id=?', [$date?->format('Y-m-d'), $shop->id]);
             $this->write('INSERT INTO tenant_events (tenant_id, event, detail, actor) VALUES (?, ?, ?, ?)', [$shop->id, $action, $date?->format('d/m/Y'), $this->admin->email]);
-            $this->back($here, ($date ? 'O teste vai até ' . $date->format('d/m/Y') . '.' : 'Loja marcada como contratada.') . ($shop->status === Tenant::SUSPENDED ? ' Ela continua suspensa: use Reativar loja.' : ''), 'success');
+            $this->back($here, ($date ? 'O teste vai até ' . $date->format('d/m/Y') . '.' : 'A loja ficou sem prazo e sem cobrança.') . ($shop->status === Tenant::SUSPENDED ? ' Ela continua suspensa: use Reativar loja.' : ''), 'success');
+        }
+        if ($action === 'paid') {
+            $amount = self::price($this->input('amount'));
+            $until = \DateTimeImmutable::createFromFormat('!Y-m-d', $this->input('until'));
+            if ($amount === null || !$until || $until->format('Y-m-d') !== $this->input('until') || $until < new \DateTimeImmutable('today') || $until > new \DateTimeImmutable('+2 years')) {
+                $this->back($here, 'Informe o valor recebido e até que dia ele vale, de hoje em diante.');
+            }
+            $this->write("INSERT INTO invoices (tenant_id, amount, status, due_on, covers_until, actor) VALUES (?, ?, 'paid', CURDATE(), ?, ?)", [$shop->id, $amount, $until->format('Y-m-d'), $this->admin->email]);
+            $this->write('UPDATE tenants SET paid_until=?, trial_ends_on=NULL, late_since=NULL WHERE id=?', [$until->format('Y-m-d'), $shop->id]);
+            $this->write('INSERT INTO tenant_events (tenant_id, event, detail, actor) VALUES (?, ?, ?, ?)', [$shop->id, 'invoice_paid', 'até ' . $until->format('d/m/Y'), $this->admin->email]);
+            $this->back($here, 'Pagamento anotado.' . ($shop->status === Tenant::SUSPENDED ? ($shop->closed_by === 'team' ? ' A loja foi suspensa pela equipe: use Reativar loja.' : ' A loja volta ao ar em até um minuto.') : ''), 'success');
+        }
+        if ($action === 'unsubscribe') {
+            $this->write("UPDATE subscriptions SET status='cancelling', next_plan_id=NULL, tries=0, next_at=NULL WHERE tenant_id=? AND status IN ('new','pending','active','changing')", [$shop->id]);
+            $this->back($here, 'O cancelamento foi pedido ao Mercado Pago.', 'success');
         }
         if ($action === 'reveal') {
             // O link abre o painel do lojista: aparece uma vez e some daqui.
@@ -249,22 +270,85 @@ final class Console extends Site
         if ($post) {
             $this->attempt('/planos', function (): void {
                 $name = mb_substr(trim($this->input('name')), 0, 60);
-                $price = str_replace(['.', ','], ['', '.'], trim($this->input('price')));
-                if ($name === '' || !preg_match('/^\d{1,6}(\.\d{1,2})?$/', $price)) {
+                $price = self::price($this->input('price'));
+                if ($name === '' || $price === null) {
                     throw new PlatformException('Informe o nome e o preço do plano, por exemplo 99,00.');
                 }
-                $values = [$name, $price, mb_substr(trim($this->input('description')), 0, 255) ?: null, $this->input('active') === '1' ? 1 : 0];
+                $limits = [];
+                foreach (['max_products', 'max_team'] as $field) {
+                    $limits[] = $limit = trim($this->input($field)) === '' ? null : str_replace('.', '', trim($this->input($field)));
+                    if ($limit !== null && !preg_match('/^[1-9]\d{0,6}$/', $limit)) {
+                        throw new PlatformException('Os limites são números a partir de 1. Deixe vazio para não limitar.');
+                    }
+                }
+                $values = [$name, $price, ...$limits, mb_substr(trim($this->input('description')), 0, 255) ?: null, $this->input('active') === '1' ? 1 : 0];
                 $id = (int)$this->input('plan');
                 if ($this->rows('SELECT id FROM plans WHERE name=? AND id<>?', [$name, $id])) {
                     throw new PlatformException('Já existe um plano com esse nome.');
                 }
-                $id ? $this->write('UPDATE plans SET name=?, price=?, description=?, active=? WHERE id=?', [...$values, $id]) : $this->write('INSERT INTO plans (name, price, description, active) VALUES (?, ?, ?, ?)', $values);
+                $id ? $this->write('UPDATE plans SET name=?, price=?, max_products=?, max_team=?, description=?, active=? WHERE id=?', [...$values, $id]) : $this->write('INSERT INTO plans (name, price, max_products, max_team, description, active) VALUES (?, ?, ?, ?, ?, ?)', $values);
             });
             $this->back('/planos', 'Plano salvo.', 'success');
         }
         $plans = $this->rows('SELECT p.*, (SELECT COUNT(*) FROM tenants t WHERE t.plan_id=p.id) shops FROM plans p ORDER BY p.active DESC, p.price, p.name');
         $edit = current(array_filter($plans, fn(object $plan): bool => (string)$plan->id === $this->query('editar'))) ?: null;
         $this->view('plans', ['title' => 'Planos', 'app' => 'plans', 'plans' => $plans, 'edit' => $edit]);
+    }
+
+    /** Como veio da tela, 1.099,90, para o banco, 1099.90. Nulo quando não é um valor. */
+    private static function price(string $text): ?string
+    {
+        $price = str_replace(['.', ','], ['', '.'], trim($text));
+        return preg_match('/^\d{1,6}(\.\d{1,2})?$/', $price) ? $price : null;
+    }
+
+    /** Liga a cobrança, guarda as chaves da conta da Moves e mostra quem deve. */
+    private function billing(bool $post): void
+    {
+        $settings = $this->rows('SELECT * FROM platform_settings')[0];
+        $missing = function () use (&$settings): array {
+            $keys = array_column($this->rows('SELECT name FROM platform_secrets'), 'name');
+            return array_keys(array_filter([
+                'A chave de acesso do Mercado Pago' => !in_array('mp_token', $keys, true), 'A assinatura secreta dos avisos' => !in_array('mp_secret', $keys, true),
+                'PLATFORM_SIGNUP_HOST no .env, o endereço da página da mensalidade' => Central::signupHost() === '',
+                'PLATFORM_MAIL_HOST e PLATFORM_MAIL_FROM no .env, para avisar antes de fechar uma loja' => !Mailer::ready(),
+                'O contato, na tela Cadastro' => !$settings->contact,
+            ]));
+        };
+        if ($post) {
+            $this->attempt('/cobranca', function () use ($missing): void {
+                $grace = trim($this->input('grace_days'));
+                if (!ctype_digit($grace) || (int)$grace > 60) {
+                    throw new PlatformException('A tolerância vai de 0 a 60 dias.');
+                }
+                foreach (['mp_token', 'mp_secret'] as $name) {
+                    if (($value = trim($this->input($name))) !== '') {
+                        if (!preg_match('/^[\x21-\x7e]{16,300}$/', $value)) {
+                            throw new PlatformException('Confira a chave: ela não tem espaços e vem inteira do Mercado Pago.');
+                        }
+                        $sealed = Vault::seal($value);
+                        // Sem "ON DUPLICATE KEY": ele pede licença de leitura, e esta tela não lê as chaves.
+                        in_array($name, array_column($this->rows('SELECT name FROM platform_secrets'), 'name'), true)
+                            ? $this->write('UPDATE platform_secrets SET value=? WHERE name=?', [$sealed, $name])
+                            : $this->write('INSERT INTO platform_secrets (name, value) VALUES (?, ?)', [$name, $sealed]);
+                    }
+                }
+                $open = $this->input('billing_on') === '1';
+                $left = $missing();
+                $this->write('UPDATE platform_settings SET billing_on=?, grace_days=? WHERE id=1', [$open && !$left ? 1 : 0, (int)$grace]);
+                if ($open && $left) {
+                    throw new PlatformException('Os dados foram salvos, mas a cobrança continua desligada.');
+                }
+            });
+            $this->back('/cobranca', 'Cobrança salva.', 'success');
+        }
+        $this->view('billing', [
+            'title' => 'Cobrança', 'app' => 'billing', 'settings' => $settings, 'missing' => $missing(), 'keys' => array_column($this->rows('SELECT name FROM platform_secrets'), 'name'),
+            'hook' => Central::signupHost() !== '' ? Env::get('PLATFORM_SCHEME', 'https') . '://' . Central::signupHost() . '/webhooks/mercadopago' : null,
+            'late' => $this->rows("SELECT slug, name, status, paid_until FROM tenants WHERE trial_ends_on IS NULL AND paid_until<CURDATE() AND (status='active' OR closed_by='late') ORDER BY paid_until LIMIT 50"),
+            'troubles' => $this->rows("SELECT t.slug, t.name, s.status, s.message FROM subscriptions s JOIN tenants t ON t.id=s.tenant_id WHERE s.message IS NOT NULL AND s.id=(SELECT MAX(l.id) FROM subscriptions l WHERE l.tenant_id=s.tenant_id) ORDER BY s.id DESC LIMIT 20"),
+            'invoices' => $this->rows('SELECT t.slug, t.name, i.amount, i.status, i.due_on, i.actor FROM invoices i JOIN tenants t ON t.id=i.tenant_id ORDER BY i.due_on DESC, i.id DESC LIMIT 30'),
+        ]);
     }
 
     /** Quem abre o cadastro público, por quantos dias é o teste e quem está no meio do caminho. */

@@ -10,6 +10,7 @@ use Source\Services\Shop\Db;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\OrderSearch;
 use Source\Services\Shop\Payments;
+use Source\Services\Shop\PlanLimits;
 use Source\Services\Shop\SalesReport;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Stock;
@@ -52,6 +53,32 @@ final class OperationsTest extends ShopTestCase
         self::assertSame('200.00', $this->row($dear)->price);
         $this->expectException(ShopException::class);
         BulkEdit::undo($this->lastBatch(), null);
+    }
+
+    public function testThePlanLimitHoldsForNewProductsAndForTheOnesComingBack(): void
+    {
+        $this->variant();
+        $this->variant();
+        try {
+            PlanLimits::use(2, null);
+            self::assertSame(2, $this->apply(['action' => 'status', 'status_to' => 'archived']));
+            $this->variant();
+            PlanLimits::products();
+            foreach ([static fn() => PlanLimits::products(2), fn() => BulkEdit::undo($this->lastBatch(), null), fn() => $this->apply(['action' => 'status', 'status_to' => 'active'])] as $case => $over) {
+                try {
+                    $over();
+                    self::fail("Passou do limite: {$case}");
+                } catch (ShopException $exception) {
+                    self::assertStringContainsString('vai até 2 produtos', $exception->getMessage());
+                }
+            }
+            self::assertSame(2, (int)Db::value("SELECT COUNT(*) FROM shop_products WHERE status='archived'"));
+            // Baixar de plano não tira do ar o que já existe.
+            PlanLimits::use(0, null);
+            $this->assertSame(1, $this->apply(['action' => 'status', 'status_to' => 'draft'], ['status' => 'active']));
+        } finally {
+            PlanLimits::use(null, null);
+        }
     }
 
     public function testRefusesAPriceThatWouldReachZero(): void
