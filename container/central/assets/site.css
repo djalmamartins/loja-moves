@@ -189,6 +189,7 @@ main{outline:0;overflow-x:clip}
 .ask .lead{margin-top:18px}
 .ask__look{margin-top:32px;max-width:460px}.ask__look img{border:1px solid var(--line);border-radius:12px}.ask__look figcaption{display:flex;justify-content:space-between;margin-top:12px}
 .sheet{display:grid;gap:18px;padding:32px;border:1px solid var(--line);border-radius:16px}
+.note .sheet+.small{margin-top:20px}
 .note{max-width:728px;padding-block:88px 0}.note .lead{margin:18px 0 28px}
 label{font-size:15px;font-weight:700}label em{color:var(--muted);font-style:normal;font-weight:500}
 input,select,textarea{display:block;width:100%;height:50px;margin-top:7px;padding:0 14px;background:#fff;border:1px solid var(--field);border-radius:10px;color:var(--ink);font:inherit;font-size:16px;font-weight:500}

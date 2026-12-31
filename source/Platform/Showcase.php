@@ -136,6 +136,10 @@ final class Showcase extends Site
             $host = (string)preg_replace('~^https?://|[/?#].*$~i', '', $asked);
             $stores = Tenants::host(Env::get('PLATFORM_STORES_DOMAIN'));
             $host = Tenants::host(str_contains($host, '.') || $stores === '' ? $host : "{$host}.{$stores}");
+            // Quem é da equipe e escreve o endereço da própria Moveshop vai para o painel dela.
+            if ($host !== '' && Central::consoleHost() !== '' && in_array($host, [Central::siteHost(), Central::consoleHost()], true)) {
+                $this->leave(Central::consoleHost(), '/');
+            }
             try {
                 Attempts::limit($this->pdo, 'find-ip|' . ($_SERVER['REMOTE_ADDR'] ?? ''), 30);
                 if ($host === '' || !$this->rows('SELECT host FROM tenant_domains WHERE host=?', [$host])) {
@@ -149,7 +153,7 @@ final class Showcase extends Site
         }
         // O formulário termina em outro endereço, o da loja, e a regra geral só deixa enviar para este.
         header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'self' http: https:; frame-ancestors 'none'");
-        $this->page('login', 'Entrar na loja', ['asked' => $asked, 'error' => $error, 'domain' => Tenants::host(Env::get('PLATFORM_STORES_DOMAIN'))]);
+        $this->page('login', 'Entrar na loja', ['asked' => $asked, 'error' => $error, 'domain' => Tenants::host(Env::get('PLATFORM_STORES_DOMAIN')), 'team' => Central::consoleHost() !== '']);
     }
 
     private function robots(): void

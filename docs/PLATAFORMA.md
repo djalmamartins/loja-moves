@@ -51,8 +51,10 @@ Todas as lojas numa tela, num endereço só da Moves. Lista com busca e filtros,
 
 1. No `.env`, `PLATFORM_HOST=endereço do painel`. Opcional: `PLATFORM_STORES_DOMAIN`, o domínio em que as lojas novas nascem, usado só para sugerir o endereço.
 2. `php service/commands/moveshop.php preparar`
-3. `php service/commands/moveshop.php equipe --email=voce@exemplo.com --nome="Seu nome"`, que mostra a senha uma vez. Rodar de novo para a mesma pessoa troca a senha e pede o celular outra vez: é assim que se recupera o acesso.
+3. `php service/commands/moveshop.php equipe --email=voce@exemplo.com --nome="Seu nome" --link`, que mostra um link. A pessoa abre, escolhe a própria senha e liga o aplicativo autenticador do celular. O link vale uma vez, por 48 horas, e um novo cancela o anterior.
 4. Deixe rodando, com o usuário do servidor web: `php service/commands/moveshop.php atender --loop`. Ele se encerra a cada hora para reler a configuração, então precisa de um supervisor que o reinicie.
+
+Depois, cada um troca a senha em **Trocar senha**, no menu do painel. Para quem já tem acesso, o link troca só a senha, e a atual vale até a nova ser escolhida. Quem perdeu o celular precisa do comando sem `--link`: ele troca a senha por uma sorteada, que aparece uma vez no terminal, e pede o celular de novo.
 
 A entrada pede sempre senha e código do celular. O painel não cria nem fecha loja sozinho: ele anota o pedido, e `atender` executa, fora do servidor web. O usuário de banco do painel não lê senha nem chave de loja e não alcança banco de lojista.
 

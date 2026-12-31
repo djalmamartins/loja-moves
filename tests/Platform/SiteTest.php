@@ -49,6 +49,10 @@ final class SiteTest extends PlatformCase
     public function testTheShopkeeperIsTakenToTheirOwnPanel(): void
     {
         self::assertSame(422, self::site('/entrar', ['address' => 'nao-existe'])[0]);
+        // A equipe que ainda usa o endereço antigo do painel também chega ao novo.
+        self::assertContains('Location: http://' . self::host() . ':' . self::$port . '/', self::site('/entrar', ['address' => self::$env['PLATFORM_SITE_HOST']])[1]);
+        self::assertContains('Location: http://' . self::host() . ':' . self::$port . '/', self::site('/painel')[1]);
+        self::assertStringContainsString('href="/painel"', self::site('/entrar')[2]);
         self::assertContains('Location: http://' . self::domain('ana') . ':' . self::$port . '/painel', self::site('/entrar', ['address' => 'http://' . self::domain('ana') . '/x'])[1]);
     }
 

@@ -40,6 +40,10 @@ final class Console extends Site
         }
         $half = $this->team->half();
         $this->admin = $this->team->current();
+        if (preg_match('~^/acesso/([0-9a-f]{64})$~D', $path, $match)) {
+            $this->access($match[1], $post);
+            return;
+        }
         if (!$half) {
             $path === '/entrar' ? $this->login($post) : $this->go('/entrar');
             return;
@@ -84,6 +88,21 @@ final class Console extends Site
             exit;
         }
         $this->go(Env::get('PLATFORM_SCHEME', 'https') . "://{$host}/painel/loja/instagram/retorno?" . http_build_query(array_filter(['code' => $this->query('code'), 'state' => $this->query('state'), 'error' => $this->query('error')])));
+    }
+
+    /** Primeiro acesso: a pessoa abre o link feito no servidor e escolhe a própria senha. */
+    private function access(string $code, bool $post): void
+    {
+        if ($post) {
+            $this->attempt("/acesso/{$code}", fn() => $this->team->choose($code, $this->input('password'), $this->input('again')));
+            $this->go('/codigo');
+        }
+        $this->admin = null;
+        $person = $this->team->linked($code);
+        if (!$person) {
+            http_response_code(404);
+        }
+        $this->view('access', ['title' => 'Primeiro acesso', 'person' => $person, 'code' => $code]);
     }
 
     private function login(bool $post): void
