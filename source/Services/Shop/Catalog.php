@@ -6,10 +6,11 @@ namespace Source\Services\Shop;
 
 final class Catalog
 {
+    // O preço riscado é o da variação mais barata: o maior de todas mostraria um desconto que não existe.
     private const CARD = "SELECT p.id, p.name, p.slug, p.subtitle, p.created_at,
         (SELECT path FROM shop_product_images i WHERE i.product_id=p.id ORDER BY position, id LIMIT 1) image,
         (SELECT path FROM shop_product_images i WHERE i.product_id=p.id ORDER BY position, id LIMIT 1 OFFSET 1) image_hover,
-        MIN(v.price) price_min, MAX(v.price) price_max, MAX(v.compare_at) compare_at,
+        MIN(v.price) price_min, MAX(v.price) price_max, SUBSTRING_INDEX(GROUP_CONCAT(COALESCE(v.compare_at,0) ORDER BY v.price, v.compare_at DESC),',',1) compare_at,
         SUM(GREATEST(v.stock-v.reserved,0)) available, COUNT(v.id) variants,
         (SELECT AVG(r.rating) FROM shop_reviews r WHERE r.product_id=p.id AND r.status='approved') rating,
         (SELECT COUNT(*) FROM shop_reviews r WHERE r.product_id=p.id AND r.status='approved') reviews

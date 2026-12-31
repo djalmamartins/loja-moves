@@ -10,6 +10,23 @@ Um layout troca as telas, as cores e as fontes da vitrine. Produtos, textos, men
 
 **Voltar para...** traz o layout anterior com as cores que ele tinha. As cores editadas em Visual da loja ficam guardadas para cada layout; logo e frase da marca são da loja e acompanham a troca.
 
+## Layouts grátis
+
+| Layout | Para | O que muda |
+| --- | --- | --- |
+| Tecnologia | Eletrônicos, informática e games | Busca grande no topo, oferta ao lado do destaque, botão de compra no cartão, ficha técnica aberta e quadro de compra ao lado da foto |
+
+![Layout Tecnologia](imagens/layout-tecnologia.jpg)
+
+Cada um tem uma loja de exemplo, com marca e produtos fictícios. Em uma instalação nova, com banco vazio, use o perfil no `.env` e carregue o catálogo:
+
+```bash
+STORE_PROFILE=demo-tecnologia
+php service/commands/install.php --demo --email=voce@loja.com --cpf=00000000000
+```
+
+A chave `layout` do perfil diz com que layout a loja nasce. As fotos são modelos 3D feitos para a Moveshop.
+
 ## Onde fica cada coisa
 
 | Pasta | O que é |

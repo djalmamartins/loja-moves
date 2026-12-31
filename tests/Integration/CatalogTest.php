@@ -37,4 +37,15 @@ final class CatalogTest extends ShopTestCase
         self::assertSame(['Alfa'], $this->names(['ids' => [$first, $draft]]), 'rascunho não aparece nos favoritos');
         self::assertSame(['Asfalto', 'LOJ'], array_column(Catalog::brands(), 'brand'));
     }
+
+    public function testCardShowsTheOldPriceOfTheCheapestVariant(): void
+    {
+        $id = $this->product('Alfa', 'LOJ', '80.00');
+        $large = $this->variant(5, '120.00', ['Tamanho' => 'G'], $id);
+        Db::run('UPDATE shop_variants SET compare_at=200 WHERE id=:id', ['id' => $large]);
+        self::assertSame('80.00', Catalog::listing()['items'][0]->compare_at, 'o de 200 é de outro tamanho');
+
+        Db::run("UPDATE shop_variants SET compare_at=NULL WHERE product_id=:p AND id<>:id", ['p' => $id, 'id' => $large]);
+        self::assertSame(0.0, (float)Catalog::listing()['items'][0]->compare_at);
+    }
 }
