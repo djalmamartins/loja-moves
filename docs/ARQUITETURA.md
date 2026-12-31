@@ -13,6 +13,7 @@
 | `source/Controllers/Studio/Shop.php` e `container/cms/studio/v1/components/loja/` | Telas da loja no painel |
 | `source/Controllers/Studio/Marketing.php` | Promoções, avaliações, carrinhos e avisos no painel |
 | `source/Controllers/Studio/Operations.php` | Alteração em lote, relatórios e lista de pedidos no painel |
+| `source/Controllers/Studio/Dispatching.php`, `source/Services/Shop/Dispatch.php`, `StockExits.php` e `Paper/` | Conferência e saída dos pedidos, saída avulsa e papéis em PDF |
 | `source/Services/Shop/HomePage.php` | Seções, rascunho e versões da página inicial |
 | `source/Services/Shop/Site.php`, `source/Controllers/Studio/Site.php` e `components/site/` | Página inicial, menus e aparência, editados no painel |
 | `source/{Boot,Core,Models,Support}/` | Base Organic Code: sessão, usuários, permissões, registros, conteúdo |
@@ -38,6 +39,10 @@
 **Dinheiro em centavos inteiros** no código e `DECIMAL` no banco, sem ponto flutuante.
 
 **Um estoque para todos os canais.** Fazer o pedido reserva a peça, o pagamento dá baixa e o cancelamento devolve. A reserva trava a linha do banco: no teste com 8 compras ao mesmo tempo para 2 peças, só 2 foram vendidas.
+
+**A saída do pedido não mexe no estoque.** Ele já baixou no pagamento. Toda passagem para enviado, pelo painel ou por aviso da transportadora, cria o registro de saída no mesmo ponto do código. Só a saída avulsa baixa estoque.
+
+**Impressos são PDF.** O navegador muda margem e escala de página da web por conta própria, e etiqueta precisa de medida exata.
 
 **Aviso externo nunca muda o pedido sozinho.** O webhook apenas põe uma consulta na fila, e a situação do pagamento vem da resposta do provedor. Repetir o aviso não repete o efeito.
 
