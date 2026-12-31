@@ -95,7 +95,7 @@
         viewer.addEventListener("keydown", (event) => {
             const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
             if (!step) return;
-            if (event.cancelable) event.preventDefault();
+            event.preventDefault();
             go(step);
         });
         // Arrastar para cima passa ao próximo; a roda do mouse também, um vídeo por vez.
@@ -106,11 +106,10 @@
             const x = event.changedTouches[0].clientX - from[0], y = event.changedTouches[0].clientY - from[1];
             from = null;
             if (Math.abs(y) < 50 || Math.abs(y) < Math.abs(x)) return;
-            if (event.cancelable) event.preventDefault();
             go(y < 0 ? 1 : -1);
         });
         viewer.addEventListener("wheel", (event) => {
-            if (event.cancelable) event.preventDefault();
+            event.preventDefault();
             if (Math.abs(event.deltaY) < 12 || Date.now() < wheel) return;
             wheel = Date.now() + 700;
             go(event.deltaY > 0 ? 1 : -1);
