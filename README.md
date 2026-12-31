@@ -1,6 +1,6 @@
 # Loja da Tribo
 
-Loja virtual completa sobre a base Organic Code (PHP 8.2, MariaDB, pacotes MovesCode e o painel Moves CMS). A primeira marca é a Loja da Tribo. O mesmo código atende outros nichos trocando um arquivo de perfil.
+Loja virtual completa sobre a base Organic Code (PHP 8.2, MariaDB, pacotes MovesCode e o painel Moveshop). A primeira marca é a Loja da Tribo. O mesmo código atende outros nichos trocando um arquivo de perfil.
 
 ![Página inicial](docs/imagens/inicio.jpg)
 
@@ -17,10 +17,10 @@ Loja virtual completa sobre a base Organic Code (PHP 8.2, MariaDB, pacotes Moves
 - **Pagamento**: Pix na chave da loja com QR Code, Mercado Pago (Pix, cartão e boleto) e um meio de demonstração que nunca aparece em produção.
 - **Entrega**: tabela própria por estado e peso, retirada no local e Melhor Envio (Correios, Jadlog e outras).
 - **Mercado Livre**: conexão da conta, publicação de anúncios, estoque único com a loja e entrada dos pedidos no mesmo painel.
-- **Moves CMS** em `/painel`: produtos, pedidos, estoque, cupons, integrações, usuários, permissões e registro de atividades.
-- **Site editável pelo Moves CMS**: ordem, textos e imagens da página inicial, destaques, menus do topo (com submenus) e do rodapé, páginas, blog, perguntas frequentes, logo e cores da loja.
+- **Moveshop** em `/painel`: produtos, pedidos, estoque, cupons, integrações, usuários, permissões e registro de atividades.
+- **Site editável pelo Moveshop**: ordem, textos e imagens da página inicial, destaques, menus do topo (com submenus) e do rodapé, páginas, blog, perguntas frequentes, logo e cores da loja.
 
-![Entrada do Moves CMS](docs/imagens/cms-entrada.jpg)
+![Entrada do Moveshop](docs/imagens/cms-entrada.jpg)
 
 ## Instalar com Docker
 
@@ -86,9 +86,9 @@ O `shop.php` precisa ficar sempre rodando: ele confirma pagamentos, sincroniza o
 
 ## Nome e assinatura do CMS
 
-O Moves CMS tem a mesma identidade em todas as lojas, e a marca de cada loja fica separada. Nome, versão, símbolo, logo e crédito do rodapé estão em `config/cms.php`. Trocar o nome ali muda o painel, a entrada e os e-mails. As imagens ficam em `container/cms/studio/v1/assets/images/moves/`.
+O Moveshop tem a mesma identidade em todas as lojas, e a marca de cada loja fica separada. Nome, versão, símbolo, logo e crédito do rodapé estão em `config/cms.php`. Trocar o nome ali muda o painel, a entrada e os e-mails. As imagens ficam em `container/cms/studio/v1/assets/images/moves/`.
 
-A marca da loja muda em **Aparência**, dentro do painel, sem mexer em código.
+A marca da loja muda em **Loja virtual > Visual da loja**, dentro do painel, sem mexer em código.
 
 ## Atualizar uma loja já instalada
 

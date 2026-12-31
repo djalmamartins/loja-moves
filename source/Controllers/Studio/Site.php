@@ -91,7 +91,7 @@ class Site extends Studio
             $this->save($data, 'appearance', '/painel/site/aparencia', 'Aparência salva.', fn() => Content::saveAppearance($data, fn(string $field): ?string => $this->brandFile($field)));
             return;
         }
-        echo $this->view->render('components/site/appearance', $this->viewData('Aparência', 'site-aparencia', $user, [
+        echo $this->view->render('components/site/appearance', $this->viewData('Visual da loja', 'site-aparencia', $user, [
             'brand' => Profile::profile('brand'), 'customized' => Content::customized('brand'),
         ]));
     }

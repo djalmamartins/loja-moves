@@ -7,6 +7,7 @@ namespace LojaTests\Integration;
 use Source\Services\Shop\CustomerList;
 use Source\Services\Shop\Db;
 use Source\Support\PanelMenu;
+use Source\Support\SupportContacts;
 
 /** Menu do painel e lista de clientes. */
 final class PanelTest extends ShopTestCase
@@ -43,12 +44,12 @@ final class PanelTest extends ShopTestCase
         return array_column(CustomerList::rows(CustomerList::clean(['filtro' => $filter, 'q' => $search, 'ordem' => $order]), 50, 0), 'name');
     }
 
-    public function testMenuHasTenRowsAndEveryScreenOnce(): void
+    public function testMenuHasEveryScreenOnce(): void
     {
         $menu = PanelMenu::visible(static fn(): bool => true, 'loja-cupons');
-        self::assertCount(10, $menu);
+        self::assertSame(['', 'Gestão', 'Canais de venda', 'Geral'], array_values(array_unique(array_column($menu, 'section'))));
         $keys = array_merge(...array_map(static fn(array $group): array => array_column($group['items'], 0), array_values($menu)));
-        self::assertCount(33, $keys);
+        self::assertCount(36, $keys);
         self::assertSame($keys, array_unique($keys));
         self::assertSame(['promocoes'], array_keys(array_filter($menu, static fn(array $group): bool => $group['open'])));
     }
@@ -58,6 +59,16 @@ final class PanelTest extends ShopTestCase
         $menu = PanelMenu::visible(static fn(string $permission): bool => $permission === 'shop.orders', 'loja-pedidos');
         self::assertSame(['analises', 'vendas'], array_keys($menu));
         self::assertSame(['loja', 'loja-pedidos'], array_column($menu['vendas']['items'], 0));
+    }
+
+    public function testSupportShowsOnlyFilledContacts(): void
+    {
+        $with = static fn(array $values): array => SupportContacts::cards(static fn(string $key): string => $values[$key] ?? '');
+        self::assertSame([], $with([]));
+        self::assertSame([], $with(['support_guides' => 'javascript:1', 'support_email' => 'sem-arroba']));
+        $cards = $with(['support_whatsapp' => '(31) 99999-0000', 'support_feedback' => 'ideias@exemplo.test']);
+        self::assertSame(['Suporte', 'Sua opinião'], array_keys($cards));
+        self::assertSame(['https://wa.me/5531999990000'], array_column($cards['Suporte'], 'href'));
     }
 
     public function testCustomersLeaveTheTeamOut(): void
