@@ -14,6 +14,12 @@ namespace Source\Services\Shop;
  */
 final class Stock
 {
+    /** Motivos de movimento, como aparecem no painel. */
+    public const REASONS = [
+        'sale' => 'Venda', 'return' => 'Devolução', 'adjust' => 'Ajuste', 'exit_loss' => 'Perda ou avaria', 'exit_exchange' => 'Troca',
+        'exit_use' => 'Uso da loja', 'exit_gift' => 'Brinde ou amostra', 'exit_other' => 'Outro motivo', 'exit_undone' => 'Saída desfeita',
+    ];
+
     /** @param array<int,int> $quantities variação => quantidade */
     public static function reserve(array $quantities): void
     {
@@ -44,21 +50,21 @@ final class Stock
     }
 
     /** Baixa direta, sem reserva anterior: venda de marketplace ou pagamento que chegou depois do prazo. */
-    public static function take(array $quantities, string $reference, string $reason = 'sale', bool $allowNegative = false): bool
+    public static function take(array $quantities, string $reference, string $reason = 'sale', bool $allowNegative = false, ?int $userId = null): bool
     {
         foreach (self::lock($quantities) as $variant) {
             if (!$allowNegative && $variant->stock - $variant->reserved < $quantities[$variant->id]) {
                 return false;
             }
         }
-        self::move($quantities, -1, $reason, $reference);
+        self::move($quantities, -1, $reason, $reference, $userId);
         return true;
     }
 
-    public static function restock(array $quantities, string $reference): void
+    public static function restock(array $quantities, string $reference, string $reason = 'return', ?int $userId = null): void
     {
         self::lock($quantities);
-        self::move($quantities, 1, 'return', $reference);
+        self::move($quantities, 1, $reason, $reference, $userId);
     }
 
     public static function adjust(int $variantId, int $newStock, ?int $userId): void
@@ -74,11 +80,11 @@ final class Stock
         });
     }
 
-    private static function move(array $quantities, int $sign, string $reason, string $reference): void
+    private static function move(array $quantities, int $sign, string $reason, string $reference, ?int $userId = null): void
     {
         foreach ($quantities as $id => $quantity) {
             Db::run('UPDATE shop_variants SET stock=stock+:q WHERE id=:id', ['q' => $sign * $quantity, 'id' => $id]);
-            Db::insert('shop_stock_moves', ['variant_id' => $id, 'quantity' => $sign * $quantity, 'reason' => $reason, 'reference' => $reference]);
+            Db::insert('shop_stock_moves', ['variant_id' => $id, 'quantity' => $sign * $quantity, 'reason' => $reason, 'reference' => $reference, 'user_id' => $userId]);
         }
         self::changed($quantities);
     }

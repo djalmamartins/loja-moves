@@ -100,6 +100,13 @@ foreach (["pedidos" => "orders", "pedidos/planilha.csv" => "ordersFile", "relato
 $route->get("/produtos/lote", "Operations:bulk");
 $route->post("/produtos/lote", "Operations:bulk");
 $route->get("/pedido/{id}/etiqueta", "Shop:label");
+foreach (["saidas/separacao.pdf" => "pickList", "saidas/romaneio.pdf" => "manifest", "saidas/enderecos.pdf" => "addresses", "saidas/etiquetas" => "carrierLabels", "produtos/etiquetas.pdf" => "productLabels", "produtos/buscar.json" => "lookup"] as $path => $action) {
+    $route->get("/{$path}", "Dispatching:{$action}");
+}
+foreach (["saidas" => "queue", "pedido/{id}/conferir" => "check", "produtos/etiquetas" => "labels", "estoque/saida" => "exits"] as $path => $action) {
+    $route->get("/{$path}", "Dispatching:{$action}");
+    $route->post("/{$path}", "Dispatching:{$action}");
+}
 $route->get("/novidades/lista.csv", "Shop:subscribersFile");
 foreach (["novidades" => "subscribers", "produto" => "product", "produto/{id}" => "product", "categorias" => "shopCategories", "marcas" => "shopBrands", "pedido/{id}" => "order", "cupons" => "coupons", "integracoes" => "integrations", "pagamentos" => "payments", "entregas" => "deliveries", "canais" => "channels"] as $path => $action) {
     $route->get("/{$path}", "Shop:{$action}");

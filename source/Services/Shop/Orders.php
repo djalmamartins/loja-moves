@@ -200,6 +200,9 @@ final class Orders
             }
             $stamp = ['paid' => 'paid_at', 'shipped' => 'shipped_at', 'delivered' => 'delivered_at', 'cancelled' => 'cancelled_at'][$to] ?? null;
             Db::update('shop_orders', $orderId, ['status' => $to] + $extra + ($stamp ? [$stamp => date('Y-m-d H:i:s')] : []));
+            if (in_array($to, ['shipped', 'delivered'], true)) {
+                Dispatch::left($orderId, $userId);
+            }
             self::event($orderId, $to, $message ?? self::LABELS[$to] . '.', $userId);
             return true;
         });
