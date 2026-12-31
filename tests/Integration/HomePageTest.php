@@ -259,4 +259,43 @@ final class HomePageTest extends ShopTestCase
             Layouts::pretend(null);
         }
     }
+
+    public function testTheNewsletterPictureSurvivesTheEditorAndShowsInThePreview(): void
+    {
+        $photo = 'images/teste-cadastro-' . uniqid() . '.png';
+        $file = dirname(__DIR__, 2) . '/' . CONF_UPLOAD_DIR . "/{$photo}";
+        imagepng(imagecreatetruecolor(60, 30), $file);
+        $address = $_SERVER['REQUEST_URI'] ?? null;
+        $level = ob_get_level();
+        try {
+            Store::set('site.newsletter_image', json_encode($photo, JSON_UNESCAPED_SLASHES));
+            Store::forget();
+            // O formulário devolve o caminho que recebeu; aqui só um texto muda.
+            foreach (['Primeira', 'Segunda'] as $topbar) {
+                $now = HomePage::current();
+                self::assertSame($photo, $now['picture']);
+                $form = ['texts' => ['topbar' => $topbar] + $now['texts'], 'picture' => $now['picture'], 'sections' => ['a1' => self::text()]];
+                $revision = HomePage::saveDraft(HomePage::read($form), 0, 1);
+                self::assertSame($photo, HomePage::draft()->page['picture']);
+                HomePage::publish($revision, 1);
+                Store::forget();
+                self::assertSame($photo, Store::profile('newsletter_image'));
+            }
+            Layouts::pretend('praia');
+            $_SERVER['REQUEST_URI'] = '/painel/site/inicio/previa';
+            ob_start();
+            (new \Source\Controllers\Web\Store())->previewHome(HomePage::current());
+            self::assertStringContainsString('praia-end__picture', (string)ob_get_clean());
+        } finally {
+            while (ob_get_level() > $level) {
+                ob_end_clean();
+            }
+            Layouts::pretend(null);
+            unset($_SERVER['REQUEST_URI']);
+            if ($address !== null) {
+                $_SERVER['REQUEST_URI'] = $address;
+            }
+            unlink($file);
+        }
+    }
 }
