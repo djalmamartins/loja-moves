@@ -7,6 +7,7 @@ namespace Source\Controllers\Studio;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Reels as Content;
 use Source\Services\Shop\ShopException;
+use Source\Services\Shop\Store;
 use Source\Support\Audit;
 
 /** Vídeos em pé da loja: lista, formulário e envio do arquivo em pedaços. */
@@ -22,6 +23,12 @@ class Reels extends Studio
                     Audit::record('update', 'site_content', null, [], ['screen' => 'home', 'publicado' => $live]);
                     $this->message->success($live ? 'A página inicial agora mostra os Reels.' : 'Os Reels entraram no rascunho da página inicial. Confira e publique.')->flash();
                     return ['redirect' => url($live ? '/painel/reels' : '/painel/site/inicio')];
+                }
+                if ($data['action'] === 'places') {
+                    Store::set('reels.product', empty($data['product_page']) ? '0' : '1');
+                    Audit::record('update', 'reels', null, [], ['pagina_do_produto' => !empty($data['product_page'])]);
+                    $this->message->success('Escolha salva.')->flash();
+                    return ['reload' => true];
                 }
                 $reel = Content::find((int)($data['reel_id'] ?? 0)) ?? throw new ShopException('Este vídeo foi excluído. Atualize a página.');
                 if ($data['action'] === 'move') {
