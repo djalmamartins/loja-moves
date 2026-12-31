@@ -27,6 +27,14 @@ final class Models
         return $all;
     }
 
+    /** Limites de um plano em palavras. */
+    public static function limits(object $plan): string
+    {
+        $products = $plan->max_products === null ? 'produtos sem limite' : ((int)$plan->max_products === 1 ? '1 produto' : number_format((int)$plan->max_products, 0, ',', '.') . ' produtos');
+        $team = $plan->max_team === null ? 'equipe sem limite' : ((int)$plan->max_team === 1 ? '1 pessoa' : number_format((int)$plan->max_team, 0, ',', '.') . ' pessoas');
+        return ucfirst("{$products}, {$team}");
+    }
+
     public static function name(?string $slug): string
     {
         return $slug ? (self::all()[$slug]['name'] ?? $slug) : 'Padrão';

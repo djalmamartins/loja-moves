@@ -14,6 +14,24 @@ final class Mailer
         return Env::get('PLATFORM_MAIL_HOST') !== '' && filter_var(Env::get('PLATFORM_MAIL_FROM'), FILTER_VALIDATE_EMAIL);
     }
 
+    private static int $pause = 0;
+
+    /** Tenta enviar sem parar o resto. Com o envio fora do ar, espera dez minutos antes de insistir. */
+    public static function attempt(string $email, string $subject, array $text, string $button = '', string $link = ''): bool
+    {
+        if (time() < self::$pause) {
+            return false;
+        }
+        try {
+            self::send($email, $subject, $text, $button, $link);
+            return true;
+        } catch (\Throwable $exception) {
+            fwrite(STDERR, "E-mail da plataforma: {$exception->getMessage()}\n");
+            self::$pause = time() + 600;
+            return false;
+        }
+    }
+
     /** @param list<string> $text parágrafos */
     public static function send(string $email, string $subject, array $text, string $button = '', string $link = ''): void
     {

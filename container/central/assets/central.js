@@ -9,7 +9,7 @@ document.querySelectorAll("[data-ask]").forEach((button) => button.addEventListe
     if (!confirm(button.dataset.ask)) event.preventDefault();
 }));
 
-document.querySelector("[data-copy]")?.addEventListener("click", async (event) => {
+document.querySelectorAll("[data-copy]").forEach((copy) => copy.addEventListener("click", async (event) => {
     const button = event.currentTarget;
     const input = button.previousElementSibling;
     input.select();
@@ -19,7 +19,7 @@ document.querySelector("[data-copy]")?.addEventListener("click", async (event) =
         document.execCommand("copy");
     }
     button.textContent = "Copiado";
-});
+}));
 
 // O nome curto e o endereço acompanham o nome até alguém mexer neles.
 const form = document.querySelector("[data-new]");

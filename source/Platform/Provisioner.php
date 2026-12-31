@@ -39,16 +39,20 @@ final class Provisioner
         $this->central();
         Migrator::run($this->pdo, dirname(__DIR__, 2) . '/database/platform', 'apply', $this->say);
         $this->user($user, $pass);
-        foreach (['tenants', 'tenant_domains'] as $table) {
+        foreach (['tenants', 'tenant_domains', 'plans'] as $table) {
             $this->pdo->exec("GRANT SELECT ON `{$name}`.`{$table}` TO {$this->account($user)}");
         }
         $attempts = 'SELECT, INSERT, UPDATE, DELETE ON `platform_attempts`';
         foreach (['painel' => [
-            'SELECT (id, slug, name, status, profile, model, owner_email, plan_id, trial_ends_on, created_at), UPDATE (plan_id, trial_ends_on, trial_notice) ON `tenants`', 'SELECT ON `tenant_domains`', 'SELECT, INSERT ON `tenant_events`',
+            'SELECT (id, slug, name, status, profile, model, owner_email, plan_id, trial_ends_on, paid_until, late_since, closed_by, created_at), UPDATE (plan_id, trial_ends_on, trial_notice, paid_until, late_since) ON `tenants`', 'SELECT ON `tenant_domains`', 'SELECT, INSERT ON `tenant_events`',
             'SELECT, INSERT, UPDATE, DELETE ON `tenant_requests`', 'SELECT, INSERT, UPDATE ON `plans`', 'SELECT, UPDATE ON `platform_admins`', 'SELECT, UPDATE ON `platform_settings`',
             'SELECT (id, status, name, email, slug, reserved, message, created_at), UPDATE (status, reserved, payload) ON `signups`', $attempts,
+            'SELECT (name), INSERT, UPDATE ON `platform_secrets`', 'SELECT, UPDATE (status, next_plan_id, tries, next_at) ON `subscriptions`', 'SELECT, INSERT ON `invoices`',
         ], 'cadastro' => [
             'SELECT (id, slug) ON `tenants`', 'SELECT ON `tenant_domains`', 'SELECT ON `plans`', 'SELECT ON `platform_settings`', 'SELECT, INSERT, UPDATE ON `signups`', $attempts,
+        ], 'conta' => [
+            'SELECT (id, slug, name, owner_email, status, plan_id, trial_ends_on, paid_until, late_since, closed_by) ON `tenants`', 'SELECT ON `plans`', 'SELECT ON `platform_settings`', 'SELECT ON `platform_secrets`',
+            'SELECT, INSERT, UPDATE ON `subscriptions`', 'SELECT ON `invoices`', 'INSERT ON `billing_notices`', $attempts,
         ]] as $role => $grants) {
             $screen = Central::roleUser($role);
             $this->user($screen, Central::rolePassword($role));
@@ -132,7 +136,7 @@ final class Provisioner
         if ($tenant->status === $status) {
             return;
         }
-        $this->pdo->prepare('UPDATE tenants SET status=? WHERE id=?')->execute([$status, $tenant->id]);
+        $this->pdo->prepare('UPDATE tenants SET status=?, closed_by=?, late_since=NULL WHERE id=?')->execute([$status, $status === Tenant::SUSPENDED ? 'team' : null, $tenant->id]);
         $this->event($tenant->id, $status);
     }
 
@@ -158,15 +162,23 @@ final class Provisioner
         $this->pdo->prepare('UPDATE tenants SET trial_ends_on=DATE_ADD(CURDATE(), INTERVAL ? DAY), trial_notice=0 WHERE id=?')->execute([$days, $this->tenant($slug)->id]);
     }
 
-    /** Fecha a loja cujo teste venceu. Quem contratou ou ganhou prazo neste instante continua no ar. */
-    public function endTrial(string $slug): void
+    /** Fecha sozinha a loja cujo teste ou prazo de pagamento venceu. Quem pagou ou ganhou prazo neste instante continua no ar. */
+    public function close(string $slug, string $why): bool
     {
-        $this->actor = 'fim do teste';
-        $end = $this->pdo->prepare("UPDATE tenants SET status='suspended' WHERE slug=? AND status='active' AND trial_ends_on<CURDATE()");
-        $end->execute([$slug]);
+        $over = ['trial' => 'trial_ends_on<CURDATE()', 'late' => 'trial_ends_on IS NULL AND paid_until<CURDATE()'][$why];
+        $end = $this->pdo->prepare("UPDATE tenants SET status='suspended', closed_by=? WHERE slug=? AND status='active' AND {$over}");
+        $end->execute([$why, $slug]);
         if ($end->rowCount()) {
-            $this->event($this->tenant($slug)->id, 'trial_ended');
+            $this->actor = $why === 'trial' ? 'fim do teste' : 'cobrança';
+            $this->note($slug, $why === 'trial' ? 'trial_ended' : 'late_closed');
         }
+        return (bool)$end->rowCount();
+    }
+
+    /** Anota no histórico da loja. */
+    public function note(string $slug, string $event, ?string $detail = null): void
+    {
+        $this->event($this->tenant($slug)->id, $event, $detail);
     }
 
     public function plan(string $slug, ?int $plan): void

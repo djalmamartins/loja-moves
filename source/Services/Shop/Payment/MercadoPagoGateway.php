@@ -9,6 +9,7 @@ use Source\Services\Shop\Money;
 use Source\Services\Shop\Pricing;
 use Source\Services\Shop\Secrets;
 use Source\Services\Shop\Store;
+use Source\Support\MercadoPagoSignature;
 
 /**
  * Mercado Pago pela Orders API (/v1/orders).
@@ -78,31 +79,10 @@ final class MercadoPagoGateway implements Gateway
         return true;
     }
 
-    /** Confere o HMAC do cabeçalho x-signature. O segredo fica em "Suas integrações > Webhooks". */
+    /** O aviso veio mesmo do Mercado Pago, para a conta desta loja? */
     public static function validSignature(string $signature, string $requestId, string $dataId, int $tolerance = 600): bool
     {
-        $secret = Secrets::get('mercadopago')['webhook_secret'] ?? '';
-        $parts = [];
-        foreach (explode(',', $signature) as $pair) {
-            [$key, $value] = array_pad(explode('=', $pair, 2), 2, '');
-            $parts[strtolower(trim($key))] = trim($value);
-        }
-        $time = $parts['ts'] ?? '';
-        if ($secret === '' || !ctype_digit($time) || empty($parts['v1'])) {
-            return false;
-        }
-        $seconds = strlen($time) > 11 ? intdiv((int)$time, 1000) : (int)$time;
-        if (abs(time() - $seconds) > $tolerance) {
-            return false;
-        }
-        // O id chega em maiúsculas e a documentação pede minúsculas no cálculo; as duas formas são aceitas.
-        foreach (array_unique([$dataId, strtolower($dataId)]) as $id) {
-            $manifest = ($id !== '' ? "id:{$id};" : '') . ($requestId !== '' ? "request-id:{$requestId};" : '') . "ts:{$time};";
-            if (hash_equals(hash_hmac('sha256', $manifest, $secret), $parts['v1'])) {
-                return true;
-            }
-        }
-        return false;
+        return MercadoPagoSignature::valid(Secrets::get('mercadopago')['webhook_secret'] ?? '', $signature, $requestId, $dataId, $tolerance);
     }
 
     private static function translate(array $order): PaymentResult

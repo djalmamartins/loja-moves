@@ -16,7 +16,6 @@ final class Signups
     private const WARN_DAYS = 3;
 
     private static int $swept = 0;
-    private static int $mailPause = 0;
 
     /** Dá um passo. @return bool fez alguma coisa */
     public static function serve(PDO $pdo, Provisioner $shops): bool
@@ -73,7 +72,7 @@ final class Signups
         $email = $pdo->prepare('SELECT email FROM signups WHERE id=?');
         $email->execute([$id]);
         // A loja já existe: um e-mail que falha aqui não pode desfazer a criação.
-        self::mail((string)$email->fetchColumn(), "A loja {$tenant->name} está no ar", ["O teste vai até " . date('d/m/Y', strtotime("+{$days} days")) . '.', "Endereço da loja: {$tenant->url()}", 'Para cuidar dos produtos e pedidos, entre no painel com o seu e-mail e a senha que você escolheu.'], 'Abrir o painel', "{$tenant->url()}/painel");
+        Mailer::attempt((string)$email->fetchColumn(), "A loja {$tenant->name} está no ar", ["O teste vai até " . date('d/m/Y', strtotime("+{$days} days")) . '.', "Endereço da loja: {$tenant->url()}", 'Para cuidar dos produtos e pedidos, entre no painel com o seu e-mail e a senha que você escolheu.'], 'Abrir o painel', "{$tenant->url()}/painel");
     }
 
     public static function fail(PDO $pdo, int $id, string $message): void
@@ -84,37 +83,22 @@ final class Signups
     private static function trials(PDO $pdo, Provisioner $shops): void
     {
         foreach ($pdo->query("SELECT slug FROM tenants WHERE status='active' AND trial_ends_on<CURDATE()")->fetchAll() as $row) {
-            $shops->endTrial($row->slug);
+            $shops->close($row->slug, 'trial');
         }
-        $contact = (string)$pdo->query('SELECT contact FROM platform_settings')->fetchColumn();
-        $talk = $contact !== '' ? "Para continuar com ela, fale com a gente: {$contact}" : 'Para continuar com ela, responda este e-mail.';
-        $rows = $pdo->query("SELECT id, name, owner_email, trial_ends_on, status FROM tenants WHERE (status='suspended' AND trial_ends_on<CURDATE() AND trial_notice<2)"
+        $settings = $pdo->query('SELECT contact, billing_on FROM platform_settings')->fetch();
+        $contact = (string)$settings->contact;
+        $talk = $settings->billing_on ? 'Para continuar com ela, escolha um plano.' : ($contact !== '' ? "Para continuar com ela, fale com a gente: {$contact}" : 'Para continuar com ela, responda este e-mail.');
+        $rows = $pdo->query("SELECT id, slug, name, owner_email, trial_ends_on, status FROM tenants WHERE (status='suspended' AND trial_ends_on<CURDATE() AND trial_notice<2)"
             . " OR (status='active' AND trial_notice=0 AND trial_ends_on BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL " . self::WARN_DAYS . ' DAY) AND created_at<CURDATE()) LIMIT 50')->fetchAll();
         foreach ($rows as $row) {
             $over = $row->status === Tenant::SUSPENDED;
             $day = date('d/m/Y', strtotime($row->trial_ends_on));
-            $sent = self::mail($row->owner_email, $over ? "O teste da loja {$row->name} acabou" : "O teste da loja {$row->name} vai até {$day}", $over
+            $sent = Mailer::attempt($row->owner_email, $over ? "O teste da loja {$row->name} acabou" : "O teste da loja {$row->name} vai até {$day}", $over
                 ? ['A loja saiu do ar, e nada foi apagado: produtos, pedidos e fotos continuam guardados.', $talk]
-                : ["Depois de {$day} a loja sai do ar. Nada é apagado.", $talk]);
+                : ["Depois de {$day} a loja sai do ar. Nada é apagado.", $talk], ...($settings->billing_on ? ['Escolher um plano', Billing::link($row->slug, 30)] : []));
             if ($sent) {
                 $pdo->prepare('UPDATE tenants SET trial_notice=? WHERE id=?')->execute([$over ? 2 : 1, $row->id]);
             }
-        }
-    }
-
-    /** Com o envio fora do ar, espera dez minutos antes de insistir. */
-    private static function mail(string $email, string $subject, array $text, string $button = '', string $link = ''): bool
-    {
-        if (time() < self::$mailPause) {
-            return false;
-        }
-        try {
-            Mailer::send($email, $subject, $text, $button, $link);
-            return true;
-        } catch (\Throwable $exception) {
-            fwrite(STDERR, "E-mail da plataforma: {$exception->getMessage()}\n");
-            self::$mailPause = time() + 600;
-            return false;
         }
     }
 
