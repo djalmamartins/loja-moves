@@ -96,12 +96,22 @@ final class Cart
         $this->row->coupon_code = $code;
     }
 
-    /** Põe uma unidade de cada variação. Se faltar uma, nenhuma entra. @param array<int,string> $names variação => nome do produto */
-    public function addTogether(array $names): void
+    /**
+     * Põe uma unidade de cada variação. Se faltar uma, nenhuma entra e nada sai.
+     *
+     * @param list<array{0:int,1:string}> $pieces variação e nome do produto
+     * @param list<int> $replace variações que perdem uma unidade para estas entrarem no lugar
+     */
+    public function addTogether(array $pieces, array $replace = []): void
     {
         $this->persist();
-        Db::transaction(function () use ($names): void {
-            foreach ($names as $variantId => $name) {
+        Db::transaction(function () use ($pieces, $replace): void {
+            foreach ($replace as $variantId) {
+                $row = ['c' => $this->id(), 'v' => $variantId];
+                Db::run('DELETE FROM shop_cart_items WHERE cart_id=:c AND variant_id=:v AND quantity<=1', $row);
+                Db::run('UPDATE shop_cart_items SET quantity=quantity-1 WHERE cart_id=:c AND variant_id=:v', $row);
+            }
+            foreach ($pieces as [$variantId, $name]) {
                 try {
                     $this->add($variantId, 1);
                 } catch (ShopException) {
@@ -214,7 +224,7 @@ final class Cart
                 $this->row->coupon_code = null;
             }
         }
-        $promo = $wholesale ? ['discount' => 0, 'label' => null] : Promotions::best($items);
+        $promo = $wholesale ? ['discount' => 0, 'label' => null, 'sets' => []] : Promotions::best($items);
         $byCoupon = $coupon ? Coupons::discount($coupon, $subtotal - $promo['discount']) : 0;
         $total = $subtotal - $promo['discount'] - $byCoupon;
         $gifts = $wholesale ? ['gift' => null, 'hint' => null] : Gifts::match($items, $total);

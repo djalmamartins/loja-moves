@@ -14,46 +14,105 @@ final class Promotions
 {
     /**
      * @param list<object> $items itens de Cart::items()
-     * @return array{discount:int,label:?string}
+     * @return array{discount:int,label:?string,sets:list<array>} sets são os kits formados pelo carrinho, mesmo quando outro desconto vale mais
      */
     public static function best(array $items): array
     {
         $kits = self::kits($items);
         $tier = self::tier($items);
-        return $kits['discount'] >= $tier['discount'] ? $kits : $tier;
+        return ($kits['discount'] >= $tier['discount'] ? $kits : $tier) + ['sets' => $kits['sets']];
     }
 
-    /** Cada unidade entra em um kit só. Os kits de maior porcentagem são montados primeiro. */
+    /**
+     * Cada unidade entra em um kit só. Os kits de maior porcentagem são montados primeiro, com as peças mais caras.
+     *
+     * Quando uma peça serve em mais de uma parte, começar pelas mais caras pode fechar menos conjuntos do que dava.
+     * Por isso há uma segunda conta, que guarda essas peças para o fim, e o cliente fica com a melhor das duas.
+     */
     private static function kits(array $items): array
     {
-        $units = [];
-        foreach ($items as $item) {
-            for ($i = 0; $i < (int)$item->quantity; $i++) {
-                $units[(int)$item->product_id][] = $item->unit;
-            }
-        }
-        foreach ($units as &$prices) {
-            rsort($prices);
-        }
-        unset($prices);
-        $bundles = [];
-        foreach (Db::all('SELECT b.id, b.name, b.percent, i.product_id FROM shop_bundles b JOIN shop_bundle_items i ON i.bundle_id=b.id WHERE b.active=1 AND b.percent>0 ORDER BY b.percent DESC, b.id') as $row) {
-            $bundles[$row->id] ??= (object)['name' => $row->name, 'percent' => $row->percent, 'products' => []];
-            $bundles[$row->id]->products[] = (int)$row->product_id;
-        }
+        $bundles = $items ? self::bundles() : [];
+        $byPrice = self::assemble($items, $bundles, false);
+        $byFit = self::assemble($items, $bundles, true);
+        return $byFit['discount'] > $byPrice['discount'] ? $byFit : $byPrice;
+    }
+
+    private static function assemble(array $items, array $bundles, bool $scarceFirst): array
+    {
         $discount = 0;
-        $names = [];
-        foreach ($bundles as $bundle) {
-            while (count($bundle->products) > 1 && !array_filter($bundle->products, static fn(int $id): bool => empty($units[$id]))) {
-                $sum = 0;
-                foreach ($bundle->products as $id) {
-                    $sum += array_shift($units[$id]);
-                }
-                $discount += Money::percent($sum, $bundle->percent);
-                $names[$bundle->name] = true;
+        $names = $sets = [];
+        $units = [];
+        foreach ($bundles ? $items : [] as $item) {
+            for ($i = 0; $i < (int)$item->quantity; $i++) {
+                $units[] = $item;
             }
         }
-        return ['discount' => $discount, 'label' => $names ? mb_substr(implode(', ', array_keys($names)), 0, 160) : null];
+        foreach ($bundles as $bundle) {
+            $fits = static fn(object $unit): int => $scarceFirst ? count(array_filter($bundle->parts, static fn(array $products): bool => isset($products[(int)$unit->product_id]))) : 0;
+            uasort($units, static fn(object $a, object $b): int => [$fits($a), $b->unit] <=> [$fits($b), $a->unit]);
+            while ($picked = self::pick($units, $bundle->parts)) {
+                $pieces = array_map(static fn(int $key): object => $units[$key], $picked);
+                $units = array_diff_key($units, array_flip($picked));
+                if ($cut = Money::percent(array_sum(array_column($pieces, 'unit')), $bundle->percent)) {
+                    $discount += $cut;
+                    $names[$bundle->name] = true;
+                }
+                $key = $bundle->id . ':' . implode(',', array_column($pieces, 'variant_id'));
+                $sets[$key] ??= ['name' => $bundle->name, 'slug' => $bundle->slug, 'quantity' => 0, 'pieces' => array_map(static fn(object $p): array => ['variant' => (int)$p->variant_id, 'name' => $p->name, 'options' => $p->options_label], $pieces)];
+                $sets[$key]['quantity']++;
+            }
+        }
+        return ['discount' => $discount, 'label' => $names ? mb_substr(implode(', ', array_keys($names)), 0, 160) : null, 'sets' => array_values($sets)];
+    }
+
+    /** @return array<int,object> kits ligados; parts diz, para cada peça, quais produtos servem */
+    private static function bundles(): array
+    {
+        $bundles = [];
+        foreach (Db::all('SELECT b.id, b.name, b.slug, b.percent, i.product_id FROM shop_bundles b LEFT JOIN shop_bundle_items i ON i.bundle_id=b.id WHERE b.active=1 ORDER BY b.percent DESC, b.id, i.position, i.product_id') as $row) {
+            $bundles[(int)$row->id] ??= (object)['id' => (int)$row->id, 'name' => $row->name, 'slug' => $row->slug, 'percent' => $row->percent, 'parts' => []];
+            if ($row->product_id) {
+                $bundles[(int)$row->id]->parts[] = [(int)$row->product_id => true];
+            }
+        }
+        $members = [];
+        foreach ($bundles ? Db::all('SELECT s.bundle_id, s.category_id FROM shop_bundle_slots s JOIN shop_bundles b ON b.id=s.bundle_id AND b.active=1 ORDER BY s.bundle_id, s.position, s.id') : [] as $slot) {
+            // Parte sem categoria não aceita nada: o conjunto deixa de se formar, em vez de valer com menos peças.
+            $bundles[(int)$slot->bundle_id]->parts[] = $slot->category_id ? $members[(int)$slot->category_id] ??= self::members((int)$slot->category_id) : [];
+        }
+        return array_filter($bundles, static fn(object $b): bool => count($b->parts) > 1);
+    }
+
+    /**
+     * Uma unidade para cada parte, na ordem em que vieram. Uma peça que serve em duas partes cede o lugar quando
+     * isso completa o conjunto.
+     *
+     * @return list<int> chaves de $units, na ordem das partes; vazio quando não dá para completar
+     */
+    private static function pick(array $units, array $parts): array
+    {
+        $taken = [];
+        $seat = static function (int $key, array &$seen) use (&$seat, &$taken, $units, $parts): bool {
+            foreach ($parts as $part => $products) {
+                if (isset($seen[$part]) || !isset($products[(int)$units[$key]->product_id])) {
+                    continue;
+                }
+                $seen[$part] = true;
+                if (!isset($taken[$part]) || $seat($taken[$part], $seen)) {
+                    $taken[$part] = $key;
+                    return true;
+                }
+            }
+            return false;
+        };
+        foreach (array_keys($units) as $key) {
+            $seen = [];
+            if ($seat($key, $seen) && count($taken) === count($parts)) {
+                ksort($taken);
+                return array_values($taken);
+            }
+        }
+        return [];
     }
 
     private static function tier(array $items): array
