@@ -43,8 +43,8 @@ final class Shipments
     /** Põe o envio no carrinho da transportadora e guarda o preço. Não gasta nada. */
     public static function prepare(int $orderId, ?string $invoiceKey, int $userId): void
     {
-        $invoiceKey = preg_replace('/\D/', '', (string)$invoiceKey) ?: null;
-        if ($invoiceKey !== null && !self::validInvoiceKey($invoiceKey)) {
+        $invoiceKey = Invoices::cleanKey($invoiceKey);
+        if ($invoiceKey !== null && !Invoices::validKey($invoiceKey)) {
             throw new ShopException('A chave da nota fiscal tem 44 números. Confira se copiou inteira.');
         }
         self::locked($orderId, static function (object $order, LabelCarrier $carrier, ?object $shipment) use ($invoiceKey, $userId): void {
@@ -255,19 +255,6 @@ final class Shipments
         if (!in_array($order->status, ['paid', 'processing'], true)) {
             throw new ShopException('A etiqueta só pode ser feita com o pedido pago e ainda não enviado.');
         }
-    }
-
-    private static function validInvoiceKey(string $key): bool
-    {
-        if (strlen($key) !== 44) {
-            return false;
-        }
-        $sum = 0;
-        for ($i = 42, $weight = 2; $i >= 0; $i--, $weight = $weight === 9 ? 2 : $weight + 1) {
-            $sum += (int)$key[$i] * $weight;
-        }
-        $digit = 11 - $sum % 11;
-        return (int)$key[43] === ($digit > 9 ? 0 : $digit);
     }
 
     private static function event(object $order, string $message, ?int $userId = null, string $type = 'label'): void

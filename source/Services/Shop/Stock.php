@@ -61,15 +61,15 @@ final class Stock
         self::move($quantities, 1, 'return', $reference);
     }
 
-    public static function adjust(int $variantId, int $newStock, ?int $userId): void
+    public static function adjust(int $variantId, int $newStock, ?int $userId, string $reference = 'painel'): void
     {
-        Db::transaction(static function () use ($variantId, $newStock, $userId): void {
+        Db::transaction(static function () use ($variantId, $newStock, $userId, $reference): void {
             $variant = self::lock([$variantId => 0])[0] ?? null;
             if (!$variant || (int)$variant->stock === $newStock) {
                 return;
             }
             Db::run('UPDATE shop_variants SET stock=:s WHERE id=:id', ['s' => $newStock, 'id' => $variantId]);
-            Db::insert('shop_stock_moves', ['variant_id' => $variantId, 'quantity' => $newStock - (int)$variant->stock, 'reason' => 'adjust', 'reference' => 'painel', 'user_id' => $userId]);
+            Db::insert('shop_stock_moves', ['variant_id' => $variantId, 'quantity' => $newStock - (int)$variant->stock, 'reason' => 'adjust', 'reference' => $reference, 'user_id' => $userId]);
             self::changed([$variantId => 0]);
         });
     }

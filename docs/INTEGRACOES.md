@@ -1,6 +1,6 @@
 # Integrações
 
-No painel: **Pagamentos** para o Mercado Pago e o Pix, **Entregas** para o Melhor Envio e o frete, **Integrações** para o Instagram, a medição e o Mercado Livre. As credenciais são guardadas cifradas.
+No painel: **Pagamentos** para o Mercado Pago e o Pix, **Entregas** para o Melhor Envio e o frete, **Integrações** para o Bling, o Instagram, a medição e o Mercado Livre. As credenciais são guardadas cifradas.
 
 ## Situação de cada uma
 
@@ -12,6 +12,7 @@ No painel: **Pagamentos** para o Mercado Pago e o Pix, **Entregas** para o Melho
 | Melhor Envio: Jadlog e outras | Cotação, compra, impressão, cancelamento e rastreio com respostas simuladas | O mesmo caminho com token do ambiente de testes |
 | Mercado Livre | Respostas simuladas de anúncio, estoque e pedido | Conectar uma conta, publicar um anúncio de teste e receber uma venda |
 | Instagram | Conexão, busca, renovação e desconexão com respostas simuladas. Ver [INSTAGRAM.md](INSTAGRAM.md) | Criar o aplicativo na Meta e conectar uma conta de teste |
+| Bling | Conexão, produtos, estoque, pedidos, reembolso e nota fiscal com respostas simuladas. Ver [BLING.md](BLING.md) | Conectar uma conta de teste e emitir uma nota em homologação |
 | Consulta de CEP | Falha tratada: o cliente digita o endereço | Conferir o preenchimento automático com internet liberada |
 
 Nenhuma chamada foi feita às contas reais desses serviços. O conector do Mercado Livre foi escrito sem acesso à documentação durante o desenvolvimento e é o que mais precisa de conferência.
@@ -56,7 +57,7 @@ Webhooks não chegam em `loja.lab`, que só existe na sua máquina. Para testá-
 
 ## O que ainda não existe
 
-- Emissão de NF-e. O painel avisa antes do envio e o produto já guarda o NCM.
+- Emissão de NF-e pela própria loja. Ela sai pelo Bling conectado ou é feita no emissor do lojista e registrada no pedido. Ver [BLING.md](BLING.md).
 - Shopee, Amazon e Magalu. A estrutura de canais está pronta para recebê-los.
 - Disparo de campanhas. A lista de novidades sai em CSV para a ferramenta de envio.
 - Contrato direto com os Correios. Eles entram pelo Melhor Envio.
