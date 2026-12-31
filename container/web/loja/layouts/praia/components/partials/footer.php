@@ -20,7 +20,7 @@ $safe = $sells && $accepts && str_starts_with(url(), 'https://');
 $newsletter = $bare ? '' : (string)Store::profile('texts.newsletter');
 $words = (string)Store::profile('texts.newsletter_text');
 // A foto larga é só da página inicial. Nas outras, o cadastro vira uma faixa baixa, para não competir com o produto.
-$picture = $newsletter !== '' && in_array($current, ['', '/'], true) ? (string)Store::profile('newsletter_image') : '';
+$picture = $newsletter !== '' && $front ? (string)Store::profile('newsletter_image') : '';
 $logo = Store::profile('brand.logo');
 $light = Store::profile('brand.logo_dark');
 $mark = $bare ? '' : Site::mark();
