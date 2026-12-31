@@ -34,3 +34,4 @@ $blank = ['eyebrow' => '', 'title' => '', 'text' => '', 'button' => '', 'link' =
 </div>
 <?php foreach (HomePage::TYPES as $type => $info): ?><template data-section-model="<?= $type ?>"><?php $this->insert('components/site/partials/section', ['s' => ['id' => '__s__', 'type' => $type, 'show' => true] + $blank, 'categories' => $categories]) ?></template><?php endforeach; ?>
 <?php $this->insert('components/site/partials/destinations', ['destinations' => $destinations]) ?>
+<datalist id="site-produtos"><?php foreach ($products as $product): ?><option value="/produto/<?= $e($product->slug) ?>"><?= $e($product->name) ?></option><?php endforeach; ?></datalist>

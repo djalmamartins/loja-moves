@@ -39,6 +39,14 @@ final class MegaMenuTest extends ShopTestCase
         self::assertSame([], $tabs[1]['columns'], 'Sem nada dentro, é só um link.');
     }
 
+    public function testMenuItemsThatRepeatACategoryAreRecognised(): void
+    {
+        $this->category('Tênis', $this->category('Roupas'));
+        $this->category('Kits');
+        $items = Site::links([['Roupas', '/categoria/roupas', [['Tênis', '/categoria/tenis']]], ['Kits', '/categoria/kits', [['Contato', '/contato']]], ['Ofertas', '/ofertas'], ['Tênis', '/categoria/tenis'], ['Fora', 'https://example.com']]);
+        self::assertSame([true, false, false, false, false], array_map(static fn(array $item): bool => MegaMenu::repeats($item, MegaMenu::tabs()), $items));
+    }
+
     public function testNothingIsLostWhenThereAreTooManyCategories(): void
     {
         $main = $this->category('Loja');

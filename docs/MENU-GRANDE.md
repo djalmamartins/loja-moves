@@ -18,7 +18,7 @@ Troque em **Loja virtual, Menus, Modelo do menu**. **Ver o menu grande** abre a 
 
 Cabem oito opções no alto, quatro colunas e dez itens por coluna. As categorias principais que passam disso entram em **Mais categorias**. Uma categoria sem nada dentro é só um link.
 
-No celular, o mesmo conteúdo vira uma sanfona, sem o banner. No teclado: Enter abre, as setas trocam de categoria, Tab entra nas colunas e Esc fecha.
+No celular, o mesmo conteúdo vira uma sanfona, sem o banner. Os itens do menu do topo que já aparecem como categoria com foto não se repetem na lista abaixo dela. No teclado: Enter abre, as setas trocam de categoria, Tab entra nas colunas e Esc fecha.
 
 ## Em um layout próprio
 

@@ -187,4 +187,57 @@ final class HomePageTest extends ShopTestCase
         Store::forget();
         self::assertNotSame('Só na prévia', Store::profile('texts.topbar'));
     }
+
+    public function testVideoAddresses(): void
+    {
+        foreach (['https://www.youtube.com/watch?v=abcDEF12345&t=3', 'https://youtu.be/abcDEF12345?si=x', 'youtube.com/shorts/abcDEF12345', 'https://m.youtube.com/watch?app=desktop&v=abcDEF12345'] as $link) {
+            self::assertStringStartsWith('https://www.youtube-nocookie.com/embed/abcDEF12345?', (string)Site::video($link), $link);
+        }
+        self::assertSame('https://player.vimeo.com/video/123456789?autoplay=1&dnt=1', Site::video('https://vimeo.com/123456789'));
+        foreach (['', 'https://youtube.com.outro.com/watch?v=abcDEF12345', 'javascript:alert(1)', 'https://youtu.be/curto', 'https://vimeo.com/canal', 'https://outro.com/?u=https://youtu.be/abcDEF12345'] as $link) {
+            self::assertNull(Site::video($link), $link);
+        }
+    }
+
+    public function testVideoShowsItsProductAndBlocksWhatIsMissing(): void
+    {
+        $product = Db::insert('shop_products', ['name' => 'Do vídeo', 'slug' => 'do-video', 'status' => 'active']);
+        Db::insert('shop_variants', ['product_id' => $product, 'sku' => 'V1', 'price' => 10, 'options_json' => '{}']);
+        $read = static fn(array $item): array => HomePage::read(['sections' => ['v' => ['type' => 'video', 'show' => '1', 'items' => [$item, []]]]]);
+        $good = ['video' => 'https://youtu.be/abcDEF12345', 'product' => '/produto/do-video', 'image' => Store::profile('gallery.0.image')];
+        $page = $read($good);
+        self::assertSame([], HomePage::problems($page));
+        self::assertSame('Do vídeo', HomePage::ready($page)[0]['items'][0]['product']->name);
+        foreach (['endereço' => ['video' => 'x'], 'capa' => ['image' => ''], 'não está à venda' => ['product' => '/produto/sumiu']] as $word => $change) {
+            self::assertStringContainsString($word, implode(' ', HomePage::problems($read($change + $good))));
+        }
+    }
+
+    public function testTestimonialsAreOnlyWhatTheStoreWroteOrCustomersReviewed(): void
+    {
+        $read = static fn(array ...$items): array => HomePage::read(['sections' => ['t' => ['type' => 'testimonials', 'show' => '1', 'items' => $items]]]);
+        self::assertSame([], HomePage::ready($read())[0]['items'], 'Sem avaliações, a seção fica vazia: nada é inventado.');
+
+        $product = Db::insert('shop_products', ['name' => 'Boné', 'slug' => 'bone-t', 'status' => 'active']);
+        foreach ([['approved', 5, 'Ótimo'], ['pending', 5, 'Espera'], ['approved', 2, 'Ruim'], ['approved', 5, null]] as $n => [$status, $rating, $body]) {
+            $order = Db::insert('shop_orders', ['public_token' => str_repeat((string)$n, 40), 'customer_name' => 'Ana', 'subtotal' => 10, 'total' => 10]);
+            Db::insert('shop_reviews', ['product_id' => $product, 'order_id' => $order, 'author' => 'Ana', 'rating' => $rating, 'body' => $body, 'status' => $status]);
+        }
+        self::assertSame(['Ótimo'], array_column(HomePage::ready($read())[0]['items'], 'text'));
+
+        $page = $read(['text' => 'Escrito', 'name' => 'Bia'], ['text' => 'Sem nome']);
+        self::assertStringContainsString('nome de quem falou', implode(' ', HomePage::problems($page)));
+        self::assertSame(['Escrito'], array_column(HomePage::ready($page)[0]['items'], 'text'));
+    }
+
+    public function testCarouselAndNews(): void
+    {
+        $page = HomePage::read(['sections' => ['p' => ['type' => 'products', 'show' => '1', 'source' => 'latest', 'count' => '15', 'carousel' => '1'], 'n' => ['type' => 'news', 'show' => '1', 'count' => '99']]]);
+        self::assertSame([15, true, 3], [$page['sections'][0]['count'], $page['sections'][0]['carousel'], $page['sections'][1]['count']]);
+        Db::run('DELETE FROM posts');
+        foreach (['no-ar' => ['post', '2020-01-01'], 'rascunho' => ['draft', '2020-01-01'], 'futuro' => ['post', '2090-01-01']] as $uri => [$status, $date]) {
+            Db::insert('posts', ['title' => $uri, 'subtitle' => '', 'uri' => $uri, 'content' => 'x', 'status' => $status, 'post_at' => $date]);
+        }
+        self::assertSame(['no-ar'], array_column(HomePage::ready($page)[1]['items'], 'uri'));
+    }
 }

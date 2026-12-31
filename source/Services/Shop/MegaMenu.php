@@ -90,6 +90,13 @@ final class MegaMenu
         return $columns;
     }
 
+    /** Este item do menu do topo já está nas categorias do painel? Só quando tudo o que há dentro dele também está. */
+    public static function repeats(array $item, array $tabs): bool
+    {
+        $inside = array_merge([], ...array_column($tabs, 'paths'));
+        return in_array($item['path'], array_column($tabs, 'path'), true) && !array_diff(array_column($item['children'], 'path'), $inside);
+    }
+
     /** @return list<object> tudo o que está dentro, na ordem do catálogo */
     private static function below(object $category, array $inside): array
     {
