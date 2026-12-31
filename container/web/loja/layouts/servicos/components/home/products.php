@@ -1,0 +1,1 @@
+<?php if ($s['items']): ?><div class="services"><?php $this->insert('components/partials/shelf', ['eyebrow' => $s['eyebrow'], 'title' => $s['title'], 'items' => $s['items'], 'more' => $s['more'], 'carousel' => false]); ?></div><?php endif; ?>
