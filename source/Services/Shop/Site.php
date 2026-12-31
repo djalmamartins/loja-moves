@@ -14,7 +14,7 @@ final class Site
 {
     /** Blocos fixos da página inicial de antes do editor. HomePage transforma cada um em seção. */
     public const BLOCKS = [
-        'hero' => 'Destaques',
+        'hero' => 'Banners do topo',
         'benefits' => 'Vantagens da loja',
         'tiles' => 'Atalhos de categoria',
         'featured' => 'Produtos em destaque',

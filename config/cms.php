@@ -28,11 +28,11 @@ return [
     'panel_canvas' => '#eef0f4',
     'panel_menu' => '#ffffff',
 
-    // Tela Atendimento do painel. O que ficar vazio não aparece.
-    'support_guides' => '',    // endereço da base de conhecimento, com https://
-    'support_whatsapp' => '',  // com DDD
-    'support_phone' => '',     // com DDD, do jeito que deve ser lido
-    'support_email' => '',
-    'support_hours' => '',     // por exemplo: Segunda a sexta, das 9h às 18h
-    'support_feedback' => '',  // e-mail que recebe sugestões
+    // Tela Atendimento do painel. Os contatos ficam no .env de cada instalação, nunca aqui. O que ficar vazio não aparece.
+    'support_guides' => getenv('SUPPORT_GUIDES') ?: '',
+    'support_whatsapp' => getenv('SUPPORT_WHATSAPP') ?: '',
+    'support_phone' => getenv('SUPPORT_PHONE') ?: '',
+    'support_email' => getenv('SUPPORT_EMAIL') ?: '',
+    'support_hours' => getenv('SUPPORT_HOURS') ?: '',
+    'support_feedback' => getenv('SUPPORT_FEEDBACK') ?: '',
 ];

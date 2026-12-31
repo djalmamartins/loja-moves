@@ -1,0 +1,137 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Source\Services\Shop;
+
+/** Imagens de divulgação em três lugares da loja, com data para entrar e para sair. Ficam na tabela slides. */
+final class Banners
+{
+    /** Nome, onde aparece, quantos cabem, medida no computador e medida no celular. */
+    public const PLACES = [
+        'home' => ['Topo da página inicial', 'O carrossel grande, na ordem da lista.', 6, [1920, 850], [1080, 1350]],
+        'strip' => ['Faixa em todas as páginas', 'Uma faixa fina acima do menu. Vale a primeira da lista que estiver no ar.', 1, [1920, 90], [1080, 160]],
+        'category' => ['Topo da categoria', 'Acima dos produtos. O da própria categoria passa na frente do geral.', 1, [1920, 400], [1080, 600]],
+    ];
+
+    /** Os que o cliente vê agora. Na categoria: primeiro o dela, depois o da categoria acima, depois o geral. */
+    public static function shown(string $place, ?object $category = null): array
+    {
+        $order = 'sort_order, id';
+        $where = '';
+        if ($place === 'category') {
+            $near = array_values(array_unique([(int)($category->id ?? 0), (int)($category->parent_id ?? 0), 0]));
+            $where = ' AND category_id IN (' . implode(',', $near) . ')';
+            $order = 'FIELD(category_id,' . implode(',', $near) . '), ' . $order;
+        }
+        return Db::all(
+            "SELECT * FROM slides WHERE status='post' AND deleted_at IS NULL AND place=:p{$where}
+             AND (starts_at IS NULL OR starts_at<=:a) AND (ends_at IS NULL OR ends_at>:b) ORDER BY {$order} LIMIT " . self::PLACES[$place][2],
+            ['p' => $place, 'a' => $now = date('Y-m-d H:i:s'), 'b' => $now]
+        );
+    }
+
+    /** @return 'draft'|'waiting'|'running'|'ended' */
+    public static function state(object $banner): string
+    {
+        $now = date('Y-m-d H:i:s');
+        return match (true) {
+            $banner->status !== 'post' => 'draft',
+            $banner->ends_at !== null && $banner->ends_at <= $now => 'ended',
+            $banner->starts_at !== null && $banner->starts_at > $now => 'waiting',
+            default => 'running',
+        };
+    }
+
+    /** Os três lugares com os banners de cada um, para a lista do painel. */
+    public static function grouped(): array
+    {
+        $groups = array_fill_keys(array_keys(self::PLACES), []);
+        foreach (Db::all('SELECT s.*, c.name category_name FROM slides s LEFT JOIN shop_categories c ON c.id=s.category_id WHERE s.deleted_at IS NULL ORDER BY s.sort_order, s.id') as $banner) {
+            $groups[isset($groups[$banner->place]) ? $banner->place : 'home'][] = $banner;
+        }
+        return $groups;
+    }
+
+    public static function find(int $id): ?object
+    {
+        return Db::one('SELECT * FROM slides WHERE id=:i AND deleted_at IS NULL', ['i' => $id]);
+    }
+
+    /** @param array{cover?:?string,cover_mobile?:?string} $images imagens novas; as que faltam ficam como estavam */
+    public static function save(?object $banner, array $data, array $images, int $userId): int
+    {
+        $title = Site::text($data['title'] ?? '', 120);
+        if ($title === '') {
+            throw new ShopException('Escreva o título do banner.');
+        }
+        $place = is_string($data['place'] ?? null) && isset(self::PLACES[$data['place']]) ? $data['place'] : 'home';
+        $category = $place === 'category' ? (int)($data['category_id'] ?? 0) : 0;
+        if ($category && !Db::value('SELECT id FROM shop_categories WHERE id=:i', ['i' => $category])) {
+            throw new ShopException('Escolha uma categoria que ainda existe.');
+        }
+        $link = trim(is_string($data['link'] ?? null) ? $data['link'] : '');
+        [$from, $to] = [self::date($data['starts_at'] ?? ''), self::date($data['ends_at'] ?? '')];
+        if ($from && $to && $from >= $to) {
+            throw new ShopException('O fim precisa ser depois do começo.');
+        }
+        $cover = ($images['cover'] ?? null) ?: ($banner->cover ?? null);
+        $mobile = ($images['cover_mobile'] ?? null) ?: (empty($data['remove_mobile']) ? ($banner->cover_mobile ?? null) : null);
+        $status = ($data['status'] ?? '') === 'post' ? 'post' : 'draft';
+        if ($status === 'post' && !$cover) {
+            throw new ShopException('Escolha uma imagem antes de publicar o banner.');
+        }
+        $row = [
+            'title' => $title, 'subtitle' => Site::text($data['subtitle'] ?? '', 300) ?: null, 'button' => Site::text($data['button'] ?? '', 60) ?: null, 'link' => $link === '' ? null : Site::link($link),
+            'place' => $place, 'category_id' => $category, 'show_text' => (int)($place === 'home' && !empty($data['show_text'])), 'starts_at' => $from, 'ends_at' => $to,
+            'position' => in_array($data['position'] ?? '', ['left', 'center', 'right'], true) ? $data['position'] : 'left', 'cover' => $cover, 'cover_mobile' => $mobile, 'status' => $status, 'author' => $userId,
+        ];
+        if (!$banner || $banner->place !== $place) {
+            $row['sort_order'] = 1 + (int)Db::value('SELECT COALESCE(MAX(sort_order),0) FROM slides WHERE place=:p', ['p' => $place]);
+        }
+        if ($banner) {
+            Db::update('slides', (int)$banner->id, $row);
+            return (int)$banner->id;
+        }
+        // A base exige endereço único e texto, que a loja não usa.
+        return Db::insert('slides', $row + ['uri' => 'banner-' . bin2hex(random_bytes(6)), 'content' => $title]);
+    }
+
+    public static function move(int $id, bool $up): void
+    {
+        $banner = self::find($id);
+        if (!$banner) {
+            return;
+        }
+        $ids = array_map(static fn(object $b): int => (int)$b->id, Db::all('SELECT id FROM slides WHERE place=:p AND deleted_at IS NULL ORDER BY sort_order, id', ['p' => $banner->place]));
+        $from = (int)array_search($id, $ids, true);
+        $to = $from + ($up ? -1 : 1);
+        if (!isset($ids[$to])) {
+            return;
+        }
+        [$ids[$from], $ids[$to]] = [$ids[$to], $ids[$from]];
+        Db::transaction(static function () use ($ids): void {
+            foreach ($ids as $place => $item) {
+                Db::run('UPDATE slides SET sort_order=:o WHERE id=:i', ['o' => $place + 1, 'i' => $item]);
+            }
+        });
+    }
+
+    public static function remove(int $id): void
+    {
+        Db::run('DELETE FROM slides WHERE id=:i', ['i' => $id]);
+    }
+
+    private static function date(mixed $typed): ?string
+    {
+        $typed = is_string($typed) ? substr(trim($typed), 0, 16) : '';
+        if ($typed === '') {
+            return null;
+        }
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $typed);
+        if (!$date || $date->format('Y-m-d\TH:i') !== $typed) {
+            throw new ShopException('Confira as datas digitadas.');
+        }
+        return $date->format('Y-m-d H:i:s');
+    }
+}

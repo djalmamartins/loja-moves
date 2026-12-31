@@ -21,7 +21,7 @@ $items = function (string $partial, string $add, int $max, string $class = '') u
     <div class="home-section__body" hidden>
         <p class="cms-hint"><?= $hint ?></p>
         <?php switch ($s['type']): case 'hero': ?>
-            <a class="studio-btn sm" href="<?= url('/painel/slides') ?>"><ion-icon name="albums-outline"></ion-icon>Editar os destaques</a><p class="cms-hint">Os destaques têm tela própria e mudam na loja assim que são salvos.</p>
+            <a class="studio-btn sm" href="<?= url('/painel/slides') ?>"><ion-icon name="albums-outline"></ion-icon>Editar os banners</a><p class="cms-hint">Os banners têm tela própria e mudam na loja assim que são salvos.</p>
         <?php break; case 'products': $categorySource = str_starts_with((string)$s['source'], 'category:'); ?>
             <?= $input('eyebrow', 'Linha de cima', 40) ?><?= $input('title', 'Título', 80, 'Vazio usa o nome da lista', ' data-summary') ?>
             <label class="studio-field studio-label">Produtos<select class="studio-select" name="<?= $base ?>[source]"><?php foreach (HomePage::SOURCES as $value => $name): ?><option value="<?= $value ?>" <?= $s['source'] === $value ? 'selected' : '' ?>><?= $name ?></option><?php endforeach; ?><optgroup label="De uma categoria"><?php $known = false; foreach ($categories as $category): $known = $known || $s['source'] === "category:{$category->id}"; ?><option value="category:<?= $category->id ?>" <?= $s['source'] === "category:{$category->id}" ? 'selected' : '' ?>><?= $e($category->name) ?></option><?php endforeach; ?><?php if ($categorySource && !$known): ?><option value="<?= $e($s['source']) ?>" selected>Categoria que não está mais na loja</option><?php endif; ?></optgroup></select></label>

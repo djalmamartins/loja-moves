@@ -5,6 +5,7 @@ if (is_file($environmentFile)) {
     $environment = parse_ini_file($environmentFile, false, INI_SCANNER_RAW) ?: [];
     $allowedEnvironmentKeys = [
         "APP_ENV", "APP_DEBUG", "APP_URL", "APP_KEY", "STORE_PROFILE",
+        "SUPPORT_GUIDES", "SUPPORT_WHATSAPP", "SUPPORT_PHONE", "SUPPORT_EMAIL", "SUPPORT_HOURS", "SUPPORT_FEEDBACK",
         "DB_HOST", "DB_PORT", "DB_USER", "DB_PASS", "DB_NAME",
         "MOVESOS_ENV", "MOVESOS_DB_HOST", "MOVESOS_DB_PORT",
         "MOVESOS_DB_USER", "MOVESOS_DB_PASS", "MOVESOS_DB_NAME",

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Source\Controllers\Web;
 
 use Source\Models\Faq\Question;
-use Source\Models\Slide\AppSlides;
+use Source\Services\Shop\Banners;
 use Source\Services\Shop\Bundles;
 use Source\Services\Shop\Campaigns;
 use Source\Services\Shop\Cart;
@@ -48,7 +48,7 @@ class Store extends Base
     private function showHome(array $page, bool $preview = false): void
     {
         $this->page('home', ['path' => '/', 'index' => !$preview, 'quiet' => $preview], [
-            'slides' => (new AppSlides())->findSlide()->order('sort_order, id')->limit(6)->fetch(true) ?: [],
+            'slides' => Banners::shown('home'),
             'sections' => HomePage::ready($page), 'preview' => $preview, 'empty' => !Catalog::listing([], 'novidades', 1)['items'],
         ] + ($preview ? ['tracking' => ['ga4' => '', 'pixel' => '', 'path' => '/', 'secret' => false, 'private' => true]] : []));
     }
@@ -130,7 +130,7 @@ class Store extends Base
             // Combinações de filtro geram infinitas páginas iguais: só a listagem limpa vai para o buscador.
             'index' => !$query,
         ], [
-            'title' => $title, 'category' => $category, 'products' => $found['items'], 'total' => $found['total'], 'available' => $available, 'options' => $options,
+            'title' => $title, 'category' => $category, 'banner' => $category ? (Banners::shown('category', $category)[0] ?? null) : null, 'products' => $found['items'], 'total' => $found['total'], 'available' => $available, 'options' => $options,
             'sort' => $sort, 'search' => $search, 'path' => $path, 'query' => $query, 'pageNumber' => $page, 'pages' => $pages,
         ]);
     }

@@ -1,4 +1,5 @@
 <?php
+use Source\Services\Shop\Banners;
 use Source\Services\Shop\Site;
 use Source\Services\Shop\Store;
 
@@ -38,7 +39,7 @@ $measures = $tracking['ga4'] !== '' || $tracking['pixel'] !== '';
 <?php $this->insert('components/partials/icons') ?>
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
 <?php if (!empty($bare)): ?><header class="site-header"><div class="wrap"><a class="site-logo" href="<?= url('/') ?>"><img src="<?= Site::asset(Store::profile('brand.logo')) ?>" alt="<?= $e(CONF_SITE_NAME) ?>"></a><a class="link" href="<?= url('/carrinho') ?>">Voltar ao carrinho</a><p class="site-header__safe"><svg aria-hidden="true"><use href="#i-shield"/></svg>Compra segura</p></div></header>
-<?php else: ?><div class="topbar"><div class="wrap"><span><?= $e(Store::profile('texts.topbar')) ?></span><nav aria-label="Atendimento rápido"><a href="<?= url('/rastrear') ?>">Acompanhe seu pedido</a><a href="<?= url('/ajuda') ?>">Central de ajuda</a><?php if ($wholesaleMode !== 'off'): ?><a href="<?= url('/atacado') ?>">Atacado</a><?php endif; ?><?php if ($whatsapp): ?><a href="<?= $whatsapp ?>" rel="noopener" target="_blank">Fale conosco</a><?php endif; ?></nav></div></div>
+<?php else: if ($strip = Banners::shown('strip')[0] ?? null) $this->insert('components/partials/banner', ['banner' => $strip]); ?><div class="topbar"><div class="wrap"><span><?= $e(Store::profile('texts.topbar')) ?></span><nav aria-label="Atendimento rápido"><a href="<?= url('/rastrear') ?>">Acompanhe seu pedido</a><a href="<?= url('/ajuda') ?>">Central de ajuda</a><?php if ($wholesaleMode !== 'off'): ?><a href="<?= url('/atacado') ?>">Atacado</a><?php endif; ?><?php if ($whatsapp): ?><a href="<?= $whatsapp ?>" rel="noopener" target="_blank">Fale conosco</a><?php endif; ?></nav></div></div>
 <header class="site-header"><div class="wrap">
     <button class="icon-button menu-button" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu"><svg><use href="#i-menu"/></svg></button>
     <a class="site-logo" href="<?= url('/') ?>"><img src="<?= Site::asset(Store::profile('brand.logo')) ?>" alt="<?= $e(CONF_SITE_NAME) ?>"></a>

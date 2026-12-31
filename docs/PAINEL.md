@@ -15,7 +15,7 @@ O menu lateral é separado em **Gestão**, **Canais de venda** e **Geral**, e s�
 | Clientes | Clientes, Atacado |
 | Promoções | Promoções, Ofertas e brindes, Cupons, Regras de venda |
 | Marketing | Carrinhos e avisos, Lista de e-mails, Textos dos e-mails |
-| Loja virtual | Visual da loja, Visual do checkout, Destaques, Página inicial, Menus, Páginas internas, Notícias, Perguntas frequentes, Imagens |
+| Loja virtual | Visual da loja, Visual do checkout, Banners, Página inicial, Menus, Páginas internas, Notícias, Perguntas frequentes, Imagens |
 | Marketplaces | Mercado Livre |
 | Pagamentos | abre direto |
 | Entregas | abre direto |
@@ -34,7 +34,7 @@ O painel tem fundo cinza-claro, cartões brancos e uma cor de destaque. As três
 
 ## Atendimento
 
-Reúne os contatos de quem fornece o painel. Eles ficam em `config/cms.php`, nas linhas que começam com `support_`, e valem para todas as lojas. O que estiver vazio não aparece.
+Reúne os contatos de quem fornece o painel. Eles ficam no `.env` da instalação, nas linhas que começam com `SUPPORT_`, para não irem ao repositório. O que estiver vazio não aparece.
 
 ## Clientes
 
