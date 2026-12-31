@@ -13,8 +13,12 @@ use PDO;
  */
 final class Console extends Site
 {
+    use SiteEditor;
+
     private const PAGE = 50;
     public const STATUS = [Tenant::ACTIVE => ['No ar', 'active'], Tenant::SUSPENDED => ['Suspensa', 'error'], Tenant::CREATING => ['Incompleta', 'pending']];
+    /** O que cada anotação do histórico quer dizer. */
+    public const EVENTS = ['created' => 'Loja criada', 'bringing' => 'Vinda de outra instalação', 'brought' => 'Loja trazida e conferida', 'active' => 'Loja no ar', 'suspended' => 'Loja suspensa', 'domain_added' => 'Endereço acrescentado', 'domain_primary' => 'Endereço principal trocado', 'plan' => 'Plano trocado', 'trial' => 'Prazo do teste mudado', 'hired' => 'Loja sem cobrança', 'trial_ended' => 'Teste encerrado, loja suspensa', 'subscribed' => 'Assinatura confirmada', 'unsubscribed' => 'Assinatura cancelada', 'invoice_paid' => 'Mensalidade paga', 'invoice_refused' => 'Mensalidade recusada', 'invoice_refunded' => 'Mensalidade devolvida', 'late' => 'Mensalidade em atraso', 'late_closed' => 'Suspensa por atraso'];
 
     private Team $team;
     private ?object $admin = null;
@@ -29,7 +33,7 @@ final class Console extends Site
         $this->team = new Team($this->pdo);
         $this->session();
         if ($post && !hash_equals($_SESSION['csrf'], $this->input('csrf'))) {
-            $this->back($path, 'A página ficou aberta tempo demais. Tente de novo.');
+            $this->back($path, !$_POST && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0 ? 'As imagens passam do tamanho aceito pelo servidor. Nada foi salvo.' : 'A página ficou aberta tempo demais. Tente de novo.');
         }
         $half = $this->team->half();
         $this->admin = $this->team->current();
@@ -52,6 +56,12 @@ final class Console extends Site
             $path === '/planos' => $this->plans($post),
             $path === '/cobranca' => $this->billing($post),
             $path === '/cadastro' => $this->signups($post),
+            $path === '/interessados' => $this->leads($post),
+            $path === '/historico' => $this->history(),
+            $path === '/site' => $this->go('/site/inicio'),
+            $path === '/site/versoes' => $this->versions($post),
+            (bool)preg_match('~^/site/([a-z]+)$~D', $path, $match) => $this->site($match[1], $post),
+            (bool)preg_match('~^/imagens/([0-9a-f]{24}\.webp)$~D', $path, $match) => $this->picture($match[1]),
             $path === '/senha' => $this->password($post),
             $path === '/andamento' => $this->progress(),
             in_array($path, ['/entrar', '/codigo'], true) => $this->go('/'),
@@ -164,7 +174,7 @@ final class Console extends Site
             unset($_SESSION['form']);
             $this->back('/', "A loja {$form['name']} está sendo criada.", 'success');
         }
-        $form = $_SESSION['form'] ?? [];
+        $form = $_SESSION['form'] ?? $this->fromLead();
         unset($_SESSION['form']);
         $this->view('new', ['title' => 'Nova loja', 'app' => 'new', 'form' => $form, 'plans' => $plans, 'models' => Models::all(), 'domain' => Tenants::host(Env::get('PLATFORM_STORES_DOMAIN'))]);
     }
@@ -412,7 +422,7 @@ final class Console extends Site
     /** @param array<string,mixed> $data */
     private function view(string $name, array $data): void
     {
-        $data += ['admin' => $this->admin, 'app' => '', 'flash' => $_SESSION['flash'] ?? null, 'csrf' => '<input type="hidden" name="csrf" value="' . $_SESSION['csrf'] . '">'];
+        $data += ['admin' => $this->admin, 'app' => '', 'fresh' => $this->admin ? (int)$this->rows("SELECT COUNT(*) total FROM leads WHERE status='new'")[0]->total : 0, 'flash' => $_SESSION['flash'] ?? null, 'csrf' => '<input type="hidden" name="csrf" value="' . $_SESSION['csrf'] . '">'];
         unset($_SESSION['flash']);
         $this->screen('layout', $name, $data);
     }

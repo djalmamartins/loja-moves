@@ -11,12 +11,7 @@ use Source\Support\Totp;
 /** O painel da Moves: quem entra, o que a tela consegue fazer e o que nem ela alcança. */
 final class ConsoleTest extends PlatformCase
 {
-    private const EMAIL = 'equipe@example.com';
-
-    private static string $password;
-    private static string $jar = '';
-    private static string $csrf = '';
-    private static string $key;
+    use Panel;
 
     public function testTheDoorAsksForPasswordAndPhone(): void
     {
@@ -177,41 +172,5 @@ final class ConsoleTest extends PlatformCase
         $site = new PDO('mysql:host=' . CONF_DB_HOST . ';port=' . CONF_DB_PORT . ';dbname=' . self::$env['PLATFORM_DB_NAME'], self::$env['PLATFORM_DB_USER'], self::$env['PLATFORM_DB_PASS'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
         $this->expectException(\PDOException::class);
         $site->query('SELECT * FROM platform_admins');
-    }
-
-    private static function host(): string
-    {
-        return self::$env['PLATFORM_HOST'];
-    }
-
-    private static function invite(): void
-    {
-        $result = self::platform('equipe', '--email=' . self::EMAIL, '--nome=Equipe');
-        self::ok($result);
-        self::assertSame(1, preg_match('/: ([0-9a-f]{16})/', $result[1], $match));
-        self::$password = $match[1];
-    }
-
-    private static function visit(string $path): array
-    {
-        return self::keep(self::http(self::host(), $path, self::$jar !== '' ? ['Cookie: ' . self::$jar] : []));
-    }
-
-    private static function send(string $path, array $form): array
-    {
-        return self::keep(self::http(self::host(), $path, ['Cookie: ' . self::$jar], $form + ['csrf' => self::$csrf]));
-    }
-
-    private static function keep(array $answer): array
-    {
-        self::$jar = self::cookie($answer[1]) ?: self::$jar;
-        // Entrar troca a sessão e o código do formulário junto: o próximo vem da página seguinte.
-        if (preg_match('/name="csrf" value="([0-9a-f]+)"/', $answer[2], $match)) {
-            self::$csrf = $match[1];
-        } elseif ($answer[0] === 303 && self::cookie($answer[1]) !== '') {
-            self::visit('/codigo');
-            self::visit('/');
-        }
-        return $answer;
     }
 }

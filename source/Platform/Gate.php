@@ -24,6 +24,7 @@ final class Gate
         return $host === '' ? null : match ($host) {
             Central::consoleHost() => 'Console',
             Central::signupHost() => preg_match('~^/(?:assinatura/|webhooks/mercadopago$)~', (string)strtok((string)($_SERVER['REQUEST_URI'] ?? '/'), '?')) ? 'Account' : 'Signup',
+            Central::siteHost() => 'Showcase',
             default => null,
         };
     }

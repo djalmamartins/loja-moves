@@ -60,6 +60,33 @@ Loja criada pelo painel não tem senha inicial. A ficha mostra, uma vez, um link
 
 Os planos têm nome, preço, limite de produtos e limite de pessoas na equipe, e mudam em Planos. A instalação começa com três valores de partida, R$ 59, R$ 149 e R$ 349. Ao chegar no limite, a loja não acrescenta mais; o que já existe continua funcionando, mesmo depois de baixar de plano. Produto arquivado não conta. Layouts pagos ainda não têm liberação por loja.
 
+## Site de vendas
+
+A página em que uma pessoa conhece a Moveshop e pede a loja: Início, Recursos, Layouts, Planos, Integrações, Parceiros e a entrada dos lojistas. Para ligar:
+
+1. No `.env`, `PLATFORM_SITE_HOST=endereço do site`. Precisa ser diferente de `PLATFORM_HOST`, o do painel, e de `PLATFORM_SIGNUP_HOST`, o do cadastro.
+2. `php service/commands/moveshop.php preparar`, que cria as tabelas e o usuário de banco do site.
+3. O servidor web precisa poder gravar em `storage/plataforma/`, onde ficam as imagens enviadas.
+
+Se o painel morava no endereço que passa a ser do site, ponha o painel em outro, por exemplo `painel.moveshop.com.br`. As páginas antigas, como `/painel` e `/loja/nome`, levam ao endereço novo.
+
+**Criar minha loja** abre o cadastro do lojista já com o layout e o plano escolhidos. Enquanto o cadastro está fechado, o botão abre um formulário curto, e o contato aparece em Interessados. O plano anual e a loja montada pela Moves também passam por ali, porque a assinatura automática é só mensal.
+
+No painel da Moves:
+
+| Tela | O que faz |
+| --- | --- |
+| Site de vendas | Textos, imagens, recursos, layouts mostrados, plano em destaque, situação de cada integração, dúvidas, contato e buscadores. Salvar já muda o site |
+| Versões | Cada gravação fica guardada, e qualquer uma pode voltar |
+| Interessados | Quem deixou contato, com situação, anotação e um botão que abre Nova loja já preenchida. Apagar é definitivo |
+| Histórico | O que mudou em todas as lojas e no site, e quem mudou |
+
+Preços e limites vêm de Planos. Desconto anual, loja montada e aparecer nos buscadores começam desligados.
+
+O texto inicial está em `config/site.php`, e as integrações em `config/integracoes.php`. Os dois dizem só o que o sistema faz hoje. Uma integração testada só com respostas simuladas fica como Em testes; passe para Disponível depois de usar uma conta de verdade.
+
+O site não usa cookies nem sessão. O usuário de banco dele grava um contato e não consegue ler nenhum.
+
 ## Cadastro do lojista
 
 Uma página pública em que o lojista escolhe o layout, informa nome, endereço, e-mail e CPF, confirma o e-mail e recebe a loja em teste. Começa fechada. Para abrir:

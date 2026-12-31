@@ -1,0 +1,1 @@
+<section class="wrap note"><h1>Página não encontrada</h1><p class="lead">O endereço mudou ou foi digitado errado.</p><div class="actions"><a class="button primary" href="/">Ir para o início</a><a class="button" href="/layouts">Ver os layouts</a></div></section>
