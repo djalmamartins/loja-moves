@@ -16,7 +16,7 @@ final class HomePage
 {
     /** tipo => nome, explicação, ícone e quantas vezes pode aparecer */
     public const TYPES = [
-        'hero' => ['Destaques', 'O carrossel grande, com os destaques cadastrados.', 'albums-outline', 1],
+        'hero' => ['Banners do topo', 'O carrossel grande, com os banners cadastrados.', 'albums-outline', 1],
         'products' => ['Vitrine de produtos', 'Uma fileira de produtos: em destaque, novos, em oferta ou de uma categoria.', 'shirt-outline', 0],
         'banners' => ['Chamadas com imagem', 'Imagens grandes que levam para uma categoria ou página.', 'image-outline', 0],
         'tiles' => ['Atalhos de categoria', 'Até quatro categorias com foto.', 'grid-outline', 0],

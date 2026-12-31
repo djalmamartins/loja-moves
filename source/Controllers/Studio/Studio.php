@@ -17,7 +17,6 @@ use Source\Models\Notification\NotificationCategory;
 use Source\Models\Notification\NotificationMessage;
 use Source\Models\Notification\AuditLog;
 use Source\Models\Settings\Settings;
-use Source\Models\Slide\AppSlides;
 use Source\Models\User;
 use Source\Support\Pager;
 use Source\Support\TwoStep;
@@ -888,7 +887,7 @@ class Studio extends Controller
     private function mediaUsage(string $storedPath): array
     {
         $locations = [
-            "posts" => ["cover", "artigos"], "pages" => ["cover", "páginas"], "slides" => ["cover, cover_mobile", "destaques"],
+            "posts" => ["cover", "artigos"], "pages" => ["cover", "páginas"], "slides" => ["cover, cover_mobile", "banners"],
             "categories" => ["cover", "categorias"], "shop_product_images" => ["path", "produtos"], "shop_categories" => ["image", "categorias da loja"],
             "users" => ["photo", "usuários"],
             "notifications" => ["image", "notificações"], "notifications_categories" => ["cover", "categorias de notificação"],
@@ -1176,85 +1175,6 @@ class Studio extends Controller
         $category->description = "Avisos operacionais do painel";
         $category->type = "system";
         return $category->save() ? $category : null;
-    }
-
-    /** @return array<int, User> */
-    public function slides(?array $data): void
-    {
-        $user = $this->guard("slides.manage");
-        if (($data["action"] ?? "") === "move") {
-            $this->respond($data, static function () use ($data): array {
-                $ids = array_map(static fn(object $s): int => (int)$s->id, Db::all("SELECT id FROM slides ORDER BY sort_order, id"));
-                $from = array_search((int)($data["slide_id"] ?? 0), $ids, true);
-                $to = $from + (($data["to"] ?? "") === "up" ? -1 : 1);
-                if ($from !== false && isset($ids[$to])) {
-                    [$ids[$from], $ids[$to]] = [$ids[$to], $ids[$from]];
-                    foreach ($ids as $place => $id) {
-                        Db::run("UPDATE slides SET sort_order=:o WHERE id=:i", ["o" => $place + 1, "i" => $id]);
-                    }
-                }
-                return ["reload" => true];
-            });
-            return;
-        }
-        echo $this->view->render("components/slides/home", $this->viewData("Destaques", "slides", $user, [
-            "slides" => (new AppSlides())->find()->order("sort_order, id")->fetch(true) ?: []
-        ]));
-    }
-
-    public function slide(?array $data): void
-    {
-        $user = $this->guard("slides.manage");
-        $id = filter_var($data["id"] ?? null, FILTER_VALIDATE_INT);
-        $slide = $id ? (new AppSlides())->findById($id) : null;
-        if ($id && !$slide) {
-            redirect("/painel/slides");
-        }
-        if (!empty($data["action"])) {
-            $this->respond($data, function () use ($data, $slide, $user): array {
-                if ($data["action"] === "delete") {
-                    $slide?->destroy();
-                    \Source\Support\Audit::record("delete", "slides", $slide->id ?? null);
-                    return ["redirect" => url("/painel/slides")];
-                }
-                $title = $this->text($data, "title", 120);
-                if ($title === "") {
-                    throw new ShopException("Escreva o título do destaque.");
-                }
-                $link = trim((string)($data["link"] ?? ""));
-                $isNew = !$slide;
-                $slide ??= new AppSlides();
-                $slide->title = $title;
-                $slide->uri = str_slug($title) ?: "destaque";
-                $slide->content = ($slide->content ?? "") ?: $title; // o modelo exige o campo, que a loja não mostra
-                $slide->subtitle = $this->text($data, "subtitle", 300) ?: null;
-                $slide->button = $this->text($data, "button", 60) ?: null;
-                $slide->link = $link === "" ? null : Site::link($link);
-                $slide->author = $user->id;
-                $slide->status = ($data["status"] ?? "") === "post" ? "post" : "draft";
-                $slide->position = in_array($data["position"] ?? "", ["left", "center", "right"], true) ? $data["position"] : "left";
-                $slide->cover = $this->uploadedImage("cover", "destaque") ?? $this->safeMediaSelection((string)($data["library_cover"] ?? "")) ?? $slide->cover ?? null;
-                if (!empty($data["remove_mobile"])) {
-                    $slide->cover_mobile = null;
-                }
-                $slide->cover_mobile = $this->uploadedImage("cover_mobile", "destaque-celular") ?? $slide->cover_mobile ?? null;
-                if ($slide->status === "post" && !$slide->cover) {
-                    throw new ShopException("Escolha uma imagem antes de publicar o destaque.");
-                }
-                if ($isNew) {
-                    $slide->post_at = date("Y-m-d H:i:s");
-                    $slide->sort_order = 1 + (int)Db::value("SELECT COALESCE(MAX(sort_order),0) FROM slides");
-                }
-                if (!$slide->save()) {
-                    throw new ShopException("Não foi possível salvar o destaque.");
-                }
-                \Source\Support\Audit::record($isNew ? "create" : "update", "slides", (int)$slide->id, [], ["title" => $title, "status" => $slide->status]);
-                $this->message->success("Destaque salvo.")->flash();
-                return ["redirect" => url("/painel/slides")];
-            });
-            return;
-        }
-        echo $this->view->render("components/slides/form", $this->viewData($slide ? "Editar destaque" : "Novo destaque", "slides", $user, ["slide" => $slide, "destinations" => Site::destinations()]));
     }
 
     public function reports(): void

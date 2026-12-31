@@ -11,6 +11,7 @@ $toggle = static function (string $name, string $value) use ($options, $link): s
     return $link(['f' => $next]);
 };
 ?>
+<?php if ($banner) $this->insert('components/partials/banner', ['banner' => $banner]) ?>
 <div class="wrap listing">
     <header class="listing__head"><div><h1><?= $e($title) ?></h1><?php if ($category?->description): ?><p><?= $e($category->description) ?></p><?php endif; ?></div>
         <form method="get" action="<?= url($path) ?>"><?php foreach ($query as $key => $value): if ($key === 'ordem') continue; foreach (is_array($value) ? $value : [null => $value] as $k => $v): ?><input type="hidden" name="<?= $e(is_array($value) ? "{$key}[{$k}]" : $key) ?>" value="<?= $e($v) ?>"><?php endforeach; endforeach; ?>

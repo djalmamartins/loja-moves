@@ -14,12 +14,13 @@ Loja virtual completa sobre a base Organic Code (PHP 8.2, MariaDB, pacotes Moves
 - **Regras de venda**: cashback, atacado com aprovação de revendedores, pedido mínimo e outros limites, e login do painel em duas etapas. Tudo começa desligado; ver [como funciona](docs/REGRAS-DE-VENDA.md).
 - **Editor da página inicial**: monte a página vendo a loja ao lado, com seções que podem ser adicionadas, repetidas e ordenadas, rascunho e versões anteriores. Ver [como funciona](docs/PAGINA-INICIAL.md).
 - **Visual com prévia**: cores, letras e logo da loja e do checkout são editados ao lado da página pronta e só mudam a loja ao publicar. Dá para guardar vários visuais e trocar. Ver [como funciona](docs/VISUAL.md).
+- **Banners com data**: carrossel da página inicial, faixa em todas as páginas e topo da categoria, com imagem para celular e dia para entrar e sair. Ver [como funciona](docs/BANNERS.md).
 - **Painel organizado**: menu em dez grupos, com um aberto por vez, e uma tela de clientes com compras e total gasto, separada da equipe. Ver [como funciona](docs/PAINEL.md).
 - **Pagamento**: Pix na chave da loja com QR Code, Mercado Pago (Pix, cartão e boleto) e um meio de demonstração que nunca aparece em produção.
 - **Entrega**: tabela própria por estado e peso, retirada no local e Melhor Envio (Correios, Jadlog e outras).
 - **Mercado Livre**: conexão da conta, publicação de anúncios, estoque único com a loja e entrada dos pedidos no mesmo painel.
 - **Moveshop** em `/painel`: produtos, pedidos, estoque, cupons, integrações, usuários, permissões e registro de atividades.
-- **Site editável pelo Moveshop**: ordem, textos e imagens da página inicial, destaques, menus do topo (com submenus) e do rodapé, páginas, blog, perguntas frequentes, logo e cores da loja.
+- **Site editável pelo Moveshop**: ordem, textos e imagens da página inicial, banners, menus do topo (com submenus) e do rodapé, páginas, blog, perguntas frequentes, logo e cores da loja.
 
 ![Entrada do Moveshop](docs/imagens/cms-entrada.jpg)
 
@@ -122,8 +123,8 @@ Archivo, Inter, Montserrat, Road Rage e Manrope (OFL) e Ionicons (MIT), com os t
 
 | Imagem | Medida |
 | --- | --- |
-| Destaque, computador | 1920 × 850 |
-| Destaque, celular | 1080 × 1350, com a metade de cima livre para o texto |
+| Banner do topo, computador | 1920 × 850 |
+| Banner do topo, celular | 1080 × 1350, com a metade de cima livre para o texto |
 | Categoria | 800 × 800 |
 | Chamada | 1200 × 650 |
 | Fundo da newsletter | 1920 × 450 |
