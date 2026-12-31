@@ -22,6 +22,8 @@ final class AppLogger
         self::$booted = true;
         self::$startedAt = microtime(true);
         self::$requestId = self::identifier(12);
+        // Aviso do PHP vai para Registros, nunca para dentro da página: num formulário ele seria salvo como dado.
+        ini_set('display_errors', '0');
 
         set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
             if (!(error_reporting() & $severity)) {

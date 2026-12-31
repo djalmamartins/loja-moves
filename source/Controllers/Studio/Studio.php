@@ -1033,7 +1033,10 @@ class Studio extends Controller
                 $targetUser->last_name = trim(strip_tags($data["last_name"] ?? ""));
                 $targetUser->email = trim(strip_tags($data["email"] ?? ""));
                 $targetUser->document = preg_replace("/\D/", "", $data["document"] ?? "");
-                $targetUser->phone_cell = preg_replace("/\D/", "", $data["phone_cell"] ?? "");
+                $phone = trim((string)($data["phone_cell"] ?? ""));
+                $digits = preg_replace("/\D/", "", $phone);
+                if ($phone !== "" && (strlen($digits) < 10 || strlen($digits) > 13)) { $this->jsonMessage("Confira o telefone: use o DDD e o número, ou deixe vazio.", "warning"); return; }
+                $targetUser->phone_cell = $digits ?: null;
                 $targetUser->genre = in_array($data["genre"] ?? "", ["uninformed", "male", "female", "other"], true) ? $data["genre"] : "uninformed";
                 $targetUser->datebirth = !empty($data["datebirth"]) ? $data["datebirth"] : null;
                 $targetUser->status = in_array($data["status"] ?? "", ["confirmed", "registered"], true) ? $data["status"] : "registered";

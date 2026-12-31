@@ -4,7 +4,7 @@ use Source\Services\Shop\Money;
 $this->layout('layouts/studio');
 $missing = count(array_filter($steps, static fn(array $step): bool => !$step[0]));
 ?>
-<section class="studio-page-header"><div><h1 class="studio-page-title">Olá, <?= htmlspecialchars($user->first_name) ?></h1><p class="studio-page-description"><?= htmlspecialchars(CONF_SITE_NAME) ?>, <?= date('d/m/Y') ?></p></div><div class="studio-page-actions"><a class="studio-btn" href="<?= url('/') ?>" target="_blank"><ion-icon name="open-outline"></ion-icon>Ver a loja</a></div></section>
+<section class="studio-page-header"><div><h1 class="studio-page-title">Olá, <?= htmlspecialchars((string)$user->first_name) ?></h1><p class="studio-page-description"><?= htmlspecialchars(CONF_SITE_NAME) ?>, <?= date('d/m/Y') ?></p></div><div class="studio-page-actions"><a class="studio-btn" href="<?= url('/') ?>" target="_blank"><ion-icon name="open-outline"></ion-icon>Ver a loja</a></div></section>
 <section class="studio-dashboard-kpis">
 <?php if ($sales): ?>
     <a href="<?= url('/painel/loja') ?>"><i><ion-icon name="stats-chart-outline"></ion-icon></i><div><span>Vendas em 30 dias</span><strong><?= Money::format(Money::cents($sales->total)) ?></strong><small><?= (int)$sales->orders ?> pedido(s) pago(s)</small></div></a>

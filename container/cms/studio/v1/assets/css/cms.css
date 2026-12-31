@@ -379,3 +379,9 @@ html .studio-v2 .studio-user-profile-grid>.studio-panel{margin-top:0}
     .studio-v2 .studio-user-hero dl>div{padding:0;border:0}
     .studio-v2 .studio-user-hero dd{overflow-wrap:anywhere}
 }
+html .studio-v2 .studio-user-photo-upload figure{align-self:start}
+.studio-v2 .studio-user-photo-panel>footer{margin:16px calc(-1*var(--pad)) calc(-1*var(--pad));justify-content:flex-start}
+.studio-v2 .studio-user-photo-panel .studio-user-photo-remove{flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;width:auto;min-height:0;padding:0;border:0;background:none}
+.studio-v2 .studio-user-photo-remove span{align-items:center}
+.studio-v2 .studio-user-photo-remove ion-icon{flex:none;font-size:18px}
+html .studio-v2 .studio-person-detailed>.studio-person-avatar{background:var(--studio-primary-soft)!important;color:var(--studio-primary)}

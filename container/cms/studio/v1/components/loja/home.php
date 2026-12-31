@@ -30,14 +30,14 @@ $cents = Money::cents($month->total);
             <?php if (!$recent): ?><div class="studio-empty">Os pedidos aparecem aqui assim que chegarem.</div><?php else: ?>
             <div class="studio-table-wrap"><table class="studio-table"><tbody><?php foreach ($recent as $order): ?><tr>
                 <td><a href="<?= url("/painel/loja/pedido/{$order->id}") ?>"><strong><?= $order->number ?></strong></a><small><?= date_fmt($order->created_at, 'd/m H:i') ?></small></td>
-                <td><?= htmlspecialchars($order->customer_name) ?></td><td><span class="loja-status <?= $order->status ?>"><?= Orders::LABELS[$order->status] ?></span></td><td><strong><?= Money::format(Money::cents($order->total)) ?></strong></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
+                <td><?= htmlspecialchars((string)$order->customer_name) ?></td><td><span class="loja-status <?= $order->status ?>"><?= Orders::LABELS[$order->status] ?></span></td><td><strong><?= Money::format(Money::cents($order->total)) ?></strong></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
         </section>
     </div>
     <div>
-        <?php if ($attention): ?><section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Precisa da sua atenção</h2></header><ul class="loja-list"><?php foreach ($attention as $event): ?><li><span><a href="<?= url("/painel/loja/pedido/{$event->order_id}") ?>"><?= $event->number ?></a><small><?= htmlspecialchars($event->message) ?></small></span></li><?php endforeach; ?></ul></section><?php endif; ?>
+        <?php if ($attention): ?><section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Precisa da sua atenção</h2></header><ul class="loja-list"><?php foreach ($attention as $event): ?><li><span><a href="<?= url("/painel/loja/pedido/{$event->order_id}") ?>"><?= $event->number ?></a><small><?= htmlspecialchars((string)$event->message) ?></small></span></li><?php endforeach; ?></ul></section><?php endif; ?>
         <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Estoque acabando</h2></header>
             <?php if (!$low): ?><div class="studio-empty">Nenhuma peça com 3 unidades ou menos.</div><?php endif; ?>
-            <ul class="loja-list"><?php foreach ($low as $item): ?><li><span><a href="<?= url("/painel/loja/produto/{$item->product_id}") ?>"><?= htmlspecialchars($item->name) ?></a><small><?= htmlspecialchars(Catalog::optionsLabel($item->options_json) ?: $item->sku) ?></small></span><strong><?= max(0, (int)$item->available) ?></strong></li><?php endforeach; ?></ul>
+            <ul class="loja-list"><?php foreach ($low as $item): ?><li><span><a href="<?= url("/painel/loja/produto/{$item->product_id}") ?>"><?= htmlspecialchars((string)$item->name) ?></a><small><?= htmlspecialchars(Catalog::optionsLabel($item->options_json) ?: $item->sku) ?></small></span><strong><?= max(0, (int)$item->available) ?></strong></li><?php endforeach; ?></ul>
         </section>
     </div>
 </div>
