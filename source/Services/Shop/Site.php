@@ -192,6 +192,9 @@ final class Site
         foreach (Db::all("SELECT title, uri FROM pages WHERE status='post' ORDER BY title") as $page) {
             $list["/p/{$page->uri}"] = "Página: {$page->title}";
         }
+        foreach (Db::all('SELECT name, slug FROM shop_bundles WHERE active=1 ORDER BY name') as $kit) {
+            $list["/kit/{$kit->slug}"] = "Kit: {$kit->name}";
+        }
         foreach (Landings::published() as $landing) {
             $list[Landings::PATH . $landing->slug] = "Landing page: {$landing->name}";
         }
