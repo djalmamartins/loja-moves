@@ -6,7 +6,7 @@ namespace Source\Platform;
 
 use PDO;
 
-/** O que as telas da plataforma têm em comum: o painel da Moves e a página de cadastro. Nenhuma abre loja. */
+/** O que as telas da plataforma têm em comum: o painel da Moves e as páginas públicas. Nenhuma abre loja. */
 abstract class Site
 {
     protected PDO $pdo;
@@ -77,6 +77,21 @@ abstract class Site
     protected function query(string $name): string
     {
         return is_string($_GET[$name] ?? null) ? $_GET[$name] : '';
+    }
+
+    /** Imagem enviada pela equipe para o site de vendas. Sai pelo PHP porque storage/plataforma é fechado. */
+    protected function picture(string $name): never
+    {
+        $file = Content::folder() . "/{$name}";
+        if (!is_file($file)) {
+            http_response_code(404);
+            exit;
+        }
+        header('Content-Type: image/webp');
+        header('Content-Length: ' . filesize($file));
+        header('Cache-Control: public, max-age=31536000, immutable');
+        readfile($file);
+        exit;
     }
 
     protected static function cpf(string $cpf): bool

@@ -11,12 +11,7 @@ use Source\Support\Totp;
 /** O painel da Moves: quem entra, o que a tela consegue fazer e o que nem ela alcança. */
 final class ConsoleTest extends PlatformCase
 {
-    private const EMAIL = 'equipe@example.com';
-
-    private static string $password;
-    private static string $jar = '';
-    private static string $csrf = '';
-    private static string $key;
+    use Panel;
 
     public function testTheDoorAsksForPasswordAndPhone(): void
     {
@@ -179,39 +174,44 @@ final class ConsoleTest extends PlatformCase
         $site->query('SELECT * FROM platform_admins');
     }
 
-    private static function host(): string
+    /** O link feito no servidor deixa a pessoa escolher a senha, uma vez só; a senha antiga vale até ela escolher. */
+    public function testAPersonChoosesTheirOwnPasswordFromALink(): void
     {
-        return self::$env['PLATFORM_HOST'];
-    }
+        $mail = 'dono@example.com';
+        self::ok($first = self::platform('equipe', "--email={$mail}", '--nome=Dono'));
+        preg_match('/: ([0-9a-f]{16})/', $first[1], $old);
+        $link = static function () use ($mail): string {
+            self::ok($made = self::platform('equipe', "--email={$mail}", '--link'));
+            self::assertSame(1, preg_match('~http://' . preg_quote(self::host()) . '(/acesso/[0-9a-f]{64})~', $made[1], $match));
+            return $match[1];
+        };
+        [$stale, $late] = [$link(), $link()];
+        $mine = [self::$jar, self::$csrf];
+        [self::$jar, self::$csrf] = ['', ''];
+        self::assertSame(404, self::visit($stale)[0], 'Link novo cancela o anterior.');
+        self::$pdo->exec('UPDATE `' . self::$env['PLATFORM_DB_NAME'] . "`.platform_admins SET link_until=DATE_SUB(link_until, INTERVAL 48 HOUR) WHERE email='{$mail}'");
+        self::assertSame(404, self::visit($late)[0], 'Link vencido.');
 
-    private static function invite(): void
-    {
-        $result = self::platform('equipe', '--email=' . self::EMAIL, '--nome=Equipe');
-        self::ok($result);
-        self::assertSame(1, preg_match('/: ([0-9a-f]{16})/', $result[1], $match));
-        self::$password = $match[1];
-    }
+        $path = $link();
+        self::assertStringNotContainsString(substr($path, -64), (string)json_encode(self::$pdo->query('SELECT * FROM platform_admins')->fetchAll()));
+        self::assertStringContainsString($mail, self::visit($path)[2]);
+        self::send($path, ['password' => 'curta', 'again' => 'curta']);
+        self::send($path, ['password' => 'uma senha boa', 'again' => 'outra senha boa']);
+        self::assertStringContainsString('não são iguais', self::visit($path)[2]);
+        self::send('/entrar', ['email' => $mail, 'password' => $old[1]]);
+        self::assertSame(200, self::visit('/codigo')[0], 'A senha antiga vale até a troca.');
 
-    private static function visit(string $path): array
-    {
-        return self::keep(self::http(self::host(), $path, self::$jar !== '' ? ['Cookie: ' . self::$jar] : []));
-    }
+        self::visit($path);
+        self::assertContains('Location: /codigo', self::send($path, ['password' => 'uma senha boa', 'again' => 'uma senha boa'])[1]);
+        self::assertContains('Location: /codigo', self::visit('/')[1], 'Falta o celular.');
+        self::assertSame(404, self::visit($path)[0], 'Vale uma vez.');
 
-    private static function send(string $path, array $form): array
-    {
-        return self::keep(self::http(self::host(), $path, ['Cookie: ' . self::$jar], $form + ['csrf' => self::$csrf]));
-    }
-
-    private static function keep(array $answer): array
-    {
-        self::$jar = self::cookie($answer[1]) ?: self::$jar;
-        // Entrar troca a sessão e o código do formulário junto: o próximo vem da página seguinte.
-        if (preg_match('/name="csrf" value="([0-9a-f]+)"/', $answer[2], $match)) {
-            self::$csrf = $match[1];
-        } elseif ($answer[0] === 303 && self::cookie($answer[1]) !== '') {
-            self::visit('/codigo');
-            self::visit('/');
-        }
-        return $answer;
+        [self::$jar, self::$csrf] = ['', ''];
+        self::visit('/entrar');
+        self::send('/entrar', ['email' => $mail, 'password' => $old[1]]);
+        self::assertStringContainsString('não conferem', self::visit('/entrar')[2]);
+        self::send('/entrar', ['email' => $mail, 'password' => 'uma senha boa']);
+        self::assertSame(200, self::visit('/codigo')[0]);
+        [self::$jar, self::$csrf] = $mine;
     }
 }

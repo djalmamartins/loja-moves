@@ -7,7 +7,7 @@ namespace Source\Platform;
 /** Os modelos com que uma loja pode nascer, lidos das pastas de layout sem abrir loja nenhuma. */
 final class Models
 {
-    /** @return array<string,array{name:string,group:string,cover:string}> */
+    /** @return array<string,array{name:string,group:string,cover:string,uses:string,words:string,structure:string,about:string,color:string,accent:string,categories:list<string>}> */
     public static function all(): array
     {
         static $all = null;
@@ -19,7 +19,12 @@ final class Models
                 $models = dirname($file) . '/modelos.php';
                 foreach ($found + (is_file($models) ? (array)require $models : []) as $slug => $model) {
                     $cover = '/container/web/loja/layouts/' . basename(dirname($file)) . '/assets/' . (isset($found[$slug]) ? $model['cover'] ?? 'capa.webp' : "capas/{$slug}.webp");
-                    $all[$slug] = ['cover' => $cover, 'name' => (string)$model['name'], 'group' => (string)($model['group'] ?? 'Outros')];
+                    $colors = $model['colors'] ?? $model['theme'] ?? [];
+                    $all[$slug] = [
+                        'cover' => $cover, 'name' => (string)$model['name'], 'group' => (string)($model['group'] ?? 'Outros'), 'uses' => (string)($model['uses'] ?? $model['segment'] ?? ''), 'words' => (string)($model['words'] ?? ''),
+                        'structure' => (string)$layout['name'], 'about' => (string)($layout['description'] ?? ''), 'color' => $colors['primary'] ?? '#1f64d6', 'accent' => $colors['accent'] ?? '#1f64d6',
+                        'categories' => array_map('strval', array_keys($model['kit']['categories'] ?? [])),
+                    ];
                 }
             }
             uasort($all, static fn(array $a, array $b): int => [$a['group'], $a['name']] <=> [$b['group'], $b['name']]);
