@@ -27,6 +27,16 @@ class Session
                 'httponly' => true,
                 'samesite' => 'Lax',
             ]);
+            if (CONF_TENANT !== '') {
+                // Cada loja guarda as próprias sessões: o acesso de uma nunca vale em outra.
+                ini_set('session.save_handler', 'files');
+                session_save_path(dirname(__DIR__, 2) . '/' . CONF_UPLOAD_DIR . '/sessions');
+                ini_set('session.use_strict_mode', '1');
+                ini_set('session.gc_probability', '1');
+                ini_set('session.gc_divisor', '500');
+                // Com este prefixo o navegador recusa um cookie plantado por outra loja do mesmo domínio.
+                session_name($secure ? '__Host-loja' : 'loja');
+            }
             session_start();
         }
     }

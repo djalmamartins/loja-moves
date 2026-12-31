@@ -7,6 +7,9 @@ declare(strict_types=1);
  *
  * Por cron, a cada minuto:  * * * * * php service/workers/shop.php
  * Como serviço (Docker):    php service/workers/shop.php --loop
+ *
+ * Com várias lojas na instalação, quem roda é service/workers/plataforma.php, que chama este uma vez por loja.
+ * --rapido deixa para a próxima volta o que só precisa ser visto de minuto em minuto.
  */
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
@@ -36,7 +39,7 @@ if ((int)Db::value("SELECT GET_LOCK('loja_worker_" . CONF_DB_NAME . "', 0)") !==
 }
 
 $started = time();
-$lastSweep = 0;
+$lastSweep = in_array('--rapido', $argv, true) ? time() : 0;
 do {
     try {
         Store::forget();
@@ -47,9 +50,12 @@ do {
             $lastSweep = time();
             $expired = Orders::expire();
             Shipments::poll();
-            StockAlerts::notify();
-            CartReminders::send();
-            Reviews::ask();
+            // Loja suspensa ainda confirma o que já foi pago, mas não chama ninguém para uma página fechada.
+            if (!CONF_TENANT_SUSPENDED) {
+                StockAlerts::notify();
+                CartReminders::send();
+                Reviews::ask();
+            }
             Db::run("DELETE FROM shop_jobs WHERE status='done' AND updated_at<DATE_SUB(NOW(), INTERVAL 7 DAY)");
             Db::run('DELETE FROM shop_carts WHERE updated_at<DATE_SUB(NOW(), INTERVAL 40 DAY)');
             Db::run('DELETE FROM shop_rate_limits WHERE resets_at<NOW()');

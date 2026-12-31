@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Source\Platform;
+
+/** Uma loja da plataforma, com o que ela precisa para abrir. */
+final class Tenant
+{
+    public const CREATING = 'creating';
+    public const ACTIVE = 'active';
+    public const SUSPENDED = 'suspended';
+
+    public function __construct(
+        public readonly int $id,
+        public readonly string $slug,
+        public readonly string $name,
+        public readonly string $status,
+        public readonly string $profile,
+        public readonly string $database,
+        public readonly string $user,
+        private readonly string $sealedPassword,
+        private readonly string $sealedKey,
+        public readonly string $domain,
+    ) {
+    }
+
+    public static function fromRow(object $row): self
+    {
+        return new self((int)$row->id, $row->slug, $row->name, $row->status, $row->profile, $row->db_name, $row->db_user, $row->db_pass, $row->app_key, (string)$row->domain);
+    }
+
+    public function password(): string
+    {
+        return Vault::open($this->sealedPassword);
+    }
+
+    public function appKey(): string
+    {
+        return Vault::open($this->sealedKey);
+    }
+
+    public function url(): string
+    {
+        return Env::get('PLATFORM_SCHEME', 'https') . '://' . $this->domain;
+    }
+
+    /** Pasta dos arquivos da loja, a partir da raiz do projeto. */
+    public function storage(): string
+    {
+        return "storage/lojas/{$this->slug}";
+    }
+}

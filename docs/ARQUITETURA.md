@@ -16,11 +16,12 @@
 | `source/Services/Shop/HomePage.php` | Seções, rascunho e versões da página inicial |
 | `source/Services/Shop/Site.php`, `source/Controllers/Studio/Site.php` e `components/site/` | Página inicial, menus e aparência, editados no painel |
 | `source/{Boot,Core,Models,Support}/` | Base Organic Code: sessão, usuários, permissões, registros, conteúdo |
+| `source/Platform/` e `database/platform/` | Várias lojas numa instalação: cadastro central, criação e separação |
 | `service/` | Instalador, migrações e o processo de segundo plano |
 
 ## Decisões
 
-**Uma instalação por loja.** Cada cliente tem banco, chave e credenciais próprios. É mais simples de vender, isolar e restaurar do que várias lojas no mesmo banco. Se surgir a necessidade de centenas de lojas numa instalação só, essa decisão precisa ser revista.
+**Um código, um banco por loja.** Uma instalação atende muitas lojas, e cada uma tem banco, usuário de banco, chave, arquivos e sessões próprios. Com todos no mesmo banco, bastaria uma consulta sem o filtro da loja para vazar dados de outra; assim, quem nega é o banco. Também permite restaurar ou mudar de servidor uma loja só. O custo é aplicar cada migração em todos os bancos, o que `moveshop.php atualizar` faz. Uma instalação de loja única continua possível. Ver [Plataforma](PLATAFORMA.md).
 
 **O perfil traz o padrão, o painel manda.** O arquivo do nicho define os valores iniciais. O que for salvo no painel fica em `shop_settings` e tem precedência.
 

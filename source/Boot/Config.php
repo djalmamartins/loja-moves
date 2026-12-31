@@ -32,7 +32,19 @@ foreach ([
 /** MovesOS: configuração de infraestrutura e ambiente. */
 $movesEnvironment = getenv("MOVESOS_ENV") ?: "production";
 
-if ($movesEnvironment === "testing") {
+// Com várias lojas na instalação, o endereço decide qual abre. Daqui em diante tudo é só dela.
+$tenant = \Source\Platform\Central::enabled() ? \Source\Platform\Gate::enter() : null;
+
+if ($tenant) {
+    define("CONF_DB_HOST", \Source\Platform\Central::host());
+    define("CONF_DB_PORT", \Source\Platform\Central::port());
+    define("CONF_DB_USER", $tenant->user);
+    define("CONF_DB_PASS", $tenant->password());
+    define("CONF_DB_NAME", $tenant->database);
+    putenv("APP_KEY=" . $tenant->appKey());
+    putenv("STORE_PROFILE=" . $tenant->profile);
+    putenv("APP_URL=" . $tenant->url());
+} elseif ($movesEnvironment === "testing") {
     $testDatabase = getenv("MOVESOS_TEST_DB") ?: "movesos_test";
     if (!preg_match("~_test$~", $testDatabase)) throw new RuntimeException("O banco de testes deve terminar com _test.");
     define("CONF_DB_HOST", getenv("MOVESOS_TEST_DB_HOST") ?: "127.0.0.1");
@@ -56,6 +68,9 @@ if ($movesEnvironment === "testing") {
     define("CONF_DB_NAME", $productionDatabase["name"]);
 }
 
+// Loja desta execução numa instalação com várias. Vazio quando a instalação é de uma loja só.
+define("CONF_TENANT", $tenant->slug ?? "");
+define("CONF_TENANT_SUSPENDED", $tenant?->status === \Source\Platform\Tenant::SUSPENDED);
 define("CONF_APP_ENV", $movesEnvironment);
 define("CONF_APP_DEBUG", filter_var(getenv("APP_DEBUG") ?: false, FILTER_VALIDATE_BOOL));
 define("CONF_APP_URL", rtrim(getenv("APP_URL") ?: "", "/"));
@@ -63,7 +78,8 @@ define("CONF_APP_URL", rtrim(getenv("APP_URL") ?: "", "/"));
 const CONF_DATE = "d/m/Y";
 const CONF_DATE_BR = "d/m/Y H:i:s";
 const CONF_DATE_APP = "Y-m-d H:i:s";
-const CONF_UPLOAD_DIR = "storage";
+define("CONF_UPLOAD_DIR", $tenant?->storage() ?? "storage");
+unset($tenant);
 const CONF_UPLOAD_IMAGE_DIR = "images";
 const CONF_UPLOAD_FILE_DIR = "files";
 const CONF_UPLOAD_MEDIA_DIR = "medias";
