@@ -1,0 +1,1 @@
+<?php if ($s['items']): ?><section class="tiles wrap" aria-label="Categorias"><?php foreach ($s['items'] as $tile): ?><a href="<?= url("/categoria/{$tile->slug}") ?>"><span><img src="<?= image($tile->image, 750, 1000) ?>" alt="" width="750" height="1000" loading="lazy"></span><strong><?= $e($tile->name) ?></strong></a><?php endforeach; ?></section><?php endif; ?>
