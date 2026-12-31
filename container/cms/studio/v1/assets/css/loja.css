@@ -119,3 +119,6 @@
 @media(max-width:560px){.loja-limit{grid-template-columns:1fr 1fr}.loja-limit>span{grid-column:1/-1;padding:0}.loja-two-step{grid-template-columns:minmax(0,1fr)}.loja-two-step__code{max-width:220px}}
 .loja-resellers td:nth-child(-n+2){overflow-wrap:anywhere}
 .loja-resellers .loja-actions{flex-direction:column;align-items:stretch}
+.loja-instagram{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;max-width:640px}
+.loja-instagram a,.loja-instagram img{display:block;width:100%;height:auto;border-radius:8px}
+@media (max-width:600px){.loja-instagram{grid-template-columns:repeat(3,minmax(0,1fr))}}

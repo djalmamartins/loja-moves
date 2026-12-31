@@ -130,4 +130,7 @@ foreach (["promocoes" => "promotions", "ofertas" => "campaigns", "avaliacoes" =>
 }
 $route->get("/canais/mercadolivre/conectar", "Shop:mercadoLivreConnect");
 $route->get("/canais/mercadolivre/retorno", "Shop:mercadoLivreReturn");
+$route->get("/instagram/conectar", "Instagram:connect");
+$route->get("/instagram/retorno", "Instagram:back");
+$route->post("/instagram", "Instagram:save");
 $route->group("");
