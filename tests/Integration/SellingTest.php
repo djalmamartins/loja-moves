@@ -234,6 +234,8 @@ final class SellingTest extends ShopTestCase
         Db::run("UPDATE shop_reviews SET status='approved'");
         self::assertSame([5.0, 1, 'Ótima'], [($shown = Reviews::of($product))['average'], $shown['count'], $shown['items'][0]->body]);
         self::assertSame(1, (int)Catalog::listing()['items'][0]->reviews);
+        self::assertSame(['average' => 5.0, 'count' => 1], Reviews::total());
+        self::assertSame(['/produto/' . Db::value('SELECT slug FROM shop_products WHERE id=:p', ['p' => $product])], array_column(Reviews::best(6), 'link'));
 
         foreach ([$product, $this->productOf($this->variant())] as $id) {
             try {

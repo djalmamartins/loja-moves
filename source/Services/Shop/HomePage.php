@@ -346,8 +346,6 @@ final class HomePage
                     ];
                     break;
                 case 'products':
-                    // Posição entre as vitrines da página, para o layout variar o desenho delas.
-                    $section['turn'] = 1 + count(array_filter($ready, static fn(array $before): bool => $before['type'] === 'products' && $before['items']));
                     $category = str_starts_with($section['source'], 'category:') ? $categories[(int)substr($section['source'], 9)] ?? null : null;
                     // Categoria apagada ou escondida: a seção fica vazia, em vez de mostrar outra coisa.
                     $section['items'] = $category || isset(self::SOURCES[$section['source']]) ? $products($section['source'], $section['count']) : [];
@@ -379,6 +377,8 @@ final class HomePage
                     $section['items'] = $section['items']
                         ? array_values(array_filter($section['items'], static fn(array $item): bool => $item['text'] !== '' && $item['name'] !== ''))
                         : Reviews::best(6);
+                    // A nota geral só vale quando os depoimentos são as avaliações da loja.
+                    $section['total'] = $section['written'] ? null : Reviews::total();
                     break;
                 case 'news':
                     $section['items'] = Db::all("SELECT title, subtitle, uri, cover, post_at FROM posts WHERE status='post' AND deleted_at IS NULL AND post_at<=NOW() ORDER BY post_at DESC, id DESC LIMIT " . (int)$section['count']);

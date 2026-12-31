@@ -18,7 +18,7 @@ São 44 modelos, um para cada ramo e mais o Moda praia, sobre oito estruturas de
 | --- | --- | --- |
 | Tecnologia | 5 | Busca grande no topo, oferta ao lado do destaque, ficha técnica aberta |
 | Moda | 7 | Logo no centro, destaque de ponta a ponta, fotos em pé |
-| Moda praia | 1 | Fotos altas, cinco categorias em pé, vitrines em carrossel, vídeos com o do meio maior, rodapé claro |
+| Moda praia | 1 | Cabeçalho transparente sobre o banner, categorias em pé, vitrines em carrossel, vídeos com o do meio maior, rodapé claro |
 | Mercado | 9 | Atalhos redondos, grade cheia, botão Adicionar em cada produto |
 | Cardápio | 3 | Lista com descrição e foto, prato da vez em destaque, botão Pedir |
 | Casa | 8 | Destaque em duas partes, categorias em mosaico, fotos grandes sem moldura |
@@ -109,18 +109,24 @@ Numa loja criada pela plataforma, que usa o perfil neutro, diga qual exemplo car
 LOJA=nome-da-loja php service/commands/install.php --demo=demo-praia
 ```
 
+Para trazer imagens e banners novos a uma loja que já carregou o exemplo, use `--renovar-demo=demo-praia`. Textos, preços e fotos trocados pelo painel não mudam.
+
 ## Moda praia
+
+O aviso do topo se repete correndo numa faixa preta e para quando o mouse passa por cima ou quando o aparelho pede menos movimento. Quando a página abre com o banner, o cabeçalho fica transparente sobre ele e vira branco ao rolar. O texto do banner é branco e ocupa um terço da largura, na posição escolhida. Três fotos lado a lado são uma imagem só, com 640 px para cada uma. A busca abre pela lupa.
+
+O preço em destaque no cartão é o do Pix, quando há desconto; o cheio vai embaixo, com as parcelas. Em Depoimentos, a nota geral e o selo de compra verificada só aparecem com as avaliações da loja. Texto escrito à mão não ganha nenhum dos dois. O cadastro de e-mail fica no rodapé.
 
 A loja nasce com a página inicial montada: banners, vantagens, categorias, novidades, mais vendidos, destaques, depoimentos, notícias e a linha do Instagram. **Vídeo com produto** e **Chamadas com imagem** vêm desligadas, porque dependem de material da loja. Uma seção sem conteúdo não aparece para o cliente.
 
 | O quê | Tamanho da imagem |
 | --- | --- |
-| Produto | 900 x 1300, em pé |
-| Categoria | 540 x 800, em pé |
-| Banner do topo | 1920 x 850; no celular, 1080 x 1350 |
-| Chamada larga | 1600 x 588, com o assunto do lado esquerdo |
+| Produto | 900 x 1350, em pé |
+| Categoria | 930 x 1182, em pé |
+| Banner do topo | 1920 x 900; no celular, 1080 x 1350, com o assunto na metade de cima |
+| Chamada larga | 1890 x 693, com o assunto do lado esquerdo |
 | Vídeo | 9:16; capa de 540 x 960 |
-| Notícia | 660 x 800, em pé |
+| Notícia | 940 x 800 |
 
 Com um endereço de arquivo `.mp4`, o vídeo toca sozinho e sem som enquanto está na tela. Os do YouTube e do Vimeo abrem ao toque. A primeira coluna do rodapé em Menus vira a linha de páginas; as outras ficam ao lado das categorias.
 

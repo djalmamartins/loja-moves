@@ -1,35 +1,23 @@
-/* Layout Moda praia: pontos dos carrosséis, fileira de vídeos e volta ao topo. As setas das vitrines são de loja.js. */
+/* Layout Moda praia: cabeçalho sobre a foto, busca, fileira de vídeos e volta ao topo. As setas das vitrines são de loja.js. */
 (() => {
     const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, behavior = calm ? "auto" : "smooth";
 
-    $$(".praia-row .grid--row").forEach((row) => {
-        const dots = document.createElement("div");
-        dots.className = "praia-dots";
-        row.parentElement.append(dots);
-        const mark = () => {
-            const end = row.scrollWidth - row.clientWidth, last = dots.children.length - 1;
-            const here = end > 0 ? Math.round((row.scrollLeft / end) * last) : 0;
-            [...dots.children].forEach((dot, i) => (i === here ? dot.setAttribute("aria-current", "true") : dot.removeAttribute("aria-current")));
-        };
-        const build = () => {
-            // Os poucos pixels de sobra do arredondamento não são uma página.
-            const pages = row.scrollWidth - row.clientWidth > 4 ? Math.ceil((row.scrollWidth - 4) / row.clientWidth) : 0;
-            dots.hidden = pages < 2;
-            if (dots.children.length !== pages) {
-                dots.replaceChildren(...Array.from({ length: pages }, (_, i) => {
-                    const dot = document.createElement("button");
-                    dot.type = "button";
-                    dot.setAttribute("aria-label", `Parte ${i + 1} de ${pages}`);
-                    dot.addEventListener("click", () => row.scrollTo({ left: ((row.scrollWidth - row.clientWidth) * i) / (pages - 1), behavior }));
-                    return dot;
-                }));
-            }
-            mark();
-        };
-        row.addEventListener("scroll", mark, { passive: true });
-        new ResizeObserver(build).observe(row);
-    });
+    /* Cabeçalho: transparente sobre a foto do topo e branco ao rolar ou com o menu ou a busca abertos. */
+    const header = document.querySelector(".site-header:has(.praia-bar)"), search = document.querySelector("#busca"), opener = document.querySelector("[data-search]"), menu = document.querySelector("#menu");
+    if (header) {
+        const paint = () => header.classList.toggle("is-solid", header.getBoundingClientRect().top <= 0 && scrollY > 40 || !search.hidden || Boolean(menu?.classList.contains("is-open")));
+        header.classList.add("is-live");
+        opener.setAttribute("role", "button");
+        opener.setAttribute("aria-controls", "busca");
+        const toggle = (open) => { search.hidden = !open; opener.setAttribute("aria-expanded", String(open)); paint(); if (open) search.elements.q.focus(); };
+        toggle(false);
+        opener.addEventListener("click", (event) => { event.preventDefault(); toggle(search.hidden); });
+        opener.addEventListener("keydown", (event) => { if (event.key === " ") { event.preventDefault(); toggle(search.hidden); } });
+        search.addEventListener("keydown", (event) => { if (event.key === "Escape") { toggle(false); opener.focus(); } });
+        if (menu) new MutationObserver(paint).observe(menu, { attributes: true, attributeFilter: ["class"] });
+        addEventListener("scroll", paint, { passive: true });
+    }
 
     $$("[data-reels]").forEach((row) => {
         const reels = $$(".praia-reel", row), arrows = $$("[data-reel]", row.closest("section"));

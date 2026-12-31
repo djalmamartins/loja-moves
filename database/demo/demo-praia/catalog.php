@@ -48,7 +48,8 @@ return [
         $product('Óculos Tarde', 'Armação de acetato', 'Acessórios', 'oculos', $one('OCU-TRD', '199.90'), 'Armação larga e lente marrom. Vem com estojo.', ['attributes' => ['tecido' => 'Acetato'], 'size_chart' => [], 'ncm' => '90041000']),
     ],
     'slides' => [
-        ['title' => 'Dias longos, / mala leve', 'subtitle' => 'Biquíni, maiô e saída que combinam entre si.', 'button' => 'Ver novidades', 'link' => '/loja', 'uri' => 'dias-longos-mala-leve', 'content' => '', 'position' => 'left', 'image' => 'slide.webp', 'image_mobile' => 'slide-celular.webp'],
+        ['title' => 'Uma estampa, / três jeitos', 'subtitle' => 'Biquíni de um ombro só, tomara que caia e saída.', 'button' => 'Ver novidades', 'link' => '/loja', 'uri' => 'uma-estampa-tres-jeitos', 'content' => '', 'position' => 'center', 'image' => 'slide.webp', 'image_mobile' => 'slide-celular.webp'],
+        ['title' => 'Dias longos, / mala leve', 'subtitle' => 'Biquíni, maiô e canga que combinam entre si.', 'button' => 'Ver biquínis', 'link' => '/categoria/biquinis', 'uri' => 'dias-longos-mala-leve', 'content' => '', 'position' => 'center', 'image' => 'slide-2.webp', 'image_mobile' => 'slide-2-celular.webp'],
     ],
     'posts' => [
         ['title' => 'Como lavar maiô e biquíni sem gastar o tecido', 'subtitle' => 'Água fria, sabão neutro e sombra. O que fazer logo depois do mar e da piscina.', 'image' => 'nota-1.webp', 'content' => '<p>Texto de exemplo. Passe a peça em água doce logo depois do uso, lave à mão com sabão neutro e seque à sombra, na horizontal.</p>'],
@@ -69,7 +70,7 @@ return [
         ['type' => 'banners', 'items' => [['image' => 'brand/demo-praia/chamada.webp', 'label' => 'Estampa Semente', 'title' => 'Um desenho, / três peças', 'text' => 'Biquíni, saída e o que mais couber na mala.', 'button' => 'Ver saídas de praia', 'link' => '/categoria/saidas-de-praia', 'tone' => 'light']]],
         ['type' => 'products', 'title' => 'Biquínis', 'source' => 'category:Biquínis', 'count' => 15, 'carousel' => 1],
         ['type' => 'products', 'title' => 'Destaques', 'source' => 'featured', 'count' => 15, 'carousel' => 1],
-        ['type' => 'testimonials', 'title' => 'O que os nossos clientes estão dizendo', 'items' => array_map(static fn(int $n): array => ['name' => "Cliente de exemplo {$n}", 'text' => 'Texto de exemplo. Aqui entra o que a pessoa escreveu sobre a peça, a entrega e o atendimento, com a autorização dela.', 'rating' => 5], range(1, 5))],
+        ['type' => 'testimonials', 'title' => 'Quem comprou', 'items' => array_map(static fn(int $n): array => ['name' => "Cliente de exemplo {$n}", 'text' => 'Texto de exemplo. Aqui entra o que a pessoa escreveu sobre a peça, a entrega e o atendimento, com a autorização dela.', 'rating' => 5], range(1, 5))],
         ['type' => 'news', 'title' => 'Notícias', 'count' => 4],
         ['type' => 'gallery'],
     ],
