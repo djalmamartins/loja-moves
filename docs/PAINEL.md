@@ -15,7 +15,7 @@ O menu lateral é separado em **Gestão**, **Canais de venda** e **Geral**, e s�
 | Clientes | Clientes, Atacado |
 | Promoções | Promoções, Ofertas e brindes, Cupons, Regras de venda |
 | Marketing | Carrinhos e avisos, Lista de e-mails, Textos dos e-mails |
-| Loja virtual | Visual da loja, Destaques, Página inicial, Menus, Páginas internas, Notícias, Perguntas frequentes, Imagens |
+| Loja virtual | Visual da loja, Visual do checkout, Destaques, Página inicial, Menus, Páginas internas, Notícias, Perguntas frequentes, Imagens |
 | Marketplaces | Mercado Livre |
 | Pagamentos | abre direto |
 | Entregas | abre direto |

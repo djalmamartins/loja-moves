@@ -30,14 +30,15 @@ $measures = $tracking['ga4'] !== '' || $tracking['pixel'] !== '';
     <?php if ($tracking['secret']): ?><meta name="referrer" content="no-referrer"><?php endif; ?>
     <meta name="theme-color" content="<?= $e($theme['primary']) ?>">
     <link rel="icon" href="<?= $symbol ?>">
-    <?php foreach (Store::profile('brand.fonts', ['archivo.woff2']) as $font): ?><link rel="preload" as="font" type="font/woff2" crossorigin href="<?= theme("/assets/fonts/{$font}") ?>"><?php endforeach; ?>
+    <?php foreach (array_unique(Store::profile('brand.fonts', ['archivo.woff2'])) as $font): ?><link rel="preload" as="font" type="font/woff2" crossorigin href="<?= theme("/assets/fonts/{$font}") ?>"><?php endforeach; ?>
     <style>:root{<?php foreach ($theme as $name => $value) echo "--{$name}:{$value};"; ?>}</style>
     <link rel="stylesheet" href="<?= $asset('css/loja.css') ?>">
 </head>
-<body data-base="<?= url() ?>">
+<body data-base="<?= url() ?>"<?= !empty($bare) ? ' class="is-bare"' : '' ?>>
 <?php $this->insert('components/partials/icons') ?>
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
-<div class="topbar"><div class="wrap"><span><?= $e(Store::profile('texts.topbar')) ?></span><nav aria-label="Atendimento rápido"><a href="<?= url('/rastrear') ?>">Acompanhe seu pedido</a><a href="<?= url('/ajuda') ?>">Central de ajuda</a><?php if ($wholesaleMode !== 'off'): ?><a href="<?= url('/atacado') ?>">Atacado</a><?php endif; ?><?php if ($whatsapp): ?><a href="<?= $whatsapp ?>" rel="noopener" target="_blank">Fale conosco</a><?php endif; ?></nav></div></div>
+<?php if (!empty($bare)): ?><header class="site-header"><div class="wrap"><a class="site-logo" href="<?= url('/') ?>"><img src="<?= Site::asset(Store::profile('brand.logo')) ?>" alt="<?= $e(CONF_SITE_NAME) ?>"></a><a class="link" href="<?= url('/carrinho') ?>">Voltar ao carrinho</a><p class="site-header__safe"><svg aria-hidden="true"><use href="#i-shield"/></svg>Compra segura</p></div></header>
+<?php else: ?><div class="topbar"><div class="wrap"><span><?= $e(Store::profile('texts.topbar')) ?></span><nav aria-label="Atendimento rápido"><a href="<?= url('/rastrear') ?>">Acompanhe seu pedido</a><a href="<?= url('/ajuda') ?>">Central de ajuda</a><?php if ($wholesaleMode !== 'off'): ?><a href="<?= url('/atacado') ?>">Atacado</a><?php endif; ?><?php if ($whatsapp): ?><a href="<?= $whatsapp ?>" rel="noopener" target="_blank">Fale conosco</a><?php endif; ?></nav></div></div>
 <header class="site-header"><div class="wrap">
     <button class="icon-button menu-button" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu"><svg><use href="#i-menu"/></svg></button>
     <a class="site-logo" href="<?= url('/') ?>"><img src="<?= Site::asset(Store::profile('brand.logo')) ?>" alt="<?= $e(CONF_SITE_NAME) ?>"></a>
@@ -55,17 +56,19 @@ $measures = $tracking['ga4'] !== '' || $tracking['pixel'] !== '';
         <a class="icon-button" href="<?= url('/carrinho') ?>" aria-label="Carrinho"><svg><use href="#i-cart"/></svg><b data-cart-count <?= $cartCount ? '' : 'hidden' ?>><?= $cartCount ?></b></a>
     </nav>
 </div></header>
+<?php endif; ?>
 <main id="conteudo" tabindex="-1"><?= $this->section('content') ?></main>
-<?php if ($newsletter = Store::profile('texts.newsletter')): $picture = Store::profile('newsletter_image'); ?><section class="newsletter" <?= $picture ? 'style="background-image:url(' . $e(Site::picture($picture, 1920, 420)) . ')"' : '' ?>><div class="wrap">
+<?php if (empty($bare) && $newsletter = Store::profile('texts.newsletter')): $picture = Store::profile('newsletter_image'); ?><section class="newsletter" <?= $picture ? 'style="background-image:url(' . $e(Site::picture($picture, 1920, 420)) . ')"' : '' ?>><div class="wrap">
     <div><h2 class="script"><?= $lines($newsletter) ?></h2><p><?= $e(Store::profile('texts.newsletter_text')) ?></p></div>
     <form method="post" action="<?= url('/novidades') ?>" data-ajax data-reset novalidate><?= csrf_input() ?><div><input type="email" name="email" placeholder="Seu melhor e-mail" aria-label="Seu e-mail" autocomplete="email" required aria-describedby="novidades-aviso"><button class="button button--accent">Cadastrar</button></div><p id="novidades-aviso">Ao cadastrar, você aceita receber e-mails da loja. <a href="<?= url('/p/privacidade') ?>">Privacidade</a></p><p class="form-error" data-form-error role="alert"></p></form>
 </div></section><?php endif; ?>
 <footer class="site-footer"><div class="wrap">
-    <div class="site-footer__brand"><img src="<?= Site::asset(Store::profile('brand.logo_dark', Store::profile('brand.logo'))) ?>" alt="<?= $e(CONF_SITE_NAME) ?>"><p><?= $e(Store::profile('brand.tagline')) ?></p>
+    <?php if (empty($bare)): ?><div class="site-footer__brand"><img src="<?= Site::asset(Store::profile('brand.logo_dark', Store::profile('brand.logo'))) ?>" alt="<?= $e(CONF_SITE_NAME) ?>"><p><?= $e(Store::profile('brand.tagline')) ?></p>
         <?php if ($social): ?><div class="social"><?php foreach ($social as $name => $address_): ?><a class="icon-button" href="<?= $e($address_) ?>" rel="noopener" target="_blank" aria-label="<?= ucfirst($name) ?>"><svg><use href="#i-<?= $name ?>"/></svg></a><?php endforeach; ?></div><?php endif; ?></div>
     <?php foreach ($menus['footer'] as $column): ?><nav aria-label="<?= $e($column['title']) ?>"><h2><?= $e($column['title']) ?></h2><?php foreach (Site::links($column['items']) as $item) echo $link($item); ?></nav>
     <?php endforeach; ?>
     <?php if ($signature = Store::profile('texts.signature')): ?><p class="script site-footer__signature" aria-hidden="true"><?= $lines($signature) ?></p><?php endif; ?>
+    <?php endif; ?>
     <div class="site-footer__legal"><?php if ($measures): ?><button class="link" type="button" data-consent-open>Escolher cookies</button><?php endif; ?><p>© <?= date('Y') ?> <?= $e(CONF_SITE_NAME) ?>. Todos os direitos reservados.<?= $document ? ' ' . (strlen($document) > 11 ? 'CNPJ ' : 'CPF ') . $e($document) . '.' : '' ?><?= $address ? ' ' . $e($address) . '.' : '' ?></p><?php if (cms('credit') !== ''): ?><a href="<?= $e(cms('maker_url')) ?>" rel="noopener" target="_blank"><?= $e(cms('credit')) ?></a><?php endif; ?></div>
 </div></footer>
 <div class="toast" role="status" aria-live="polite" hidden></div>

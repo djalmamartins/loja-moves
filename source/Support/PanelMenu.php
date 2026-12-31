@@ -44,6 +44,7 @@ final class PanelMenu
         ]],
         'loja-virtual' => ['label' => 'Loja virtual', 'icon' => 'storefront-outline', 'section' => 'Canais de venda', 'items' => [
             ['site-aparencia', '/painel/site/aparencia', 'Visual da loja', 'settings.manage'],
+            ['site-checkout', '/painel/site/checkout', 'Visual do checkout', 'settings.manage'],
             ['slides', '/painel/slides', 'Destaques', 'slides.manage'],
             ['site-inicio', '/painel/site/inicio', 'Página inicial', 'slides.manage'],
             ['site-menus', '/painel/site/menus', 'Menus', 'pages.manage'],

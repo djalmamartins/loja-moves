@@ -11,6 +11,7 @@ use Source\Services\Shop\Cart;
 use Source\Services\Shop\CartReminders;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\CheckoutForm;
+use Source\Services\Shop\CheckoutLook;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Freight;
 use Source\Services\Shop\Money;
@@ -227,10 +228,28 @@ class Shopping extends Base
             // O endereço salvo é de outro CEP: misturar os dois mandaria o pedido para o lugar errado.
             $address = null;
         }
+        $look = CheckoutLook::current();
         $this->page('checkout', ['title' => 'Finalizar compra', 'index' => false], [
-            'cart' => $summary, 'payments' => Payments::options($summary->total), 'zipcode' => $zipcode, 'address' => $address, 'checkoutKey' => bin2hex(random_bytes(16)),
+            'look' => $look, 'bare' => $look['header'] === 'simple',
+            'cart' => $summary, 'payments' => CheckoutLook::sort(Payments::options($summary->total), $look), 'zipcode' => $zipcode, 'address' => $address, 'checkoutKey' => bin2hex(random_bytes(16)),
             'reminder' => CartReminders::enabled(),
             'events' => [Tracking::event('begin_checkout', $summary->total, array_map(static fn(object $i): array => Tracking::item($i->sku, $i->name, $i->unit, (int)$i->quantity, $i->options_label), $summary->items))],
+        ]);
+    }
+
+    /** O checkout de um visual em edição, com um carrinho de exemplo. Só o painel chama. */
+    public function previewCheckout(array $look): void
+    {
+        $this->privatePage();
+        $products = Db::all("SELECT p.name, MIN(v.price) price FROM shop_products p JOIN shop_variants v ON v.product_id=p.id WHERE p.status='active' GROUP BY p.id, p.name ORDER BY p.id LIMIT 2") ?: [(object)['name' => 'Produto de exemplo', 'price' => '100.00']];
+        $items = array_map(static fn(object $p): object => (object)['name' => $p->name, 'options_label' => '', 'quantity' => 1, 'total' => Money::cents($p->price)], $products);
+        $total = array_sum(array_column($items, 'total'));
+        $payments = Payments::options() ?: ['exemplo:pix' => ['label' => 'Pix', 'hint' => 'Exemplo: nenhuma forma de pagamento está ligada']];
+        $this->page('checkout', ['title' => 'Finalizar compra', 'index' => false, 'quiet' => true], [
+            'look' => $look, 'bare' => $look['header'] === 'simple', 'customer' => null, 'cartCount' => count($items),
+            'cart' => (object)['items' => $items, 'gift' => null, 'subtotal' => $total, 'promo' => (object)['discount' => 0, 'label' => null], 'coupon' => null, 'coupon_discount' => 0, 'credit' => 0, 'pix_offer' => Pricing::pixDiscount($total), 'total' => $total],
+            'payments' => CheckoutLook::sort($payments, $look), 'zipcode' => '', 'address' => null, 'checkoutKey' => '', 'reminder' => false,
+            'tracking' => ['ga4' => '', 'pixel' => '', 'path' => '/finalizar', 'secret' => false, 'private' => true],
         ]);
     }
 
