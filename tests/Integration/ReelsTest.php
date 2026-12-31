@@ -105,6 +105,28 @@ final class ReelsTest extends ShopTestCase
         self::assertNull(Reels::ofProduct((int)$mine->id)[0]['product'], 'O cliente já está na página do produto.');
     }
 
+    public function testAVideoCarriesSeveralProducts(): void
+    {
+        [$one, $two, $three] = array_map(function (int $n): object {
+            $id = (int)Db::value('SELECT product_id FROM shop_variants WHERE id=:i', ['i' => $this->variant()]);
+            return Db::one('SELECT id, name, slug FROM shop_products WHERE id=:i', ['i' => $id]);
+        }, [1, 2, 3]);
+        $link = static fn(object $p): string => "/produto/{$p->slug}";
+        $id = $this->reel(['product' => $link($one), 'more' => ['', $link($two), $link($one), $link($three)]]);
+        $slugs = static fn(): array => array_column(Reels::shown(10)[0]['products'], 'slug');
+        self::assertSame([$one->slug, $two->slug, $three->slug], $slugs(), 'Vazio e repetido não contam.');
+        self::assertSame([$two->slug, $three->slug], array_column(Reels::others($id), 'slug'));
+
+        Store::set('reels.product', '1');
+        self::assertCount(1, Reels::ofProduct((int)$three->id), 'Vale para todos os produtos do vídeo.');
+        Db::update('shop_products', (int)$one->id, ['status' => 'archived']);
+        self::assertSame($two->slug, Reels::shown(10)[0]['product']->slug, 'Sem o principal, o próximo assume.');
+
+        Reels::save(Reels::find($id), ['status' => 'post', 'product' => '', 'more' => [$link($three)]], null, self::USER);
+        self::assertSame([$three->slug], $slugs(), 'O primeiro preenchido é o principal.');
+        self::assertSame([], Reels::others($id));
+    }
+
     public function testBuyingInsideTheVideoNeedsTheSwitchAndACart(): void
     {
         self::assertFalse(Reels::sells());

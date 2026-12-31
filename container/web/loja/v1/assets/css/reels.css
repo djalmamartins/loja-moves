@@ -74,7 +74,16 @@
 @media(max-width:760px){.reels-viewer__steps{right:12px;left:auto}.reels-viewer .reels-viewer__steps button{background:rgb(0 0 0/.4)}}
 @media(prefers-reduced-motion:reduce){.reel video{transition:none}.reels-viewer__stage.is-next,.reels-viewer__stage.is-previous{animation:none}}
 
-/* Compra dentro do vídeo */
+.reels-viewer .reels-viewer__more{display:block;width:100%;height:auto;min-height:44px;margin-top:8px;border:1px solid rgb(255 255 255/.7);border-radius:12px;background:rgb(0 0 0/.35);color:#fff;font:inherit;font-size:.9rem;font-weight:600}
+.reels-viewer .reels-viewer__more[hidden]{display:none}
+/* Folha que sobe na tela cheia: lista de produtos e compra */
+.reels-buy ul{display:grid;margin:0;padding:0;list-style:none}
+.reels-buy li+li{border-top:1px solid #e3e5ea}
+.reels-buy li a{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0;color:inherit;font-size:.92rem;line-height:1.35;text-decoration:none}
+.reels-buy li img{width:56px;height:56px;border-radius:8px;object-fit:cover}
+.reels-buy li span{grid-column:2;overflow-wrap:anywhere}
+.reels-buy li b{display:block;font-weight:700}
+.reels-buy li em{font-style:normal;font-weight:700}
 .reels-buy{position:absolute;z-index:4;right:0;bottom:0;left:0;display:grid;gap:16px;max-height:80%;margin:0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;border-radius:16px 16px 0 0;background:#fff;color:#16181d;touch-action:pan-y;animation:reels-in .2s ease-out}
 .reels-buy[hidden]{display:none}
 .reels-buy header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:2px 12px}

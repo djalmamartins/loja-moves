@@ -70,7 +70,7 @@ class Reels extends Studio
             return;
         }
         echo $this->view->render('components/reels/form', $this->viewData($reel ? 'Editar vídeo' : 'Novo vídeo', 'reels', $user, [
-            'reel' => $reel, 'products' => Db::all("SELECT name, slug FROM shop_products WHERE status='active' ORDER BY name LIMIT 500"),
+            'reel' => $reel, 'others' => $reel ? Content::others($id) : [], 'products' => Db::all("SELECT name, slug FROM shop_products WHERE status='active' ORDER BY name LIMIT 500"),
         ]));
     }
 

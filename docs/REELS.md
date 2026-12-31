@@ -1,6 +1,6 @@
 # Reels
 
-Vídeos em pé que tocam na loja e levam ao produto. Ficam em **Loja virtual, Reels**. Depois de atualizar o código, aplique a migração 017.
+Vídeos em pé que tocam na loja e levam ao produto. Ficam em **Loja virtual, Reels**. Depois de atualizar o código, aplique as migrações 017 e 058.
 
 ## No painel
 
@@ -8,6 +8,7 @@ Vídeos em pé que tocam na loja e levam ao produto. Ficam em **Loja virtual, Re
 - **Envio**: o arquivo vai em pedaços de 1 MB, então não depende do limite de envio do PHP. Se a conexão cair, tenta de novo sozinho e depois mostra **Continuar o envio**. Ao fechar a página, basta escolher o mesmo arquivo em até dois dias.
 - **Capa**: sai de um dos primeiros quadros. Dá para parar o vídeo em outro ponto e usar aquele quadro, ou enviar uma imagem. Sem capa, vale a foto do produto.
 - **Produto, título, ordem e situação**: tudo opcional, menos a capa ou o produto para publicar.
+- **Outros produtos no mesmo vídeo**: até cinco no total. A loja mostra o principal no cartão e, na tela cheia, um botão com a lista de todos. O vídeo também aparece na página de cada um, se essa opção estiver ligada. Produto fora da loja some da lista; se for o principal, o próximo assume.
 - **Mostrar na página inicial**: aparece enquanto a página não mostra os Reels. Usa a seção de vídeos em pé que já existe ou cria uma depois da primeira vitrine. Se houver um rascunho aberto, entra nele e espera a publicação.
 
 Vídeo do iPhone em HEVC é recusado, porque muitos navegadores não o tocam: em Ajustes, Câmera, Formatos, escolha **Mais compatível**.
@@ -33,4 +34,4 @@ Começam desligadas. Liga-se no fim da tela Reels.
 
 ## Por dentro
 
-`Reels` guarda e confere, `Mp4` lê o índice do arquivo sem depender de programa no servidor, e a tabela é `shop_reels`. O envio pela metade fica em `temp/reels`, fora do alcance do navegador; o pronto vai para `medias/reels`, na pasta da própria loja, e só sai no endereço dela. O servidor web precisa poder criar essas pastas.
+`Reels` guarda e confere, `Mp4` lê o índice do arquivo sem depender de programa no servidor, e as tabelas são `shop_reels` e `shop_reel_products`. O envio pela metade fica em `temp/reels`, fora do alcance do navegador; o pronto vai para `medias/reels`, na pasta da própria loja, e só sai no endereço dela. O servidor web precisa poder criar essas pastas.

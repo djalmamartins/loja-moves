@@ -71,7 +71,7 @@
         viewer.setAttribute("aria-label", "Vídeos da loja");
         viewer.innerHTML = `<div class="reels-viewer__stage"><img alt=""><video playsinline loop></video><button class="reels-viewer__toggle" type="button">${icon('<path fill="currentColor" d="M8 5v14l11-7z"/>')}</button>
             <div class="reels-viewer__bar"><span class="reels-viewer__count" aria-live="polite"></span><button type="button" data-do="sound"></button><button type="button" data-do="close" aria-label="Fechar">${icon('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div>
-            <div class="reels-viewer__foot"><p></p><a class="reels-viewer__product" hidden></a><div class="reels-viewer__progress"><i></i></div></div>
+            <div class="reels-viewer__foot"><p></p><a class="reels-viewer__product" hidden></a><button class="reels-viewer__more" type="button" hidden></button><div class="reels-viewer__progress"><i></i></div></div>
             <form class="reels-buy" hidden></form></div>
             <div class="reels-viewer__steps"><button type="button" data-do="previous" aria-label="Vídeo anterior">${icon('<path d="m6 15 6-6 6 6"/>')}</button><button type="button" data-do="next" aria-label="Próximo vídeo">${icon('<path d="m6 9 6 6 6-6"/>')}</button></div>`;
         document.body.append(viewer);
@@ -90,7 +90,7 @@
             const action = target.closest("[data-do]")?.dataset.do;
             const link = target.closest(".reels-viewer__product");
             if (link && list[at].dataset.buy) return;
-            if (action === "close-buy") closeBuy();
+            if (action === "close-buy") leaveBuy();
             else if (action === "close" || target === viewer) viewer.close();
             else if (action === "sound") { sound = video.muted; video.muted = !sound; paintSound(); }
             else if (action) go(action === "next" ? 1 : -1);
@@ -98,11 +98,13 @@
         $(".reels-viewer__product", viewer).addEventListener("click", (event) => {
             if (!list[at].dataset.buy) return;
             event.preventDefault();
+            trigger = event.currentTarget;
             openBuy(list[at].dataset.buy, event.currentTarget.href);
         });
+        $(".reels-viewer__more", viewer).addEventListener("click", (event) => { trigger = event.currentTarget; openList(); });
         $(".reels-buy", viewer).addEventListener("submit", buy);
         // Esc fecha primeiro a compra, depois o vídeo.
-        viewer.addEventListener("cancel", (event) => { if (!$(".reels-buy", viewer).hidden) { event.preventDefault(); closeBuy(); } });
+        viewer.addEventListener("cancel", (event) => { if (!$(".reels-buy", viewer).hidden) { event.preventDefault(); leaveBuy(); } });
         viewer.addEventListener("keydown", (event) => {
             if (event.target.closest(".reels-buy")) return;
             const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
@@ -169,6 +171,9 @@
             product.href = link.href;
             product.append(...[...link.children].map((child) => child.cloneNode(true)), Object.assign(document.createElement("em"), { textContent: frame.dataset.buy ? "Comprar" : "Ver produto" }));
         }
+        const more = $(".reels-viewer__more", viewer), many = products();
+        more.hidden = many.length < 2;
+        more.textContent = `Ver os ${many.length} produtos do vídeo`;
         stage.classList.remove("is-next", "is-previous");
         if (step) { void stage.offsetWidth; stage.classList.add(step > 0 ? "is-next" : "is-previous"); }
         video.muted = !sound;
@@ -179,15 +184,39 @@
     /* Compra: as opções vêm do servidor na hora, com o preço e o estoque de agora. */
     const make = (tag, props = {}, ...children) => { const element = Object.assign(document.createElement(tag), props); element.append(...children); return element; };
     const cart = `${document.body.dataset.base}/carrinho`;
-    let asked = 0;
+    const products = () => JSON.parse(list[at].dataset.products || "[]");
+    const closer = (label) => {
+        const button = make("button", { type: "button", innerHTML: icon('<path d="M6 6l12 12M18 6 6 18"/>') });
+        button.dataset.do = "close-buy";
+        button.setAttribute("aria-label", label);
+        return button;
+    };
+    // De onde a folha foi aberta, e se ela volta para a lista de produtos.
+    let asked = 0, trigger = null, listed = false;
     const closeBuy = (focus = true) => {
         const sheet = $(".reels-buy", viewer);
         asked++;
         if (sheet.hidden) return;
         sheet.hidden = true;
-        if (focus) $(".reels-viewer__product", viewer).focus();
+        listed = false;
+        if (focus) trigger.focus();
     };
-    const openBuy = async (address, page) => {
+    const leaveBuy = () => { if (listed) openList(); else closeBuy(); };
+    const openList = () => {
+        const sheet = $(".reels-buy", viewer);
+        asked++;
+        listed = false;
+        sheet.onchange = null;
+        sheet.replaceChildren(make("header", {}, make("b", { textContent: "Produtos do vídeo" }), closer("Voltar ao vídeo")), make("ul", {}, ...products().map((product) => {
+            const row = make("a", { href: product.url }, product.image ? make("img", { src: product.image, alt: "", width: 56, height: 56 }) : "", make("span", {}, product.name, product.price ? make("b", { textContent: product.price }) : ""), make("em", { textContent: product.buy ? "Comprar" : "Ver" }));
+            if (product.buy) row.addEventListener("click", (event) => { event.preventDefault(); openBuy(product.buy, product.url, true); });
+            return make("li", {}, row);
+        })));
+        sheet.hidden = false;
+        sheet.scrollTop = 0;
+        $("header button", sheet).focus();
+    };
+    const openBuy = async (address, page, fromList = false) => {
         const sheet = $(".reels-buy", viewer), mine = ++asked;
         let data;
         try { data = await (await fetch(address)).json(); } catch { /* a página do produto resolve */ }
@@ -197,9 +226,8 @@
         const price = make("b"), stock = make("p", { className: "reels-buy__stock" }), add = make("button", { className: "reels-buy__add" }), id = make("input", { type: "hidden", name: "variant_id" });
         stock.setAttribute("role", "status");
         const fields = data.choices.map(({ name, values }) => make("fieldset", {}, make("legend", { textContent: name }), ...values.map((value) => make("label", {}, Object.assign(make("input", { type: "radio", name: `op[${name}]`, value }), { checked: start.options[name] === value }), make("span", { textContent: value })))));
-        const close = make("button", { type: "button", innerHTML: icon('<path d="M6 6l12 12M18 6 6 18"/>') });
-        close.dataset.do = "close-buy";
-        close.setAttribute("aria-label", "Voltar ao vídeo");
+        const close = closer(fromList ? "Voltar aos produtos" : "Voltar ao vídeo");
+        listed = fromList;
         const paint = () => {
             const options = Object.fromEntries(data.choices.map(({ name }) => [name, sheet.elements[`op[${name}]`].value ?? ""]));
             const fits = (variant, wanted) => Object.entries(wanted).every(([name, value]) => variant.options[name] === value);

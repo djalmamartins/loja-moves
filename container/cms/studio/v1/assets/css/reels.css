@@ -45,3 +45,6 @@ html .studio-v2 .reels-list .studio-table td{vertical-align:middle}
 html .studio-v2 .reels-places{margin-top:20px}
 .reels-places form{display:grid;justify-items:start;gap:16px;margin:0;padding:16px 0 4px}
 .reels-places .studio-check small{display:block;margin-top:2px;color:var(--studio-muted);font-weight:400}
+.reels-more summary{color:var(--studio-ink);font-size:.88rem;font-weight:600;cursor:pointer}
+.reels-more>div{display:grid;gap:10px;margin-top:12px}
+.reels-more .cms-hint{margin:0}
