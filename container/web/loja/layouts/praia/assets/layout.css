@@ -241,7 +241,7 @@ a.card>span:last-child{font-size:.9rem;line-height:20px}
 .praia-follow p{margin:0 24px;font-size:1.44rem;line-height:40px}
 .praia-follow a{text-decoration:none}
 .praia-follow p a:hover{text-decoration:underline;text-underline-offset:5px}
-.praia-follow .wrap{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:24px}
+.praia-follow .wrap{display:grid;width:min(1890px,100% - 30px);grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:24px}
 .praia-follow img{display:block;width:100%}
 
 /* Fim da página: cadastro sobre a foto, que se desfaz na cor do rodapé, e a marca d'água do símbolo */
@@ -421,7 +421,7 @@ legend,.freight>label,.fold summary,.quantity,.field{font-weight:400}
     .praia-news__text{margin:8px 4px 0}
     .praia-news>.button{min-height:44px;margin-top:30px}
     .praia-follow p{font-size:1.25rem;line-height:1.4}
-    .praia-follow .wrap{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .praia-follow .wrap{width:calc(100% - 32px);grid-template-columns:repeat(3,minmax(0,1fr))}
     .praia-end{margin-top:40px}
     .site-footer.praia-end .wrap{width:calc(100% - 40px)}
     .praia-end .praia-end__news h2{font-size:1.8rem}

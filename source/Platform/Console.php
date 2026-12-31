@@ -26,6 +26,9 @@ final class Console extends Site
 
     protected function route(string $path, bool $post): void
     {
+        if ($path === '/instagram/retorno') {
+            $this->instagram();
+        }
         $this->team = new Team($this->pdo);
         $this->session();
         if ($post && !hash_equals($_SESSION['csrf'], $this->input('csrf'))) {
@@ -58,6 +61,19 @@ final class Console extends Site
             (bool)preg_match('~^/loja/([a-z0-9-]{3,40})$~D', $path, $match) => $this->shop($match[1], $post),
             default => $this->missing(),
         };
+    }
+
+    /** A Meta devolve aqui quem conectou o Instagram. Segue para a loja que pediu, que confere o pedido na sessão dela. */
+    private function instagram(): never
+    {
+        $host = $this->rows('SELECT d.host FROM tenant_domains d JOIN tenants t ON t.id=d.tenant_id WHERE t.slug=? AND d.is_primary=1', [(string)strstr($this->query('state'), '.', true)])[0]->host ?? '';
+        if ($host === '') {
+            http_response_code(404);
+            [$title, $text] = ['Loja não encontrada', 'Volte ao painel da sua loja e conecte o Instagram de novo.'];
+            require __DIR__ . '/notice.php';
+            exit;
+        }
+        $this->go(Env::get('PLATFORM_SCHEME', 'https') . "://{$host}/painel/loja/instagram/retorno?" . http_build_query(array_filter(['code' => $this->query('code'), 'state' => $this->query('state'), 'error' => $this->query('error')])));
     }
 
     private function login(bool $post): void

@@ -101,6 +101,20 @@ final class IsolationTest extends PlatformCase
         self::assertSame(ltrim($folder, '/') . ' ' . ltrim($folder, '/') . '/images/cache', $where);
     }
 
+    public function testTheInstagramReturnGoesOnlyToTheStoreThatAsked(): void
+    {
+        $console = self::$env['PLATFORM_HOST'];
+        $state = self::slug('ana') . '.' . str_repeat('a', 32);
+        [$status, $headers] = self::http($console, "/instagram/retorno?code=abc&state={$state}");
+        self::assertSame(303, $status);
+        self::assertContains('Location: http://' . self::domain('ana') . "/painel/loja/instagram/retorno?code=abc&state={$state}", $headers);
+        foreach (['', 'state=outro.com.x', 'state=loja-que-nao-existe.x', 'state[]=x'] as $query) {
+            self::assertSame(404, self::http($console, "/instagram/retorno?code=abc&{$query}")[0], $query);
+        }
+        // Sem entrar no painel da loja, o retorno não conecta nada.
+        self::assertStringContainsString('/painel', implode(' ', preg_grep('/^Location:/', self::get('ana', "/painel/loja/instagram/retorno?code=abc&state={$state}")[1])));
+    }
+
     public function testACommandWithoutAStoreStops(): void
     {
         foreach (['service/commands/database-migrate.php', 'service/workers/shop.php', 'service/commands/two-step-off.php'] as $script) {
