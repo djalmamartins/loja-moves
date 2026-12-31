@@ -1,0 +1,1 @@
+<section class="wrap note"><h1>Recebemos o seu contato</h1><p class="lead">A nossa equipe vai responder pelo e-mail ou pelo WhatsApp que você informou.</p><div class="actions"><a class="button primary" href="/layouts">Ver os layouts</a><a class="button" href="/">Voltar ao início</a></div></section>
