@@ -1,0 +1,57 @@
+const form = document.querySelector("[data-signup]");
+if (form) {
+    const { name, slug } = form.elements;
+    const note = form.querySelector("[data-free]");
+    let own = slug.value !== "";
+    let timer;
+
+    const check = () => {
+        clearTimeout(timer);
+        if (slug.value.length < 3) return;
+        timer = setTimeout(async () => {
+            const asked = slug.value;
+            const answer = await fetch(`/endereco?nome=${encodeURIComponent(asked)}`).then((response) => response.json()).catch(() => null);
+            if (!answer || asked !== slug.value) return;
+            note.textContent = answer.message;
+            note.className = answer.free ? "yes" : "no";
+        }, 400);
+    };
+    name.addEventListener("input", () => {
+        if (own) return;
+        slug.value = name.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^[^a-z]+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
+        check();
+    });
+    slug.addEventListener("input", () => { own = slug.value !== ""; check(); });
+
+    // Começa com poucos layouts à vista. O escolhido nunca some.
+    const first = matchMedia("(max-width: 820px)").matches ? 6 : 9;
+    const cards = [...form.querySelectorAll("[data-of]")];
+    const more = form.querySelector("[data-more]");
+    const group = form.querySelector("[data-group]");
+    let all = false;
+    const show = () => {
+        const fits = cards.filter((card) => !group.value || card.dataset.of === group.value);
+        // Lugar para o escolhido, quando ele está mais para baixo.
+        const limit = first - (cards.some((card) => card.querySelector("input").checked && !fits.slice(0, first).includes(card)) ? 1 : 0);
+        cards.forEach((card) => {
+            const place = fits.indexOf(card);
+            card.hidden = !card.querySelector("input").checked && (place < 0 || (!all && place >= limit));
+        });
+        more.hidden = all || fits.length <= first;
+        more.textContent = `Ver os ${fits.length} layouts`;
+    };
+    more.addEventListener("click", () => { all = true; show(); });
+    group.addEventListener("change", () => { all = false; show(); });
+    show();
+}
+
+const wait = document.querySelector("[data-wait]");
+if (wait) {
+    const timer = setInterval(async () => {
+        const answer = await fetch(`${location.pathname}/estado`).then((response) => response.json()).catch(() => null);
+        if (answer && ["done", "failed", "discarded"].includes(answer.status)) {
+            clearInterval(timer);
+            location.reload();
+        }
+    }, 2000);
+}

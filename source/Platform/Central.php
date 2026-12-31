@@ -18,6 +18,7 @@ final class Central
     private static ?PDO $reader = null;
     private static ?PDO $admin = null;
     private static ?PDO $console = null;
+    private static ?PDO $signup = null;
 
     /** Sem PLATFORM_DB_NAME, a instalação é de uma loja só e nada daqui entra em ação. */
     public static function enabled(): bool
@@ -49,29 +50,39 @@ final class Central
         return self::$reader ??= self::connect(Env::get('PLATFORM_DB_USER'), Env::get('PLATFORM_DB_PASS'), self::name());
     }
 
-    /**
-     * Conexão do painel da Moves: lê o cadastro e põe pedidos na fila, sem alcançar banco, senha ou chave de loja.
-     * O usuário é criado por "preparar"; a senha sai da PLATFORM_KEY, então não há mais uma para guardar.
-     */
+    /** Conexão do painel da Moves: lê o cadastro e põe pedidos na fila, sem alcançar banco, senha ou chave de loja. */
     public static function console(): PDO
     {
-        return self::$console ??= self::connect(self::consoleUser(), self::consolePassword(), self::name());
+        return self::$console ??= self::connect(self::roleUser('painel'), self::rolePassword('painel'), self::name());
     }
 
-    public static function consoleUser(): string
+    /** Conexão da página pública de cadastro: só anota cadastros e vê se um endereço está livre. */
+    public static function signup(): PDO
     {
-        return substr(Env::get('PLATFORM_DB_USER'), 0, 25) . '_painel';
+        return self::$signup ??= self::connect(self::roleUser('cadastro'), self::rolePassword('cadastro'), self::name());
     }
 
-    public static function consolePassword(): string
+    /** Os usuários de cada tela são criados por "preparar"; a senha sai da PLATFORM_KEY, então não há mais uma para guardar. */
+    public static function roleUser(string $role): string
     {
-        return hash_hmac('sha256', 'painel-da-moves', Env::get('PLATFORM_KEY'));
+        return substr(Env::get('PLATFORM_DB_USER'), 0, 23) . "_{$role}";
+    }
+
+    public static function rolePassword(string $role): string
+    {
+        return hash_hmac('sha256', "{$role}-da-moves", Env::get('PLATFORM_KEY'));
     }
 
     /** Endereço do painel da Moves. Vazio, o painel não existe. */
     public static function consoleHost(): string
     {
         return Tenants::host(Env::get('PLATFORM_HOST'));
+    }
+
+    /** Endereço da página em que o lojista cria a própria loja. Vazio, a página não existe. */
+    public static function signupHost(): string
+    {
+        return Tenants::host(Env::get('PLATFORM_SIGNUP_HOST'));
     }
 
     /** Conexão com poder de criar bancos e usuários. Só pela linha de comando. */
@@ -89,6 +100,9 @@ final class Central
 
     private static function connect(string $user, string $pass, ?string $database = null): PDO
     {
-        return new PDO('mysql:host=' . self::host() . ';port=' . self::port() . ($database ? ";dbname={$database}" : '') . ';charset=utf8mb4', $user, $pass, self::OPTIONS);
+        $pdo = new PDO('mysql:host=' . self::host() . ';port=' . self::port() . ($database ? ";dbname={$database}" : '') . ';charset=utf8mb4', $user, $pass, self::OPTIONS);
+        // Telas e comandos contam os dias pelo mesmo relógio.
+        $pdo->exec("SET time_zone='-03:00'");
+        return $pdo;
     }
 }

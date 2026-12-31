@@ -60,6 +60,21 @@ Loja criada pelo painel não tem senha inicial. A ficha mostra, uma vez, um link
 
 Os planos guardam nome, preço e descrição, e começam vazios. São só anotação: nada é cobrado e nenhum limite é aplicado ainda. Layouts pagos também ainda não têm liberação por loja.
 
+## Cadastro do lojista
+
+Uma página pública em que o lojista escolhe o layout, informa nome, endereço, e-mail e CPF, confirma o e-mail e recebe a loja em teste. Começa fechada. Para abrir:
+
+1. No `.env`: `PLATFORM_SIGNUP_HOST` (endereço da página), `PLATFORM_STORES_DOMAIN` (as lojas nascem em `nome.dominio`, que precisa de um DNS curinga apontando para o servidor) e `PLATFORM_MAIL_HOST`, `PLATFORM_MAIL_PORT`, `PLATFORM_MAIL_SECURE` e `PLATFORM_MAIL_FROM`.
+2. Em `.env.plataforma`: `PLATFORM_MAIL_USER` e `PLATFORM_MAIL_PASS`.
+3. `php service/commands/moveshop.php preparar`
+4. No painel da Moves, em Cadastro: dias de teste, contato, termos de uso e política de privacidade. A tela mostra o que ainda falta e só abre com tudo preenchido.
+
+O endereço `/?layout=pet-shop` abre a página com o layout já escolhido, para usar em anúncios.
+
+Como se protege: nada é criado antes de a pessoa confirmar pelo e-mail e clicar no botão; cada CPF e cada e-mail abre um teste só; há limite de tentativas por endereço de internet e por e-mail; o usuário de banco da página não lê dados das lojas. O CPF fica cifrado até a loja ser criada e depois some do banco central, onde resta só um código para reconhecer repetição. Quem não confirma é apagado em sete dias. Com um proxy na frente, o servidor web precisa repassar o endereço real do visitante, ou o limite vale para todos juntos.
+
+O teste termina no fim do último dia. Três dias antes, e de novo quando acaba, o lojista recebe um e-mail; a loja é suspensa, e nada é apagado. Na ficha da loja, a equipe muda a data ou marca como contratada. Trocar os dias de teste vale só para cadastros novos. Os e-mails, a criação e o fim do teste são feitos por `atender --loop`.
+
 ## Criar uma loja pelo comando
 
 ```bash
@@ -95,4 +110,4 @@ Todos os domínios apontam para a mesma pasta. No Apache, um `VirtualHost` padr�
 
 ## Testes
 
-`php tests/run.php --testsuite platform` cria duas lojas de verdade e tenta passar de uma para a outra por endereço, sessão, banco, chave e arquivo. Também entra no painel da Moves, cria e suspende uma loja por ele e confere o que o painel não alcança. Precisa de um usuário de banco que possa criar bancos e usuários; sem ele, é pulado. O teste usa o servidor embutido do PHP, então mudanças no `.htaccess` precisam ser conferidas num Apache.
+`php tests/run.php --testsuite platform` cria duas lojas de verdade e tenta passar de uma para a outra por endereço, sessão, banco, chave e arquivo. Também entra no painel da Moves, cria e suspende uma loja por ele, faz o cadastro do lojista até o fim do teste e confere o que cada tela não alcança. Precisa de um usuário de banco que possa criar bancos e usuários; sem ele, é pulado. O teste usa o servidor embutido do PHP, então mudanças no `.htaccess` precisam ser conferidas num Apache.

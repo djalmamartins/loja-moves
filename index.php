@@ -1,8 +1,10 @@
 <?php
 require __DIR__ . "/source/Platform/load.php";
-if (\Source\Platform\Gate::isConsole()) {
+if ($site = \Source\Platform\Gate::site()) {
+    require __DIR__ . "/source/Platform/Site.php";
+    require __DIR__ . "/source/Platform/Signup.php";
     require __DIR__ . "/source/Platform/Console.php";
-    (new \Source\Platform\Console())->run();
+    (new ("\\Source\\Platform\\{$site}")())->run();
     exit;
 }
 ob_start();

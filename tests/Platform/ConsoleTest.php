@@ -114,6 +114,25 @@ final class ConsoleTest extends PlatformCase
         self::assertSame(200, self::get('tela', '/')[0]);
     }
 
+    #[Depends('testAStoreIsBornFromTheScreen')]
+    public function testTheTeamStretchesATrialOrMarksTheStoreAsHired(): void
+    {
+        $page = '/loja/' . self::slug('tela');
+        $trial = 'SELECT trial_ends_on FROM tenants';
+        self::send($page, ['action' => 'trial', 'date' => '2020-01-01']);
+        self::assertNull(self::central($trial));
+        $day = date('Y-m-d', strtotime('+10 days'));
+        self::send($page, ['action' => 'trial', 'date' => $day]);
+        self::assertSame($day, self::central($trial));
+        self::assertStringContainsString('Teste até', self::visit('/')[2]);
+        self::send($page, ['action' => 'hired']);
+        self::assertNull(self::central($trial));
+
+        self::send('/cadastro', ['signup_open' => '1', 'trial_days' => '7']);
+        self::assertStringContainsString('continua fechado', self::visit('/cadastro')[2]);
+        self::assertSame('0', (string)self::central('SELECT signup_open FROM platform_settings'));
+    }
+
     #[Depends('testTheDoorAsksForPasswordAndPhone')]
     public function testAFormFromAnotherPageIsRefused(): void
     {
@@ -125,17 +144,9 @@ final class ConsoleTest extends PlatformCase
 
     public function testTheScreenUserNeverReachesStorePasswordsOrDatabases(): void
     {
-        $user = self::$env['PLATFORM_DB_USER'] . '_painel';
-        $pdo = new PDO('mysql:host=' . CONF_DB_HOST . ';port=' . CONF_DB_PORT . ';dbname=' . self::$env['PLATFORM_DB_NAME'], $user, hash_hmac('sha256', 'painel-da-moves', self::$env['PLATFORM_KEY']), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $pdo = self::screen('painel');
         self::assertNotFalse($pdo->query('SELECT slug FROM tenants'));
-        foreach (['SELECT db_pass FROM tenants', 'SELECT app_key FROM tenants', "UPDATE tenants SET status='active'", 'DELETE FROM tenant_domains', 'UPDATE tenant_events SET actor=NULL', "INSERT INTO platform_admins (name,email,password) VALUES ('x','x','x')", 'SELECT * FROM mysql.user', 'CREATE DATABASE `' . self::$prefix . 'x`'] as $sql) {
-            try {
-                $pdo->query($sql);
-                self::fail("Devia ser negado: {$sql}");
-            } catch (\PDOException $exception) {
-                self::assertContains((int)$exception->errorInfo[1], [1044, 1142, 1143], $sql);
-            }
-        }
+        self::denies($pdo, ['SELECT db_pass FROM tenants', 'SELECT app_key FROM tenants', "UPDATE tenants SET status='active'", 'DELETE FROM tenant_domains', 'UPDATE tenant_events SET actor=NULL', "INSERT INTO platform_admins (name,email,password) VALUES ('x','x','x')", 'SELECT result FROM signups', 'SELECT * FROM mysql.user', 'CREATE DATABASE `' . self::$prefix . 'x`']);
         // E o usuário do site não alcança a equipe nem os pedidos.
         $site = new PDO('mysql:host=' . CONF_DB_HOST . ';port=' . CONF_DB_PORT . ';dbname=' . self::$env['PLATFORM_DB_NAME'], self::$env['PLATFORM_DB_USER'], self::$env['PLATFORM_DB_PASS'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
         $this->expectException(\PDOException::class);
@@ -176,10 +187,5 @@ final class ConsoleTest extends PlatformCase
             self::visit('/');
         }
         return $answer;
-    }
-
-    private static function central(string $sql): mixed
-    {
-        return self::$pdo->query(preg_replace('/ (FROM) (\w+)/', ' $1 `' . self::$env['PLATFORM_DB_NAME'] . '`.$2', $sql, 1))->fetchColumn();
     }
 }

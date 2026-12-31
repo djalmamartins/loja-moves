@@ -23,7 +23,7 @@ final class Env
         return (string)$value !== '' ? (string)$value : $default;
     }
 
-    /** Senha de administração do banco: só os comandos leem, de um arquivo que o servidor web não precisa abrir. */
+    /** Senhas de administração do banco e do e-mail: só os comandos leem, de um arquivo que o servidor web não precisa abrir. */
     public static function admin(string $key): string
     {
         $value = getenv($key);

@@ -58,8 +58,8 @@ final class Team
     public function login(string $email, string $password): void
     {
         $email = mb_strtolower(trim($email));
-        $this->limit('ip|' . ($_SERVER['REMOTE_ADDR'] ?? ''), 20);
-        $this->limit("login|{$email}", 8);
+        Attempts::limit($this->pdo, 'ip|' . ($_SERVER['REMOTE_ADDR'] ?? ''), 20);
+        Attempts::limit($this->pdo, "login|{$email}", 8);
         $row = $this->pdo->prepare('SELECT * FROM platform_admins WHERE email=?');
         $row->execute([$email]);
         $admin = $row->fetch();
@@ -87,7 +87,7 @@ final class Team
 
     public function second(object $admin, string $code): void
     {
-        $this->limit("code|{$admin->id}", 8);
+        Attempts::limit($this->pdo, "code|{$admin->id}", 8);
         $step = $admin->totp_secret ? Totp::match(Vault::open($admin->totp_secret), $code) : null;
         $used = $this->pdo->prepare('UPDATE platform_admins SET totp_on=1, totp_step=?, last_login_at=NOW() WHERE id=? AND totp_step<?');
         if (!$step || !$used->execute([$step, $admin->id, $step]) || !$used->rowCount()) {
@@ -98,7 +98,7 @@ final class Team
 
     public function password(object $admin, string $current, string $new): void
     {
-        $this->limit("password|{$admin->id}", 8);
+        Attempts::limit($this->pdo, "password|{$admin->id}", 8);
         if (!password_verify($current, $admin->password)) {
             throw new PlatformException('A senha atual não confere.');
         }
@@ -119,17 +119,5 @@ final class Team
     private static function mark(object $admin): string
     {
         return hash('sha256', $admin->password);
-    }
-
-    private function limit(string $what, int $times): void
-    {
-        $id = hash('sha256', $what);
-        $this->pdo->exec('DELETE FROM platform_attempts WHERE resets_at<NOW()');
-        $this->pdo->prepare('INSERT INTO platform_attempts (id, resets_at) VALUES (?, DATE_ADD(NOW(), INTERVAL 15 MINUTE)) ON DUPLICATE KEY UPDATE attempts=attempts+1')->execute([$id]);
-        $count = $this->pdo->prepare('SELECT attempts FROM platform_attempts WHERE id=?');
-        $count->execute([$id]);
-        if ((int)$count->fetchColumn() > $times) {
-            throw new PlatformException('Muitas tentativas. Aguarde 15 minutos.');
-        }
     }
 }

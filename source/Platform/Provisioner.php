@@ -42,13 +42,19 @@ final class Provisioner
         foreach (['tenants', 'tenant_domains'] as $table) {
             $this->pdo->exec("GRANT SELECT ON `{$name}`.`{$table}` TO {$this->account($user)}");
         }
-        $console = Central::consoleUser();
-        $this->user($console, Central::consolePassword());
-        foreach ([
-            'SELECT (id, slug, name, status, profile, model, owner_email, plan_id, created_at), UPDATE (plan_id) ON `tenants`', 'SELECT ON `tenant_domains`', 'SELECT, INSERT ON `tenant_events`',
-            'SELECT, INSERT, UPDATE, DELETE ON `tenant_requests`', 'SELECT, INSERT, UPDATE ON `plans`', 'SELECT, UPDATE ON `platform_admins`', 'SELECT, INSERT, UPDATE, DELETE ON `platform_attempts`',
-        ] as $grant) {
-            $this->pdo->exec('GRANT ' . str_replace(' ON `', " ON `{$name}`.`", $grant) . " TO {$this->account($console)}");
+        $attempts = 'SELECT, INSERT, UPDATE, DELETE ON `platform_attempts`';
+        foreach (['painel' => [
+            'SELECT (id, slug, name, status, profile, model, owner_email, plan_id, trial_ends_on, created_at), UPDATE (plan_id, trial_ends_on, trial_notice) ON `tenants`', 'SELECT ON `tenant_domains`', 'SELECT, INSERT ON `tenant_events`',
+            'SELECT, INSERT, UPDATE, DELETE ON `tenant_requests`', 'SELECT, INSERT, UPDATE ON `plans`', 'SELECT, UPDATE ON `platform_admins`', 'SELECT, UPDATE ON `platform_settings`',
+            'SELECT (id, status, name, email, slug, reserved, message, created_at), UPDATE (status, reserved, payload) ON `signups`', $attempts,
+        ], 'cadastro' => [
+            'SELECT (id, slug) ON `tenants`', 'SELECT ON `tenant_domains`', 'SELECT ON `plans`', 'SELECT ON `platform_settings`', 'SELECT, INSERT, UPDATE ON `signups`', $attempts,
+        ]] as $role => $grants) {
+            $screen = Central::roleUser($role);
+            $this->user($screen, Central::rolePassword($role));
+            foreach ($grants as $grant) {
+                $this->pdo->exec('GRANT ' . str_replace(' ON `', " ON `{$name}`.`", $grant) . " TO {$this->account($screen)}");
+            }
         }
         ($this->say)('Banco central pronto.');
     }
@@ -136,7 +142,31 @@ final class Provisioner
         if ($this->tenant($slug)->status !== $from) {
             throw new PlatformException($from === Tenant::ACTIVE ? 'Só dá para suspender uma loja que está no ar.' : 'Só dá para reativar uma loja suspensa.');
         }
+        if ($to === Tenant::ACTIVE) {
+            $over = $this->pdo->prepare('SELECT 1 FROM tenants WHERE slug=? AND trial_ends_on<CURDATE()');
+            $over->execute([$slug]);
+            if ($over->fetchColumn()) {
+                throw new PlatformException('O teste desta loja acabou. Mude a data ou marque como contratada antes de reativar.');
+            }
+        }
         $this->status($slug, $to);
+    }
+
+    /** Põe a loja em teste por tantos dias, a contar de hoje. */
+    public function trial(string $slug, int $days): void
+    {
+        $this->pdo->prepare('UPDATE tenants SET trial_ends_on=DATE_ADD(CURDATE(), INTERVAL ? DAY), trial_notice=0 WHERE id=?')->execute([$days, $this->tenant($slug)->id]);
+    }
+
+    /** Fecha a loja cujo teste venceu. Quem contratou ou ganhou prazo neste instante continua no ar. */
+    public function endTrial(string $slug): void
+    {
+        $this->actor = 'fim do teste';
+        $end = $this->pdo->prepare("UPDATE tenants SET status='suspended' WHERE slug=? AND status='active' AND trial_ends_on<CURDATE()");
+        $end->execute([$slug]);
+        if ($end->rowCount()) {
+            $this->event($this->tenant($slug)->id, 'trial_ended');
+        }
     }
 
     public function plan(string $slug, ?int $plan): void
@@ -186,24 +216,24 @@ final class Provisioner
     }
 
     /** O que dá para conferir antes de mexer em qualquer banco. O painel usa as mesmas regras. */
-    public static function check(string $slug, string $name, string $email): void
+    public static function check(string $slug, string $name, string $email, string $about = 'Nome curto inválido ou reservado. Use de 3 a 40 letras minúsculas, números e hífens, começando por letra.'): void
     {
         if (!preg_match('/^[a-z](?:[a-z0-9]|-(?=[a-z0-9])){2,39}$/D', $slug) || in_array($slug, self::RESERVED, true)) {
-            throw new PlatformException('Nome curto inválido ou reservado. Use de 3 a 40 letras minúsculas, números e hífens, começando por letra.');
+            throw new PlatformException($about);
         }
         if ($name === '' || mb_strlen($name) > 120) {
             throw new PlatformException('Informe o nome da loja, com até 120 caracteres.');
         }
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new PlatformException('Informe o e-mail do lojista.');
+            throw new PlatformException('Informe um e-mail válido.');
         }
     }
 
     public static function validHost(string $domain): string
     {
         $host = Tenants::host($domain) ?: throw new PlatformException('Informe o endereço da loja sem http, por exemplo: minhaloja.com.br');
-        if ($host === Central::consoleHost()) {
-            throw new PlatformException('Este endereço é o do painel da Moves.');
+        if ($host === Central::consoleHost() || $host === Central::signupHost()) {
+            throw new PlatformException('Este endereço é da própria Moveshop.');
         }
         return $host;
     }
