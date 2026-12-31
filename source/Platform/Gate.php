@@ -23,7 +23,7 @@ final class Gate
         $host = Central::enabled() ? Tenants::host((string)($_SERVER['HTTP_HOST'] ?? '')) : '';
         return $host === '' ? null : match ($host) {
             Central::consoleHost() => 'Console',
-            Central::signupHost() => 'Signup',
+            Central::signupHost() => preg_match('~^/(?:assinatura/|webhooks/mercadopago$)~', (string)strtok((string)($_SERVER['REQUEST_URI'] ?? '/'), '?')) ? 'Account' : 'Signup',
             default => null,
         };
     }
@@ -63,7 +63,7 @@ final class Gate
         // O aviso de um pagamento já feito precisa entrar mesmo com a loja suspensa.
         $notice = str_starts_with($path, '/webhooks/');
         if ($tenant->status !== Tenant::ACTIVE && !$notice) {
-            self::stop(503, 'Loja fora do ar', 'Esta loja está temporariamente indisponível.');
+            self::stop(503, 'Loja fora do ar', preg_match('~^/painel(?:/|$)~', $path) ? 'Se a loja é sua, veja o último e-mail da Moveshop: ele diz como voltar.' : 'Esta loja está temporariamente indisponível.');
         }
         if (Tenants::host($host) !== $tenant->domain && !$notice && in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
             header('Cache-Control: max-age=3600');

@@ -21,7 +21,7 @@
 
 ## Decisões
 
-**Um código, um banco por loja.** Uma instalação atende muitas lojas, e cada uma tem banco, usuário de banco, chave, arquivos e sessões próprios. Com todos no mesmo banco, bastaria uma consulta sem o filtro da loja para vazar dados de outra; assim, quem nega é o banco. Também permite restaurar ou mudar de servidor uma loja só. O custo é aplicar cada migração em todos os bancos, o que `moveshop.php atualizar` faz. Uma instalação de loja única continua possível. Ver [Plataforma](PLATAFORMA.md).
+**Um código, um banco por loja.** Uma instalação atende muitas lojas, e cada uma tem banco, usuário de banco, chave, arquivos e sessões próprios. Com todos no mesmo banco, bastaria uma consulta sem o filtro da loja para vazar dados de outra; assim, quem nega é o banco. Também permite restaurar ou mudar de servidor uma loja só. O custo é aplicar cada migração em todos os bancos, o que `moveshop.php atualizar` faz. A linha principal é só a plataforma. O modo de loja única, sem as linhas `PLATFORM_`, segue no código para desenvolver e testar; quem precisa dele de verdade usa o ramo `loja-unica`. Ver [Plataforma](PLATAFORMA.md).
 
 **O painel da Moves pede, o comando executa.** Criar loja exige um usuário de banco que manda em todos os bancos. Ele fica fora do servidor web: a tela grava um pedido numa fila, e um processo de linha de comando o atende.
 

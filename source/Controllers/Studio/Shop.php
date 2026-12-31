@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Source\Controllers\Studio;
 
 use Source\Core\Session;
+use Source\Services\Shop\Brands;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Channel\MercadoLivre;
 use Source\Services\Shop\Channels;
@@ -12,6 +13,7 @@ use Source\Services\Shop\Coupons;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Jobs;
 use Source\Services\Shop\Money;
+use Source\Services\Shop\PlanLimits;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\Payments;
 use Source\Services\Shop\Pricing;
@@ -171,6 +173,9 @@ class Shop extends Studio
         }
         if ($row['min_quantity'] && $row['max_quantity'] && $row['min_quantity'] > $row['max_quantity']) {
             throw new ShopException('O mínimo por pedido não pode passar do máximo.');
+        }
+        if ($row['status'] !== 'archived' && (!$product || $product->status === 'archived')) {
+            PlanLimits::products();
         }
         // O endereço publicado não muda com o nome, para não quebrar links já compartilhados.
         if ($product) {
@@ -334,6 +339,23 @@ class Shop extends Studio
         echo $this->view->render('components/loja/categories', $this->viewData('Categorias', 'loja-categorias', $user, ['categories' => $all, 'editing' => $editing]));
     }
 
+    public function shopBrands(?array $data): void
+    {
+        $user = $this->guard('shop.catalog');
+        if (!empty($data['action'])) {
+            $this->respond($data, function () use ($data): array {
+                $name = $this->text($data, 'brand', 120);
+                $image = $this->uploadedImage('image', 'marca', null, 1600) ?? $this->safeMediaSelection((string)($data['library_image'] ?? ''));
+                Brands::save($name, $image ?? (empty($data['remove_image']) ? null : ''), $this->text($data, 'text', 160), (int)($data['position'] ?? 0));
+                Audit::record('update', 'shop_settings', 0, [], ['marca' => $name]);
+                return ['redirect' => url('/painel/loja/marcas')];
+            });
+            return;
+        }
+        $editing = is_string($_GET['editar'] ?? null) ? Brands::find($_GET['editar']) : null;
+        echo $this->view->render('components/loja/brands', $this->viewData('Marcas', 'loja-marcas', $user, ['brands' => Brands::all(), 'editing' => $editing]));
+    }
+
     public function order(array $data): void
     {
         $user = $this->guard('shop.orders');
@@ -446,10 +468,11 @@ class Shop extends Studio
         header('Content-Disposition: attachment; filename="novidades-' . date('Y-m-d') . '.csv"');
         header('Cache-Control: private, no-store');
         $output = fopen('php://output', 'w');
-        fputcsv($output, ['email', 'cadastro'], ',', '"', '');
-        foreach (Db::all('SELECT email, created_at FROM shop_subscribers ORDER BY id') as $row) {
-            // Planilhas executam células que começam com estes sinais.
-            fputcsv($output, [preg_match('/^[=+\-@]/', $row->email) ? "'{$row->email}" : $row->email, $row->created_at], ',', '"', '');
+        fputcsv($output, ['email', 'cadastro', 'nome'], ',', '"', '');
+        // Planilhas executam células que começam com estes sinais.
+        $safe = static fn(string $cell): string => preg_match('/^[=+\-@]/', $cell) ? "'{$cell}" : $cell;
+        foreach (Db::all('SELECT email, name, created_at FROM shop_subscribers ORDER BY id') as $row) {
+            fputcsv($output, [$safe($row->email), $row->created_at, $safe($row->name)], ',', '"', '');
         }
         fclose($output);
     }

@@ -88,6 +88,15 @@ final class Catalog
         ];
     }
 
+    /** Os produtos com mais unidades vendidas em pedidos pagos, do que mais saiu para o que menos saiu. @return list<object> */
+    public static function bestsellers(int $limit): array
+    {
+        $ids = array_map(static fn(object $row): int => (int)$row->product_id, Db::all("SELECT i.product_id FROM shop_order_items i JOIN shop_orders o ON o.id=i.order_id JOIN shop_products p ON p.id=i.product_id AND p.status='active'
+            WHERE o.status IN ('paid','processing','shipped','delivered') GROUP BY i.product_id ORDER BY SUM(i.quantity) DESC, i.product_id DESC LIMIT " . max(1, $limit)));
+        $items = $ids ? array_column(self::listing(['ids' => $ids], 'novidades', $limit)['items'], null, 'id') : [];
+        return array_values(array_filter(array_map(static fn(int $id): ?object => $items[$id] ?? null, $ids)));
+    }
+
     /** @return list<object> marcas com produto à venda */
     public static function brands(): array
     {

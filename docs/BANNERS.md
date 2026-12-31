@@ -12,7 +12,7 @@ Fica em **Loja virtual, Banners**.
 | Menu grande | O da categoria aberta ou o geral, quando o [menu grande](MENU-GRANDE.md) está ligado | 600 × 720 | Não aparece |
 
 - **Datas**: o banner entra e sai sozinho. Sem data, fica enquanto estiver publicado.
-- **Texto sobre a imagem**: só no carrossel. Desmarque quando a arte já traz o texto; a imagem aparece inteira e vira o link.
+- **Texto sobre a imagem**: só no carrossel. Desmarque quando a arte já traz o texto; a imagem vira o link e aparece inteira, em qualquer altura entre 480 e 850 para 1920 de largura. Quando todas as artes do topo são assim, as setas ficam embaixo delas.
 - **Título**: sempre preenchido. Quando não aparece, é lido para quem não enxerga a imagem.
 - **Imagem do celular**: sem ela, a loja recorta a do computador.
 - **Ordem**: as setas mudam a ordem dentro de cada lugar.

@@ -12,12 +12,13 @@ Um layout troca as telas, as cores e as fontes da vitrine. Produtos, textos, men
 
 ## Modelos grátis
 
-São 43 modelos, um para cada ramo, sobre sete estruturas de tela. Cada modelo tem cores, fontes, textos e categorias próprios. Ramos que vendem do mesmo jeito usam a mesma estrutura, então uma melhoria na estrutura chega a todos os modelos dela.
+São 44 modelos, um para cada ramo e mais o Moda praia, sobre oito estruturas de tela. Cada modelo tem cores, fontes, textos e categorias próprios. Ramos que vendem do mesmo jeito usam a mesma estrutura, então uma melhoria na estrutura chega a todos os modelos dela.
 
 | Estrutura | Modelos | O que muda na loja |
 | --- | --- | --- |
 | Tecnologia | 5 | Busca grande no topo, oferta ao lado do destaque, ficha técnica aberta |
 | Moda | 7 | Logo no centro, destaque de ponta a ponta, fotos em pé |
+| Moda praia | 1 | Cabeçalho transparente sobre o banner, categorias em pé, vitrines em carrossel, vídeos com o do meio maior, rodapé claro |
 | Mercado | 9 | Atalhos redondos, grade cheia, botão Adicionar em cada produto |
 | Cardápio | 3 | Lista com descrição e foto, prato da vez em destaque, botão Pedir |
 | Casa | 8 | Destaque em duas partes, categorias em mosaico, fotos grandes sem moldura |
@@ -48,6 +49,7 @@ php service/commands/install.php --modelo=pet-shop --email=voce@loja.com --cpf=0
 | Comida e bebida | Supermercados | `supermercados` | Mercado |
 | Comida e bebida | Produtos naturais | `produtos-naturais` | Mercado |
 | Moda e beleza | Moda e vestuário | `moda` | Moda |
+| Moda e beleza | Moda praia | `praia` | Moda praia |
 | Moda e beleza | Calçados | `calcados` | Moda |
 | Moda e beleza | Acessórios | `acessorios` | Moda |
 | Moda e beleza | Beleza e estética | `beleza` | Moda |
@@ -88,16 +90,45 @@ php service/commands/install.php --modelo=pet-shop --email=voce@loja.com --cpf=0
 
 ## Lojas de exemplo
 
-Tecnologia e Moda têm uma loja de exemplo completa, com marca e produtos fictícios. Em uma instalação nova, com banco vazio, use o perfil no `.env` e carregue o catálogo:
+Tecnologia, Moda e Moda praia têm uma loja de exemplo completa, com marca e produtos fictícios. Em uma instalação nova, com banco vazio, use o perfil no `.env` e carregue o catálogo:
 
 ```bash
-STORE_PROFILE=demo-tecnologia   # ou demo-moda
+STORE_PROFILE=demo-tecnologia   # ou demo-moda, ou demo-praia
 php service/commands/install.php --demo --email=voce@loja.com --cpf=00000000000
 ```
 
 ![Loja de exemplo Tecnologia](imagens/layout-tecnologia.jpg)
 
 ![Loja de exemplo Moda](imagens/layout-moda.jpg)
+
+![Loja de exemplo Moda praia](imagens/layout-praia.jpg)
+
+Numa loja criada pela plataforma, que usa o perfil neutro, diga qual exemplo carregar. Só entra em loja sem produtos, e a página inicial de exemplo só entra enquanto ninguém publicou a da loja pelo painel:
+
+```bash
+LOJA=nome-da-loja php service/commands/install.php --demo=demo-praia
+```
+
+Para trazer imagens e banners novos a uma loja que já carregou o exemplo, use `--renovar-demo=demo-praia`. Textos, preços e fotos trocados pelo painel não mudam.
+
+## Moda praia
+
+O aviso do topo se repete correndo numa faixa preta e para quando o mouse passa por cima ou quando o aparelho pede menos movimento. Quando a página abre com o banner, o cabeçalho fica transparente sobre ele e vira branco ao rolar. O texto do banner é branco e ocupa um terço da largura, na posição escolhida. Três fotos lado a lado são uma imagem só, com 640 px para cada uma. A busca abre pela lupa.
+
+O preço em destaque no cartão é o do Pix, quando há desconto; o cheio vai embaixo, com as parcelas. Em Depoimentos, a nota geral e o selo de compra verificada só aparecem com as avaliações da loja. Texto escrito à mão não ganha nenhum dos dois. O cadastro de e-mail fica no rodapé.
+
+A loja nasce com a página inicial montada: banners, vantagens, categorias, novidades, mais vendidos, destaques, depoimentos, notícias e a linha do Instagram. **Vídeo com produto** e **Chamadas com imagem** vêm desligadas, porque dependem de material da loja. Uma seção sem conteúdo não aparece para o cliente.
+
+| O quê | Tamanho da imagem |
+| --- | --- |
+| Produto | 900 x 1350, em pé |
+| Categoria | 930 x 1182, em pé |
+| Banner do topo | 1920 x 900; no celular, 1080 x 1350, com o assunto na metade de cima |
+| Chamada larga | 1890 x 693, com o assunto do lado esquerdo |
+| Vídeo | 9:16; capa de 540 x 960 |
+| Notícia | 940 x 800 |
+
+Com um endereço de arquivo `.mp4`, o vídeo toca sozinho e sem som enquanto está na tela. Os do YouTube e do Vimeo abrem ao toque. A primeira coluna do rodapé em Menus vira a linha de páginas; as outras ficam ao lado das categorias.
 
 No Moda, use fotos em pé, de 900 x 1200. Se todas as fotos da loja forem quadradas, os quadros também ficam quadrados.
 
@@ -135,6 +166,8 @@ meu-layout/
   assets/fonts/           fontes próprias
   components/...          só as telas que mudam, com o mesmo caminho do v1
 ```
+
+Também aceita `photo` (altura dividida pela largura da foto de produto em pé; sem ela, produto, kits e carrinho cortam a foto em quadrado), `tiles` (quantos atalhos de categoria cabem na página inicial; o normal é 4) e, dentro de `kit`, `home` (as seções com que a página inicial de uma loja nova começa).
 
 O `layout.php` devolve uma lista com `contract`, `name`, `segment`, `description`, `version`, `theme`, `fonts` e `families`. `theme` usa os mesmos nomes de `brand.theme` do perfil da loja. `families` acrescenta fontes às opções de Visual da loja. `contract` é o número de `Layouts::CONTRACT`: um layout feito para outro número não aparece na lista, em vez de quebrar a loja.
 

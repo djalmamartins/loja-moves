@@ -44,7 +44,7 @@ if ($tenant) {
     putenv("APP_KEY=" . $tenant->appKey());
     putenv("STORE_PROFILE=" . $tenant->profile);
     putenv("APP_URL=" . $tenant->url());
-    define("CONF_TRIAL_ENDS_ON", $tenant->trialEndsOn);
+    define("CONF_TENANT_INFO", $tenant);
 } elseif ($movesEnvironment === "testing") {
     $testDatabase = getenv("MOVESOS_TEST_DB") ?: "movesos_test";
     if (!preg_match("~_test$~", $testDatabase)) throw new RuntimeException("O banco de testes deve terminar com _test.");

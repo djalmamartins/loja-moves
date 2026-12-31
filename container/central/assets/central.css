@@ -62,7 +62,8 @@ select{padding-right:32px;appearance:none;background:#fff url("data:image/svg+xm
 .check{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}.check input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
 .stack{display:grid;gap:var(--gap)}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);align-items:start}
-.inline,.copy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}.copy input{margin:0}
+.inline,.copy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}.copy input{margin:0}label .copy{margin-top:6px}
+.inline--two{grid-template-columns:1fr 1fr auto}
 .filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:var(--gap);align-items:end;margin-bottom:16px}
 .filters__go{display:flex;gap:10px}
 
@@ -73,6 +74,7 @@ select{padding-right:32px;appearance:none;background:#fff url("data:image/svg+xm
 .table tr:last-child td{border-bottom:0}
 .table td a{color:inherit;text-decoration:none}.table td a:not(.button):hover{color:var(--accent);text-decoration:underline}
 .table__go{text-align:right}
+.opens{display:flex;gap:8px;white-space:nowrap}.opens .button{min-height:36px;padding:0 12px}.table td:has(.opens){align-items:center}
 .status{display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-size:14px;font-weight:600;white-space:nowrap}
 .status::before{width:8px;height:8px;border-radius:50%;background:#98a1b0;content:""}
 .status.active::before{background:#0a8f4d}.status.pending::before{background:#c98500}.status.busy::before{background:var(--accent)}.status.error::before{background:#c93636}
@@ -88,6 +90,8 @@ select{padding-right:32px;appearance:none;background:#fff url("data:image/svg+xm
 .list span{min-width:0;overflow-wrap:anywhere}
 .requests li{display:grid;grid-template-columns:minmax(0,1fr) 130px 270px;gap:var(--gap);align-items:center;min-height:62px;border-top:1px solid var(--line)}
 .requests li:last-child{margin-bottom:-10px}
+.requests .requests__plain{grid-template-columns:minmax(0,1fr)}.requests__plain a{color:inherit}
+.list--bills{margin:0}.list--bills li{display:grid;grid-template-columns:1fr 1fr 110px;min-height:46px}.list--bills li:last-child{border:0}
 .requests form{display:flex;justify-content:flex-end;gap:10px}
 .requests+.notice,.notice+.requests{margin-top:12px}
 
@@ -127,6 +131,13 @@ select{padding-right:32px;appearance:none;background:#fff url("data:image/svg+xm
 .yes{color:var(--good)}.no{color:var(--bad)}
 .trap{position:absolute;left:-9999px}
 .check:has(span){align-items:flex-start}.check input{flex:none}.check span{line-height:1.4}
+.money{white-space:nowrap}
+.plans{display:grid;gap:10px}
+.plans label{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:2px 12px;align-items:start;padding:14px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.plans input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--accent)}
+.plans strong{font-size:15px}.plans small{grid-column:2/-1;margin:0}
+.plans label:has(:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.open__page>*+*{margin-top:var(--gap)}
 .bar{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--accent) 40%,var(--line) 0) 0/250% 100%;animation:bar 1.4s linear infinite}
 @keyframes bar{from{background-position:100% 0}to{background-position:-67% 0}}
 @media (prefers-reduced-motion:reduce){.bar{animation:none}}
@@ -141,6 +152,7 @@ select{padding-right:32px;appearance:none;background:#fff url("data:image/svg+xm
     .numbers{grid-template-columns:1fr 1fr}.numbers div{padding:12px}.numbers div:last-child{grid-column:1/-1}.numbers dd{font-size:22px}
     .card{padding:16px}.card--row{align-items:stretch;flex-direction:column}.card--row .button{width:100%}
     .card__foot{padding:0}
+    .inline--two{grid-template-columns:1fr 1fr}.inline--two .button{grid-column:1/-1}
     .pair,.filters{grid-template-columns:minmax(0,1fr)}.filters__go .button{flex:1}
     .table,.table tbody{display:block}.table thead{display:none}
     .table tr{display:grid;gap:4px;padding:14px 0;border-bottom:1px solid var(--line)}.table tr:last-child{border:0;padding-bottom:0}

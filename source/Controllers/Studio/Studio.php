@@ -1095,12 +1095,15 @@ class Studio extends Controller
             foreach ((array)($data["permissions"] ?? []) as $permissionSlug => $effect) {
                 if ($effect === "allow" && $currentRole->slug !== "developer" && !$user->can($permissionSlug)) { $this->jsonMessage("Você não pode conceder a permissão {$permissionSlug}, pois não possui esse acesso.", "error"); return; }
             }
+            $joins = $role->slug !== "user" || in_array("allow", (array)($data["permissions"] ?? []), true);
             if ($data["action"] === "access") {
                 if (!$targetUser) { $this->jsonMessage("Usuário não encontrado.", "warning"); return; }
+                if ($joins && !Db::value("SELECT 1 FROM users u WHERE u.id=:id AND " . \Source\Services\Shop\CustomerList::TEAM, ["id" => $targetUser->id]) && $this->teamIsFull()) { return; }
                 $this->syncUserAccess((int)$targetUser->id, (int)$role->id, (array)($data["permissions"] ?? []), (int)$user->id);
                 echo json_encode(["redirect" => url($this->environmentBase() . "/user/{$targetUser->id}")]);
                 return;
             }
+            if ($joins && $this->teamIsFull()) { return; }
             $newUser = (new User())->bootstrap(
                 trim(strip_tags($data["first_name"] ?? "")),
                 trim(strip_tags($data["last_name"] ?? "")),
@@ -1128,6 +1131,29 @@ class Studio extends Controller
         // Quem é cliente volta para a lista de clientes; quem é da equipe, para a de usuários.
         $isCustomer = $targetUser && !Db::value("SELECT 1 FROM users u WHERE u.id=:id AND " . \Source\Services\Shop\CustomerList::TEAM, ["id" => $targetUser->id]);
         echo $this->view->render("components/users/form", $this->viewData($targetUser ? "Acessos do usuário" : "Novo usuário", $isCustomer ? "loja-clientes" : "users", $user, ["backTo" => $isCustomer ? "/loja/cliente/{$targetUser->id}" : "/users", "targetUser" => $targetUser, "address" => $targetUser ? $targetUser->address("main") : null, "roles" => $roles, "permissions" => $permissions, "overrides" => $overrides, "selectedRole" => $targetUser ? AccessControl::role($targetUser) : null]));
+    }
+
+    /** Responde com o motivo quando o plano não aceita mais ninguém na equipe. */
+    private function teamIsFull(): bool
+    {
+        try {
+            \Source\Services\Shop\PlanLimits::team();
+            return false;
+        } catch (\Source\Services\Shop\ShopException $exception) {
+            $this->jsonMessage($exception->getMessage(), "warning");
+            return true;
+        }
+    }
+
+    /** Leva à página da mensalidade, com um endereço assinado que vale um dia. */
+    public function billing(): void
+    {
+        $this->guard("settings.manage");
+        if (!defined("CONF_TENANT_INFO") || \Source\Platform\Central::signupHost() === "") {
+            redirect("/painel/ops/404");
+        }
+        header("Cache-Control: no-store");
+        header("Location: " . \Source\Platform\Billing::link(CONF_TENANT, 1), true, 302);
     }
 
     public function faqs(?array $data): void

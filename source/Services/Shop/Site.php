@@ -63,6 +63,14 @@ final class Site
         return str_starts_with($path, CONF_UPLOAD_IMAGE_DIR . '/') ? (string)image($path, $width, $height) : self::asset($path);
     }
 
+    /** Largura e altura de uma imagem enviada ou do tema. @return ?array{0:int,1:int} */
+    public static function size(string $path): ?array
+    {
+        $root = str_starts_with($path, CONF_UPLOAD_IMAGE_DIR . '/') ? dirname(__DIR__, 3) . '/' . CONF_UPLOAD_DIR : moves_container_path('web', CONF_VIEW_THEMES) . '/assets';
+        $size = $path === '' ? false : @getimagesize("{$root}/{$path}");
+        return $size && $size[0] && $size[1] ? [$size[0], $size[1]] : null;
+    }
+
     /** @return array{items:?array,footer:array} */
     public static function defaultMenus(): array
     {
@@ -176,7 +184,7 @@ final class Site
         return str_starts_with($value, '/') ? url($value) : $value;
     }
 
-    /** Endereço do player para um link do YouTube ou do Vimeo, ou null quando não é um vídeo. */
+    /** Endereço do player para um link do YouTube ou do Vimeo, o próprio arquivo quando é um .mp4, ou null quando não é um vídeo. */
     public static function video(string $value): ?string
     {
         $value = trim($value);
@@ -186,7 +194,13 @@ final class Site
         if (preg_match('~^(?:https?://)?(?:www\.)?vimeo\.com/(?:video/)?(\d{6,12})(?:/([a-f0-9]{8,12}))?(?![\w])~', $value, $id)) {
             return "https://player.vimeo.com/video/{$id[1]}?autoplay=1&dnt=1" . (isset($id[2]) ? "&h={$id[2]}" : '');
         }
-        return null;
+        return self::clip($value) ? self::href($value) : null;
+    }
+
+    /** É um arquivo de vídeo, que a própria loja toca? */
+    public static function clip(string $value): bool
+    {
+        return (bool)preg_match('~^(?:/(?!/)|https://)[^?#]+\.mp4(?:\?[^#]*)?$~i', $value);
     }
 
     public static function link(string $value, bool $whatsapp = false): string

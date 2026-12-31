@@ -169,6 +169,9 @@ final class BulkEdit
                 throw new ShopException('Escolha a nova situação.');
             }
             $products = array_filter($products, static fn(object $p): bool => $p->status !== $status);
+            if ($status !== 'archived') {
+                PlanLimits::products(count(array_filter($products, static fn(object $p): bool => $p->status === 'archived')));
+            }
             return array_map(static fn(object $p): array => self::product($p, 'status', $p->status, $status), array_values($products));
         }
         $category = Db::one('SELECT id, name FROM shop_categories WHERE id=:id', ['id' => (int)($action['category_to'] ?? 0)]);
@@ -285,7 +288,9 @@ final class BulkEdit
                 throw new ShopException('Esta alteração já foi desfeita.');
             }
             $result = ['done' => 0, 'kept' => 0];
-            foreach (json_decode($batch->changes, true, 16, JSON_THROW_ON_ERROR) as $change) {
+            $changes = json_decode($batch->changes, true, 16, JSON_THROW_ON_ERROR);
+            PlanLimits::products(count(array_filter($changes, static fn(array $c): bool => ($c['set']['status'][1] ?? '') === 'archived' && self::read($c['type'], $c['id'], 'status') === 'archived')));
+            foreach ($changes as $change) {
                 $changed = false;
                 foreach ($change['set'] as $field => [$before, $after]) {
                     $current = self::read($change['type'], $change['id'], $field);

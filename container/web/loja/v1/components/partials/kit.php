@@ -1,6 +1,7 @@
 <?php
 use Source\Services\Shop\Bundles;
 use Source\Services\Shop\Catalog;
+use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Pricing;
 use Source\Services\Shop\Promotions;
@@ -11,7 +12,7 @@ $pix = Pricing::pixPercent();
 ?>
 <form class="kit" action="<?= url('/carrinho/kit') ?>" method="post" data-ajax data-kit data-percent="<?= (float)$kit->percent ?>" data-fixed="<?= $fixed ?>"><?= csrf_input() ?><input type="hidden" name="kit" value="<?= (int)$kit->id ?>">
     <ul class="kit__items"><?php foreach ($kit->products as $product): $first = Bundles::first($product); ?><li>
-        <?php if ($product->images): ?><img src="<?= image($product->images[0]->path, 400, 400) ?>" alt="" width="400" height="400" loading="lazy"><?php endif; ?>
+        <?php if ($product->images): ?><img src="<?= image($product->images[0]->path, 400, $high = Layouts::height($product->images[0]->path, 400)) ?>" alt="" width="400" height="<?= $high ?>" loading="lazy"><?php endif; ?>
         <?php if ((int)$product->id === ($here ?? 0)): ?><strong><?= $e($product->name) ?></strong><?php else: ?><a href="<?= url("/produto/{$product->slug}") ?>"><strong><?= $e($product->name) ?></strong></a><?php endif; ?>
         <?php if (count($product->variants) === 1): ?><input type="hidden" name="variants[<?= $product->id ?>]" value="<?= $first->id ?>"><small><?= $e(Catalog::optionsLabel($first->options)) ?></small><span class="price"><?= Money::format(Money::cents($first->price)) ?></span>
         <?php else: ?><label><span class="visually-hidden">Opção de <?= $e($product->name) ?></span><select name="variants[<?= $product->id ?>]"><?php foreach ($product->variants as $variant): ?><option value="<?= $variant->id ?>" data-cents="<?= Money::cents($variant->price) ?>" <?= $variant->id === $first->id ? 'selected' : '' ?> <?= $variant->available ? '' : 'disabled' ?>><?= $e(Catalog::optionsLabel($variant->options)) ?> · <?= Money::format(Money::cents($variant->price)) ?><?= $variant->available ? '' : ' (esgotado)' ?></option><?php endforeach; ?></select></label><?php endif; ?>
