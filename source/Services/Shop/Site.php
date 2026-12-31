@@ -63,6 +63,14 @@ final class Site
         return str_starts_with($path, CONF_UPLOAD_IMAGE_DIR . '/') ? (string)image($path, $width, $height) : self::asset($path);
     }
 
+    /** Largura e altura de uma imagem enviada ou do tema. @return ?array{0:int,1:int} */
+    public static function size(string $path): ?array
+    {
+        $root = str_starts_with($path, CONF_UPLOAD_IMAGE_DIR . '/') ? dirname(__DIR__, 3) . '/' . CONF_UPLOAD_DIR : moves_container_path('web', CONF_VIEW_THEMES) . '/assets';
+        $size = $path === '' ? false : @getimagesize("{$root}/{$path}");
+        return $size && $size[0] && $size[1] ? [$size[0], $size[1]] : null;
+    }
+
     /** @return array{items:?array,footer:array} */
     public static function defaultMenus(): array
     {

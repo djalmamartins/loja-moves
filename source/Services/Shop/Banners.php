@@ -142,7 +142,7 @@ final class Banners
     /** Altura para mostrar inteira, em 1920 de largura, uma arte do topo que já traz o texto. */
     public static function height(string $cover): int
     {
-        $size = @getimagesize(dirname(__DIR__, 3) . '/' . CONF_UPLOAD_DIR . "/{$cover}");
+        $size = Site::size($cover);
         // Mais alta que a medida padrão, a arte empurraria a loja para fora da tela; baixa demais, viraria uma tira.
         return $size ? max(480, min(850, (int)round(1920 * $size[1] / $size[0]))) : 850;
     }

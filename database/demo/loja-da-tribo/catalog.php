@@ -93,7 +93,6 @@ return [
     // As artes já trazem o texto e o botão: a imagem aparece inteira e vira o link.
     'slides' => [
         ['title' => 'Tribo que vive o real', 'button' => 'Ver produtos', 'link' => '/loja', 'uri' => 'tribo-real', 'content' => '', 'show_text' => 0, 'image' => 'tribo-slide-real.webp', 'image_mobile' => 'tribo-slide-real-celular.webp'],
-        ['title' => 'Tênis que contam histórias', 'button' => 'Ver coleção', 'link' => '/categoria/tenis', 'uri' => 'tribo-tenis', 'content' => '', 'show_text' => 0, 'image' => 'tribo-slide-tenis.webp', 'image_mobile' => 'tribo-slide-tenis-celular.webp'],
         ['title' => 'Tribo na pista: skate, tênis e streetwear', 'button' => 'Ver produtos', 'link' => '/categoria/skate', 'uri' => 'tribo-pista', 'content' => '', 'show_text' => 0, 'image' => 'tribo-slide-pista.webp', 'image_mobile' => 'tribo-slide-pista-celular.webp'],
     ],
     'rates' => [

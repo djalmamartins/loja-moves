@@ -41,7 +41,7 @@ final class HomePageTest extends ShopTestCase
         self::assertSame([false, true, true], array_slice(array_column($page['sections'], 'show'), 0, 3));
         self::assertSame('Quem somos', $page['sections'][0]['text']);
         self::assertSame(['Conheça a loja', '/p/sobre'], [$page['sections'][0]['button'], $page['sections'][0]['link']]);
-        self::assertSame(['latest', Store::profile('shelves.latest'), 'Recém-chegados'], [$page['sections'][2]['source'], $page['sections'][2]['count'], $page['sections'][2]['title']]);
+        self::assertSame(['latest', 5, 'Recém-chegados'], [$page['sections'][2]['source'], $page['sections'][2]['count'], $page['sections'][2]['title']]);
         $byId = array_column($page['sections'], null, 'id');
         self::assertSame([['truck', 'Só esta', '']], $byId['benefits']['items'], 'Vantagens removidas não voltam do perfil.');
         self::assertSame(array_column(Store::profile('banners'), 'image'), array_column($byId['banners']['items'], 'image'));

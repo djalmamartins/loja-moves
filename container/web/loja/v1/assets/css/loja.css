@@ -655,3 +655,13 @@ body.is-bare .site-header .wrap{display:flex;min-height:88px;gap:22px;padding-bl
 /* Vitrine da página inicial: a última fileira não fica com um buraco quando a tela mostra menos produtos por linha. */
 @media(max-width:900px){.grid--shelf>:last-child:nth-child(5),.grid--shelf>:last-child:nth-child(15){display:none}}
 @media(min-width:901px) and (max-width:1180px){.grid--shelf>:last-child:nth-child(5),.grid--shelf>:last-child:nth-child(10),.grid--shelf>:nth-last-child(2):nth-child(9){display:none}}
+
+/* Arte que já traz o texto no meio da página: mesma largura e mesmo acabamento dos atalhos de categoria. */
+.art{margin-top:64px}
+.art a{display:block;overflow:hidden;border-radius:var(--radius)}
+.art img{display:block;width:100%;height:auto;transition:transform .35s}
+.art a:hover img{transform:scale(1.02)}
+.site-footer__art{width:210px;height:auto;align-self:start}
+@media(min-width:901px) and (max-width:1180px){.site-footer .wrap:has(.site-footer__art) .site-footer__brand{grid-column:1/3}.site-footer__art{grid-area:1/3;width:190px}}
+@media(max-width:900px){.site-footer__art{max-width:100%;width:160px}}
+@media(max-width:900px){.art{margin-top:44px}}

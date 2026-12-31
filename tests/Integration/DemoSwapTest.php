@@ -93,10 +93,48 @@ final class DemoSwapTest extends ShopTestCase
 
         $page = HomePage::current();
         self::assertSame('Frete da casa', $page['texts']['topbar']);
-        self::assertCount(4, array_column($page['sections'], null, 'id')['banners']['items']);
-        self::assertSame(10, array_column($page['sections'], null, 'id')['latest']['count']);
+        $sections = array_column($page['sections'], null, 'id');
+        self::assertSame([true], array_column($sections['banners']['items'], 'whole'));
+        self::assertSame([5, true], [$sections['latest']['count'], $sections['latest']['carousel']]);
         self::assertNull(HomePage::draft());
         self::assertContains('Rascunho guardado na troca', array_column(HomePage::versions(), 'note'));
         self::assertStringNotContainsStringIgnoringCase('sneaker', json_encode([$page, Store::original()]));
+    }
+
+    public function testStoreAlreadySwappedGetsOnlyTheMiddleBannerAndKeepsWhatWasEdited(): void
+    {
+        Store::set('demo.troca', 'tribo-2026');
+        foreach (['tribo-real', 'tribo-tenis', 'tribo-pista'] as $i => $uri) {
+            Db::insert('slides', ['title' => $uri, 'uri' => $uri, 'content' => '', 'cover' => "images/demo/{$uri}.webp", 'link' => $i === 1 ? '/ofertas' : '/loja', 'status' => 'post', 'sort_order' => $i]);
+        }
+        $page = HomePage::current();
+        $mine = ['title' => 'Minha', 'link' => '/loja', 'image' => 'brand/loja-da-tribo/mural-1.webp'];
+        foreach ($page['sections'] as &$section) {
+            if ($section['id'] === 'banners') {
+                $section['items'] = [...array_map(static fn(string $name): array => ['title' => $name, 'text' => '', 'button' => '', 'link' => '/loja', 'image' => "brand/loja-da-tribo/chamada-{$name}.webp"], ['radical', 'moletons', 'asfalto', 'acessorios']), $mine];
+            } elseif ($section['id'] === 'featured') {
+                $section['title'] = 'Título dele';
+            } elseif ($section['id'] === 'latest') {
+                [$section['count'], $section['carousel']] = [10, false];
+            }
+        }
+        unset($section);
+        $page['texts']['topbar'] = 'Faixa dele';
+        HomePage::publish(HomePage::saveDraft($page, 0, 0), 0);
+        $page['texts']['topbar'] = 'Faixa do rascunho';
+        HomePage::saveDraft($page, 0, 0);
+
+        self::assertTrue(DemoSwap::outdated());
+        self::assertSame([], DemoSwap::adjust(0));
+        self::assertTrue(DemoSwap::done());
+
+        foreach ([[HomePage::current(), 'Faixa dele'], [HomePage::draft()->page, 'Faixa do rascunho']] as [$now, $topbar]) {
+            $sections = array_column($now['sections'], null, 'id');
+            self::assertSame(['brand/loja-da-tribo/chamada-tenis.webp', $mine['image']], array_column($sections['banners']['items'], 'image'));
+            self::assertSame(['/ofertas', true], [$sections['banners']['items'][0]['link'], $sections['banners']['items'][0]['whole']]);
+            self::assertSame([5, true, 'Título dele', $topbar], [$sections['latest']['count'], $sections['latest']['carousel'], $sections['featured']['title'], $now['texts']['topbar']]);
+        }
+        self::assertSame(['tribo-real', 'tribo-pista'], array_column(Db::all("SELECT uri FROM slides WHERE status='post' ORDER BY sort_order"), 'uri'));
+        self::assertSame([], HomePage::problems(HomePage::current()));
     }
 }

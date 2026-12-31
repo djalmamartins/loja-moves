@@ -50,12 +50,11 @@ return [
 
     /** Chamadas no meio da página inicial: título, texto, botão, endereço, imagem e tom do texto. */
     'banners' => [
-        ['title' => '#Ra / di / cal', 'text' => 'Sempre com você', 'button' => 'Ver skates', 'link' => '/categoria/skate', 'image' => 'brand/loja-da-tribo/chamada-radical.webp', 'tone' => 'light'],
-        ['title' => 'Moletom / da tribo', 'text' => '', 'button' => 'Ver moletons', 'link' => '/categoria/moletons', 'image' => 'brand/loja-da-tribo/chamada-moletons.webp', 'tone' => 'dark', 'script' => true],
-        ['title' => 'Da rua / para a pista', 'text' => '', 'button' => 'Ver camisetas', 'link' => '/categoria/camisetas', 'image' => 'brand/loja-da-tribo/chamada-asfalto.webp', 'tone' => 'dark', 'script' => true],
-        ['title' => 'Com / ple / te', 'text' => 'O seu rolê', 'button' => 'Ver acessórios', 'link' => '/categoria/acessorios', 'image' => 'brand/loja-da-tribo/chamada-acessorios.webp', 'tone' => 'light'],
+        ['title' => 'Tênis que contam histórias', 'link' => '/categoria/tenis', 'image' => 'brand/loja-da-tribo/chamada-tenis.webp', 'image_mobile' => 'brand/loja-da-tribo/chamada-tenis-celular.webp', 'whole' => true],
     ],
     'newsletter_image' => 'brand/loja-da-tribo/mural-tribo.webp',
+    /** Arte no lado direito do rodapé, enquanto a assinatura for a dos textos acima. */
+    'signature_image' => 'brand/loja-da-tribo/assinatura.webp',
 
     /** Fotos ao lado da hashtag. Sem esta lista, entram as fotos dos produtos. */
     'gallery' => [
@@ -67,8 +66,8 @@ return [
         ['image' => 'brand/loja-da-tribo/mural-6.webp', 'link' => '/categoria/skate'],
     ],
 
-    /** Quantos produtos cada vitrine da página inicial mostra: 5, 10 ou 15. */
-    'shelves' => ['featured' => 5, 'latest' => 10],
+    /** Vitrines da página inicial que ficam numa fileira só, passando para o lado quando não cabem. */
+    'carousels' => ['latest'],
 
     'benefits' => [
         ['truck', 'Frete grátis', 'acima de R$ 299,00'],

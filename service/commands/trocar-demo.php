@@ -9,7 +9,7 @@ declare(strict_types=1);
  *
  * Faça antes uma cópia do banco e da pasta storage. Os produtos antigos ficam arquivados, os banners antigos viram
  * rascunho e a página inicial de antes fica nas versões. Pedidos, pagamentos, entregas e configurações não mudam.
- * Roda uma vez só: depois de concluída, repetir o comando não muda nada.
+ * Numa loja já trocada, leva só os ajustes feitos depois na página inicial. Sem nada novo, repetir não muda nada.
  */
 if (PHP_SAPI !== 'cli') {
     exit(1);
@@ -36,6 +36,14 @@ $user = (int)Db::value('SELECT id FROM users WHERE level>=5 ORDER BY id LIMIT 1'
 if (!$user) {
     fwrite(STDERR, "Crie o administrador com install.php antes da troca. Nada foi mudado.\n");
     exit(1);
+}
+if (DemoSwap::outdated()) {
+    $notes = DemoSwap::adjust($user);
+    fwrite(STDOUT, "Página inicial ajustada: dois banners no topo, um no meio e uma fileira de lançamentos. A de antes está nas versões.\n");
+    foreach ($notes as $note) {
+        fwrite(STDOUT, "{$note}\n");
+    }
+    exit(0);
 }
 $folder = "{$root}/database/demo/" . Store::slug();
 $catalog = require "{$folder}/catalog.php";

@@ -14,7 +14,8 @@ namespace Source\Services\Shop;
 final class DemoSwap
 {
     private const DONE = 'demo.troca';
-    private const VERSION = 'tribo-2026';
+    private const FIRST = 'tribo-2026';
+    private const VERSION = 'tribo-2026-2';
 
     /** Começo do SKU dos produtos de exemplo anteriores e a categoria que os substitui. */
     private const OLD = [
@@ -25,7 +26,88 @@ final class DemoSwap
 
     public static function done(): bool
     {
-        return Db::value('SELECT value FROM shop_settings WHERE name=:n', ['n' => self::DONE]) === self::VERSION;
+        return self::version() === self::VERSION;
+    }
+
+    /** A troca foi feita antes de a página inicial ganhar o banner do meio. */
+    public static function outdated(): bool
+    {
+        return self::version() === self::FIRST;
+    }
+
+    private static function version(): ?string
+    {
+        return Db::value('SELECT value FROM shop_settings WHERE name=:n', ['n' => self::DONE]) ?: null;
+    }
+
+    /**
+     * Leva para a loja já trocada só o que mudou depois: o segundo banner do topo vai para o meio da página, no lugar das
+     * quatro chamadas, e os lançamentos ficam numa fileira. O resto da página, editado ou não, continua como está.
+     *
+     * @return list<string> o que não estava como o esperado e foi deixado em paz
+     */
+    public static function adjust(int $userId): array
+    {
+        return Db::transaction(static function () use ($userId): array {
+            $art = Store::original()['banners'][0];
+            $notes = [];
+            $slide = Db::one("SELECT * FROM slides WHERE uri='tribo-tenis' AND deleted_at IS NULL");
+            if ($slide) {
+                // Se a imagem ou o destino foram trocados no painel, valem os do painel.
+                if (!str_starts_with((string)$slide->cover, 'images/demo/')) {
+                    $art = ['image' => (string)$slide->cover, 'image_mobile' => (string)$slide->cover_mobile] + $art;
+                }
+                $art = ['title' => mb_substr((string)$slide->title, 0, 80), 'link' => $slide->link ?: $art['link']] + $art;
+                Db::update('slides', (int)$slide->id, ['status' => 'draft']);
+            }
+            $left = (int)Db::value("SELECT COUNT(*) FROM slides WHERE place='home' AND status='post' AND deleted_at IS NULL");
+            if ($left !== 2) {
+                $notes[] = "O topo ficou com {$left} banners publicados, e não 2.";
+            }
+            $draft = HomePage::draft();
+            HomePage::discard();
+            $page = self::middle(HomePage::current(), $art, $notes);
+            // A arte nova do rodapé acompanha a assinatura original.
+            $page['texts']['signature'] = Store::original()['texts']['signature'];
+            HomePage::publish(HomePage::saveDraft($page, 0, $userId), $userId);
+            if ($draft) {
+                $ignored = [];
+                $page = self::middle($draft->page, $art, $ignored);
+                $page['texts']['signature'] = Store::original()['texts']['signature'];
+                HomePage::saveDraft($page, 0, $userId);
+            }
+            Store::set(self::DONE, self::VERSION);
+            return $notes;
+        });
+    }
+
+    /** @param list<string> $notes */
+    private static function middle(array $page, array $art, array &$notes): array
+    {
+        $art += ['text' => '', 'button' => '', 'tone' => 'light', 'script' => false, 'whole' => true, 'image_mobile' => ''];
+        $placed = $shelf = false;
+        foreach ($page['sections'] as &$section) {
+            if ($section['type'] === 'banners') {
+                $kept = array_values(array_filter($section['items'], static fn(array $item): bool => !str_starts_with($item['image'], 'brand/loja-da-tribo/chamada-')));
+                if (!$placed && count($kept) < count($section['items'])) {
+                    $section['items'] = [$art, ...$kept];
+                    $section['show'] = $placed = true;
+                }
+            } elseif (!$shelf && $section['type'] === 'products' && $section['source'] === 'latest') {
+                $section['count'] = 5;
+                $section['carousel'] = $shelf = true;
+            }
+        }
+        unset($section);
+        if (!$placed) {
+            $at = array_search('products', array_column($page['sections'], 'type'), true);
+            array_splice($page['sections'], $at === false ? count($page['sections']) : $at + 1, 0, [['id' => 'meio' . bin2hex(random_bytes(4)), 'type' => 'banners', 'show' => true, 'items' => [$art]]]);
+            $notes[] = 'As quatro chamadas não estavam na página; o banner do meio entrou depois da primeira vitrine.';
+        }
+        if (!$shelf) {
+            $notes[] = 'A vitrine de lançamentos não estava na página.';
+        }
+        return $page;
     }
 
     /**
