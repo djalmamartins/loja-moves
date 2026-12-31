@@ -169,7 +169,7 @@ meu-layout/
   components/...          só as telas que mudam, com o mesmo caminho do v1
 ```
 
-Também aceita `photo` (altura dividida pela largura da foto de produto em pé; sem ela, produto, kits e carrinho cortam a foto em quadrado), `tiles` (quantos atalhos de categoria cabem na página inicial; o normal é 4) e, dentro de `kit`, `home` (as seções com que a página inicial de uma loja nova começa).
+Também aceita `varied` (na página inicial, o produto que já apareceu numa vitrine de cima vai para o fim da seguinte), `photo` (altura dividida pela largura da foto de produto em pé; sem ela, produto, kits e carrinho cortam a foto em quadrado), `tiles` (quantos atalhos de categoria cabem na página inicial; o normal é 4) e, dentro de `kit`, `home` (as seções com que a página inicial de uma loja nova começa).
 
 O `layout.php` devolve uma lista com `contract`, `name`, `segment`, `description`, `version`, `theme`, `fonts` e `families`. `theme` usa os mesmos nomes de `brand.theme` do perfil da loja. `families` acrescenta fontes às opções de Visual da loja. `contract` é o número de `Layouts::CONTRACT`: um layout feito para outro número não aparece na lista, em vez de quebrar a loja.
 

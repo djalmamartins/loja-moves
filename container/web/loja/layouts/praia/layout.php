@@ -13,6 +13,8 @@ return [
     'tiles' => 10,
     // Foto de produto em pé, duas partes de largura para três de altura, em toda a loja.
     'photo' => 1.5,
+    // Produto que já apareceu numa vitrine de cima vai para o fim da seguinte.
+    'varied' => true,
     'kit' => [
         'categories' => ['Biquínis' => ['Conjuntos', 'Tops', 'Calcinhas'], 'Maiôs' => [], 'Saídas de praia' => ['Vestidos', 'Saias e shorts'], 'Cangas' => [], 'Acessórios' => ['Chapéus', 'Bolsas', 'Óculos']],
         'options' => ['Tamanho' => ['PP', 'P', 'M', 'G', 'GG'], 'Cor' => ['Preto', 'Branco', 'Areia', 'Verde', 'Azul', 'Coral', 'Estampado']],
@@ -30,7 +32,6 @@ return [
             ['type' => 'video', 'shape' => 'tall', 'show' => ''],
             ['type' => 'banners', 'show' => ''],
             ['type' => 'products', 'title' => 'Mais vendidos', 'source' => 'sold', 'count' => 15, 'carousel' => 1],
-            ['type' => 'products', 'title' => 'Destaques', 'source' => 'featured', 'count' => 15, 'carousel' => 1],
             ['type' => 'testimonials', 'title' => 'Quem comprou'],
             ['type' => 'news', 'title' => 'Notícias', 'count' => 4],
             ['type' => 'gallery'],
