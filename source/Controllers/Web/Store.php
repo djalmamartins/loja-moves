@@ -200,18 +200,22 @@ class Store extends Base
 
     public function kits(): void
     {
-        $this->page('kits', ['title' => 'Kits', 'description' => 'Peças que combinam, com desconto quando você leva juntas.'], ['kits' => Layouts::quotes() ? [] : Bundles::available()]);
+        $this->page('kits', ['title' => 'Kits e conjuntos', 'description' => 'Peças que combinam, com desconto quando você leva juntas.'], ['kits' => Layouts::quotes() ? [] : Bundles::available()]);
     }
 
+    /** Com ?peca, a página abre com o produto marcado. Com ?trocar, com as peças do carrinho que vão ser trocadas. */
     public function kit(array $data): void
     {
-        $kit = Bundles::find((string)$data['slug']);
+        $product = is_string($_GET['peca'] ?? null) ? (int)$_GET['peca'] : 0;
+        $swap = is_string($_GET['trocar'] ?? null) ? array_slice(array_values(array_filter(array_map('intval', explode(',', $_GET['trocar'])))), 0, 6) : [];
+        $keep = $swap ? array_map(static fn(object $r): int => (int)$r->product_id, Db::all('SELECT product_id FROM shop_variants WHERE id IN (' . implode(',', $swap) . ')')) : [$product];
+        $kit = Layouts::quotes() ? null : Bundles::find((string)$data['slug'], true, $keep);
         if (!$kit) {
             $this->error(['errcode' => '404']);
             return;
         }
-        $image = $kit->image ?: ($kit->products[0]->images[0]->path ?? null);
-        $this->page('kit', ['title' => $kit->name, 'description' => $kit->description ?: CONF_SITE_DESC, 'image' => $image ? image($image, 1200, 1200) : null], ['kit' => $kit]);
+        $image = $kit->image ?: ($kit->slots ? $kit->slots[0]->products[0]->image : ($kit->products[0]->images[0]->path ?? null));
+        $this->page('kit', ['title' => $kit->name, 'description' => $kit->description ?: CONF_SITE_DESC, 'image' => $image ? image($image, 1200, 1200) : null], ['kit' => $kit, 'swap' => $swap, 'chosen' => Bundles::chosen($kit, $product, $swap)]);
     }
 
     public function alert(?array $data): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Source\Controllers\Studio;
 
+use Source\Services\Shop\Bundles;
 use Source\Services\Shop\Campaigns;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Coupons;
@@ -18,6 +19,8 @@ use Source\Support\Audit;
 class Marketing extends Shop
 {
     public const KIT_LIMIT = 6;
+    /** Partes de um conjunto montado pelo cliente. */
+    public const SLOT_LIMIT = 4;
 
     public function promotions(?array $data): void
     {
@@ -44,6 +47,10 @@ class Marketing extends Shop
                  FROM shop_bundle_items i JOIN shop_products p ON p.id=i.product_id WHERE i.bundle_id=:b ORDER BY i.position",
                 ['b' => $kit->id]
             );
+            $kit->slots = Bundles::slots((int)$kit->id);
+            foreach ($kit->slots as $slot) {
+                $slot->empty = !Bundles::choices($slot->categories);
+            }
         }
         echo $this->view->render('components/loja/promotions', $this->viewData('Promoções', 'loja-promocoes', $user, [
             'kits' => $kits, 'editing' => array_values(array_filter($kits, static fn(object $k): bool => (int)$k->id === (int)($_GET['editar'] ?? 0)))[0] ?? null,
@@ -164,11 +171,12 @@ class Marketing extends Shop
             throw new ShopException('Dê um nome ao kit.');
         }
         $percent = $this->percent($data['percent'] ?? null, true);
-        $products = array_slice(array_values(array_unique(array_filter(array_map('intval', (array)($data['products'] ?? []))))), 0, self::KIT_LIMIT);
-        if (count($products) < 2) {
+        $slots = ($data['kind'] ?? '') === 'choose' ? $this->slots($data) : [];
+        $products = $slots ? [] : array_slice(array_values(array_unique(array_filter(array_map('intval', (array)($data['products'] ?? []))))), 0, self::KIT_LIMIT);
+        if (!$slots && count($products) < 2) {
             throw new ShopException('Escolha pelo menos dois produtos diferentes.');
         }
-        if ((int)Db::value("SELECT COUNT(*) FROM shop_products WHERE status='active' AND id IN (" . implode(',', $products) . ')') !== count($products)) {
+        if ($products && (int)Db::value("SELECT COUNT(*) FROM shop_products WHERE status='active' AND id IN (" . implode(',', $products) . ')') !== count($products)) {
             throw new ShopException('Um dos produtos não está à venda.');
         }
         $row = ['name' => $name, 'percent' => $percent, 'description' => $this->text($data, 'description', 500) ?: null];
@@ -176,19 +184,41 @@ class Marketing extends Shop
         if ($image || !empty($data['remove_image'])) {
             $row['image'] = $image;
         }
-        $id = Db::transaction(static function () use ($id, $row, $name, $products): int {
+        $id = Db::transaction(static function () use ($id, $row, $name, $products, $slots): int {
             if ($id && Db::value('SELECT 1 FROM shop_bundles WHERE id=:id', ['id' => $id])) {
                 Db::update('shop_bundles', $id, $row);
                 Db::run('DELETE FROM shop_bundle_items WHERE bundle_id=:id', ['id' => $id]);
+                Db::run('DELETE FROM shop_bundle_slots WHERE bundle_id=:id', ['id' => $id]);
             } else {
                 $id = Db::insert('shop_bundles', $row + ['slug' => Catalog::uniqueSlug('shop_bundles', $name)]);
             }
             foreach ($products as $position => $product) {
                 Db::run('INSERT INTO shop_bundle_items (bundle_id, product_id, position) VALUES (:b, :p, :n)', ['b' => $id, 'p' => $product, 'n' => $position]);
             }
+            foreach ($slots as $position => $slot) {
+                Db::insert('shop_bundle_slots', $slot + ['bundle_id' => $id, 'position' => $position]);
+            }
             return $id;
         });
-        Audit::record('update', 'shop_bundles', $id, [], $row + ['products' => $products]);
+        Audit::record('update', 'shop_bundles', $id, [], $row + ['products' => $products, 'slots' => $slots]);
+    }
+
+    /** @return list<array{label:string,category_id:int}> partes do conjunto; sem nome, vale o da categoria */
+    private function slots(array $data): array
+    {
+        $names = array_column(Catalog::categories(), 'name', 'id');
+        $slots = [];
+        foreach (array_slice(array_filter((array)($data['slots'] ?? []), 'is_array'), 0, self::SLOT_LIMIT) as $row) {
+            $category = is_scalar($row['category'] ?? null) ? (int)$row['category'] : 0;
+            $label = $this->text($row, 'label', 60);
+            if (!$category && $label !== '') {
+                throw new ShopException("Escolha a categoria de {$label}.");
+            }
+            if ($category) {
+                $slots[] = ['label' => $label ?: mb_substr($names[$category] ?? throw new ShopException('Categoria não encontrada.'), 0, 60), 'category_id' => isset($names[$category]) ? $category : throw new ShopException('Categoria não encontrada.')];
+            }
+        }
+        return count($slots) > 1 ? $slots : throw new ShopException('Escolha a categoria de pelo menos duas partes.');
     }
 
     private function saveTier(array $data): void

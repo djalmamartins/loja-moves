@@ -7,6 +7,7 @@ Tudo começa desligado, menos as avaliações e o avise-me, que só aparecem qua
 | Desconto no Pix | Pagamentos | Até 50%, sobre os produtos. Só aparece se a loja aceitar Pix |
 | Parcelas sem juros | Pagamentos | Aparece ao lado do preço, com parcela mínima. Só com o Mercado Pago ligado. O juro sai do valor que a loja recebe |
 | Kits e compre junto | Promoções | De 2 a 6 produtos. Página própria em `/kits` e bloco na página de cada produto. Some quando uma peça esgota |
+| Conjunto que o cliente monta | Promoções | De 2 a 4 partes, cada uma ligada a uma categoria. Ver [abaixo](#conjunto-que-o-cliente-monta) |
 | Desconto progressivo | Promoções | Por quantidade ou valor, na loja toda ou numa categoria. O carrinho diz quanto falta para o próximo desconto |
 | Avaliações | Avaliações | Só quem recebeu o pedido avalia, uma vez por produto. Aparece depois de aprovada. O e-mail pedindo avaliação é opcional |
 | Avise-me quando chegar | Sempre ligado | Formulário na opção esgotada. O e-mail sai quando o estoque volta |
@@ -16,6 +17,20 @@ Tudo começa desligado, menos as avaliações e o avise-me, que só aparecem qua
 ## Contas
 
 Kit e desconto progressivo não somam: vale o maior. O cupom incide sobre o que sobra e o Pix sobre o que sobra do cupom. O frete não entra em nenhum. O frete grátis olha o total antes do desconto do Pix.
+
+## Conjunto que o cliente monta
+
+É um kit em que a loja escolhe as partes e o cliente escolhe a peça: qualquer top com qualquer calcinha, qualquer camiseta com qualquer bermuda. Em **Promoções**, no formulário de kit, marque "O cliente, uma peça de cada categoria". Produtos das subcategorias entram junto. Sem desconto (0%), o conjunto ajuda a combinar e não muda o preço.
+
+- Cada peça é um produto com estoque, preço e variações próprios. Quem vende o biquíni inteiro num cadastro só precisa cadastrar as partes para vendê-las em conjunto.
+- A página mostra até 60 peças com estoque por parte, primeiro as em destaque. Nada vem escolhido, a não ser quando só há uma opção, e faltando tamanho ou cor a compra para com um aviso. Isso vale também para os kits prontos.
+- O desconto vem do que está no carrinho, mesmo que o cliente não tenha passado pela página do conjunto. Cada unidade conta uma vez, e o cliente fica com a melhor combinação.
+- "Trocar uma peça", no carrinho, reabre o conjunto com as escolhas marcadas. Se a peça nova não tiver estoque, nada muda.
+- O pedido guarda as peças de cada conjunto. Elas aparecem para o cliente, no e-mail e no painel, e não mudam se o conjunto for excluído depois.
+- Se a categoria de uma parte for excluída, o conjunto sai da loja até ser corrigido.
+- No editor da página inicial, o conjunto aparece entre os destinos de botões e banners como "Kit: nome".
+
+Em loja já instalada, rode a migração 018 (`moveshop.php atualizar` na plataforma).
 
 ## Antes de ligar
 

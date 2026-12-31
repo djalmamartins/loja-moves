@@ -63,8 +63,13 @@ class Shopping extends Base
         $this->submit($data, function () use ($data): array {
             $this->sells();
             $cart = Cart::current();
-            $chosen = is_array($data['variants'] ?? null) ? $data['variants'] : [];
-            Bundles::addToCart((int)($data['kit'] ?? 0), $chosen, $cart);
+            $list = static fn(string $key): array => array_filter((array)($data[$key] ?? []), 'is_scalar');
+            $chosen = $list('variants');
+            $replace = array_slice(array_values(array_filter(array_map('intval', $list('replace')))), 0, Bundles::CHOICES);
+            Bundles::addToCart((int)($data['kit'] ?? 0), $chosen, $cart, $list('picked'), $replace);
+            if ($replace) {
+                return ['redirect' => url('/carrinho')];
+            }
             return ['count' => $cart->count(), 'added' => true, 'event' => $this->added(array_map('intval', array_values($chosen)), 1)];
         });
     }
