@@ -1,7 +1,7 @@
 /* Layout Moda praia. Entra depois de loja.css e só muda o que é dele. */
 @font-face{font-family:"Jost";src:url(fonts/jost.woff2) format("woff2");font-weight:100 900;font-display:swap}
 .wrap{width:min(1330px,100% - 48px)}
-.site-header .wrap,.site-footer .wrap,.benefits .wrap,main>.section.wrap,main>[data-section]>.section.wrap,.listing.wrap{width:min(1890px,100% - 30px)}
+.site-header .wrap,.site-footer .wrap,.benefits .wrap,.manifesto .wrap,main>.section.wrap,main>[data-section]>.section.wrap,.listing.wrap{width:min(1890px,100% - 30px)}
 .product~.section.wrap{width:min(1330px,100% - 48px)}
 body{font-weight:300}
 h1,h2,h3{letter-spacing:0;line-height:1.2}
@@ -12,7 +12,7 @@ b,strong{font-weight:500}
 .script{text-transform:none}
 
 /* Aviso que corre: repetido até encher a tela. Parado para quem pediu menos movimento. */
-.praia-notice{position:relative;overflow:hidden;background:var(--accent);color:var(--on-accent);font-size:.875rem;line-height:30px;white-space:nowrap}
+.praia-notice{position:relative;overflow:hidden;background:var(--primary);color:var(--on-primary);font-size:.875rem;line-height:30px;white-space:nowrap}
 .praia-notice__track{display:flex;width:max-content;animation:praia-notice 90s linear infinite}
 .praia-notice:hover .praia-notice__track{animation-play-state:paused}
 .praia-notice b{display:inline-block;padding-right:200px;font-weight:400}
@@ -191,6 +191,11 @@ a.card>span:last-child{font-size:.9rem;line-height:20px}
 .praia-banner p{margin:clamp(10px,1vw,19px) 0 0;font-size:clamp(1rem,1.1vw,1.32rem);line-height:1.3;text-wrap:balance}
 .praia-banner .button{min-height:40px;margin-top:clamp(14px,1.15vw,22px);padding-block:4px;font-size:clamp(1rem,1.04vw,1.25rem);line-height:1.2;text-transform:uppercase}
 
+/* Bloco de texto sobre a cor da marca: o botão inverte as cores dela, então aparece com qualquer paleta. */
+.manifesto .button{margin-top:26px;border-color:var(--on-primary);background:var(--on-primary);color:var(--primary)}
+.manifesto .button:hover{background:transparent;color:var(--on-primary)}
+.manifesto :focus-visible,.praia-floats :focus-visible{outline-color:var(--on-primary)}
+
 /* Quem comprou */
 .praia-voices{padding-top:32px;padding-inline:16px}
 .praia-voices .section__head{display:block;margin-bottom:24px}
@@ -306,7 +311,7 @@ legend,.freight>label,.fold summary,.quantity,.field{font-weight:400}
     .product{gap:40px}
 }
 @media(max-width:900px){
-    .wrap,.site-header .wrap,.site-footer .wrap,.benefits .wrap,main>.section.wrap,main>[data-section]>.section.wrap,.listing.wrap,.product~.section.wrap{width:calc(100% - 32px)}
+    .wrap,.site-header .wrap,.site-footer .wrap,.benefits .wrap,.manifesto .wrap,main>.section.wrap,main>[data-section]>.section.wrap,.listing.wrap,.product~.section.wrap{width:calc(100% - 32px)}
     .praia-notice b{padding-right:64px}
     .site-header .wrap{grid-template-columns:44px 44px minmax(0,1fr) 44px 44px;grid-template-rows:auto;gap:0;padding:8px 0}
     .site-header .icon-button{grid-row:1;min-width:44px}

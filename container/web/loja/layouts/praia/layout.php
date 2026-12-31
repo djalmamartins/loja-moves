@@ -36,7 +36,7 @@ return [
     ],
     // Entram por cima do perfil da loja. O que for salvo em Visual da loja tem precedência.
     'theme' => [
-        'primary' => '#000000', 'primary-dark' => '#2b2b2b', 'secondary' => '#000000', 'accent' => '#000000', 'on-primary' => '#ffffff', 'on-accent' => '#ffffff',
+        'primary' => '#000000', 'primary-dark' => '#2b2b2b', 'secondary' => '#000000', 'accent' => '#f0eefa', 'on-primary' => '#ffffff', 'on-accent' => '#111111',
         'ink' => '#111111', 'muted' => '#5c5c5c', 'line' => '#e6e6e6', 'paper' => '#ffffff', 'wash' => '#f4f3f1', 'footer' => '#000000', 'radius' => '0px',
         'body' => "'Jost', system-ui, sans-serif", 'display' => "'Jost', sans-serif", 'display-stretch' => '100%', 'display-weight' => '400', 'display-case' => 'none',
         'script' => "'Newsreader', Georgia, serif", 'script-weight' => '400', 'script-turn' => '0deg', 'script-size' => '1', 'hero-ink' => '#ffffff', 'hero-mark' => 'currentColor', 'hero-back' => 'transparent',

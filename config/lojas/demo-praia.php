@@ -11,7 +11,7 @@ return [
         'logo' => 'brand/demo-praia/logo.svg',
         'logo_dark' => 'brand/demo-praia/logo-escuro.svg',
         'symbol' => 'brand/demo-praia/simbolo.svg',
-        'theme' => ['primary' => '#000000', 'primary-dark' => '#2b2b2b', 'accent' => '#000000', 'on-primary' => '#ffffff', 'on-accent' => '#ffffff', 'ink' => '#111111', 'muted' => '#5c5c5c', 'line' => '#e6e6e6', 'paper' => '#ffffff', 'wash' => '#f4f3f1', 'footer' => '#000000', 'radius' => '0px'],
+        'theme' => ['primary' => '#000000', 'primary-dark' => '#2b2b2b', 'accent' => '#f0eefa', 'on-primary' => '#ffffff', 'on-accent' => '#111111', 'ink' => '#111111', 'muted' => '#5c5c5c', 'line' => '#e6e6e6', 'paper' => '#ffffff', 'wash' => '#f4f3f1', 'footer' => '#000000', 'radius' => '0px'],
         'site' => ['site_name' => 'Maré de Dentro', 'site_title' => 'Maré de Dentro: biquínis, maiôs e saídas de praia', 'site_desc' => 'Loja de exemplo do layout Moda praia.', 'mail_name' => 'Maré de Dentro'],
     ],
     'texts' => [
