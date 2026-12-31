@@ -14,6 +14,14 @@ use Source\Services\Shop\Store;
 
 final class SiteTest extends ShopTestCase
 {
+    public function testCompanyDataIsOptionalAndKeepsWhatTheFormDidNotSend(): void
+    {
+        self::assertSame(['store_legal_name' => '', 'store_hours' => ''], Site::company());
+        Site::saveCompany(['store_legal_name' => ' Loja <b>Exemplo</b>  Ltda ', 'store_hours' => 'Segunda a sexta, das 9h às 18h']);
+        Site::saveCompany(['store_hours' => '']);
+        self::assertSame(['store_legal_name' => 'Loja Exemplo Ltda', 'store_hours' => ''], Site::company());
+    }
+
     public function testUnsafeLinksAreRefused(): void
     {
         foreach (['javascript:alert(1)', '//outro.com', 'http://inseguro.com', '/a"onclick=', 'ofertas'] as $link) {

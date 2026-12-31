@@ -9,6 +9,7 @@ $asset = static fn(string $path): string => Layouts::asset($path);
 $e = static fn($value): string => htmlspecialchars((string)$value);
 $address = trim(CONF_SITE_ADDR_STREET . (CONF_SITE_ADDR_NUMBER ? ', ' . CONF_SITE_ADDR_NUMBER : '') . (CONF_SITE_ADDR_CITY ? ' - ' . CONF_SITE_ADDR_CITY . '/' . CONF_SITE_ADDR_STATE : ''));
 $document = preg_replace('/\D/', '', (string)Store::setting('store.document'));
+['store_legal_name' => $company, 'store_hours' => $hours] = Site::company();
 $whatsapp = CONF_SITE_WHATSAPP ? 'https://wa.me/55' . preg_replace('/\D/', '', CONF_SITE_WHATSAPP) : '';
 // O painel aceita o endereço completo ou só o nome do perfil.
 $profileUrl = static fn(string $site, string $value): string => $value === '' ? '' : $site . rawurlencode(ltrim(basename(rtrim($value, '/')), '@'));
@@ -24,7 +25,7 @@ $lines = static fn(string $text): string => implode('<br>', array_map($e, explod
 $measures = $tracking['ga4'] !== '' || $tracking['pixel'] !== '';
 $bare = !empty($bare) ? $bare : false;
 // O que o topo e o rodapé precisam, venham do padrão ou de um layout. $bare é a página só com o logo: o checkout ou, com o valor 'landing', uma landing page sem menu.
-$shared = compact('e', 'lines', 'link', 'menus', 'current', 'whatsapp', 'social', 'address', 'document', 'measures', 'bare');
+$shared = compact('e', 'lines', 'link', 'menus', 'current', 'whatsapp', 'social', 'address', 'document', 'company', 'hours', 'measures', 'bare');
 ?>
 <!doctype html>
 <html lang="pt-BR">

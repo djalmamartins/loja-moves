@@ -70,6 +70,25 @@ final class Site
         return count(array_diff(array_unique(array_map('strtolower', $fills[1])), ['none'])) === 1 ? self::asset($path) : '';
     }
 
+    /** Dados do rodapé que cada loja preenche se quiser: campo do formulário => chave e tamanho. */
+    private const COMPANY = ['store_legal_name' => ['store.legal_name', 120], 'store_hours' => ['store.hours', 120]];
+
+    /** Guarda a razão social e o horário de atendimento. Campo que não veio no formulário fica como está. */
+    public static function saveCompany(array $data): void
+    {
+        foreach (self::COMPANY as $field => [$key, $limit]) {
+            if (array_key_exists($field, $data)) {
+                Store::set($key, self::text($data[$field], $limit));
+            }
+        }
+    }
+
+    /** @return array{store_legal_name:string,store_hours:string} vazio quando a loja não preencheu */
+    public static function company(): array
+    {
+        return array_map(static fn(array $field): string => trim((string)Store::setting($field[0])), self::COMPANY);
+    }
+
     /** Imagem de fundo já no tamanho certo. As do tema saem como estão. */
     public static function picture(string $path, int $width, int $height): string
     {

@@ -286,6 +286,7 @@ a.card>span:last-child{font-size:.9rem;line-height:20px}
 .praia-end nav a,.praia-end__care a{display:block;padding:4px 0;font-size:.96rem;line-height:22px;text-decoration:none;overflow-wrap:anywhere}
 .praia-end__care a{display:flex;align-items:center;gap:10px}
 .praia-end nav a:hover,.praia-end__care a:hover{text-decoration:underline;text-underline-offset:4px}
+.praia-end__care p{max-width:26ch;margin:6px 0 0;color:var(--soft);font-size:.9rem;line-height:1.5}
 .praia-end__care svg{width:18px;height:18px;flex:none}
 .praia-end__pay{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:44px}
 .praia-end__pay h2{margin:0}
