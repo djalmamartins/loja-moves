@@ -2,6 +2,8 @@
 document.addEventListener("DOMContentLoaded", function () {
     let next = Date.now();
 
+    // Quem escuta a página (o editor da página inicial) sabe que a lista mudou.
+    const changed = function (list) { list.dispatchEvent(new CustomEvent("rows:change", {bubbles: true})); };
     const refresh = function (list) {
         const limit = Number(list.dataset.limit || 0);
         const add = list.parentElement.querySelector(":scope > [data-row-add]");
@@ -14,6 +16,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     };
     document.querySelectorAll("[data-rows]").forEach(refresh);
+    document.addEventListener("rows:refresh", function (event) { event.target.querySelectorAll("[data-rows]").forEach(refresh); refresh(event.target); });
 
     document.addEventListener("click", function (event) {
         const move = event.target.closest("[data-row-move]");
@@ -26,6 +29,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!other) return;
             up ? other.before(row) : other.after(row);
             refresh(row.parentElement);
+            changed(row.parentElement);
             (move.disabled ? row.querySelector("[data-row-move]:not(:disabled)") : move)?.focus();
             row.scrollIntoView({block: "nearest"});
         } else if (remove) {
@@ -34,6 +38,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const neighbour = row.nextElementSibling || row.previousElementSibling;
             row.remove();
             refresh(list);
+            changed(list);
             (neighbour?.querySelector("input:not([type=hidden]),select") || list.parentElement.querySelector(":scope > [data-row-add]"))?.focus();
         } else if (add) {
             const template = add.previousElementSibling;
@@ -42,6 +47,7 @@ document.addEventListener("DOMContentLoaded", function () {
             holder.innerHTML = template.innerHTML.replaceAll("__i__", String(next++));
             list.append(holder.content);
             refresh(list);
+            changed(list);
             list.lastElementChild.querySelector("input:not([type=hidden]):not([type=file]),select")?.focus();
         }
     });

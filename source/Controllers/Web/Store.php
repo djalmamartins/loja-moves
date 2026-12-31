@@ -12,6 +12,7 @@ use Source\Services\Shop\Cart;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Credits;
 use Source\Services\Shop\Db;
+use Source\Services\Shop\HomePage;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Promotions;
 use Source\Services\Shop\PurchaseRules;
@@ -33,14 +34,23 @@ class Store extends Base
 
     public function home(): void
     {
-        $featured = Catalog::listing(['featured' => true], 'novidades', 5)['items'];
-        $latest = Catalog::listing($featured ? ['featured' => false] : [], 'novidades', 5)['items'];
-        $this->page('home', ['path' => '/'], [
+        $this->showHome(HomePage::current());
+    }
+
+    /** O rascunho do editor dentro da loja. Só o painel chama: não conta visita nem mede nada. */
+    public function previewHome(array $page): void
+    {
+        $this->privatePage();
+        Profile::pretend($page['texts'], $page['picture'] ?: null);
+        $this->showHome($page, true);
+    }
+
+    private function showHome(array $page, bool $preview = false): void
+    {
+        $this->page('home', ['path' => '/', 'index' => !$preview, 'quiet' => $preview], [
             'slides' => (new AppSlides())->findSlide()->order('sort_order, id')->limit(6)->fetch(true) ?: [],
-            'featured' => $featured,
-            'latest' => $latest,
-            'photos' => array_slice(array_filter([...$latest, ...$featured], static fn(object $item): bool => (bool)$item->image), 0, 6),
-        ]);
+            'sections' => HomePage::ready($page), 'preview' => $preview, 'empty' => !Catalog::listing([], 'novidades', 1)['items'],
+        ] + ($preview ? ['tracking' => ['ga4' => '', 'pixel' => '', 'path' => '/', 'secret' => false, 'private' => true]] : []));
     }
 
     public function offers(): void

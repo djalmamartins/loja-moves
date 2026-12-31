@@ -47,6 +47,20 @@ final class Store
         return $value;
     }
 
+    /** O perfil como veio com a loja, sem as edições do painel. */
+    public static function original(): array
+    {
+        return self::load(self::slug());
+    }
+
+    /** Troca partes do perfil só nesta resposta, para a prévia do editor. Nada é gravado. */
+    public static function pretend(array $texts, ?string $picture): void
+    {
+        self::profile('texts');
+        self::$profile['texts'] = array_replace(self::$profile['texts'] ?? [], $texts);
+        self::$profile['newsletter_image'] = $picture;
+    }
+
     /** Aplica por cima do perfil o que foi editado no painel. */
     private static function customize(array $profile): array
     {

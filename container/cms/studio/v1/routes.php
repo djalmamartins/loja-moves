@@ -75,6 +75,7 @@ $route->get("/ops/{errcode}", "Studio:error");
 
 /** SITE */
 $route->group("/painel/site");
+$route->get("/inicio/previa", "Site:homePreview");
 foreach (["inicio" => "home", "menus" => "menus", "aparencia" => "appearance"] as $path => $action) {
     $route->get("/{$path}", "Site:{$action}");
     $route->post("/{$path}", "Site:{$action}");
