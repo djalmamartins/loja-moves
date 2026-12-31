@@ -1,0 +1,18 @@
+<?php
+use Source\Services\Shop\Landings;
+
+$this->layout('layouts/studio');
+$e = static fn($v): string => htmlspecialchars((string)$v);
+$states = ['on' => ['No ar', 'active'], 'off' => ['Fora do ar', ''], 'draft' => ['Rascunho', '']];
+$button = static fn(object $page, string $action, string $label, string $icon, string $confirm = ''): string => '<form method="post" action="' . url('/painel/site/landing-pages') . '">' . csrf_input() . '<input type="hidden" name="page_id" value="' . (int)$page->id . '"><button name="action" value="' . $action . '" title="' . $label . '" aria-label="' . $label . ' ' . $e($page->name) . '"' . ($confirm ? ' data-confirm-submit="' . $e($confirm) . '"' : '') . '><ion-icon name="' . $icon . '"></ion-icon></button></form>';
+?>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Loja virtual</p><h1 class="studio-page-title">Landing pages</h1><p class="studio-page-description">Páginas para uma campanha ou coleção, com endereço próprio para divulgar.</p></div></section>
+<section class="studio-panel"><header class="studio-panel-header"><div><h2 class="studio-panel-title">Nova página</h2><p>Ela começa em rascunho, com uma capa e uma vitrine.</p></div></header>
+    <form class="cms-new" method="post" action="<?= url('/painel/site/landing-pages') ?>"><?= csrf_input() ?><input type="hidden" name="action" value="create"><label class="studio-field studio-label">Nome<input class="studio-input" name="name" maxlength="80" placeholder="Volta às aulas" required></label><button class="studio-btn primary">Criar página</button></form></section>
+<section class="studio-panel cms-banners cms-landings"><header class="studio-panel-header"><div><h2 class="studio-panel-title">Suas páginas</h2></div></header>
+    <?php if (!$pages): ?><p class="loja-help">Nenhuma página ainda.</p><?php else: ?><div class="studio-table-wrap"><table class="studio-table"><thead><tr><th>Página</th><th>Acessos</th><th>Situação</th><th class="studio-table-action">Ações</th></tr></thead><tbody>
+    <?php foreach ($pages as $page): [$label, $tone] = $states[$page->state]; $edit = url("/painel/site/landing-pages/{$page->id}"); ?><tr>
+        <td><a href="<?= $edit ?>"><strong><?= $e($page->name) ?></strong></a><small><?php if ($page->state === 'on'): ?><a href="<?= $e(url(Landings::PATH . $page->slug)) ?>" target="_blank"><?= $e(Landings::PATH . $page->slug) ?></a><?php else: ?><?= $e($page->slug !== null ? Landings::PATH . $page->slug : 'Ainda não publicada') ?><?php endif; ?></small><?php if ($page->pending && $page->state !== 'draft'): ?><small>Há edições que ainda não foram publicadas.</small><?php endif; ?></td>
+        <td<?= $page->state === 'draft' ? ' class="no-date"' : '' ?>><?= number_format((int)$page->views, 0, ',', '.') ?> <?= (int)$page->views === 1 ? 'acesso' : 'acessos' ?></td><td><span class="loja-status <?= $tone ?>"><?= $label ?></span></td>
+        <td class="studio-table-action"><div class="studio-row-actions"><a href="<?= $edit ?>" title="Editar" aria-label="Editar <?= $e($page->name) ?>"><ion-icon name="create-outline"></ion-icon></a><?= $button($page, 'copy', 'Duplicar', 'copy-outline') ?><?php if ($page->state === 'on'): ?><?= $button($page, 'hide', 'Tirar do ar', 'eye-off-outline', "Tirar \"{$page->name}\" do ar? Quem abrir o endereço verá que a página não existe.") ?><?php elseif ($page->state === 'off'): ?><?= $button($page, 'show', 'Pôr no ar', 'eye-outline') ?><?php endif; ?><?= $button($page, 'remove', 'Apagar', 'trash-outline', "Apagar \"{$page->name}\"? Não dá para desfazer.") ?></div></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
+</section>

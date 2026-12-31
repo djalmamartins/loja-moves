@@ -10,6 +10,7 @@ use Source\Services\Shop\Catalog;
 use Source\Services\Shop\CheckoutLook;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\HomePage;
+use Source\Services\Shop\Landings;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Looks;
 use Source\Services\Shop\Payments;
@@ -30,46 +31,60 @@ class Site extends Studio
             $this->respond($data, fn(): array => $this->homeAction($data, (int)$user->id));
             return;
         }
-        $draft = HomePage::draft();
-        $page = $draft->page ?? HomePage::current();
-        echo $this->view->render('components/site/home', $this->viewData('Página inicial', 'site-inicio', $user, [
-            'page' => $page, 'draft' => $draft, 'versions' => HomePage::versions(), 'problems' => $draft ? HomePage::problems($page) : [],
-            'destinations' => Content::destinations(), 'categories' => Catalog::categories(),
-            'products' => Db::all("SELECT name, slug FROM shop_products WHERE status='active' ORDER BY name LIMIT 500"),
-        ]));
+        echo $this->view->render('components/site/home', $this->viewData('Página inicial', 'site-inicio', $user, $this->editor(null)));
     }
 
-    private function homeAction(array $data, int $userId): array
+    /** O que o editor de seções precisa. Sem landing page, é a página inicial. */
+    private function editor(?object $landing): array
     {
+        $id = (int)($landing->id ?? 0);
+        $draft = HomePage::draft($id);
+        $page = $draft->page ?? HomePage::current($id);
+        return [
+            'landing' => $landing, 'base' => $landing ? "/painel/site/landing-pages/{$id}" : '/painel/site/inicio',
+            'page' => $page, 'draft' => $draft, 'versions' => HomePage::versions($id), 'problems' => $draft ? HomePage::problems($page, $id) : [],
+            'destinations' => Content::destinations(), 'categories' => Catalog::categories(),
+            'products' => Db::all("SELECT name, slug FROM shop_products WHERE status='active' ORDER BY name LIMIT 500"),
+        ];
+    }
+
+    private function homeAction(array $data, int $userId, ?object $landing = null): array
+    {
+        $id = (int)($landing->id ?? 0);
         $revision = (int)$this->text($data, 'revision', 10);
-        $done = function (string $message): array {
+        $done = function (string $message) use ($id): array {
             $this->message->success($message)->flash();
-            return ['redirect' => url('/painel/site/inicio')];
+            return ['redirect' => url($id ? "/painel/site/landing-pages/{$id}" : '/painel/site/inicio')];
         };
         switch ($data['action']) {
             case 'image':
-                $path = $this->uploadedImage('image', 'pagina-inicial') ?? throw new ShopException('A imagem não chegou. Tente um arquivo menor.');
+                $path = $this->uploadedImage('image', $id ? 'landing-page' : 'pagina-inicial') ?? throw new ShopException('A imagem não chegou. Tente um arquivo menor.');
                 return ['path' => $path, 'src' => Content::picture($path, 600, 384)];
             case 'draft':
                 // O PHP corta formulários muito grandes sem avisar. Sem o último campo, salvar apagaria seções.
                 if (empty($data['complete'])) {
                     throw new ShopException('A página ficou grande demais para salvar. Remova uma seção e tente de novo.');
                 }
-                $page = HomePage::read($data);
-                return ['revision' => HomePage::saveDraft($page, $revision, $userId), 'problems' => HomePage::problems($page)];
+                $page = HomePage::read($data, $id > 0);
+                return ['revision' => HomePage::saveDraft($page, $revision, $userId, $id), 'problems' => HomePage::problems($page, $id), 'slug' => $page['meta']['slug'] ?? ''];
             case 'publish':
-                HomePage::publish($revision, $userId);
-                Audit::record('update', 'site_content', null, [], ['screen' => 'home', 'publicado' => true]);
-                return $done('Página inicial publicada.');
+                HomePage::publish($revision, $userId, $id);
+                Audit::record('update', 'site_content', $id ?: null, [], ['screen' => $id ? 'landing' : 'home', 'publicado' => true]);
+                return $done($id ? 'Página publicada em ' . Landings::PATH . Landings::find($id)->slug . '.' : 'Página inicial publicada.');
             case 'discard':
-                HomePage::discard();
-                return $done('Rascunho descartado. O editor voltou ao que está na loja.');
+                if ($landing && $landing->slug === null) {
+                    throw new ShopException('Esta página nunca foi publicada. Para desistir dela, apague na lista.');
+                }
+                HomePage::discard($id);
+                return $done('Rascunho descartado. O editor voltou ao que foi publicado.');
             case 'restore':
-                HomePage::restore((int)$this->text($data, 'version', 10), $revision, $userId);
+                HomePage::restore((int)$this->text($data, 'version', 10), $revision, $userId, $id);
                 return $done('A versão veio para o rascunho. Confira e publique.');
             case 'default':
-                HomePage::startOver($revision, $userId);
-                return $done('A página padrão veio para o rascunho. Confira e publique.');
+                if (!$id) {
+                    HomePage::startOver($revision, $userId);
+                    return $done('A página padrão veio para o rascunho. Confira e publique.');
+                }
         }
         throw new ShopException('Ação desconhecida.');
     }
@@ -78,6 +93,69 @@ class Site extends Studio
     {
         $this->guard('slides.manage');
         (new Store())->previewHome(HomePage::draft()->page ?? HomePage::current());
+    }
+
+    /** Lista das landing pages, com criar, copiar, tirar do ar e apagar. */
+    public function landings(?array $data): void
+    {
+        $user = $this->guard('slides.manage');
+        if (!empty($data['action'])) {
+            $this->respond($data, fn(): array => $this->landingAction($data, (int)$user->id));
+            return;
+        }
+        echo $this->view->render('components/site/landings', $this->viewData('Landing pages', 'site-landings', $user, ['pages' => Landings::all()]));
+    }
+
+    private function landingAction(array $data, int $userId): array
+    {
+        $home = '/painel/site/landing-pages';
+        $done = function (string $message, string $path, string $verb, int $id) use ($data): array {
+            Audit::record($verb, 'shop_landings', $id, [], ['acao' => $data['action']]);
+            $this->message->success($message)->flash();
+            return ['redirect' => url($path)];
+        };
+        if ($data['action'] === 'create') {
+            $id = Landings::create($this->text($data, 'name', 80), $userId);
+            return $done('Página criada em rascunho. Escolha a imagem da capa e publique quando estiver pronta.', "{$home}/{$id}", 'create', $id);
+        }
+        $landing = Landings::find((int)$this->text($data, 'page_id', 10)) ?? throw new ShopException('Esta página não existe mais. Atualize a tela.');
+        switch ($data['action']) {
+            case 'copy':
+                $id = Landings::copy($landing, $userId);
+                return $done('Cópia criada em rascunho.', "{$home}/{$id}", 'create', $id);
+            case 'show':
+            case 'hide':
+                Landings::show($landing, $data['action'] === 'show');
+                return $done($data['action'] === 'show' ? "\"{$landing->name}\" voltou ao ar." : "\"{$landing->name}\" saiu do ar.", $home, 'update', (int)$landing->id);
+            case 'remove':
+                Landings::remove($landing);
+                return $done('Página apagada.', $home, 'delete', (int)$landing->id);
+        }
+        throw new ShopException('Ação desconhecida.');
+    }
+
+    public function landing(?array $data): void
+    {
+        $user = $this->guard('slides.manage');
+        $landing = Landings::find((int)($data['id'] ?? 0));
+        if (!empty($data['action'])) {
+            $this->respond($data, fn(): array => $this->homeAction($data, (int)$user->id, $landing ?? throw new ShopException('Esta página foi apagada.')));
+            return;
+        }
+        if (!$landing) {
+            redirect('/painel/site/landing-pages');
+        }
+        echo $this->view->render('components/site/home', $this->viewData($landing->name, 'site-landings', $user, $this->editor($landing)));
+    }
+
+    public function landingPreview(array $data): void
+    {
+        $this->guard('slides.manage');
+        $landing = Landings::find((int)$data['id']);
+        if (!$landing) {
+            redirect('/painel/site/landing-pages');
+        }
+        (new Store())->previewLanding(HomePage::draft((int)$landing->id)->page ?? HomePage::current((int)$landing->id));
     }
 
     public function menus(?array $data): void

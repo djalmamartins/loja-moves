@@ -440,3 +440,9 @@ html .studio-v2 .cms-banners .studio-table{table-layout:fixed;min-width:0}
 .layout-card__actions{display:flex;flex-wrap:wrap;gap:8px}
 .studio-page-actions form{display:contents}
 @media(max-width:640px){.layout-stage .home-stage__bar{flex-direction:column;align-items:stretch}.layout-stage .home-stage__bar>div{overflow-x:auto}}
+
+/* Landing pages */
+.cms-new{display:grid;grid-template-columns:minmax(0,420px) auto;align-items:end;justify-content:start;gap:12px}
+.studio-v2 .cms-landings .studio-row-actions a{color:var(--studio-muted)}
+.cms-landings td small{display:block;overflow-wrap:anywhere}
+@media(max-width:760px){.cms-new{grid-template-columns:minmax(0,1fr)}}

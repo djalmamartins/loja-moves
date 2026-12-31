@@ -13,6 +13,8 @@ use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Credits;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\HomePage;
+use Source\Services\Shop\Landings;
+use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Promotions;
 use Source\Services\Shop\PurchaseRules;
@@ -20,6 +22,7 @@ use Source\Services\Shop\RateLimit;
 use Source\Services\Shop\Reviews;
 use Source\Services\Shop\Searches;
 use Source\Services\Shop\ShopException;
+use Source\Services\Shop\Site;
 use Source\Services\Shop\StockAlerts;
 use Source\Services\Shop\Store as Profile;
 use Source\Services\Shop\Suggestions;
@@ -50,7 +53,37 @@ class Store extends Base
         $this->page('home', ['path' => '/', 'index' => !$preview, 'quiet' => $preview], [
             'slides' => Banners::shown('home'),
             'sections' => HomePage::ready($page), 'preview' => $preview, 'empty' => !Catalog::listing([], 'novidades', 1)['items'],
-        ] + ($preview ? ['tracking' => ['ga4' => '', 'pixel' => '', 'path' => '/', 'secret' => false, 'private' => true]] : []));
+        ] + ($preview ? ['tracking' => self::SILENT] : []));
+    }
+
+    public function landing(array $data): void
+    {
+        $landing = Landings::live((string)$data['slug']);
+        if (!$landing) {
+            $this->error(['errcode' => '404']);
+            return;
+        }
+        if (!Layouts::previewing()) {
+            Landings::seen($landing);
+        }
+        $this->showLanding(HomePage::current((int)$landing->id));
+    }
+
+    /** O rascunho de uma landing page dentro da loja. Só o painel chama. */
+    public function previewLanding(array $page): void
+    {
+        $this->privatePage();
+        $this->showLanding($page, true);
+    }
+
+    private function showLanding(array $page, bool $preview = false): void
+    {
+        $sections = HomePage::ready($page);
+        $cover = array_values(array_filter(array_column($sections, 'slide')))[0]->cover ?? '';
+        $this->page('home', ['title' => $page['meta']['title'], 'path' => Landings::PATH . $page['meta']['slug'], 'index' => !$preview, 'quiet' => $preview]
+            + array_filter(['description' => $page['meta']['description'], 'image' => $cover !== '' ? Site::picture($cover, 1200, 630) : '']), [
+                'slides' => [], 'sections' => $sections, 'preview' => $preview, 'empty' => false, 'landing' => $page['meta'], 'bare' => $page['meta']['bare'] ? 'landing' : false,
+            ] + ($preview ? ['tracking' => self::SILENT] : []));
     }
 
     public function offers(): void
@@ -235,6 +268,9 @@ class Store extends Base
         }
         foreach (Db::all("SELECT uri, updated_at FROM pages WHERE status='post'") as $page) {
             $urls[] = ["/p/{$page->uri}", $page->updated_at];
+        }
+        foreach (Landings::published() as $landing) {
+            $urls[] = [Landings::PATH . $landing->slug, $landing->updated_at];
         }
         echo '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
         foreach ($urls as [$path, $date]) {
