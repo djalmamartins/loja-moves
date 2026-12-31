@@ -127,6 +127,13 @@ final class Layouts
         return $profile;
     }
 
+    /** A foto está em pé? Para o layout decidir entre preencher o quadro e mostrar a foto inteira. */
+    public static function upright(string $path): bool
+    {
+        static $known = [];
+        return $known[$path] ??= ($size = @getimagesize(dirname(__DIR__, 3) . '/' . CONF_UPLOAD_DIR . "/{$path}")) && $size[1] > $size[0] * 1.1;
+    }
+
     /** Na prévia de outro layout, o logo e a frase da loja valem, mas as cores salvas são as do layout mostrado. */
     public static function fitting(array $brand): array
     {
