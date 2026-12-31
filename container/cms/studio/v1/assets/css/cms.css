@@ -400,7 +400,7 @@ html .studio-v2 .cms-look-form .cms-block__body{padding:0}
 .cms-banner .cms-block__body{display:grid;gap:16px}
 .cms-banner .cms-block__body>*{margin:0}
 .cms-banner .cms-picture{max-width:none}
-.studio-v2 .cms-form .studio-check small,.cms-banner .studio-check small{display:block;margin-top:2px;color:var(--studio-muted);font-weight:400}
+.home-section .studio-check small,.studio-v2 .cms-form .studio-check small,.cms-banner .studio-check small{display:block;margin-top:2px;color:var(--studio-muted);font-weight:400}
 .cms-banner .cms-banner__text{display:grid;gap:16px}
 .cms-banner .cms-picture img{object-fit:contain}
 .cms-banner:has([name=place][value=home]:checked) [data-place]:not([data-place~=home]),.cms-banner:has([name=place][value=strip]:checked) [data-place]:not([data-place~=strip]),.cms-banner:has([name=place][value=category]:checked) [data-place]:not([data-place~=category]),.cms-banner:has([name=place][value=menu]:checked) [data-place]:not([data-place~=menu]),.cms-banner:not(:has([name=show_text]:checked)) .cms-banner__text{display:none}

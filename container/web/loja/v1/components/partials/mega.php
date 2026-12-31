@@ -9,9 +9,7 @@ use Source\Services\Shop\Site;
 $tabs = MegaMenu::tabs();
 // No automático, as subcategorias já estão no painel: os links ao lado ficam sem submenu.
 $quick = Site::links($menus['items'] ?? array_map(static fn(array $item): array => array_slice($item, 0, 2), Site::automatic()));
-// No celular, os que repetem uma categoria da sanfona ficam escondidos. Itens escolhidos pela loja aparecem sempre.
-$twins = $menus['items'] === null ? array_filter($quick, static fn(array $item): bool => in_array($item['path'], array_column($tabs, 'path'), true)) : [];
-$quick = array_diff_key($quick, $twins);
+// No celular, os que repetem uma categoria da sanfona ficam escondidos.
 $round = static fn(array $tab): string => '<span class="mega__photo">' . ($tab['image'] ? '<img src="' . image($tab['image'], 160, 160) . '" alt="" width="80" height="80" loading="lazy">' : '<b aria-hidden="true">' . $e(mb_strtoupper(mb_substr($tab['label'], 0, 1))) . '</b>') . '</span>';
 $down = '<svg aria-hidden="true"><use href="#i-down"/></svg>';
 ?>
@@ -25,5 +23,5 @@ $down = '<svg aria-hidden="true"><use href="#i-down"/></svg>';
         </div><?php if ($tab['banner']) $this->insert('components/partials/banner', ['banner' => $tab['banner']]); ?></div>
         <?php endforeach; ?>
     </div></div><?php endif; ?>
-    <div class="menu"><?php if ($twins): ?><div class="mega__twins"><?php foreach ($twins as $item) echo $link($item, $current); ?></div><?php endif; ?><?php $this->insert('components/partials/menu-links', ['items' => $quick, 'link' => $link, 'current' => $current, 'e' => $e]) ?></div>
+    <div class="menu"><?php foreach ($quick as $n => $item): $twin = MegaMenu::repeats($item, $tabs); ?><?= $twin ? '<div class="mega__twin">' : '' ?><?php $this->insert('components/partials/menu-links', ['items' => [$n => $item], 'link' => $link, 'current' => $current, 'e' => $e]) ?><?= $twin ? '</div>' : '' ?><?php endforeach; ?></div>
 </div></nav>

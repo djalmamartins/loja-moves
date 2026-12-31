@@ -8,6 +8,7 @@ use Source\Controllers\Web\Shopping;
 use Source\Controllers\Web\Store;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\CheckoutLook;
+use Source\Services\Shop\Db;
 use Source\Services\Shop\HomePage;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Looks;
@@ -34,6 +35,7 @@ class Site extends Studio
         echo $this->view->render('components/site/home', $this->viewData('Página inicial', 'site-inicio', $user, [
             'page' => $page, 'draft' => $draft, 'versions' => HomePage::versions(), 'problems' => $draft ? HomePage::problems($page) : [],
             'destinations' => Content::destinations(), 'categories' => Catalog::categories(),
+            'products' => Db::all("SELECT name, slug FROM shop_products WHERE status='active' ORDER BY name LIMIT 500"),
         ]));
     }
 

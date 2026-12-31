@@ -6,7 +6,7 @@ Fica em **Loja virtual, Página inicial**. À esquerda estão as seções; ao la
 
 - **Editar**: abra uma seção na lista ou clique nela na prévia. O rascunho é salvo sozinho, e a prévia acompanha.
 - **Ordem**: arraste pela alça ou use Subir e Descer.
-- **Adicionar e repetir**: são sete tipos de seção e até 20 seções. Só o carrossel de banners aparece uma vez.
+- **Adicionar e repetir**: são dez tipos de seção e até 20 seções. Só o carrossel de banners aparece uma vez.
 - **Esconder**: a chave ao lado do nome tira a seção da loja sem apagar o conteúdo.
 - **Publicar na loja**: só aqui o cliente vê a mudança. Se faltar uma imagem ou um endereço, o editor diz onde.
 - **Descartar**: volta ao que está na loja.
@@ -15,12 +15,17 @@ Fica em **Loja virtual, Página inicial**. À esquerda estão as seções; ao la
 | Seção | O que mostra |
 | --- | --- |
 | Banners do topo | O carrossel, com os banners da tela própria |
-| Vitrine de produtos | Em destaque, mais novos, em oferta ou de uma categoria, até 5 ou 10 |
+| Vitrine de produtos | Em destaque, mais novos, em oferta ou de uma categoria. Até 5, 10 ou 15 produtos, em grade ou em carrossel com setas |
 | Chamadas com imagem | Até seis imagens grandes com botão |
 | Atalhos de categoria | As categorias escolhidas ou as primeiras do menu |
+| Vídeo com produto | Até quatro vídeos do YouTube ou do Vimeo, deitados ou em pé, com o produto que aparece neles |
+| Depoimentos | As avaliações aprovadas com texto e nota 4 ou 5, ou textos escritos pela loja |
+| Notícias | Os três ou seis últimos textos do blog |
 | Texto | Título, parágrafo e botão |
 | Vantagens da loja | Até quatro frases com ícone |
 | Redes sociais e fotos | Hashtag e até seis fotos |
+
+O vídeo só é carregado do YouTube ou do Vimeo quando o cliente aperta o play; até lá aparece a capa, ou a foto do produto. Depoimentos e Notícias não têm texto de exemplo: sem avaliação aprovada ou sem publicação no blog, a seção não aparece na loja. Escreva só o que um cliente disse de verdade, com a autorização dele.
 
 A faixa do topo, a dica da busca, o cadastro de e-mails e a assinatura do rodapé ficam em **Em todas as páginas** e são publicados junto. Os banners do carrossel mudam na loja assim que são salvos, na tela deles.
 
