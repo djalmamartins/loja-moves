@@ -297,3 +297,85 @@ html .studio-app-site-inicio .studio-page-header .studio-eyebrow{display:none!im
 .cms-support__card:hover{border-color:var(--studio-primary)}
 .cms-support__card i{display:grid;width:42px;height:42px;flex:none;place-items:center;border-radius:8px;background:var(--studio-surface-soft);font-size:20px}
 .cms-support__card strong,.cms-support__card small{display:block}
+
+/* Alinhamento. Título, texto, campo e primeira coluna da tabela começam na mesma linha, a 20px da borda do cartão. */
+html .studio-v2{--pad:20px}
+html .studio-v2 .studio-panel>header,html .studio-v2 .studio-panel>footer{padding-inline:var(--pad)}
+html .studio-v2:not(.studio-app-dash,.studio-app-settings) .studio-panel:not(.studio-content-list,.studio-list-panel,.studio-tabular-panel,.studio-log-panel,.cms-form *)>header{margin:calc(-1*var(--pad)) calc(-1*var(--pad)) 16px}
+html .studio-v2 .cms-links,html .studio-v2 .cms-block__body{padding-inline:var(--pad)}
+html .studio-v2 .studio-settings-form>.studio-panel>*:not(header){margin-inline:var(--pad)}
+html .studio-v2 .studio-panel>header small,html .studio-v2 .studio-profile-menu>header small{font-weight:500;letter-spacing:0}
+.studio-v2 .studio-panel>.studio-table-wrap{width:auto}
+.studio-v2 .studio-panel:not(.studio-content-list,.studio-list-panel,.studio-tabular-panel)>.studio-table-wrap{margin-inline:calc(-1*var(--pad))}
+.studio-v2 .studio-panel:not(.studio-content-list,.studio-list-panel,.studio-tabular-panel)>header+.studio-table-wrap{margin-top:-16px}
+.studio-v2 .studio-panel:not(.studio-content-list,.studio-list-panel,.studio-tabular-panel)>.studio-table-wrap:first-child{margin-top:calc(-1*var(--pad))}
+.studio-v2 .studio-panel:not(.studio-content-list,.studio-list-panel,.studio-tabular-panel)>.studio-table-wrap:last-child{margin-bottom:calc(-1*var(--pad))}
+.studio-v2 .studio-panel>.studio-table-wrap+*{margin-top:14px}
+html .studio-v2 .studio-panel .studio-table th:first-child,html .studio-v2 .studio-panel .studio-table td:first-child{padding-left:var(--pad)}
+html .studio-v2 .studio-panel .studio-table th:last-child,html .studio-v2 .studio-panel .studio-table td:last-child{padding-right:var(--pad)}
+.studio-v2 .loja-variants th{padding-left:0}
+.studio-v2 .studio-panel>.studio-form{padding:0}
+html .studio-v2 .studio-report-grid>.studio-panel,html .studio-v2 .studio-notification-management>.studio-panel{margin-top:0}
+.studio-v2 .studio-message-history-list{padding-right:0}
+.studio-v2 .studio-panel legend{padding:0}
+.studio-v2 .studio-panel fieldset.loja-gap>legend{margin-bottom:10px}
+.studio-v2 .studio-check{align-items:flex-start}
+.studio-v2 .studio-check>input{flex:none;margin-top:.18em}
+.studio-v2 .cms-choice .studio-check,.studio-v2 .studio-list-toolbar .studio-check{align-items:center}
+.studio-v2 .studio-list-toolbar .studio-check>input{margin-top:0}
+.studio-v2 .studio-panel>.loja-help+form,.studio-v2 .studio-panel>.loja-help+.studio-btn,.studio-v2 .studio-panel>form+.loja-list,.studio-v2 .loja-states+.loja-help{margin-top:12px}
+.studio-v2 .loja-filters>label{display:grid;gap:6px}
+html .studio-v2 .loja-filters .studio-input,html .studio-v2 .loja-filters .studio-select{margin:0}
+.studio-v2 .loja-images label{display:grid;grid-template-columns:54px minmax(0,1fr)}
+.studio-v2 .loja-images label:has([type=checkbox]){grid-template-columns:auto 1fr}
+.studio-v2 .loja-images input:not([type=checkbox]){width:100%}
+html .studio-v2 input[type=file].studio-input{height:var(--studio-control);padding:4px;line-height:28px}
+.studio-v2 input[type=file].studio-input::file-selector-button{height:28px;margin:0 10px 0 0;padding:0 10px}
+.studio-v2 #studio-log-bulk{flex-wrap:nowrap;align-items:center;white-space:nowrap}
+
+/* Menu da conta: foto e ícones numa coluna só; nome, e-mail e itens começam no mesmo ponto. */
+.studio-v2 .studio-header-profile>.studio-profile-menu>header{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;justify-items:start;gap:12px;margin:0;padding:16px 16px 10px!important}
+.studio-v2 .studio-header-profile>.studio-profile-menu>header img{box-sizing:border-box;grid-row:auto;width:36px;height:36px;margin:0;border:0;border-radius:50%;background:var(--studio-field-bg);box-shadow:none}
+.studio-v2 .studio-header-profile>.studio-profile-menu>header span{min-width:0;max-width:100%}
+.studio-v2 .studio-header-profile>.studio-profile-menu>header strong,.studio-v2 .studio-header-profile>.studio-profile-menu>header small{overflow:hidden;margin:0;line-height:1.4;text-overflow:ellipsis;white-space:nowrap}
+.studio-v2 .studio-header-profile>.studio-profile-menu>nav{padding:0 6px 8px}
+.studio-v2 .studio-header-profile>.studio-profile-menu nav a{display:grid;grid-template-columns:36px minmax(0,1fr);min-height:46px;align-items:center;gap:12px;padding:5px 10px}
+.studio-v2 .studio-header-profile>.studio-profile-menu nav a>ion-icon{width:18px;height:18px;padding:9px;font-size:18px}
+
+/* Menu lateral: símbolo, loja, ícones e foto na mesma coluna; os textos também. */
+.studio-v2 .studio-store-card{margin-inline:0;padding-inline:9px}
+.studio-v2 .studio-store-card img,.studio-v2 .studio-account>summary img{width:24px;height:24px;margin-left:-2px}
+.studio-v2 .studio-store-card img{padding:2px}
+.studio-v2 .studio-store-card,.studio-v2 .studio-account>summary{gap:8px}
+@media(max-width:760px){
+    html .studio-v2 .studio-page-header>.studio-btn{align-self:flex-start;margin-left:0!important}
+    .studio-v2 .studio-page-header>form{align-self:flex-start;margin-left:0}
+    html .studio-v2 .studio-page-header .studio-report-head-actions{flex-direction:row}
+    html .studio-v2 .studio-content-list>header,html .studio-v2 .studio-list-panel>header,html .studio-v2 .studio-tabular-panel>header{align-items:stretch}
+    html .studio-v2 .studio-list-panel>header h2{text-align:left}
+    html .studio-v2 .studio-footer{padding-inline:14px}
+    .studio-v2 #studio-log-bulk{flex-wrap:wrap}
+    .home-editor{position:relative;overflow:hidden}
+}
+@media(max-width:480px){
+    html .studio-v2 .studio-panel .loja-lines td:nth-child(2){padding-left:var(--pad)}
+}
+.studio-v2 .studio-log-item .studio-log-level{flex-basis:92px}
+.studio-v2 .studio-topbar>.studio-menu{margin-left:-9px}
+.studio-v2 .studio-notification-guide{border-color:var(--studio-primary-line);background:var(--studio-primary-soft)}
+.studio-v2 .studio-notification-panel small{font-weight:500;letter-spacing:0}
+html .studio-v2 .studio-notification-panel>div>button.unread,html .studio-v2 .studio-notification-panel a.unread{background:var(--studio-primary-soft)}
+.studio-v2 .studio-account>div{padding-inline:3px}
+.studio-v2 .studio-account>div a{gap:12px;padding-inline:6px}
+.studio-v2 .studio-account>div ion-icon{flex:none;width:18px;font-size:18px}
+
+/* Perfil do usuário */
+html .studio-v2 .studio-user-profile-grid>.studio-panel{margin-top:0}
+.studio-v2 .studio-user-identity h2{display:block}
+@media(min-width:761px){.studio-v2 .studio-user-profile-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+@media(max-width:760px){
+    html .studio-v2 .studio-user-hero{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:18px;padding:var(--pad)}
+    .studio-v2 .studio-user-hero dl{display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+    .studio-v2 .studio-user-hero dl>div{padding:0;border:0}
+    .studio-v2 .studio-user-hero dd{overflow-wrap:anywhere}
+}
