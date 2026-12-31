@@ -24,10 +24,15 @@
         let current = Math.floor(reels.length / 2), timer;
         const place = (index, how) => {
             current = Math.max(0, Math.min(reels.length - 1, index));
-            reels.forEach((reel, i) => reel.classList.toggle("is-center", i === current));
-            arrows.forEach((arrow) => { arrow.hidden = reels.length < 2; arrow.disabled = Number(arrow.dataset.reel) < 0 ? current === 0 : current === reels.length - 1; });
-            const reel = reels[current];
-            row.scrollTo({ left: reel.offsetLeft + reel.offsetWidth / 2 - row.clientWidth / 2, behavior: how });
+            // Poucos vídeos, que cabem na tela: ficam no centro, do mesmo tamanho e sem setas.
+            const few = reels.length * 304 + 32 <= row.clientWidth || reels.length === 1;
+            row.classList.toggle("is-few", few);
+            reels.forEach((reel, i) => reel.classList.toggle("is-center", few || i === current));
+            arrows.forEach((arrow) => { arrow.hidden = few; arrow.disabled = Number(arrow.dataset.reel) < 0 ? current === 0 : current === reels.length - 1; });
+            if (few) return;
+            // Pela medida final: a largura ainda está mudando enquanto a fileira anda.
+            const style = getComputedStyle(row);
+            row.scrollTo({ left: current * (parseFloat(style.getPropertyValue("--reel")) + parseFloat(style.columnGap)), behavior: how });
         };
         arrows.forEach((arrow) => arrow.addEventListener("click", () => place(current + Number(arrow.dataset.reel), behavior)));
         // Ao parar de arrastar, o vídeo mais perto do meio vira o maior.
@@ -41,17 +46,6 @@
         }, { passive: true });
         new ResizeObserver(() => place(current, "auto")).observe(row);
     });
-
-    /* Os vídeos da loja tocam sem som enquanto estão à vista. Um toque pausa ou volta a tocar. */
-    const clips = $$(".praia-reel video"), stopped = new Set(calm ? clips : []);
-    const watch = new IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => {
-        if (isIntersecting && !stopped.has(target)) target.play().catch(() => {}); else target.pause();
-    }), { threshold: 0.4 });
-    clips.forEach((clip) => watch.observe(clip));
-    $$("[data-clip]").forEach((button) => button.addEventListener("click", () => {
-        const clip = button.previousElementSibling;
-        if (clip.paused) { stopped.delete(clip); clip.play().catch(() => {}); } else { stopped.add(clip); clip.pause(); }
-    }));
 
     const top = document.querySelector("[data-top]");
     addEventListener("scroll", () => { top.hidden = scrollY < 600; }, { passive: true });
