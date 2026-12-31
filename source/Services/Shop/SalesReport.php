@@ -59,6 +59,12 @@ final class SalesReport
         return new self($this->period, $this->from->modify("-{$this->days()} days"), $this->from->modify('-1 day'), $this->channel);
     }
 
+    /** O mesmo período sem os dias antes de $start, e de um canal só se pedido. Null quando não sobra nenhum dia. */
+    public function since(?\DateTimeImmutable $start, ?string $channel = null): ?self
+    {
+        return $start && $start > $this->to ? null : new self($this->period, $start ? max($this->from, $start) : $this->from, $this->to, $channel ?? $this->channel);
+    }
+
     /** @return array{sales:int,orders:int,average:int,pieces:int,discount:int,shipping:int} valores em centavos */
     public function totals(): array
     {

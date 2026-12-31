@@ -14,6 +14,6 @@ Ficam em **Loja virtual, Landing pages**. São páginas para uma campanha ou col
 - **Tirar do ar**: o endereço fica reservado e responde que a página não existe. **Pôr no ar** traz a última versão publicada.
 - **Duplicar**: copia o que está sendo editado para uma página nova, em rascunho.
 
-**Acessos** conta as aberturas da página publicada, sem os robôs conhecidos. A prévia não conta; a sua visita à página publicada, sim.
+**Acessos** conta as aberturas da página publicada, sem os robôs conhecidos nem quem está conectado com acesso ao painel. A prévia também não conta.
 
 As telas são as da página inicial: `components/home.php` e `components/home/`. A capa usa `components/home/hero.php`, então segue o desenho de cada layout.
