@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" style="--cms-accent:<?= cms('panel_accent') ?>;--cms-canvas:<?= cms('panel_canvas') ?>;--cms-menu:<?= cms('panel_menu') ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -16,8 +16,9 @@
     <aside class="studio-sidebar">
         <a class="studio-brand-v2" href="<?= url('/painel/dash') ?>">
             <img src="<?= themeStudio('/assets/images/' . cms('symbol'), 'default') ?>" alt="" width="34" height="34">
-            <span><?= htmlspecialchars(cms('name')) ?><small><?= htmlspecialchars(CONF_SITE_NAME) ?></small></span>
+            <span><?= htmlspecialchars(cms('name')) ?></span>
         </a>
+        <a class="studio-store-card" href="<?= url('/') ?>" target="_blank" title="Ver a loja"><img src="<?= htmlspecialchars(\Source\Services\Shop\Site::asset((string)\Source\Services\Shop\Store::profile('brand.symbol'))) ?>" alt="" width="26" height="26"><span><?= htmlspecialchars(CONF_SITE_NAME) ?><small>Ver a loja</small></span><ion-icon name="open-outline"></ion-icon></a>
         <?php
         $menu = \Source\Support\PanelMenu::visible(static fn(string $permission): bool => $user->can($permission), $app);
         $drawMenu = static function (bool $fixed) use ($menu, $app): void {
@@ -36,7 +37,7 @@
         ?>
         <nav class="studio-nav-v2" aria-label="Menu do painel"><?php $drawMenu(false); ?></nav>
         <nav class="studio-nav-v2 studio-nav-fixed" aria-label="Configurações do painel"><?php $drawMenu(true); ?></nav>
-        <div class="studio-sidebar-footer"><a href="<?= url('/') ?>" target="_blank"><ion-icon name="open-outline"></ion-icon><span>Ver a loja</span></a><a href="<?= url('/painel/sair') ?>"><ion-icon name="log-out-outline"></ion-icon><span>Sair</span></a></div>
+        <details class="studio-account"><summary title="Sua conta"><img src="<?= $user->photo() ? image($user->photo(), 160, 160) : themeStudio('/assets/images/avatar.jpg', 'default') ?>" alt="" width="34" height="34"><span><strong><?= htmlspecialchars($user->fullName()) ?></strong><small><?= htmlspecialchars((string)$user->email) ?></small></span><ion-icon name="chevron-expand-outline"></ion-icon></summary><div><a href="<?= url('/painel/user/' . $user->id) ?>"><ion-icon name="person-outline"></ion-icon>Minha conta</a><a href="<?= url('/painel/seguranca') ?>"><ion-icon name="lock-closed-outline"></ion-icon>Login em duas etapas</a><a href="<?= url('/painel/sair') ?>"><ion-icon name="log-out-outline"></ion-icon>Sair</a></div></details>
     </aside>
     <button class="studio-sidebar-backdrop" type="button" aria-label="Fechar menu"></button>
     <main class="studio-main" id="main-content" tabindex="-1">
@@ -107,6 +108,9 @@ studioNavGroups.forEach(group=>{
     // Navegadores antigos não conhecem o "name" do details, que deixa só um grupo aberto.
     group.addEventListener('toggle',()=>{if(group.open)studioNavGroups.forEach(other=>{if(other!==group)other.open=false})});
 });
+const studioAccount=document.querySelector('.studio-account');
+document.addEventListener('click',event=>{if(studioAccount?.open&&!studioAccount.contains(event.target))studioAccount.open=false});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&studioAccount?.open){studioAccount.open=false;studioAccount.querySelector('summary').focus()}});
 document.querySelector('.studio-nav-v2 a.active')?.scrollIntoView({block:'nearest'});
 const studioProfile=document.querySelector('.studio-header-profile');
 const studioToggleProfile=()=>{const open=!studioProfile?.classList.contains('open');studioProfile?.classList.toggle('open',open);studioProfile?.setAttribute('aria-expanded',String(open))};

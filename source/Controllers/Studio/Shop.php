@@ -490,7 +490,18 @@ class Shop extends Studio
         echo $this->view->render('components/loja/coupons', $this->viewData('Cupons', 'loja-cupons', $user, ['coupons' => Db::all('SELECT * FROM shop_coupons ORDER BY active DESC, id DESC')]));
     }
 
-    public function integrations(?array $data): void
+    public function payments(?array $data): void
+    {
+        $this->integrations($data, 'pagamentos');
+    }
+
+    public function deliveries(?array $data): void
+    {
+        $this->integrations($data, 'entregas');
+    }
+
+    /** Uma tela por assunto. Todas salvam pelo mesmo caminho. */
+    public function integrations(?array $data, string $screen = 'integracoes'): void
     {
         $user = $this->guard('shop.integrations');
         if (!empty($data['action'])) {
@@ -543,7 +554,8 @@ class Shop extends Studio
                 $stored["{$provider}_{$field}"] = !empty($credentials[$field]);
             }
         }
-        echo $this->view->render('components/loja/integrations', $this->viewData('Integrações', 'loja-integracoes', $user, [
+        echo $this->view->render('components/loja/integrations', $this->viewData(['pagamentos' => 'Pagamentos', 'entregas' => 'Entregas'][$screen] ?? 'Integrações', "loja-{$screen}", $user, [
+            'screen' => $screen,
             'stored' => $stored, 'rates' => Db::all('SELECT * FROM shop_shipping_rates ORDER BY position, id'),
             'mlConnected' => (new MercadoLivre())->connected(), 'mlNickname' => Secrets::get('mercadolivre')['nickname'] ?? '',
         ]));

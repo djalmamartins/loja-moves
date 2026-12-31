@@ -10,7 +10,7 @@ $cents = Money::cents($month->total);
 ?>
 <section class="studio-page-header"><div><p class="studio-eyebrow">Vendas</p><h1 class="studio-page-title">Visão da loja</h1><p class="studio-page-description">Vendas, pedidos para enviar e peças acabando.</p></div>
     <?php if ($user->can('shop.catalog')): ?><a class="studio-btn primary" href="<?= url('/painel/loja/produto') ?>"><ion-icon name="add-outline"></ion-icon>Novo produto</a><?php endif; ?></section>
-<?php if ($failedJobs): ?><p class="loja-note"><strong><?= $failedJobs ?> sincronização(ões) com falha.</strong> Veja o motivo em Log e confira as credenciais em Integrações.</p><?php endif; ?>
+<?php if ($failedJobs): ?><p class="loja-note"><strong><?= $failedJobs ?> sincronização(ões) com falha.</strong> Veja o motivo em Log e confira as credenciais em Pagamentos, Entregas ou Integrações.</p><?php endif; ?>
 <section class="loja-kpis">
     <a href="<?= url('/painel/loja/pedidos') ?>"><span>Vendas em 30 dias</span><strong><?= Money::format($cents) ?></strong></a>
     <a href="<?= url('/painel/loja/pedidos') ?>"><span>Pedidos pagos em 30 dias</span><strong><?= (int)$month->orders ?></strong></a>

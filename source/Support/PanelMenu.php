@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Source\Support;
 
 /**
- * Menu lateral do painel: dez linhas, cada uma com as próprias telas.
+ * Menu lateral do painel, separado em Gestão, Canais de venda e Geral.
  *
  * Item: chave da tela, endereço, nome e permissão. Um grupo "direct" abre a tela dele, sem lista; o "fixed" fica preso embaixo.
  */
@@ -21,7 +21,6 @@ final class PanelMenu
         'vendas' => ['label' => 'Vendas', 'icon' => 'receipt-outline', 'section' => 'Gestão', 'items' => [
             ['loja', '/painel/loja', 'Resumo de vendas', 'shop.orders'],
             ['loja-pedidos', '/painel/loja/pedidos', 'Pedidos', 'shop.orders'],
-            ['loja-carrinhos', '/painel/loja/carrinhos', 'Carrinhos e avisos', 'shop.marketing'],
         ]],
         'produtos' => ['label' => 'Produtos', 'icon' => 'shirt-outline', 'section' => 'Gestão', 'items' => [
             ['loja-produtos', '/painel/loja/produtos', 'Produtos', 'shop.catalog'],
@@ -30,7 +29,6 @@ final class PanelMenu
         ]],
         'clientes' => ['label' => 'Clientes', 'icon' => 'people-outline', 'section' => 'Gestão', 'items' => [
             ['loja-clientes', '/painel/loja/clientes', 'Clientes', 'users.manage'],
-            ['loja-novidades', '/painel/loja/novidades', 'Lista de e-mails', 'shop.marketing'],
             ['loja-atacado', '/painel/loja/atacado', 'Atacado', 'shop.marketing'],
         ]],
         'promocoes' => ['label' => 'Promoções', 'icon' => 'pricetags-outline', 'section' => 'Gestão', 'items' => [
@@ -39,26 +37,33 @@ final class PanelMenu
             ['loja-cupons', '/painel/loja/cupons', 'Cupons', 'shop.marketing'],
             ['loja-regras', '/painel/loja/regras', 'Regras de venda', 'shop.marketing'],
         ]],
+        'marketing' => ['label' => 'Marketing', 'icon' => 'megaphone-outline', 'section' => 'Gestão', 'items' => [
+            ['loja-carrinhos', '/painel/loja/carrinhos', 'Carrinhos e avisos', 'shop.marketing'],
+            ['loja-novidades', '/painel/loja/novidades', 'Lista de e-mails', 'shop.marketing'],
+            ['loja-emails', '/painel/loja/emails', 'Textos dos e-mails', 'shop.marketing'],
+        ]],
         'loja-virtual' => ['label' => 'Loja virtual', 'icon' => 'storefront-outline', 'section' => 'Canais de venda', 'items' => [
-            ['site-aparencia', '/painel/site/aparencia', 'Aparência', 'settings.manage'],
-            ['site-inicio', '/painel/site/inicio', 'Página inicial', 'slides.manage'],
+            ['site-aparencia', '/painel/site/aparencia', 'Visual da loja', 'settings.manage'],
             ['slides', '/painel/slides', 'Destaques', 'slides.manage'],
+            ['site-inicio', '/painel/site/inicio', 'Página inicial', 'slides.manage'],
             ['site-menus', '/painel/site/menus', 'Menus', 'pages.manage'],
-            ['pages', '/painel/pages', 'Páginas', 'pages.manage'],
-            ['blog', '/painel/blog/home', 'Blog', 'articles.manage'],
+            ['pages', '/painel/pages', 'Páginas internas', 'pages.manage'],
+            ['blog', '/painel/blog/home', 'Notícias', 'articles.manage'],
             ['faqs', '/painel/faqs', 'Perguntas frequentes', 'faqs.manage'],
             ['media', '/painel/media', 'Imagens', 'media.manage'],
         ]],
         'marketplaces' => ['label' => 'Marketplaces', 'icon' => 'git-network-outline', 'section' => 'Canais de venda', 'items' => [['loja-canais', '/painel/loja/canais', 'Mercado Livre', 'shop.integrations']]],
+        'pagamentos' => ['label' => 'Pagamentos', 'icon' => 'card-outline', 'section' => 'Geral', 'direct' => true, 'items' => [['loja-pagamentos', '/painel/loja/pagamentos', 'Pagamentos', 'shop.integrations']]],
+        'entregas' => ['label' => 'Entregas', 'icon' => 'cube-outline', 'section' => 'Geral', 'direct' => true, 'items' => [['loja-entregas', '/painel/loja/entregas', 'Entregas', 'shop.integrations']]],
         'integracoes' => ['label' => 'Integrações', 'icon' => 'extension-puzzle-outline', 'section' => 'Geral', 'direct' => true, 'items' => [['loja-integracoes', '/painel/loja/integracoes', 'Integrações', 'shop.integrations']]],
         'configuracoes' => ['label' => 'Configurações', 'icon' => 'settings-outline', 'section' => '', 'fixed' => true, 'items' => [
             ['settings', '/painel/settings', 'Dados da loja', 'settings.manage'],
             ['users', '/painel/users', 'Usuários', 'users.manage'],
-            ['loja-emails', '/painel/loja/emails', 'Textos dos e-mails', 'shop.marketing'],
             ['loja-enderecos', '/painel/loja/enderecos', 'Endereços antigos', 'shop.marketing'],
             ['notifications', '/painel/notifications', 'Avisos', 'notifications.manage'],
             ['system-logs', '/painel/system-logs', 'Registros', 'logs.view'],
         ]],
+        'atendimento' => ['label' => 'Atendimento', 'icon' => 'help-circle-outline', 'section' => '', 'direct' => true, 'fixed' => true, 'items' => [['atendimento', '/painel/atendimento', 'Atendimento', 'studio.access']]],
     ];
 
     /**

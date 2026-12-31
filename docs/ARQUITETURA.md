@@ -22,7 +22,7 @@
 
 **O perfil traz o padrão, o painel manda.** O arquivo do nicho define os valores iniciais. O que for salvo no painel fica em `shop_settings` e tem precedência.
 
-**A marca da loja não toca a do CMS.** O perfil e a tela Aparência mudam só a vitrine, os e-mails da loja e o logo no cartão de entrada. O painel lê a própria identidade de `config/cms.php`.
+**A marca da loja não toca a do CMS.** O perfil e a tela Visual da loja mudam só a vitrine, os e-mails da loja e o logo no cartão de entrada. O painel lê a própria identidade de `config/cms.php`.
 
 **Edições do site em linhas `site.*`.** Menus e aparência ficam em `shop_settings` e se combinam com o perfil. Voltar ao padrão apaga a linha. Um item de menu é `[nome, endereço]`; no topo pode ter um terceiro valor, a lista de subitens. No modo automático, as subcategorias aparecem dentro da categoria delas.
 

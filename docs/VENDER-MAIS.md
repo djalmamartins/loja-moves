@@ -4,8 +4,8 @@ Tudo começa desligado, menos as avaliações e o avise-me, que só aparecem qua
 
 | Recurso | Onde ligar | Como funciona |
 | --- | --- | --- |
-| Desconto no Pix | Integrações > Pagamento | Até 50%, sobre os produtos. Só aparece se a loja aceitar Pix |
-| Parcelas sem juros | Integrações > Pagamento | Aparece ao lado do preço, com parcela mínima. Só com o Mercado Pago ligado. O juro sai do valor que a loja recebe |
+| Desconto no Pix | Pagamentos | Até 50%, sobre os produtos. Só aparece se a loja aceitar Pix |
+| Parcelas sem juros | Pagamentos | Aparece ao lado do preço, com parcela mínima. Só com o Mercado Pago ligado. O juro sai do valor que a loja recebe |
 | Kits e compre junto | Promoções | De 2 a 6 produtos. Página própria em `/kits` e bloco na página de cada produto. Some quando uma peça esgota |
 | Desconto progressivo | Promoções | Por quantidade ou valor, na loja toda ou numa categoria. O carrinho diz quanto falta para o próximo desconto |
 | Avaliações | Avaliações | Só quem recebeu o pedido avalia, uma vez por produto. Aparece depois de aprovada. O e-mail pedindo avaliação é opcional |

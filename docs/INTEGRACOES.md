@@ -1,6 +1,6 @@
 # Integrações
 
-Tudo se cadastra em **Painel > Integrações**. As credenciais são guardadas cifradas.
+No painel: **Pagamentos** para o Mercado Pago e o Pix, **Entregas** para o Melhor Envio e o frete, **Integrações** para a medição e o Mercado Livre. As credenciais são guardadas cifradas.
 
 ## Situação de cada uma
 
@@ -30,7 +30,7 @@ Em **Integrações > Medição**, informe o código do Google Analytics 4 (`G-..
 ## Melhor Envio
 
 1. Crie a conta e gere o token. O ambiente de testes (`sandbox.melhorenvio.com.br`) tem conta e token próprios: comece por ele e marque a opção no painel.
-2. Preencha o CEP de origem e o CNPJ ou CPF em **Integrações**, e o endereço, o telefone e o e-mail da loja em **Configurações**. A etiqueta usa todos.
+2. Preencha o CEP de origem e o CNPJ ou CPF em **Entregas**, e o endereço, o telefone e o e-mail da loja em **Configurações**. A etiqueta usa todos.
 3. Marque as transportadoras. A Loja da Tribo começa com Jadlog .Package (econômica) e .Com (expressa).
 4. Peso e medidas de cada variação definem o preço, então cadastre os do pacote pronto.
 

@@ -188,11 +188,11 @@ final class MelhorEnvio implements LabelCarrier
             throw new ShopException('Complete os dados da loja em Configurações: ' . implode(', ', $missing) . '.');
         }
         if (!in_array(strlen($document), [11, 14], true)) {
-            throw new ShopException('Informe o CNPJ ou CPF do remetente em Integrações, na parte de Entrega.');
+            throw new ShopException('Informe o CNPJ ou CPF do remetente em Entregas.');
         }
         if ($commercial) {
             if (strlen($document) !== 14 || $register === '') {
-                throw new ShopException('O envio com nota fiscal precisa do CNPJ e da inscrição estadual da loja, em Integrações, na parte de Entrega.');
+                throw new ShopException('O envio com nota fiscal precisa do CNPJ e da inscrição estadual da loja, em Entregas.');
             }
             $from['state_register'] = $register;
         }

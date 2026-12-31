@@ -88,7 +88,7 @@ O `shop.php` precisa ficar sempre rodando: ele confirma pagamentos, sincroniza o
 
 O Moves CMS tem a mesma identidade em todas as lojas, e a marca de cada loja fica separada. Nome, versão, símbolo, logo e crédito do rodapé estão em `config/cms.php`. Trocar o nome ali muda o painel, a entrada e os e-mails. As imagens ficam em `container/cms/studio/v1/assets/images/moves/`.
 
-A marca da loja muda em **Aparência**, dentro do painel, sem mexer em código.
+A marca da loja muda em **Loja virtual > Visual da loja**, dentro do painel, sem mexer em código.
 
 ## Atualizar uma loja já instalada
 
