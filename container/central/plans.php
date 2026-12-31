@@ -1,0 +1,17 @@
+<header class="page__head"><div><h1>Planos</h1><p>Nome e preço ficam só aqui. Mudar um plano não cobra ninguém: a cobrança automática ainda não existe.</p></div></header>
+<div class="columns columns--wide">
+    <section class="card">
+        <?php if (!$plans): ?><p class="empty">Nenhum plano ainda. Crie o primeiro ao lado.</p><?php else: ?>
+        <table class="table"><thead><tr><th>Plano</th><th>Por mês</th><th>Lojas</th><th>Situação</th><th></th></tr></thead><tbody>
+        <?php foreach ($plans as $plan): ?><tr><td><strong><?= $e($plan->name) ?></strong><small><?= $e($plan->description) ?></small></td><td data-label="Por mês"><?= $money($plan->price) ?></td><td data-label="Lojas"><?= (int)$plan->shops ?></td><td data-label="Situação"><span class="status <?= $plan->active ? 'active' : '' ?>"><?= $plan->active ? 'À venda' : 'Guardado' ?></span></td><td class="table__go"><a class="button" href="/planos?editar=<?= (int)$plan->id ?>">Editar</a></td></tr><?php endforeach; ?>
+        </tbody></table><?php endif; ?>
+    </section>
+    <form class="card stack" method="post" action="/planos"><?= $csrf ?><input type="hidden" name="plan" value="<?= (int)($edit->id ?? 0) ?>">
+        <header class="card__head"><h2><?= $edit ? 'Editar plano' : 'Novo plano' ?></h2></header>
+        <label>Nome<input name="name" value="<?= $e($edit->name ?? '') ?>" maxlength="60" required></label>
+        <label>Preço por mês (R$)<input name="price" value="<?= $edit ? number_format((float)$edit->price, 2, ',', '.') : '' ?>" inputmode="decimal" placeholder="99,00" required></label>
+        <label>Descrição<input name="description" value="<?= $e($edit->description ?? '') ?>" maxlength="255"></label>
+        <label class="check"><input type="checkbox" name="active" value="1" <?= !$edit || $edit->active ? 'checked' : '' ?>>Oferecer para lojas novas</label>
+        <div class="actions"><button class="button primary">Salvar plano</button><?php if ($edit): ?><a class="button" href="/planos">Cancelar</a><?php endif; ?></div>
+    </form>
+</div>

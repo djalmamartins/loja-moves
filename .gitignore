@@ -16,6 +16,7 @@ storage/files/
 storage/images/
 storage/logs/
 storage/lojas/
+storage/plataforma/
 storage/output/
 storage/sessions/
 storage/temp/

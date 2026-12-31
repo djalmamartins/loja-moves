@@ -12,6 +12,8 @@ declare(strict_types=1);
  *   php service/commands/moveshop.php reativar --loja=pet-da-ana
  *   php service/commands/moveshop.php endereco --loja=pet-da-ana --endereco=www.petdaana.com.br [--principal]
  *   php service/commands/moveshop.php atualizar
+ *   php service/commands/moveshop.php equipe --email=voce@moves.com.br --nome="Seu nome"
+ *   php service/commands/moveshop.php atender [--loop]
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -23,6 +25,8 @@ require $root . '/source/Platform/load.php';
 use Source\Platform\Central;
 use Source\Platform\PlatformException;
 use Source\Platform\Provisioner;
+use Source\Platform\Requests;
+use Source\Platform\Team;
 use Source\Platform\Tenant;
 
 $options = [];
@@ -36,11 +40,6 @@ foreach (array_slice($argv, 2) as $argument) {
 $need = static fn(string $name): string => ($options[$name] ?? '') !== '' ? $options[$name] : throw new PlatformException("Faltou --{$name}=");
 $say = static function (string $line): void {
     fwrite(STDOUT, $line . PHP_EOL);
-};
-/** Roda um comando dentro de uma loja só. */
-$inside = static function (Tenant $tenant, string $script, array $arguments = []) use ($root): int {
-    $process = proc_open([PHP_BINARY, "{$root}/{$script}", ...$arguments], [STDIN, STDOUT, STDERR], $pipes, $root, ['LOJA' => $tenant->slug] + getenv());
-    return is_resource($process) ? proc_close($process) : 1;
 };
 
 try {
@@ -56,11 +55,7 @@ try {
             $cpf = $need('cpf');
             $model = ($options['modelo'] ?? '') ?: null;
             $tenant = $shops->create($need('loja'), $need('nome'), $need('email'), $need('endereco'), ($options['perfil'] ?? '') ?: 'nova-loja', $model);
-            $arguments = ["--marca={$options['nome']}", "--email={$options['email']}", "--cpf={$cpf}", ...($model ? ["--modelo={$model}"] : [])];
-            if ($inside($tenant, 'service/commands/install.php', $arguments) !== 0) {
-                throw new PlatformException("A criação parou no meio. A loja {$tenant->slug} segue fechada; corrija e rode o mesmo comando para continuar.");
-            }
-            $shops->status($tenant->slug, Tenant::ACTIVE);
+            $shops->open($tenant, $options['nome'], $options['email'], $cpf, $model);
             $say("Loja no ar: {$tenant->url()}");
             break;
         case 'listar':
@@ -70,12 +65,7 @@ try {
             break;
         case 'suspender':
         case 'reativar':
-            $from = $argv[1] === 'suspender' ? Tenant::ACTIVE : Tenant::SUSPENDED;
-            $current = array_column(array_map(static fn(Tenant $t): array => [$t->slug, $t->status], $shops->all()), 1, 0)[$need('loja')] ?? throw new PlatformException("Loja não encontrada: {$options['loja']}");
-            if ($current !== $from) {
-                throw new PlatformException($argv[1] === 'suspender' ? 'Só dá para suspender uma loja que está no ar.' : 'Só dá para reativar uma loja suspensa.');
-            }
-            $shops->status($options['loja'], $from === Tenant::ACTIVE ? Tenant::SUSPENDED : Tenant::ACTIVE);
+            $argv[1] === 'suspender' ? $shops->change($need('loja'), Tenant::ACTIVE, Tenant::SUSPENDED) : $shops->change($need('loja'), Tenant::SUSPENDED, Tenant::ACTIVE);
             $say($argv[1] === 'suspender' ? 'Loja suspensa. Nada foi apagado.' : 'Loja no ar de novo.');
             break;
         case 'endereco':
@@ -88,7 +78,7 @@ try {
             foreach ($shops->all() as $tenant) {
                 $say("== {$tenant->slug}");
                 // Uma loja com problema não impede as outras de atualizar.
-                if ($inside($tenant, 'service/commands/database-migrate.php', ['apply']) !== 0) {
+                if ($shops->inside($tenant, 'service/commands/database-migrate.php', ['apply'])[0] !== 0) {
                     $failed[] = $tenant->slug;
                 }
             }
@@ -96,8 +86,34 @@ try {
                 throw new PlatformException('Estas lojas não atualizaram: ' . implode(', ', $failed));
             }
             break;
+        case 'equipe':
+            $pdo = Central::admin();
+            $pdo->exec('USE `' . Central::name() . '`');
+            $password = (new Team($pdo))->invite($options['nome'] ?? '', $need('email'));
+            $say("Senha para o painel da Moves (anote agora, ela não aparece de novo): {$password}");
+            $say('Na primeira entrada, o painel pede para ligar o aplicativo autenticador do celular.');
+            break;
+        case 'atender':
+            $pdo = Central::admin();
+            $pdo->exec('USE `' . Central::name() . '`');
+            if ((int)$pdo->query("SELECT GET_LOCK('moveshop_atender_" . md5(Central::name()) . "', 0)")->fetchColumn() !== 1) {
+                $say('Os pedidos já estão sendo atendidos por outro processo.');
+                break;
+            }
+            // Só um atende por vez: o que ficou pela metade é de um processo que caiu.
+            $pdo->exec("UPDATE tenant_requests SET status='failed', message='O atendimento foi interrompido. Tente de novo.', finished_at=NOW() WHERE status='running'");
+            $started = time();
+            do {
+                while (Requests::serve($pdo, $shops)) {
+                }
+                if (isset($options['loop'])) {
+                    sleep(2);
+                }
+                // Reinicia de hora em hora para reler o .env e soltar memória e conexão.
+            } while (isset($options['loop']) && time() - $started < 3600);
+            break;
         default:
-            throw new PlatformException('Uso: php service/commands/moveshop.php [preparar|criar|listar|suspender|reativar|endereco|atualizar]');
+            throw new PlatformException('Uso: php service/commands/moveshop.php [preparar|criar|listar|suspender|reativar|endereco|atualizar|equipe|atender]');
     }
 } catch (Throwable $exception) {
     fwrite(STDERR, $exception->getMessage() . PHP_EOL);

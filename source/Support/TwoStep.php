@@ -15,8 +15,6 @@ use Source\Services\Shop\Store;
 final class TwoStep
 {
     public const REQUIRED = 'panel.two_step';
-    private const PERIOD = 30;
-    private const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
     public static function on(int $userId): bool
     {
@@ -41,11 +39,11 @@ final class TwoStep
         if ($row?->confirmed_at) {
             throw new ShopException('A segunda etapa já está ligada.');
         }
-        $key = $row ? Secrets::unseal($row->secret) : self::encode(random_bytes(20));
+        $key = $row ? Secrets::unseal($row->secret) : Totp::key();
         if (!$row) {
             Db::insert('user_two_step', ['user_id' => $userId, 'secret' => Secrets::seal($key)]);
         }
-        return ['key' => $key, 'uri' => 'otpauth://totp/' . rawurlencode("{$issuer}:{$account}") . '?' . http_build_query(['secret' => $key, 'issuer' => $issuer], '', '&', PHP_QUERY_RFC3986)];
+        return ['key' => $key, 'uri' => Totp::uri($issuer, $account, $key)];
     }
 
     /** @return list<string> códigos de reserva, mostrados uma vez só */
@@ -53,13 +51,13 @@ final class TwoStep
     {
         self::limit($userId);
         $row = Db::one('SELECT * FROM user_two_step WHERE user_id=:u AND confirmed_at IS NULL', ['u' => $userId]);
-        $step = $row ? self::match(Secrets::unseal($row->secret), $code) : null;
+        $step = $row ? Totp::match(Secrets::unseal($row->secret), $code) : null;
         if (!$step) {
             throw new ShopException('O código não confere. Veja se o relógio do celular está certo.');
         }
         $codes = [];
         for ($i = 0; $i < 8; $i++) {
-            $codes[] = substr($raw = strtolower(self::encode(random_bytes(7))), 0, 5) . '-' . substr($raw, 5, 5);
+            $codes[] = substr($raw = strtolower(Totp::encode(random_bytes(7))), 0, 5) . '-' . substr($raw, 5, 5);
         }
         Db::run('UPDATE user_two_step SET confirmed_at=NOW(), last_step=:s, recovery_json=:r WHERE user_id=:u', ['s' => $step, 'r' => json_encode(array_map(self::hash(...), $codes)), 'u' => $userId]);
         self::pass($userId);
@@ -75,7 +73,7 @@ final class TwoStep
             if (!$row) {
                 return false;
             }
-            $step = self::match(Secrets::unseal($row->secret), $code);
+            $step = Totp::match(Secrets::unseal($row->secret), $code);
             if ($step) {
                 return Db::run('UPDATE user_two_step SET last_step=:s WHERE user_id=:u AND last_step<:s', ['s' => $step, 'u' => $userId])->rowCount() === 1;
             }
@@ -105,23 +103,7 @@ final class TwoStep
 
     public static function code(string $key, int $step): string
     {
-        $hash = hash_hmac('sha1', pack('J', $step), self::decode($key), true);
-        $offset = ord($hash[19]) & 0x0f;
-        $number = unpack('N', substr($hash, $offset, 4))[1] & 0x7fffffff;
-        return str_pad((string)($number % 1000000), 6, '0', STR_PAD_LEFT);
-    }
-
-    /** Aceita o código anterior e o seguinte, para relógios um pouco fora de hora. */
-    private static function match(string $key, string $code): ?int
-    {
-        $code = preg_replace('/\s+/', '', $code);
-        $now = intdiv(time(), self::PERIOD);
-        foreach ([$now, $now - 1, $now + 1] as $step) {
-            if (hash_equals(self::code($key, $step), $code)) {
-                return $step;
-            }
-        }
-        return null;
+        return Totp::code($key, $step);
     }
 
     private static function limit(int $userId): void
@@ -139,17 +121,5 @@ final class TwoStep
     private static function hash(string $code): string
     {
         return hash_hmac('sha256', 'two-step|' . preg_replace('/[^a-z0-9]/', '', strtolower($code)), (string)getenv('APP_KEY'));
-    }
-
-    private static function encode(string $bytes): string
-    {
-        $bits = implode('', array_map(static fn(string $b): string => str_pad(decbin(ord($b)), 8, '0', STR_PAD_LEFT), str_split($bytes)));
-        return implode('', array_map(static fn(string $five): string => self::ALPHABET[bindec(str_pad($five, 5, '0'))], str_split($bits, 5)));
-    }
-
-    private static function decode(string $key): string
-    {
-        $bits = implode('', array_map(static fn(string $c): string => str_pad(decbin((int)strpos(self::ALPHABET, $c)), 5, '0', STR_PAD_LEFT), str_split($key)));
-        return implode('', array_map(static fn(string $byte): string => chr(bindec($byte)), str_split(substr($bits, 0, intdiv(strlen($bits), 8) * 8), 8)));
     }
 }

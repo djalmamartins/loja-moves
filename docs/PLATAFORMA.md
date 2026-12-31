@@ -45,7 +45,22 @@ Guarde uma cópia da `PLATFORM_KEY` fora do servidor. Sem ela, as senhas e chave
 
 Opcionais: `PLATFORM_DB_HOST` e `PLATFORM_DB_PORT`, `PLATFORM_DB_PREFIX` (começo do nome dos bancos, `moveshop_`) e `PLATFORM_DB_CLIENT` (de onde os usuários de banco podem entrar, `%`).
 
-## Criar uma loja
+## Painel da Moves
+
+Todas as lojas numa tela, num endereço só da Moves. Lista com busca e filtros, loja nova, suspender e reativar, endereços, planos e histórico de quem mudou o quê. Para ligar:
+
+1. No `.env`, `PLATFORM_HOST=endereço do painel`. Opcional: `PLATFORM_STORES_DOMAIN`, o domínio em que as lojas novas nascem, usado só para sugerir o endereço.
+2. `php service/commands/moveshop.php preparar`
+3. `php service/commands/moveshop.php equipe --email=voce@exemplo.com --nome="Seu nome"`, que mostra a senha uma vez. Rodar de novo para a mesma pessoa troca a senha e pede o celular outra vez: é assim que se recupera o acesso.
+4. Deixe rodando, com o usuário do servidor web: `php service/commands/moveshop.php atender --loop`. Ele se encerra a cada hora para reler a configuração, então precisa de um supervisor que o reinicie.
+
+A entrada pede sempre senha e código do celular. O painel não cria nem fecha loja sozinho: ele anota o pedido, e `atender` executa, fora do servidor web. O usuário de banco do painel não lê senha nem chave de loja e não alcança banco de lojista.
+
+Loja criada pelo painel não tem senha inicial. A ficha mostra, uma vez, um link válido por sete dias em que o lojista escolhe a senha dele. O envio do link ainda é por sua conta.
+
+Os planos guardam nome, preço e descrição, e começam vazios. São só anotação: nada é cobrado e nenhum limite é aplicado ainda. Layouts pagos também ainda não têm liberação por loja.
+
+## Criar uma loja pelo comando
 
 ```bash
 php service/commands/moveshop.php criar --loja=pet-da-ana --nome="Pet da Ana" \
@@ -80,4 +95,4 @@ Todos os domínios apontam para a mesma pasta. No Apache, um `VirtualHost` padr�
 
 ## Testes
 
-`php tests/run.php --testsuite platform` cria duas lojas de verdade e tenta passar de uma para a outra por endereço, sessão, banco, chave e arquivo. Precisa de um usuário de banco que possa criar bancos e usuários; sem ele, é pulado. O teste usa o servidor embutido do PHP, então mudanças no `.htaccess` precisam ser conferidas num Apache.
+`php tests/run.php --testsuite platform` cria duas lojas de verdade e tenta passar de uma para a outra por endereço, sessão, banco, chave e arquivo. Também entra no painel da Moves, cria e suspende uma loja por ele e confere o que o painel não alcança. Precisa de um usuário de banco que possa criar bancos e usuários; sem ele, é pulado. O teste usa o servidor embutido do PHP, então mudanças no `.htaccess` precisam ser conferidas num Apache.

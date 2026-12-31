@@ -13,7 +13,7 @@ RewriteRule ^storage/(?:backups|cache|cert|database|logs|sessions|temp|tmp)(?:/|
 # Várias lojas: só as fotos saem direto, e só no endereço da própria loja. O marcador em hosts/ é criado com o endereço.
 RewriteCond %{DOCUMENT_ROOT}/storage/lojas/$1/hosts/%{SERVER_NAME} -f
 RewriteRule ^storage/lojas/([a-z0-9-]+)/(?:images|medias)/ - [S=1]
-RewriteRule ^storage/lojas(?:/|$) - [F,L,NC]
+RewriteRule ^storage/(?:lojas|plataforma)(?:/|$) - [F,L,NC]
 # Só o index.php executa. Telas do tema e arquivos enviados nunca rodam direto.
 RewriteRule ^(?:container|organic|storage)/.*\.(?:php\d?|phtml|phar)$ - [F,L,NC]
 
