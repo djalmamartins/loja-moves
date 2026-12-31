@@ -163,4 +163,20 @@ final class LayoutsTest extends ShopTestCase
         self::assertStringEndsWith('/painel/atendimento', $ask([]));
         self::assertSame('https://wa.me/5531999990000?text=Quero%20o%20Pronto', $ask(['support_whatsapp' => '(31) 99999-0000']));
     }
+
+    public function testFreeLayoutsAreComplete(): void
+    {
+        foreach (['tecnologia', 'moda'] as $slug) {
+            self::assertArrayHasKey($slug, Layouts::all());
+            $folder = dirname(__DIR__, 2) . "/container/web/loja/layouts/{$slug}";
+            self::assertFileExists("{$folder}/assets/capa.webp");
+            foreach (Layouts::all()[$slug]['fonts'] as $font) {
+                self::assertFileExists("{$folder}/assets/fonts/{$font}");
+            }
+            Layouts::publish($slug);
+            self::assertSame($slug, Layouts::active());
+        }
+        self::assertSame('tecnologia', Layouts::previous());
+        self::assertFalse(Layouts::upright('images/nao-existe.webp'));
+    }
 }

@@ -15,15 +15,20 @@ Um layout troca as telas, as cores e as fontes da vitrine. Produtos, textos, men
 | Layout | Para | O que muda |
 | --- | --- | --- |
 | Tecnologia | Eletrônicos, informática e games | Busca grande no topo, oferta ao lado do destaque, botão de compra no cartão, ficha técnica aberta e quadro de compra ao lado da foto |
+| Moda e acessórios | Roupas, bolsas, joias e acessórios | Logo no centro, destaque de ponta a ponta, vitrine com uma peça grande, chamadas em faixas, fotos em pé sem fundo nem botão |
 
 ![Layout Tecnologia](imagens/layout-tecnologia.jpg)
+
+![Layout Moda e acessórios](imagens/layout-moda.jpg)
 
 Cada um tem uma loja de exemplo, com marca e produtos fictícios. Em uma instalação nova, com banco vazio, use o perfil no `.env` e carregue o catálogo:
 
 ```bash
-STORE_PROFILE=demo-tecnologia
+STORE_PROFILE=demo-tecnologia   # ou demo-moda
 php service/commands/install.php --demo --email=voce@loja.com --cpf=00000000000
 ```
+
+No Moda, use fotos em pé, de 900 x 1200. Se todas as fotos da loja forem quadradas, os quadros também ficam quadrados.
 
 A chave `layout` do perfil diz com que layout a loja nasce. As fotos são modelos 3D feitos para a Moveshop.
 
