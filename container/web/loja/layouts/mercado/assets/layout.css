@@ -1,0 +1,41 @@
+/* Estrutura Mercado: compra rápida. Entra depois de estrutura.css. */
+.shop-top{background:var(--primary);color:var(--on-primary)}
+.shop-nav{border-bottom:1px solid var(--line);background:var(--paper)}
+.shop-top :focus-visible{box-shadow:none}
+
+.hero--split{width:min(1360px,100% - 48px);margin:24px auto 0;border-radius:calc(var(--radius)*1.6)}
+.hero--split .hero__slide{min-height:380px}
+
+.shortcuts a{text-align:center}
+.shortcuts span{width:min(112px,100%);aspect-ratio:1;margin:0 auto 12px;border-radius:50%}
+.shortcuts strong{font-size:.95rem}
+
+/* Cartão: preço primeiro, botão de adicionar sempre à mão */
+.grid{gap:16px}
+.card{flex-direction:column;border:1px solid var(--line);background:var(--paper)}
+.card:hover{border-color:var(--primary)}
+.card>a{padding:10px 12px 12px}
+.card__image{margin-bottom:14px;border-radius:calc(var(--radius)*.7);background:var(--wash)}
+.card .price{display:flex;flex-direction:column;margin-bottom:8px;font-size:1.32rem;font-weight:800;line-height:1.2}
+.card .price s{order:1;font-size:.88rem}
+.card .price>small{order:2;margin-top:3px;font-size:.82rem}
+.card .price>small:first-child{order:0;margin:0}
+.card>a>strong{font-size:.98rem;font-weight:600}
+.card .quick{padding:0 12px 12px}
+.quick__add{border-radius:max(var(--radius),6px)}
+.favorite{top:14px;right:14px}
+.tag{top:18px;left:18px;text-transform:none}
+
+.benefits{margin-top:40px;background:var(--wash)}
+.benefits .wrap{padding-block:26px}
+.benefits svg{width:34px;height:34px;color:var(--primary)}
+.tiles{gap:16px}
+@media(min-width:1181px){.listing .grid--three{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:900px){
+    .hero--split{width:calc(100% - 32px);margin-top:12px}
+    .shortcuts a{width:84px;flex:none}
+    .shortcuts strong{font-size:.86rem}
+    .grid,.grid--three{gap:10px}
+    .card .price{font-size:1.18rem}
+    .card .price s{font-size:.82rem}
+}

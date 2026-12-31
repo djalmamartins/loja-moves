@@ -1,0 +1,111 @@
+/* O que as estruturas Mercado, Cardápio, Casa, Peças e Serviços têm em comum. Entra depois de loja.css. */
+.wrap{width:min(1360px,100% - 48px)}
+h1,h2,h3{line-height:1.12;letter-spacing:-.018em}
+h2{font-size:clamp(1.35rem,2vw,1.8rem)}
+.shop-notice{margin:0;padding:9px 24px;background:var(--accent);color:var(--on-accent);font-size:.92rem;font-weight:600;text-align:center}
+.is-bare .site-header .wrap{min-height:88px}
+
+/* Topo em duas faixas: logo, busca e atalhos; categorias embaixo */
+.site-header:has(.shop-top){border:0}
+.site-header .shop-top .wrap{flex-wrap:nowrap;gap:32px;min-height:84px;padding:0}
+.site-logo{flex:none}
+.site-logo img{height:46px}
+.shop-top .search{flex:1;width:auto;max-width:720px;margin-inline:auto;background:var(--paper);color:var(--ink)}
+.shop-top .search input{padding:13px 0 13px 18px}
+.shop-top .search button{min-width:54px;border-radius:0 var(--radius) var(--radius) 0;background:var(--accent);color:var(--on-accent)}
+.shop-top .search:focus-within{outline:3px solid var(--accent)}
+.site-header__actions{align-items:center}
+.site-header__actions .icon-button span{overflow:hidden;max-width:84px;font-size:.8rem;font-weight:500;line-height:1.2;text-overflow:ellipsis;white-space:nowrap}
+.shop-top .site-header__actions{gap:26px}
+.shop-top .site-header__actions .icon-button{flex-direction:column;gap:3px;min-width:0;padding:6px 0}
+.shop-top .site-header__actions b{right:calc(50% - 24px)}
+.site-header__actions a:hover span{text-decoration:underline}
+.site-header .shop-nav .wrap{display:block;min-height:0;padding:0}
+.shop-nav .menu{justify-content:flex-start;gap:0 clamp(18px,2.2vw,32px)}
+.menu a,.menu__item>.menu__label{padding:13px 0 11px;border-bottom-width:2px;font-size:.95rem;font-weight:600}
+.menu__sub{border-top-width:2px;color:var(--ink)}
+.menu__sub a{padding:10px 18px;border:0;font-weight:500}
+.mega__tabs{width:min(1360px,100% - 48px)}
+/* Topo em uma faixa só: a busca fica recolhida na lupa e abre ao receber o foco */
+.search:has([required]){width:46px;margin-left:auto;background:none;transition:width .2s}
+.search:has([required]) input{padding-inline:0;opacity:0}
+.search:has([required]):focus-within{width:240px;background:var(--wash)}
+.search:has([required]):focus-within input{padding-left:14px;opacity:1}
+
+/* Destaque em duas partes: o texto nunca fica em cima da foto */
+.hero--split{overflow:hidden}
+.hero--split .hero__slide{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);min-height:0;align-items:stretch;background:none}
+.hero--split .hero__text{display:flex;max-width:none;flex-direction:column;align-items:flex-start;justify-content:center;margin:0;padding:48px 24px 68px 56px;text-align:left}
+.hero--split h1,.hero--split h2{font-size:clamp(2.1rem,3.7vw,3.7rem);line-height:1.05;text-wrap:balance}
+.hero--split .script span:first-child:not(:only-child){font-size:1em}
+.hero--split p{max-width:34ch;margin:18px 0 28px;font-size:1.1rem;line-height:1.5}
+.hero--split .hero__slide .hero__picture{position:relative;inset:auto;overflow:hidden}
+.hero--split .hero__slide .hero__picture img{height:100%;object-position:50% 50%}
+.hero--split .hero__slide--left .hero__picture img{object-position:92% 50%}
+.hero--split .hero__slide--right .hero__picture img{object-position:8% 50%}
+.hero--split .hero__slide--right .hero__picture{order:-1}
+.hero--split .hero__slide--whole{display:block;aspect-ratio:1920/850}
+.hero--split .hero__slide--whole .hero__picture{position:absolute;inset:0}
+.hero--split .hero__dots{right:auto;bottom:22px;left:52px}
+
+/* Compra direto da lista */
+.quick{display:flex;gap:8px}
+.quick__add{flex:1;min-height:44px;padding:8px 14px;white-space:nowrap}
+.quick__add--page{background:transparent;color:var(--primary)}
+.quick__add--page:hover{color:var(--on-primary)}
+.quick input[type=number]{width:64px;min-height:44px;padding:8px;text-align:center}
+.price strong{font-weight:inherit}
+
+/* Atalhos de categoria */
+.shortcuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:20px;padding-top:40px}
+.shortcuts a{text-decoration:none}
+.shortcuts img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.shortcuts a:hover img{transform:scale(1.06)}
+.shortcuts span{display:block;overflow:hidden;background:var(--wash)}
+.shortcuts strong{display:block;font-weight:700;line-height:1.25}
+
+.section{padding-top:56px}
+.section__head{margin-bottom:22px}
+.banners{width:min(1360px,100% - 48px);gap:20px;margin-inline:auto}
+.banner{overflow:hidden;border-radius:var(--radius)}
+.manifesto h2{font-size:clamp(1.9rem,3.8vw,3.2rem);line-height:1.05}
+.newsletter{background-image:none!important}
+.newsletter h2{font-size:clamp(1.5rem,2.4vw,2.1rem)}
+.newsletter input[type=email]{min-height:54px;color:var(--ink)}
+
+@media(max-width:1180px){
+    .shop-top .wrap{padding-top:0!important}
+    .shop-nav .menu{order:0}
+    .site-header>.wrap .menu{order:6;flex-basis:100%;justify-content:flex-start}
+    .grid--three{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .site-header__actions .icon-button span{display:none}
+    .shop-top .site-header__actions{gap:8px}
+    .shop-top .site-header__actions .icon-button{min-width:44px}
+    .shop-top .site-header__actions b{right:0}
+}
+@media(max-width:900px){
+    .wrap,.banners{width:calc(100% - 32px)}
+    .is-bare .site-header .wrap{min-height:0}
+    .site-header .shop-top .wrap{flex-wrap:wrap;gap:0 6px;min-height:0;padding-block:6px 8px!important}
+    .site-logo{flex:1 1 0}
+    .site-logo img{height:36px}
+    .shop-top .search{flex-basis:100%;margin:6px 0 2px}
+    .search:has([required]),.search:has([required]):focus-within{width:auto;margin:4px 0 8px;background:var(--wash)}
+    .search:has([required]) input{padding-left:14px;opacity:1}
+    .grid--three{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .shop-top .site-header__actions{gap:0}
+    .site-header:has(.menu.is-open){border-bottom:1px solid var(--line)}
+    .hero--split .hero__slide{grid-template-columns:minmax(0,1fr)}
+    .hero--split .hero__text{padding:32px 24px 24px}
+    .hero--split h1,.hero--split h2{font-size:2.2rem}
+    .hero--split p{margin:12px 0 18px;font-size:1.02rem}
+    .hero--split .hero__slide .hero__picture{order:0;aspect-ratio:4/3}
+    .hero--split .hero__slide .hero__picture img{top:0}
+    .hero--split .hero__slide--whole{aspect-ratio:auto}
+    .hero--split .hero__slide--whole .hero__picture{position:relative;display:block}
+    .hero--split .hero__dots{right:0;bottom:8px;left:0}
+    .section{padding-top:40px}
+    .shortcuts{display:flex;gap:14px;margin-inline:auto;overflow-x:auto;padding-top:24px;scrollbar-width:none;scroll-snap-type:x proximity}
+    .shortcuts::-webkit-scrollbar{display:none}
+    .shortcuts a{scroll-snap-align:start}
+}
