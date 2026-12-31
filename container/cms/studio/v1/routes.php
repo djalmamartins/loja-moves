@@ -101,7 +101,7 @@ $route->get("/produtos/lote", "Operations:bulk");
 $route->post("/produtos/lote", "Operations:bulk");
 $route->get("/pedido/{id}/etiqueta", "Shop:label");
 $route->get("/novidades/lista.csv", "Shop:subscribersFile");
-foreach (["novidades" => "subscribers", "produto" => "product", "produto/{id}" => "product", "categorias" => "shopCategories", "pedido/{id}" => "order", "cupons" => "coupons", "integracoes" => "integrations", "pagamentos" => "payments", "entregas" => "deliveries", "canais" => "channels"] as $path => $action) {
+foreach (["novidades" => "subscribers", "produto" => "product", "produto/{id}" => "product", "categorias" => "shopCategories", "marcas" => "shopBrands", "pedido/{id}" => "order", "cupons" => "coupons", "integracoes" => "integrations", "pagamentos" => "payments", "entregas" => "deliveries", "canais" => "channels"] as $path => $action) {
     $route->get("/{$path}", "Shop:{$action}");
     $route->post("/{$path}", "Shop:{$action}");
 }

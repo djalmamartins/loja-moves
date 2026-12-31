@@ -1,0 +1,2 @@
+<?php /** Topo da página de uma marca. */ ?>
+<section class="brand-head wrap"><div><p class="brand-head__back"><a href="<?= url('/marcas') ?>">Marcas</a></p><h1><?= $e($brand->brand) ?></h1><?php if ($brand->text !== ''): ?><p><?= $e($brand->text) ?></p><?php endif; ?><p class="brand-head__count"><?= (int)$brand->products === 1 ? '1 produto' : (int)$brand->products . ' produtos' ?></p></div><?php $this->insert('components/partials/brand-picture', ['brand' => $brand, 'e' => $e, 'lazy' => false]) ?></section>

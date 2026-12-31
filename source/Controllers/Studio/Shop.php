@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Source\Controllers\Studio;
 
 use Source\Core\Session;
+use Source\Services\Shop\Brands;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Channel\MercadoLivre;
 use Source\Services\Shop\Channels;
@@ -336,6 +337,23 @@ class Shop extends Studio
         $all = Catalog::categories(false);
         $editing = array_values(array_filter($all, static fn(object $c): bool => (int)$c->id === (int)($_GET['editar'] ?? 0)))[0] ?? null;
         echo $this->view->render('components/loja/categories', $this->viewData('Categorias', 'loja-categorias', $user, ['categories' => $all, 'editing' => $editing]));
+    }
+
+    public function shopBrands(?array $data): void
+    {
+        $user = $this->guard('shop.catalog');
+        if (!empty($data['action'])) {
+            $this->respond($data, function () use ($data): array {
+                $name = $this->text($data, 'brand', 120);
+                $image = $this->uploadedImage('image', 'marca', null, 1600) ?? $this->safeMediaSelection((string)($data['library_image'] ?? ''));
+                Brands::save($name, $image ?? (empty($data['remove_image']) ? null : ''), $this->text($data, 'text', 160), (int)($data['position'] ?? 0));
+                Audit::record('update', 'shop_settings', 0, [], ['marca' => $name]);
+                return ['redirect' => url('/painel/loja/marcas')];
+            });
+            return;
+        }
+        $editing = is_string($_GET['editar'] ?? null) ? Brands::find($_GET['editar']) : null;
+        echo $this->view->render('components/loja/brands', $this->viewData('Marcas', 'loja-marcas', $user, ['brands' => Brands::all(), 'editing' => $editing]));
     }
 
     public function order(array $data): void

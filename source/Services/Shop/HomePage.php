@@ -208,6 +208,8 @@ final class HomePage
                     $banner = [
                         'label' => Site::text($item['label'] ?? '', 40), 'title' => Site::text($item['title'] ?? '', 80), 'text' => Site::text($item['text'] ?? '', 120), 'button' => Site::text($item['button'] ?? '', 40), 'link' => $link($item['link'] ?? ''),
                         'image' => Site::keepImage($item['image'] ?? '') ?? '', 'tone' => ($item['tone'] ?? '') === 'dark' ? 'dark' : 'light', 'script' => !empty($item['script']),
+                        // Arte que já traz o texto: aparece inteira, na largura do conteúdo.
+                        'whole' => !empty($item['whole']), 'image_mobile' => Site::keepImage($item['image_mobile'] ?? '') ?? '',
                     ];
                     if ($banner['title'] . $banner['text'] . $banner['image'] . $banner['link'] !== '') {
                         $items[] = $banner;
@@ -422,7 +424,7 @@ final class HomePage
     private static function fixedBlocks(): array
     {
         $profile = [];
-        foreach (['texts', 'benefits', 'banners', 'gallery'] as $key) {
+        foreach (['texts', 'benefits', 'banners', 'gallery', 'carousels'] as $key) {
             $profile[$key] = Store::profile($key, []);
         }
         return self::fromBlocks(Site::blocks(), $profile);
@@ -435,10 +437,10 @@ final class HomePage
         $sections = [];
         foreach ($blocks as $block => $show) {
             [$type, $fields] = match ($block) {
-                'featured', 'latest' => ['products', ['eyebrow' => $text("{$block}_eyebrow"), 'title' => $text($block, $block === 'featured' ? 'Destaques' : 'Novidades'), 'source' => $block, 'count' => 5]],
+                'featured', 'latest' => ['products', ['eyebrow' => $text("{$block}_eyebrow"), 'title' => $text($block, $block === 'featured' ? 'Destaques' : 'Novidades'), 'source' => $block, 'count' => 5, 'carousel' => in_array($block, (array)($profile['carousels'] ?? []), true)]],
                 'tiles' => ['tiles', ['categories' => []]],
                 'benefits' => ['benefits', ['items' => (array)($profile['benefits'] ?? [])]],
-                'banners' => ['banners', ['items' => array_map(static fn(array $item): array => $item + ['title' => '', 'text' => '', 'button' => '', 'link' => '', 'image' => '', 'tone' => 'light', 'script' => false], array_values((array)($profile['banners'] ?? [])))]],
+                'banners' => ['banners', ['items' => array_map(static fn(array $item): array => $item + ['title' => '', 'text' => '', 'button' => '', 'link' => '', 'image' => '', 'tone' => 'light', 'script' => false, 'whole' => false, 'image_mobile' => ''], array_values((array)($profile['banners'] ?? [])))]],
                 'manifesto' => ['text', ['title' => $text('manifesto_title'), 'text' => $text('manifesto'), 'button' => 'Conheça a loja', 'link' => '/p/sobre']],
                 'community' => ['gallery', ['title' => $text('social'), 'text' => $text('social_text'), 'items' => array_map(static fn(array $item): array => $item + ['link' => ''], array_values((array)($profile['gallery'] ?? [])))]],
                 default => ['hero', []],
