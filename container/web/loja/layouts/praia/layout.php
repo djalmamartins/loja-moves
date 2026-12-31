@@ -1,11 +1,11 @@
 <?php
 
-/** Layout Moda praia: cabeçalho sobre a foto, categorias em pé, vitrines em carrossel, vídeos e rodapé claro. */
+/** Layout Moda praia: cabeçalho sobre a foto, categorias em pé, vitrines em carrossel, vídeos e fim de página na cor da marca. */
 return [
     'contract' => 1,
     'name' => 'Moda praia',
     'segment' => 'Biquínis, maiôs, saídas de praia, moda fitness e resort',
-    'description' => 'Cabeçalho transparente sobre uma foto de ponta a ponta, categorias em pé, vitrines em carrossel, vídeos curtos com o produto e rodapé claro.',
+    'description' => 'Cabeçalho transparente sobre uma foto de ponta a ponta, categorias em pé, vitrines em carrossel, vídeos curtos com o produto e fim de página na cor da marca.',
     'words' => 'biquini maio saida praia piscina verao canga sunga beachwear resort boutique',
     'group' => 'Moda e beleza',
     'version' => '1.0.0',
@@ -13,6 +13,8 @@ return [
     'tiles' => 10,
     // Foto de produto em pé, duas partes de largura para três de altura, em toda a loja.
     'photo' => 1.5,
+    // Produto que já apareceu numa vitrine de cima vai para o fim da seguinte.
+    'varied' => true,
     'kit' => [
         'categories' => ['Biquínis' => ['Conjuntos', 'Tops', 'Calcinhas'], 'Maiôs' => [], 'Saídas de praia' => ['Vestidos', 'Saias e shorts'], 'Cangas' => [], 'Acessórios' => ['Chapéus', 'Bolsas', 'Óculos']],
         'options' => ['Tamanho' => ['PP', 'P', 'M', 'G', 'GG'], 'Cor' => ['Preto', 'Branco', 'Areia', 'Verde', 'Azul', 'Coral', 'Estampado']],
@@ -30,7 +32,6 @@ return [
             ['type' => 'video', 'shape' => 'tall', 'show' => ''],
             ['type' => 'banners', 'show' => ''],
             ['type' => 'products', 'title' => 'Mais vendidos', 'source' => 'sold', 'count' => 15, 'carousel' => 1],
-            ['type' => 'products', 'title' => 'Destaques', 'source' => 'featured', 'count' => 15, 'carousel' => 1],
             ['type' => 'testimonials', 'title' => 'Quem comprou'],
             ['type' => 'news', 'title' => 'Notícias', 'count' => 4],
             ['type' => 'gallery'],
