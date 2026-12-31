@@ -12,7 +12,7 @@ Tudo começa desligado, menos as avaliações e o avise-me, que só aparecem qua
 | Avaliações | Avaliações | Só quem recebeu o pedido avalia, uma vez por produto. Aparece depois de aprovada. O e-mail pedindo avaliação é opcional |
 | Avise-me quando chegar | Sempre ligado | Formulário na opção esgotada. O e-mail sai quando o estoque volta |
 | Lembrete de carrinho | Carrinhos e avisos | Um e-mail por pessoa a cada sete dias, para quem deixou o e-mail no fechamento. Cupom opcional |
-| Google Analytics e Meta | Integrações > Medição | Só mede quem aceitar os cookies |
+| Medição e anúncios | Marketing > Redes e anúncios | Google, Meta, TikTok e Pinterest. Só mede quem aceitar os cookies. Ver [REDES-E-ANUNCIOS.md](REDES-E-ANUNCIOS.md) |
 
 ## Contas
 

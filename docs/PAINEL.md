@@ -14,12 +14,12 @@ O menu lateral é separado em **Gestão**, **Canais de venda** e **Geral**, e s�
 | Produtos | Produtos, Categorias, Marcas, Avaliações |
 | Clientes | Clientes, Atacado |
 | Promoções | Promoções, Ofertas e brindes, Cupons, Regras de venda |
-| Marketing | Carrinhos e avisos, Lista de e-mails, Textos dos e-mails |
+| Marketing | Redes e anúncios, Carrinhos e avisos, Lista de e-mails, Textos dos e-mails |
 | Loja virtual | Visual da loja, Visual do checkout, Banners, Página inicial, Menus, Páginas internas, Notícias, Perguntas frequentes, Imagens |
 | Marketplaces | Mercado Livre |
 | Pagamentos | abre direto |
 | Entregas | abre direto |
-| Integrações | medição de visitas e conta do Mercado Livre |
+| Integrações | conta do Mercado Livre |
 | Configurações | Dados da loja, Usuários, Endereços antigos, Avisos, Registros |
 
 **Configurações**, **Atendimento** e a conta de quem entrou ficam presos embaixo.

@@ -51,7 +51,7 @@
 
 **Kit não é um produto.** É um conjunto de produtos com porcentagem. O carrinho e o pedido continuam com as variações de sempre, então estoque, etiqueta e marketplace não mudam.
 
-**Medição só com aceite.** `medicao.js` não pede nada ao Google nem à Meta antes do aceite. A chave que abre o pedido nunca vai no endereço enviado, e as páginas com dados do cliente não carregam o programa da Meta.
+**Medição só com aceite.** `medicao.js` não pede nada ao Google, à Meta, ao TikTok nem ao Pinterest antes do aceite. A chave que abre o pedido nunca vai no endereço enviado, e as páginas com dados do cliente não carregam o programa da Meta.
 
 **Credenciais cifradas** com `APP_KEY` no banco. Elas não voltam para a tela nem aparecem nos registros.
 
