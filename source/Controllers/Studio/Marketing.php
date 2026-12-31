@@ -136,7 +136,7 @@ class Marketing extends Shop
     }
 
     /** @return array{0:?string,1:?string} começo e fim digitados no formulário; vazio é sem limite */
-    private function period(array $data): array
+    protected function period(array $data): array
     {
         $read = function (string $key) use ($data): ?string {
             $typed = $this->text($data, $key, 20);

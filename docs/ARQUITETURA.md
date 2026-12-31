@@ -13,6 +13,7 @@
 | `source/Controllers/Studio/Shop.php` e `container/cms/studio/v1/components/loja/` | Telas da loja no painel |
 | `source/Controllers/Studio/Marketing.php` | Promoções, avaliações, carrinhos e avisos no painel |
 | `source/Controllers/Studio/Operations.php` | Alteração em lote, relatórios e lista de pedidos no painel |
+| `source/Services/Shop/{Wheels,WheelSpin,Contacts}.php` e `source/Controllers/{Web,Studio}/Leads.php` | Roleta, presente e lista de contatos |
 | `source/Services/Shop/HomePage.php` | Seções, rascunho e versões da página inicial |
 | `source/Services/Shop/Site.php`, `source/Controllers/Studio/Site.php` e `components/site/` | Página inicial, menus e aparência, editados no painel |
 | `source/{Boot,Core,Models,Support}/` | Base Organic Code: sessão, usuários, permissões, registros, conteúdo |

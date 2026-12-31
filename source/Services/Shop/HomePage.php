@@ -27,6 +27,7 @@ final class HomePage
         'video' => ['Vídeo com produto', 'Vídeos do YouTube, do Vimeo ou um arquivo .mp4, cada um com o produto que aparece nele.', 'play-circle-outline', 0],
         'testimonials' => ['Depoimentos', 'O que os clientes disseram, das avaliações da loja ou escrito por você.', 'chatbubbles-outline', 0],
         'news' => ['Notícias', 'Os últimos textos publicados no blog.', 'newspaper-outline', 0],
+        'capture' => ['Cadastro de contatos', 'Pede o e-mail do cliente, com ou sem roleta de prêmios.', 'mail-outline', 1],
         'gallery' => ['Instagram e fotos', 'O arroba da loja com as últimas publicações, ou com até seis fotos escolhidas por você.', 'images-outline', 0],
     ];
     /** Só um dos dois abre cada página: os banners da loja são da inicial; a capa, de uma landing page. */
@@ -235,6 +236,11 @@ final class HomePage
                     }
                 }
                 return ['title' => Site::text($row['title'] ?? '', 80), 'items' => $items];
+            case 'capture':
+                return [
+                    'title' => Site::text($row['title'] ?? '', 80), 'text' => Site::text($row['text'] ?? '', 300), 'button' => Site::text($row['button'] ?? '', 30), 'done' => Site::text($row['done'] ?? '', 160),
+                    'image' => Site::keepImage($row['image'] ?? '') ?? '', 'ask_name' => !empty($row['ask_name']), 'wheel' => is_scalar($row['wheel'] ?? null) ? max(0, (int)$row['wheel']) : 0,
+                ];
             case 'news':
                 return ['title' => Site::text($row['title'] ?? '', 80), 'count' => in_array((int)($row['count'] ?? 3), self::NEWS, true) ? (int)$row['count'] : 3];
             case 'gallery':
@@ -303,6 +309,13 @@ final class HomePage
                         break;
                     }
                 }
+            } elseif ($section['type'] === 'capture' && $section['wheel']) {
+                $wheel = Wheels::find($section['wheel']);
+                if (!$wheel || $wheel->state === 'off' || $wheel->state === 'ended') {
+                    $problems[] = "em {$name}, " . ($wheel ? "ligue \"{$wheel->name}\" em Marketing, Roleta e presentes, ou escolha outra opção." : 'a roleta escolhida não existe mais.');
+                }
+            } elseif ($section['type'] === 'capture' && $section['title'] === '') {
+                $problems[] = "em {$name}, escreva o título.";
             } elseif ($section['type'] === 'gallery' && ($section['profile'] ?? '') !== '' && !Instagram::handle($section['profile'])) {
                 $problems[] = "em {$name}, confira o arroba. Use só o nome do perfil, como @sualoja.";
             } elseif ($section['type'] === 'gallery' && array_filter($section['items'], static fn(array $item): bool => $bad($item['link']))) {
@@ -390,6 +403,12 @@ final class HomePage
                     break;
                 case 'news':
                     $section['items'] = Db::all("SELECT title, subtitle, uri, cover, post_at FROM posts WHERE status='post' AND deleted_at IS NULL AND post_at<=NOW() ORDER BY post_at DESC, id DESC LIMIT " . (int)$section['count']);
+                    break;
+                case 'capture':
+                    $wheel = Wheels::find($section['wheel']);
+                    // Desligada, encerrada ou sem prêmios, a seção vira só o cadastro.
+                    $section['odds'] = $wheel && $wheel->state === 'running' ? WheelSpin::odds($wheel) : [];
+                    $section['wheel'] = $section['odds'] ? $wheel : null;
                     break;
                 case 'gallery':
                     $section = self::gallery($section);

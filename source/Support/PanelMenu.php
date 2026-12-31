@@ -40,7 +40,8 @@ final class PanelMenu
         ]],
         'marketing' => ['label' => 'Marketing', 'icon' => 'megaphone-outline', 'section' => 'Gestão', 'items' => [
             ['loja-carrinhos', '/painel/loja/carrinhos', 'Carrinhos e avisos', 'shop.marketing'],
-            ['loja-novidades', '/painel/loja/novidades', 'Lista de e-mails', 'shop.marketing'],
+            ['loja-roletas', '/painel/loja/roletas', 'Roleta e presentes', 'shop.marketing'],
+            ['loja-novidades', '/painel/loja/novidades', 'Contatos', 'shop.marketing'],
             ['loja-emails', '/painel/loja/emails', 'Textos dos e-mails', 'shop.marketing'],
         ]],
         'loja-virtual' => ['label' => 'Loja virtual', 'icon' => 'storefront-outline', 'section' => 'Canais de venda', 'items' => [

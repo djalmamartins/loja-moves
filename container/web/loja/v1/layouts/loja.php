@@ -3,6 +3,7 @@ use Source\Services\Shop\Banners;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Site;
 use Source\Services\Shop\Store;
+use Source\Services\Shop\Wheels;
 
 $theme = Store::profile('brand.theme');
 $asset = static fn(string $path): string => Layouts::asset($path);
@@ -54,6 +55,7 @@ $shared = compact('e', 'lines', 'link', 'menus', 'current', 'whatsapp', 'social'
 <script type="application/json" id="medicao"><?= json_encode($tracking + ['events' => array_values($events)], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
 <script src="<?= $asset('js/medicao.js') ?>" defer></script><?php endif; ?>
 <script src="<?= $asset('js/loja.js') ?>" defer></script>
+<?php if (!$bare && !$tracking['private'] && ($wheel = Wheels::popup($tracking['path']))) $this->insert('components/wheel/popup', ['wheel' => $wheel, 'e' => $e]) ?>
 <?= $this->section('scripts') ?>
 </body>
 </html>
