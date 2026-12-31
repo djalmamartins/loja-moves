@@ -13,6 +13,7 @@ Loja virtual completa sobre a base Organic Code (PHP 8.2, MariaDB, pacotes Moves
 - **Cuidar da loja**: buscas que terminam sem produto, redirecionamento de endereços antigos e textos dos e-mails, com prévia. Ver [como funciona](docs/CUIDAR-DA-LOJA.md).
 - **Regras de venda**: cashback, atacado com aprovação de revendedores, pedido mínimo e outros limites, e login do painel em duas etapas. Tudo começa desligado; ver [como funciona](docs/REGRAS-DE-VENDA.md).
 - **Editor da página inicial**: monte a página vendo a loja ao lado, com seções que podem ser adicionadas, repetidas e ordenadas, rascunho e versões anteriores. Ver [como funciona](docs/PAGINA-INICIAL.md).
+- **Visual com prévia**: cores, letras e logo da loja e do checkout são editados ao lado da página pronta e só mudam a loja ao publicar. Dá para guardar vários visuais e trocar. Ver [como funciona](docs/VISUAL.md).
 - **Painel organizado**: menu em dez grupos, com um aberto por vez, e uma tela de clientes com compras e total gasto, separada da equipe. Ver [como funciona](docs/PAINEL.md).
 - **Pagamento**: Pix na chave da loja com QR Code, Mercado Pago (Pix, cartão e boleto) e um meio de demonstração que nunca aparece em produção.
 - **Entrega**: tabela própria por estado e peso, retirada no local e Melhor Envio (Correios, Jadlog e outras).
@@ -88,7 +89,7 @@ O `shop.php` precisa ficar sempre rodando: ele confirma pagamentos, sincroniza o
 
 O Moveshop tem a mesma identidade em todas as lojas, e a marca de cada loja fica separada. Nome, versão, símbolo, logo e crédito do rodapé estão em `config/cms.php`. Trocar o nome ali muda o painel, a entrada e os e-mails. As imagens ficam em `container/cms/studio/v1/assets/images/moves/`.
 
-A marca da loja muda em **Loja virtual > Visual da loja**, dentro do painel, sem mexer em código.
+A marca da loja muda em **Loja virtual > Visual da loja**, dentro do painel, sem mexer em código. Ver [como funciona](docs/VISUAL.md).
 
 ## Atualizar uma loja já instalada
 

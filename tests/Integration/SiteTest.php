@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace LojaTests\Integration;
 
+use Source\Services\Shop\CheckoutLook;
 use Source\Services\Shop\Db;
+use Source\Services\Shop\Looks;
+use Source\Services\Shop\Payments;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Site;
 use Source\Services\Shop\Store;
@@ -74,7 +77,7 @@ final class SiteTest extends ShopTestCase
     public function testAppearancePicksReadableTextAndRefusesLightFooter(): void
     {
         $none = static fn(string $field): ?string => null;
-        Site::saveAppearance(['primary' => '#0A6B5A', 'accent' => '#ffcd24', 'footer' => '#101010', 'radius' => '99'], $none);
+        self::wear(['primary' => '#0A6B5A', 'accent' => '#ffcd24', 'footer' => '#101010', 'radius' => '99'], $none);
         self::assertSame('#0a6b5a', Store::profile('brand.theme.primary'));
         self::assertSame('#ffffff', Store::profile('brand.theme.on-primary'));
         self::assertSame('#141218', Store::profile('brand.theme.on-accent'));
@@ -83,13 +86,101 @@ final class SiteTest extends ShopTestCase
         self::assertNotSame('#763da0', Store::profile('brand.theme.secondary'), 'O tom de apoio acompanha a cor principal.');
 
         $this->expectException(ShopException::class);
-        Site::saveAppearance(['primary' => '#0a6b5a', 'accent' => '#ffcd24', 'footer' => '#eeeeee'], $none);
+        self::wear(['primary' => '#0a6b5a', 'accent' => '#ffcd24', 'footer' => '#eeeeee'], $none);
+    }
+
+    /** Edita o visual da loja e publica. */
+    private static function wear(array $data, callable $upload): void
+    {
+        $look = Looks::current('store');
+        Looks::publish($look, Looks::save($look, Site::readAppearance($data, Looks::brand($look), $upload), $look->revision, 1));
+    }
+
+    public function testLooksChangeTheStoreOnlyWhenPublished(): void
+    {
+        $none = static fn(string $field): ?string => null;
+        $before = Store::profile('brand');
+        $look = Looks::current('store');
+        self::assertFalse($look->pending);
+        self::assertEquals($before, Looks::brand($look));
+
+        $data = ['primary' => '#0a6b5a', 'accent' => $before['theme']['accent'], 'footer' => '#101010', 'font_display' => 'archivo', 'title_case' => 'none'];
+        $revision = Looks::save($look, Site::readAppearance($data, Looks::brand($look), $none), $look->revision, 1);
+        Store::forget();
+        self::assertEquals($before, Store::profile('brand'), 'Editar não muda a loja.');
+        self::assertTrue(Looks::current('store')->pending);
+        try {
+            Looks::save($look, [], $look->revision, 1);
+            self::fail('Aceitou uma aba antiga.');
+        } catch (ShopException) {
+            self::addToAssertionCount(1);
+        }
+
+        $copy = Looks::find('store', Looks::copy(Looks::current('store'), 1));
+        Looks::publish($copy, $copy->revision);
+        self::assertSame('#0a6b5a', Store::profile('brand.theme.primary'));
+        self::assertSame($before['theme']['on-accent'], Store::profile('brand.theme.on-accent'), 'Cor que não mudou mantém o texto dela.');
+        self::assertStringContainsString('Archivo', Store::profile('brand.theme.display'));
+        self::assertContains('archivo.woff2', Store::profile('brand.fonts'));
+
+        // O visual anterior ficou guardado como estava na loja, sem a edição que não foi publicada.
+        $old = Looks::find('store', (int)$look->id);
+        self::assertGreaterThan($revision, $old->revision);
+        self::assertEquals($before, Looks::brand($old));
+        Looks::publish($old, $old->revision);
+        self::assertEquals($before, Store::profile('brand'));
+
+        $this->expectException(ShopException::class);
+        Looks::remove(Looks::current('store'));
+    }
+
+    public function testSwitchingLayoutsKeepsTheLooksOfEachOne(): void
+    {
+        $brand = Store::profile('brand');
+        $look = Looks::current('store');
+        Looks::publish($look, Looks::save($look, ['tagline' => 'Frase nova', 'theme' => ['primary' => '#0a6b5a']], $look->revision, 1));
+        $look = Looks::current('store');
+        Looks::save($look, ['theme' => ['primary' => '#111111']], $look->revision, 1);
+
+        Looks::activate('outro');
+        self::assertSame('Frase nova', Store::profile('brand.tagline'), 'A identidade acompanha a troca.');
+        self::assertSame($brand['theme']['primary'], Store::profile('brand.theme.primary'));
+
+        Looks::activate('padrao');
+        self::assertSame('#0a6b5a', Store::profile('brand.theme.primary'), 'Volta o publicado, não a edição.');
+        self::assertTrue(Looks::current('store')->pending);
+        self::assertSame('#111111', Looks::current('store')->data['theme']['primary']);
+    }
+
+    public function testCheckoutLook(): void
+    {
+        Store::set('payment.demo.enabled', '1');
+        $keys = array_keys(Payments::options());
+        self::assertGreaterThan(1, count($keys));
+        self::assertSame([], CheckoutLook::read(['note' => '1', 'payments' => $keys]), 'O padrão não guarda nada.');
+        self::assertSame('', CheckoutLook::css(CheckoutLook::current()));
+
+        $data = CheckoutLook::read(['button' => '#ffcc00', 'header' => 'simple', 'payments' => array_reverse($keys), 'preselect' => '1']);
+        self::assertFalse($data['note']);
+        $look = CheckoutLook::complete($data);
+        self::assertSame(array_reverse($keys), array_keys(CheckoutLook::sort(Payments::options(), $look)));
+        self::assertStringContainsString('--on-primary:#141218', CheckoutLook::css($look));
+        self::assertSame($keys, array_keys(CheckoutLook::sort(Payments::options(), CheckoutLook::complete(['payments' => ['sumiu:pix']]))));
+
+        foreach ([['background' => '#777777'], ['title' => '#eeeeee'], ['button' => 'red;}']] as $bad) {
+            try {
+                CheckoutLook::read($bad);
+                self::fail('Aceitou uma cor ruim.');
+            } catch (ShopException) {
+                self::addToAssertionCount(1);
+            }
+        }
     }
 
     public function testStoreBrandNeverChangesTheCmsSignature(): void
     {
         $before = [cms('name'), cms('maker'), cms('color')];
-        Site::saveAppearance(['primary' => '#0a6b5a', 'accent' => '#ffcd24', 'footer' => '#101010'], static fn(string $field): ?string => null);
+        self::wear(['primary' => '#0a6b5a', 'accent' => '#ffcd24', 'footer' => '#101010'], static fn(string $field): ?string => null);
 
         self::assertSame($before, [cms('name'), cms('maker'), cms('color')]);
     }

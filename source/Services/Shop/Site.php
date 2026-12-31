@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Source\Services\Shop;
 
 /**
- * Conteúdo do site que a pessoa edita no painel: menus e aparência. A página inicial fica em HomePage.
+ * Conteúdo do site que a pessoa edita no painel: menus e marca. A página inicial fica em HomePage; os visuais guardados, em Looks.
  *
  * O perfil do nicho traz o padrão. O que for salvo aqui vai para shop_settings com o
  * prefixo "site." e Store::profile() devolve já combinado. Apagar a linha volta ao padrão.
@@ -212,8 +212,31 @@ final class Site
         self::put('menus', ['items' => $header, 'footer' => $footer]);
     }
 
-    /** @param callable(string):?string $upload */
-    public static function saveAppearance(array $data, callable $upload): void
+    /** Fontes que acompanham a loja: nome, família e arquivo. */
+    public const FONTS = [
+        'inter' => ['Inter', "'Inter', system-ui, sans-serif", 'inter.woff2'],
+        'montserrat' => ['Montserrat', "'Montserrat', sans-serif", 'montserrat.woff2'],
+        'archivo' => ['Archivo', "'Archivo', sans-serif", 'archivo.woff2'],
+    ];
+
+    /** Qual das fontes a família usa. Sem família, a loja usa Archivo. */
+    public static function font(?string $family): string
+    {
+        foreach (self::FONTS as $key => [$name]) {
+            if (str_contains((string)$family, $name)) {
+                return $key;
+            }
+        }
+        return 'archivo';
+    }
+
+    /**
+     * Lê o formulário de um visual. Nada é gravado aqui.
+     *
+     * @param array $base marca completa antes da edição
+     * @param callable(string):?string $upload
+     */
+    public static function readAppearance(array $data, array $base, callable $upload): array
     {
         $theme = [];
         foreach (['primary' => 'principal', 'accent' => 'de destaque', 'footer' => 'do rodapé'] as $key => $label) {
@@ -226,32 +249,57 @@ final class Site
         if (self::contrast($theme['footer'], '#ffffff') < 4.5) {
             throw new ShopException('O rodapé tem texto branco. Escolha uma cor mais escura para ele.');
         }
-        $current = (array)Store::profile('brand.theme');
-        $theme['primary-dark'] = $theme['primary'] === $current['primary'] ? $current['primary-dark'] : self::darken($theme['primary'], 0.72);
-        foreach (['primary', 'accent'] as $key) {
-            $theme["on-{$key}"] = self::contrast($theme[$key], '#ffffff') >= 4.5 ? '#ffffff' : '#141218';
+        $current = $base['theme'];
+        // Uma cor que não mudou, ou que voltou a ser a do perfil, mantém os tons escolhidos à mão para ela.
+        $kept = static function (string $key) use ($theme, $current): array {
+            foreach ([$current, Store::original()['brand']['theme']] as $source) {
+                if ($theme[$key] === $source[$key]) {
+                    return $source;
+                }
+            }
+            return [];
+        };
+        $primary = $kept('primary');
+        if (!$primary && self::contrast($theme['primary'], '#ffffff') < 3) {
+            throw new ShopException('A cor principal também aparece em textos e preços sobre branco. Escolha um tom mais escuro e deixe o claro para a cor de destaque.');
         }
+        $theme['primary-dark'] = $primary['primary-dark'] ?? self::darken($theme['primary'], 0.72);
+        $theme['on-primary'] = $primary['on-primary'] ?? self::ink($theme['primary']);
+        $theme['on-accent'] = $kept('accent')['on-accent'] ?? self::ink($theme['accent']);
         if (isset($current['secondary'])) {
-            $theme['secondary'] = $theme['primary'] === $current['primary'] ? $current['secondary'] : self::lighten($theme['primary']);
+            $theme['secondary'] = $primary['secondary'] ?? self::lighten($theme['primary']);
         }
         // Quando a palavra marcada do destaque usa a cor principal, ela acompanha a troca.
         if (($current['hero-mark'] ?? null) === $current['primary']) {
             $theme['hero-mark'] = $theme['primary'];
         }
         $theme['radius'] = max(0, min(24, (int)($data['radius'] ?? 6))) . 'px';
-        $brand = ['theme' => $theme, 'tagline' => self::text($data['tagline'] ?? '', 120)];
-        foreach (['logo', 'logo_dark', 'symbol'] as $file) {
-            $brand[$file] = $upload($file) ?? Store::profile("brand.{$file}", Store::profile('brand.logo'));
+        foreach (['display', 'body'] as $place) {
+            $font = self::font($current[$place] ?? null);
+            $chosen = is_string($data["font_{$place}"] ?? null) && isset(self::FONTS[$data["font_{$place}"]]) ? $data["font_{$place}"] : $font;
+            if ($chosen !== $font) {
+                $theme[$place] = self::FONTS[$chosen][1];
+            } elseif (isset($current[$place])) {
+                $theme[$place] = $current[$place];
+            }
         }
-        self::put('brand', $brand);
+        $theme['display-case'] = isset($data['title_case']) ? ($data['title_case'] === 'uppercase' ? 'uppercase' : 'none') : $current['display-case'];
+        $files = [self::FONTS[self::font($theme['body'] ?? null)][2], self::FONTS[self::font($theme['display'] ?? null)][2]];
+        if (str_contains($current['script'] ?? '', 'Road Rage')) {
+            $files[] = 'road-rage.woff2';
+        }
+        $brand = ['theme' => $theme, 'fonts' => array_values(array_unique($files)), 'tagline' => self::text($data['tagline'] ?? '', 120)];
+        foreach (['logo', 'logo_dark', 'symbol'] as $file) {
+            $brand[$file] = $upload($file) ?? $base[$file] ?? $base['logo'];
+        }
+        return $brand;
     }
 
     /** Volta uma tela inteira ao padrão do perfil da loja. */
     public static function reset(string $screen): void
     {
-        $keys = ['menus' => ['menus'], 'appearance' => ['brand']][$screen] ?? [];
-        foreach ($keys as $key) {
-            Db::run('DELETE FROM shop_settings WHERE name=:n', ['n' => "site.{$key}"]);
+        if ($screen === 'menus') {
+            Db::run("DELETE FROM shop_settings WHERE name='site.menus'");
         }
         Store::forget();
     }
@@ -275,7 +323,13 @@ final class Site
         return (max($x, $y) + 0.05) / (min($x, $y) + 0.05);
     }
 
-    private static function darken(string $hex, float $keep): string
+    /** Cor de texto que se lê sobre um fundo. */
+    public static function ink(string $background): string
+    {
+        return self::contrast($background, '#ffffff') >= 4.5 ? '#ffffff' : '#141218';
+    }
+
+    public static function darken(string $hex, float $keep): string
     {
         return '#' . implode('', array_map(static fn(string $pair): string => sprintf('%02x', (int)round(hexdec($pair) * $keep)), str_split(ltrim($hex, '#'), 2)));
     }

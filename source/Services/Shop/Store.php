@@ -61,6 +61,13 @@ final class Store
         self::$profile['newsletter_image'] = $picture;
     }
 
+    /** Veste um visual só nesta resposta, para a prévia. Nada é gravado. */
+    public static function tryOn(string $key, array $data): void
+    {
+        self::profile($key);
+        self::$profile[$key] = $key === 'brand' ? array_replace_recursive(self::original()['brand'], $data) : $data;
+    }
+
     /** Aplica por cima do perfil o que foi editado no painel. */
     private static function customize(array $profile): array
     {
