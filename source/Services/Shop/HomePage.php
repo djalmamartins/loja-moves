@@ -1,0 +1,337 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Source\Services\Shop;
+
+/**
+ * Página inicial montada por seções, com rascunho e versões.
+ *
+ * Quem edita mexe só no rascunho; a loja lê a última versão publicada. Enquanto nada foi publicado por
+ * aqui, a página sai dos blocos fixos de antes, com a mesma ordem, textos e imagens.
+ *
+ * Formato: ['sections' => [['id', 'type', 'show', ...campos]], 'texts' => [...], 'picture' => caminho].
+ */
+final class HomePage
+{
+    /** tipo => nome, explicação, ícone e quantas vezes pode aparecer */
+    public const TYPES = [
+        'hero' => ['Destaques', 'O carrossel grande, com os destaques cadastrados.', 'albums-outline', 1],
+        'products' => ['Vitrine de produtos', 'Uma fileira de produtos: em destaque, novos, em oferta ou de uma categoria.', 'shirt-outline', 0],
+        'banners' => ['Chamadas com imagem', 'Imagens grandes que levam para uma categoria ou página.', 'image-outline', 0],
+        'tiles' => ['Atalhos de categoria', 'Até quatro categorias com foto.', 'grid-outline', 0],
+        'text' => ['Texto', 'Título, parágrafo e botão sobre a cor da loja.', 'document-text-outline', 0],
+        'benefits' => ['Vantagens da loja', 'Até quatro frases curtas com ícone.', 'shield-checkmark-outline', 0],
+        'gallery' => ['Redes sociais e fotos', 'Hashtag da marca ao lado de até seis fotos.', 'images-outline', 0],
+    ];
+    public const LIMIT = 20;
+    public const SOURCES = ['featured' => 'Em destaque', 'latest' => 'Mais novos, sem repetir os em destaque', 'offers' => 'Em oferta'];
+
+    /** Textos que aparecem em toda a loja e são publicados junto. */
+    private const TEXTS = ['topbar' => 120, 'search' => 60, 'newsletter' => 80, 'newsletter_text' => 160, 'signature' => 40];
+    private const HISTORY = 10;
+
+    /** O que está no ar. */
+    public static function current(): array
+    {
+        $page = self::decode(Db::value("SELECT page FROM shop_home_versions WHERE status='published' ORDER BY id DESC LIMIT 1"));
+        return ['sections' => $page['sections'] ?? self::fixedBlocks()] + self::everywhere();
+    }
+
+    /** @return ?object rascunho com page, revision, updated_at e author */
+    public static function draft(): ?object
+    {
+        $row = Db::one("SELECT h.*, u.first_name author FROM shop_home_versions h LEFT JOIN users u ON u.id=h.user_id WHERE h.status='draft' ORDER BY h.id DESC LIMIT 1");
+        if ($row) {
+            $row->page = self::decode($row->page) ?? self::current();
+        }
+        return $row;
+    }
+
+    /** @return list<object> publicações, da mais nova para a mais antiga; a primeira está no ar */
+    public static function versions(): array
+    {
+        return Db::all("SELECT h.id, h.note, h.updated_at, u.first_name author FROM shop_home_versions h LEFT JOIN users u ON u.id=h.user_id WHERE h.status='published' ORDER BY h.id DESC");
+    }
+
+    /**
+     * Guarda o rascunho mesmo incompleto. A revisão impede que uma aba antiga apague o que outra pessoa fez.
+     *
+     * @return int nova revisão
+     */
+    public static function saveDraft(array $page, int $revision, int $userId): int
+    {
+        return Db::transaction(static function () use ($page, $revision, $userId): int {
+            // Trava uma linha que sempre existe, para dois primeiros salvamentos não criarem dois rascunhos.
+            Db::run("INSERT IGNORE INTO shop_settings (name, value) VALUES ('home.lock', '')");
+            Db::one("SELECT name FROM shop_settings WHERE name='home.lock' FOR UPDATE");
+            $draft = Db::one("SELECT id, revision FROM shop_home_versions WHERE status='draft' ORDER BY id DESC LIMIT 1");
+            if ((int)($draft->revision ?? 0) !== $revision) {
+                throw new ShopException('O rascunho mudou em outra aba ou por outra pessoa. Atualize a página para continuar.');
+            }
+            $row = ['page' => self::encode($page), 'revision' => $revision + 1, 'user_id' => $userId, 'updated_at' => date('Y-m-d H:i:s')];
+            $draft ? Db::update('shop_home_versions', (int)$draft->id, $row) : Db::insert('shop_home_versions', ['status' => 'draft'] + $row);
+            return $revision + 1;
+        });
+    }
+
+    public static function publish(int $revision, int $userId): void
+    {
+        Db::transaction(static function () use ($revision, $userId): void {
+            $draft = Db::one("SELECT * FROM shop_home_versions WHERE status='draft' ORDER BY id DESC LIMIT 1 FOR UPDATE");
+            if (!$draft) {
+                throw new ShopException('Não há nada novo para publicar.');
+            }
+            if ((int)$draft->revision !== $revision) {
+                throw new ShopException('O rascunho mudou em outra aba ou por outra pessoa. Atualize a página e confira antes de publicar.');
+            }
+            $page = self::decode($draft->page) ?? [];
+            if ($problems = self::problems($page)) {
+                throw new ShopException('Antes de publicar: ' . $problems[0]);
+            }
+            $now = date('Y-m-d H:i:s');
+            // A página de antes do editor vira a primeira versão, para dar para voltar a ela.
+            if (!Db::value("SELECT 1 FROM shop_home_versions WHERE status='published' LIMIT 1")) {
+                Db::insert('shop_home_versions', ['status' => 'published', 'page' => self::encode(self::current()), 'note' => 'Como estava antes do editor', 'updated_at' => $now]);
+            }
+            Db::insert('shop_home_versions', ['status' => 'published', 'page' => self::encode($page), 'user_id' => $userId, 'updated_at' => $now]);
+            Db::run('DELETE FROM shop_home_versions WHERE id=:id', ['id' => $draft->id]);
+            $saved = json_decode((string)Db::value("SELECT value FROM shop_settings WHERE name='site.texts'"), true) ?: [];
+            Store::set('site.texts', self::encode(array_replace($saved, $page['texts'])));
+            Store::set('site.newsletter_image', self::encode($page['picture'] ?: null));
+            $old = Db::all("SELECT id FROM shop_home_versions WHERE status='published' ORDER BY id DESC LIMIT 100 OFFSET " . self::HISTORY);
+            foreach ($old as $row) {
+                Db::run('DELETE FROM shop_home_versions WHERE id=:id', ['id' => $row->id]);
+            }
+        });
+    }
+
+    public static function discard(): void
+    {
+        Db::run("DELETE FROM shop_home_versions WHERE status='draft'");
+    }
+
+    /** Traz uma publicação antiga para o rascunho. A loja só muda quando a pessoa publicar. */
+    public static function restore(int $versionId, int $revision, int $userId): void
+    {
+        $page = self::decode(Db::value("SELECT page FROM shop_home_versions WHERE id=:id AND status='published'", ['id' => $versionId]));
+        self::saveDraft($page ?? throw new ShopException('Essa versão não existe mais.'), $revision, $userId);
+    }
+
+    /** Põe no rascunho a página que vem com a loja. */
+    public static function startOver(int $revision, int $userId): void
+    {
+        $profile = Store::original();
+        $texts = [];
+        foreach (self::TEXTS as $key => $limit) {
+            $texts[$key] = (string)($profile['texts'][$key] ?? '');
+        }
+        self::saveDraft(['sections' => self::fromBlocks(Site::arrange((array)($profile['home'] ?? [])), $profile), 'texts' => $texts, 'picture' => (string)($profile['newsletter_image'] ?? '')], $revision, $userId);
+    }
+
+    /** Lê o formulário do editor. Nada é recusado aqui: o que falta aparece em problems(). */
+    public static function read(array $input): array
+    {
+        $sections = [];
+        $used = [];
+        foreach (array_slice((array)($input['sections'] ?? []), 0, self::LIMIT, true) as $id => $row) {
+            $type = is_array($row) ? ($row['type'] ?? '') : '';
+            $limit = is_string($type) ? (self::TYPES[$type][3] ?? null) : null;
+            if ($limit === null || !preg_match('/^[a-z0-9]{1,24}$/', (string)$id) || ($limit && ($used[$type] ?? 0) >= $limit)) {
+                continue;
+            }
+            $used[$type] = ($used[$type] ?? 0) + 1;
+            $sections[] = ['id' => (string)$id, 'type' => $type, 'show' => !empty($row['show'])] + self::fields($type, $row);
+        }
+        $texts = [];
+        foreach (self::TEXTS as $key => $limit) {
+            $texts[$key] = Site::text($input['texts'][$key] ?? '', $limit);
+        }
+        return ['sections' => $sections, 'texts' => $texts, 'picture' => Site::keepImage($input['picture'] ?? '') ?? ''];
+    }
+
+    private static function fields(string $type, array $row): array
+    {
+        $rows = static fn(int $limit): array => array_filter(array_slice(array_values((array)($row['items'] ?? [])), 0, $limit), 'is_array');
+        $link = static fn(mixed $value): string => is_string($value) ? mb_substr(trim($value), 0, 255) : '';
+        switch ($type) {
+            case 'products':
+                $source = (string)(is_string($row['source'] ?? null) ? $row['source'] : '');
+                return ['eyebrow' => Site::text($row['eyebrow'] ?? '', 40), 'title' => Site::text($row['title'] ?? '', 80), 'source' => isset(self::SOURCES[$source]) || preg_match('/^category:\d{1,9}$/', $source) ? $source : 'latest', 'count' => (int)($row['count'] ?? 5) === 10 ? 10 : 5];
+            case 'tiles':
+                return ['categories' => array_slice(array_values(array_unique(array_filter(array_map('intval', array_filter((array)($row['categories'] ?? []), 'is_scalar'))))), 0, 4)];
+            case 'text':
+                return ['title' => Site::text($row['title'] ?? '', 80), 'text' => Site::text($row['text'] ?? '', 600), 'button' => Site::text($row['button'] ?? '', 40), 'link' => $link($row['link'] ?? '')];
+            case 'benefits':
+                $items = [];
+                foreach ($rows(4) as $item) {
+                    if (($title = Site::text($item['title'] ?? '', 40)) !== '') {
+                        $items[] = [is_string($item['icon'] ?? null) && isset(Site::ICONS[$item['icon']]) ? $item['icon'] : 'box', $title, Site::text($item['text'] ?? '', 60)];
+                    }
+                }
+                return ['items' => $items];
+            case 'banners':
+                $items = [];
+                foreach ($rows(6) as $item) {
+                    $banner = [
+                        'title' => Site::text($item['title'] ?? '', 80), 'text' => Site::text($item['text'] ?? '', 80), 'button' => Site::text($item['button'] ?? '', 40), 'link' => $link($item['link'] ?? ''),
+                        'image' => Site::keepImage($item['image'] ?? '') ?? '', 'tone' => ($item['tone'] ?? '') === 'dark' ? 'dark' : 'light', 'script' => !empty($item['script']),
+                    ];
+                    if ($banner['title'] . $banner['text'] . $banner['image'] . $banner['link'] !== '') {
+                        $items[] = $banner;
+                    }
+                }
+                return ['items' => $items];
+            case 'gallery':
+                $items = [];
+                foreach ($rows(6) as $item) {
+                    if ($image = Site::keepImage($item['image'] ?? '')) {
+                        $items[] = ['image' => $image, 'link' => $link($item['link'] ?? '')];
+                    }
+                }
+                return ['title' => Site::text($row['title'] ?? '', 40), 'text' => Site::text($row['text'] ?? '', 120), 'items' => $items];
+        }
+        return [];
+    }
+
+    /** @return list<string> o que impede de publicar, na ordem da página */
+    public static function problems(array $page): array
+    {
+        $problems = [];
+        $bad = static fn(string $link): bool => $link !== '' && Site::href($link) === null;
+        foreach ($page['sections'] ?? [] as $section) {
+            if (!$section['show']) {
+                continue;
+            }
+            $name = self::TYPES[$section['type']][0];
+            if ($section['type'] === 'banners') {
+                foreach ($section['items'] as $item) {
+                    $which = $item['title'] !== '' ? "a chamada \"{$item['title']}\"" : 'uma chamada';
+                    if ($item['title'] === '') {
+                        $problems[] = "em {$name}, escreva o título de uma chamada.";
+                    }
+                    if ($item['image'] === '') {
+                        $problems[] = "em {$name}, escolha a imagem d{$which}.";
+                    }
+                    if ($item['link'] === '' || $bad($item['link'])) {
+                        $problems[] = "em {$name}, confira para onde leva {$which}. Use um endereço que começa com / ou https://.";
+                    }
+                }
+            } elseif ($section['type'] === 'text' && ($bad($section['link']) || ($section['button'] !== '' && $section['link'] === ''))) {
+                $problems[] = "em {$name}, confira para onde leva o botão. Use um endereço que começa com / ou https://.";
+            } elseif ($section['type'] === 'gallery' && array_filter($section['items'], static fn(array $item): bool => $bad($item['link']))) {
+                $problems[] = "em {$name}, confira para onde levam as fotos. Use endereços que começam com / ou https://.";
+            }
+        }
+        if (!array_filter($page['sections'] ?? [], static fn(array $section): bool => $section['show'])) {
+            $problems[] = 'deixe pelo menos uma seção visível.';
+        }
+        return $problems;
+    }
+
+    /**
+     * Seções visíveis com os produtos e categorias de agora.
+     *
+     * @return list<array>
+     */
+    public static function ready(array $page): array
+    {
+        $featured = Catalog::listing(['featured' => true], 'novidades', 10)['items'];
+        $products = static function (string $source, int $count) use ($featured): array {
+            return match (true) {
+                $source === 'featured' => array_slice($featured, 0, $count),
+                $source === 'latest' => Catalog::listing($featured ? ['featured' => false] : [], 'novidades', $count)['items'],
+                $source === 'offers' => Catalog::listing(['offers' => true], 'novidades', $count)['items'],
+                default => Catalog::listing(['category' => (int)substr($source, 9)], 'novidades', $count)['items'],
+            };
+        };
+        $categories = null;
+        $ready = [];
+        foreach ($page['sections'] as $section) {
+            if (!$section['show']) {
+                continue;
+            }
+            if ($section['type'] === 'products' || $section['type'] === 'tiles') {
+                $categories ??= array_column(Catalog::categories(), null, 'id');
+            }
+            switch ($section['type']) {
+                case 'products':
+                    $category = str_starts_with($section['source'], 'category:') ? $categories[(int)substr($section['source'], 9)] ?? null : null;
+                    // Categoria apagada ou escondida: a seção fica vazia, em vez de mostrar outra coisa.
+                    $section['items'] = $category || isset(self::SOURCES[$section['source']]) ? $products($section['source'], $section['count']) : [];
+                    $section['more'] = $category ? "/categoria/{$category->slug}" : ($section['source'] === 'offers' ? '/ofertas' : '/loja');
+                    $section['title'] = $section['title'] !== '' ? $section['title'] : ($category->name ?? ['featured' => 'Destaques', 'offers' => 'Ofertas'][$section['source']] ?? 'Novidades');
+                    break;
+                case 'tiles':
+                    $chosen = $section['categories']
+                        ? array_filter(array_map(static fn(int $id): ?object => $categories[$id] ?? null, $section['categories']))
+                        : array_filter($categories, static fn(object $c): bool => $c->parent_id === null);
+                    $section['items'] = array_slice(array_values(array_filter($chosen, static fn(object $c): bool => (bool)$c->image)), 0, 4);
+                    break;
+                case 'banners':
+                    $section['items'] = array_values(array_filter($section['items'], static fn(array $item): bool => $item['image'] !== '' && $item['title'] !== ''));
+                    break;
+                case 'gallery':
+                    $section['photos'] = $section['items'] ? [] : array_slice(array_filter([...$products('latest', 5), ...$products('featured', 5)], static fn(object $item): bool => (bool)$item->image), 0, 6);
+                    break;
+            }
+            $ready[] = $section;
+        }
+        return $ready;
+    }
+
+    /** Os oito blocos fixos que existiam antes do editor, já como seções. */
+    private static function fixedBlocks(): array
+    {
+        $profile = [];
+        foreach (['texts', 'benefits', 'banners', 'gallery'] as $key) {
+            $profile[$key] = Store::profile($key, []);
+        }
+        return self::fromBlocks(Site::blocks(), $profile);
+    }
+
+    /** @param array<string,bool> $blocks */
+    private static function fromBlocks(array $blocks, array $profile): array
+    {
+        $text = static fn(string $key, string $default = ''): string => (string)($profile['texts'][$key] ?? $default);
+        $sections = [];
+        foreach ($blocks as $block => $show) {
+            [$type, $fields] = match ($block) {
+                'featured', 'latest' => ['products', ['eyebrow' => $text("{$block}_eyebrow"), 'title' => $text($block, $block === 'featured' ? 'Destaques' : 'Novidades'), 'source' => $block, 'count' => 5]],
+                'tiles' => ['tiles', ['categories' => []]],
+                'benefits' => ['benefits', ['items' => (array)($profile['benefits'] ?? [])]],
+                'banners' => ['banners', ['items' => array_map(static fn(array $item): array => $item + ['title' => '', 'text' => '', 'button' => '', 'link' => '', 'image' => '', 'tone' => 'light', 'script' => false], array_values((array)($profile['banners'] ?? [])))]],
+                'manifesto' => ['text', ['title' => $text('manifesto_title'), 'text' => $text('manifesto'), 'button' => 'Conheça a loja', 'link' => '/p/sobre']],
+                'community' => ['gallery', ['title' => $text('social'), 'text' => $text('social_text'), 'items' => array_map(static fn(array $item): array => $item + ['link' => ''], array_values((array)($profile['gallery'] ?? [])))]],
+                default => ['hero', []],
+            };
+            $sections[] = ['id' => $block, 'type' => $type, 'show' => $show] + $fields;
+        }
+        return $sections;
+    }
+
+    private static function everywhere(): array
+    {
+        $texts = [];
+        foreach (self::TEXTS as $key => $limit) {
+            $texts[$key] = (string)Store::profile("texts.{$key}", '');
+        }
+        return ['texts' => $texts, 'picture' => (string)Store::profile('newsletter_image', '')];
+    }
+
+    private static function decode(mixed $json): ?array
+    {
+        $page = is_string($json) ? json_decode($json, true) : null;
+        if (!is_array($page) || !isset($page['sections'])) {
+            return null;
+        }
+        // Um tipo que esta versão do código não conhece fica de fora, em vez de derrubar a página.
+        $page['sections'] = array_values(array_filter($page['sections'], static fn(array $section): bool => isset(self::TYPES[$section['type'] ?? ''])));
+        return $page;
+    }
+
+    private static function encode(mixed $value): string
+    {
+        return json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    }
+}

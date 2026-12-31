@@ -12,6 +12,7 @@ Loja virtual completa sobre a base Organic Code (PHP 8.2, MariaDB, pacotes Moves
 - **Dia a dia**: preço, estoque, situação e categoria de vários produtos de uma vez, com conferência e desfazer; relatórios de venda por período; filtros e planilhas de pedidos. Ver [como funciona](docs/DIA-A-DIA.md).
 - **Cuidar da loja**: buscas que terminam sem produto, redirecionamento de endereços antigos e textos dos e-mails, com prévia. Ver [como funciona](docs/CUIDAR-DA-LOJA.md).
 - **Regras de venda**: cashback, atacado com aprovação de revendedores, pedido mínimo e outros limites, e login do painel em duas etapas. Tudo começa desligado; ver [como funciona](docs/REGRAS-DE-VENDA.md).
+- **Editor da página inicial**: monte a página vendo a loja ao lado, com seções que podem ser adicionadas, repetidas e ordenadas, rascunho e versões anteriores. Ver [como funciona](docs/PAGINA-INICIAL.md).
 - **Painel organizado**: menu em dez grupos, com um aberto por vez, e uma tela de clientes com compras e total gasto, separada da equipe. Ver [como funciona](docs/PAINEL.md).
 - **Pagamento**: Pix na chave da loja com QR Code, Mercado Pago (Pix, cartão e boleto) e um meio de demonstração que nunca aparece em produção.
 - **Entrega**: tabela própria por estado e peso, retirada no local e Melhor Envio (Correios, Jadlog e outras).

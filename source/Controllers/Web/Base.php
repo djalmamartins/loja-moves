@@ -29,10 +29,10 @@ abstract class Base extends Controller
         parent::__construct(moves_container_path('web', CONF_VIEW_THEME));
     }
 
-    /** @param array{title?:string,description?:string,image?:?string,index?:bool,path?:string} $page */
+    /** @param array{title?:string,description?:string,image?:?string,index?:bool,path?:string,quiet?:bool} $page */
     protected function page(string $template, array $page, array $data = []): void
     {
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && empty($page['quiet'])) {
             (new Access())->report();
             (new Online())->report();
         }

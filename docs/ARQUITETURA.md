@@ -11,6 +11,7 @@
 | `source/Controllers/Studio/Shop.php` e `container/cms/studio/v1/components/loja/` | Telas da loja no painel |
 | `source/Controllers/Studio/Marketing.php` | Promoções, avaliações, carrinhos e avisos no painel |
 | `source/Controllers/Studio/Operations.php` | Alteração em lote, relatórios e lista de pedidos no painel |
+| `source/Services/Shop/HomePage.php` | Seções, rascunho e versões da página inicial |
 | `source/Services/Shop/Site.php`, `source/Controllers/Studio/Site.php` e `components/site/` | Página inicial, menus e aparência, editados no painel |
 | `source/{Boot,Core,Models,Support}/` | Base Organic Code: sessão, usuários, permissões, registros, conteúdo |
 | `service/` | Instalador, migrações e o processo de segundo plano |
@@ -23,7 +24,9 @@
 
 **A marca da loja não toca a do CMS.** O perfil e a tela Aparência mudam só a vitrine, os e-mails da loja e o logo no cartão de entrada. O painel lê a própria identidade de `config/cms.php`.
 
-**Edições do site em linhas `site.*`.** Página inicial, menus e aparência ficam em `shop_settings` e se combinam com o perfil. Voltar ao padrão apaga a linha. Um bloco novo, criado numa versão futura, aparece no fim da página de quem já personalizou.
+**Edições do site em linhas `site.*`.** Menus e aparência ficam em `shop_settings` e se combinam com o perfil. Voltar ao padrão apaga a linha.
+
+**Página inicial em versões.** A tabela `shop_home_versions` guarda o rascunho e as publicações; a loja lê a mais nova. Sem nenhuma publicação, `HomePage` monta as seções a partir dos blocos fixos de antes, que continuam nas linhas `site.*`. Uma categoria apagada deixa a seção vazia em vez de quebrar a página.
 
 **Dinheiro em centavos inteiros** no código e `DECIMAL` no banco, sem ponto flutuante.
 

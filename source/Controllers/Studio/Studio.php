@@ -908,8 +908,12 @@ class Studio extends Controller
                 }
             }
             $stmt = $pdo->prepare("SELECT COUNT(*) FROM shop_settings WHERE name LIKE 'site.%' AND value LIKE :path");
-            $stmt->execute(["path" => '%"' . addcslashes($storedPath, "%_\\") . '"%']);
-            if ($stmt->fetchColumn() > 0) {
+            $quoted = ["path" => '%"' . addcslashes($storedPath, "%_\\") . '"%'];
+            $stmt->execute($quoted);
+            // Rascunho e versões guardadas da página inicial também usam as imagens.
+            $home = $pdo->prepare("SELECT COUNT(*) FROM shop_home_versions WHERE page LIKE :path");
+            $home->execute($quoted);
+            if ($stmt->fetchColumn() + $home->fetchColumn() > 0) {
                 $count++;
                 $labels[] = "aparência ou página inicial";
             }

@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Source\Services\Shop;
 
 /**
- * Conteúdo do site que a pessoa edita no painel: página inicial, menus e aparência.
+ * Conteúdo do site que a pessoa edita no painel: menus e aparência. A página inicial fica em HomePage.
  *
  * O perfil do nicho traz o padrão. O que for salvo aqui vai para shop_settings com o
  * prefixo "site." e Store::profile() devolve já combinado. Apagar a linha volta ao padrão.
  */
 final class Site
 {
-    /** Blocos da página inicial, na ordem padrão. */
+    /** Blocos fixos da página inicial de antes do editor. HomePage transforma cada um em seção. */
     public const BLOCKS = [
         'hero' => 'Destaques',
         'benefits' => 'Vantagens da loja',
@@ -24,12 +24,6 @@ final class Site
         'community' => 'Redes sociais e fotos',
     ];
 
-    /** Textos editáveis e o tamanho máximo de cada um. */
-    private const TEXTS = [
-        'topbar' => 120, 'search' => 60, 'featured_eyebrow' => 40, 'featured' => 80, 'latest_eyebrow' => 40, 'latest' => 80,
-        'newsletter' => 80, 'newsletter_text' => 160, 'social' => 40, 'social_text' => 120, 'signature' => 40, 'manifesto_title' => 80, 'manifesto' => 600,
-    ];
-
     public const ICONS = ['truck' => 'Entrega', 'shield' => 'Segurança', 'card' => 'Cartão', 'pix' => 'Pix', 'box' => 'Pacote', 'swap' => 'Troca', 'heart' => 'Coração', 'user' => 'Atendimento'];
 
     /** Endereço do WhatsApp cadastrado em Configurações. Sem número, o item some do menu. */
@@ -38,9 +32,13 @@ final class Site
     /** @return array<string,bool> bloco => visível, na ordem escolhida */
     public static function blocks(): array
     {
-        $saved = array_intersect_key(array_map('boolval', (array)Store::profile('home', [])), self::BLOCKS);
-        // Um bloco criado numa versão nova aparece no fim, para não sumir de quem já arrumou a página.
-        return $saved + array_fill_keys(array_keys(self::BLOCKS), true);
+        return self::arrange((array)Store::profile('home', []));
+    }
+
+    /** @return array<string,bool> */
+    public static function arrange(array $home): array
+    {
+        return array_intersect_key(array_map('boolval', $home), self::BLOCKS) + array_fill_keys(array_keys(self::BLOCKS), true);
     }
 
     /** Endereço público de uma imagem: enviada pelo painel ou do próprio tema. */
@@ -117,6 +115,17 @@ final class Site
         return $list;
     }
 
+    /** Endereço pronto para o href, ou null quando não é seguro ou está incompleto. */
+    public static function href(string $value): ?string
+    {
+        try {
+            $value = self::link($value);
+        } catch (ShopException) {
+            return null;
+        }
+        return str_starts_with($value, '/') ? url($value) : $value;
+    }
+
     public static function link(string $value, bool $whatsapp = false): string
     {
         $value = trim($value);
@@ -127,61 +136,6 @@ final class Site
             throw new ShopException("O endereço \"{$value}\" não é válido. Comece com / para páginas da loja ou com https:// para outros sites.");
         }
         return $value;
-    }
-
-    /** @param callable(string,int):?string $upload recebe o campo e a posição, devolve o caminho da imagem enviada */
-    public static function saveHome(array $data, callable $upload): void
-    {
-        $home = [];
-        foreach ((array)($data['order'] ?? []) as $block) {
-            if (is_string($block) && isset(self::BLOCKS[$block])) {
-                $home[$block] = !empty($data['show'][$block]);
-            }
-        }
-        $texts = [];
-        foreach (self::TEXTS as $key => $limit) {
-            if (isset($data['texts'][$key])) {
-                $texts[$key] = self::text($data['texts'][$key], $limit);
-            }
-        }
-        $benefits = [];
-        foreach (array_slice((array)($data['benefits'] ?? []), 0, 4) as $row) {
-            if (($title = self::text($row['title'] ?? '', 40)) !== '') {
-                $benefits[] = [isset(self::ICONS[$row['icon'] ?? '']) ? $row['icon'] : 'box', $title, self::text($row['text'] ?? '', 60)];
-            }
-        }
-        $banners = [];
-        foreach (array_slice((array)($data['banners'] ?? []), 0, 6, true) as $i => $row) {
-            $title = self::text($row['title'] ?? '', 80);
-            if ($title === '') {
-                continue;
-            }
-            $image = $upload('banners', (int)$i) ?? self::keepImage((string)($row['image'] ?? ''), array_column((array)Store::profile('banners', []), 'image'));
-            if (!$image) {
-                throw new ShopException("Escolha uma imagem para a chamada \"{$title}\".");
-            }
-            $banners[] = [
-                'title' => $title, 'text' => self::text($row['text'] ?? '', 80), 'button' => self::text($row['button'] ?? '', 40) ?: 'Ver coleção', 'link' => self::link((string)($row['link'] ?? '')),
-                'image' => $image, 'tone' => ($row['tone'] ?? '') === 'dark' ? 'dark' : 'light', 'script' => !empty($row['script']),
-            ];
-        }
-        $gallery = [];
-        foreach (array_slice((array)($data['gallery'] ?? []), 0, 6, true) as $i => $row) {
-            $image = $upload('gallery', (int)$i) ?? self::keepImage((string)($row['image'] ?? ''), array_column((array)Store::profile('gallery', []), 'image'));
-            if ($image) {
-                $link = trim((string)($row['link'] ?? ''));
-                $gallery[] = ['image' => $image, 'link' => $link === '' ? '' : self::link($link)];
-            }
-        }
-        $picture = empty($data['newsletter_remove']) ? ($upload('newsletter', 0) ?? self::keepImage((string)($data['newsletter_image'] ?? ''), [(string)Store::profile('newsletter_image', '')])) : null;
-        Db::transaction(static function () use ($home, $texts, $benefits, $banners, $gallery, $picture): void {
-            self::put('home', $home);
-            self::put('texts', $texts);
-            self::put('benefits', $benefits);
-            self::put('banners', $banners);
-            self::put('gallery', $gallery);
-            self::put('newsletter_image', $picture);
-        });
     }
 
     public static function saveMenus(array $data): void
@@ -252,7 +206,7 @@ final class Site
     /** Volta uma tela inteira ao padrão do perfil da loja. */
     public static function reset(string $screen): void
     {
-        $keys = ['home' => ['home', 'texts', 'benefits', 'banners', 'gallery', 'newsletter_image'], 'menus' => ['menus'], 'appearance' => ['brand']][$screen] ?? [];
+        $keys = ['menus' => ['menus'], 'appearance' => ['brand']][$screen] ?? [];
         foreach ($keys as $key) {
             Db::run('DELETE FROM shop_settings WHERE name=:n', ['n' => "site.{$key}"]);
         }
@@ -290,23 +244,25 @@ final class Site
         return self::contrast($mixed, '#ffffff') >= 4.5 ? $mixed : $hex;
     }
 
-    private static function text(mixed $value, int $limit): string
+    public static function text(mixed $value, int $limit): string
     {
         return is_string($value) ? mb_substr(trim(preg_replace('/\s+/u', ' ', strip_tags($value))), 0, $limit) : '';
     }
 
-    /** Aceita uma foto da biblioteca ou uma imagem que a tela já usava. Qualquer outro caminho é ignorado. */
-    private static function keepImage(string $path, array $current): ?string
+    /** Aceita uma imagem enviada pelo painel ou uma das que vêm no tema da loja. Qualquer outro caminho é ignorado. */
+    public static function keepImage(mixed $path): ?string
     {
-        if ($path === '') {
+        if (!is_string($path) || !preg_match('/\.(jpe?g|png|webp|gif)$/i', $path)) {
             return null;
         }
-        if (in_array($path, $current, true)) {
-            return $path;
+        foreach ([[dirname(__DIR__, 3) . '/' . CONF_UPLOAD_DIR, CONF_UPLOAD_IMAGE_DIR], [moves_container_path('web', CONF_VIEW_THEMES) . '/assets', 'brand']] as [$root, $folder]) {
+            $base = realpath("{$root}/{$folder}");
+            $file = realpath("{$root}/{$path}");
+            if ($base && $file && str_starts_with($path, "{$folder}/") && str_starts_with($file, $base . DIRECTORY_SEPARATOR)) {
+                return $path;
+            }
         }
-        $base = realpath(dirname(__DIR__, 3) . '/' . CONF_UPLOAD_DIR . '/' . CONF_UPLOAD_IMAGE_DIR);
-        $file = realpath(dirname(__DIR__, 3) . '/' . CONF_UPLOAD_DIR . '/' . $path);
-        return $base && $file && str_starts_with($file, $base . DIRECTORY_SEPARATOR) && preg_match('/\.(jpe?g|png|webp|gif)$/i', $file) ? $path : null;
+        return null;
     }
 
     private static function put(string $key, mixed $value): void

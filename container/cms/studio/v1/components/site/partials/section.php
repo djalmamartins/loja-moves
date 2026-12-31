@@ -1,0 +1,44 @@
+<?php
+/** Uma seção do editor da página inicial. $s é a seção e $categories, as categorias da loja. */
+use Source\Services\Shop\HomePage;
+
+$e = static fn(mixed $v): string => htmlspecialchars((string)$v);
+[$label, $hint, $icon, $limit] = HomePage::TYPES[$s['type']];
+$base = "sections[{$s['id']}]";
+$input = static fn(string $key, string $name, int $max, string $placeholder = '', string $more = ''): string => '<label class="studio-field studio-label">' . $name . '<input class="studio-input" name="' . $base . '[' . $key . ']" maxlength="' . $max . '" value="' . $e($s[$key] ?? '') . '" placeholder="' . $e($placeholder) . '"' . $more . '></label>';
+$items = function (string $partial, string $add, int $max, string $class = '') use ($s, $base): void { ?>
+    <ul class="cms-rows <?= $class ?>" data-rows data-limit="<?= $max ?>"><?php foreach ($s['items'] ?? [] as $i => $item) $this->insert("components/site/partials/{$partial}", ['i' => $i, 'item' => $item, 'base' => $base, 'section' => $s['id']]); ?></ul>
+    <template><?php $this->insert("components/site/partials/{$partial}", ['i' => '__i__', 'item' => [], 'base' => $base, 'section' => $s['id']]) ?></template><button class="studio-btn sm" type="button" data-row-add><ion-icon name="add-outline"></ion-icon><?= $add ?></button>
+<?php };
+?>
+<li class="home-section <?= $s['show'] ? '' : 'is-off' ?>" data-row data-section="<?= $e($s['id']) ?>" data-type="<?= $s['type'] ?>">
+    <input type="hidden" name="<?= $base ?>[type]" value="<?= $s['type'] ?>">
+    <header>
+        <span class="home-section__grip" data-grip title="Arraste para mudar a ordem" aria-hidden="true"><ion-icon name="reorder-two-outline"></ion-icon></span>
+        <button class="home-section__title" type="button" data-section-open aria-expanded="false"><ion-icon name="<?= $icon ?>"></ion-icon><span><strong><?= $label ?></strong><small data-section-summary></small></span></button>
+        <label class="studio-switch" title="Mostrar na loja"><input type="checkbox" name="<?= $base ?>[show]" value="1" aria-label="Mostrar <?= $label ?>" data-section-switch <?= $s['show'] ? 'checked' : '' ?>><span></span></label>
+    </header>
+    <div class="home-section__body" hidden>
+        <p class="cms-hint"><?= $hint ?></p>
+        <?php switch ($s['type']): case 'hero': ?>
+            <a class="studio-btn sm" href="<?= url('/painel/slides') ?>"><ion-icon name="albums-outline"></ion-icon>Editar os destaques</a><p class="cms-hint">Os destaques têm tela própria e mudam na loja assim que são salvos.</p>
+        <?php break; case 'products': $categorySource = str_starts_with((string)$s['source'], 'category:'); ?>
+            <?= $input('eyebrow', 'Linha de cima', 40) ?><?= $input('title', 'Título', 80, 'Vazio usa o nome da lista', ' data-summary') ?>
+            <label class="studio-field studio-label">Produtos<select class="studio-select" name="<?= $base ?>[source]"><?php foreach (HomePage::SOURCES as $value => $name): ?><option value="<?= $value ?>" <?= $s['source'] === $value ? 'selected' : '' ?>><?= $name ?></option><?php endforeach; ?><optgroup label="De uma categoria"><?php $known = false; foreach ($categories as $category): $known = $known || $s['source'] === "category:{$category->id}"; ?><option value="category:<?= $category->id ?>" <?= $s['source'] === "category:{$category->id}" ? 'selected' : '' ?>><?= $e($category->name) ?></option><?php endforeach; ?><?php if ($categorySource && !$known): ?><option value="<?= $e($s['source']) ?>" selected>Categoria que não está mais na loja</option><?php endif; ?></optgroup></select></label>
+            <label class="studio-field studio-label">Quantidade<select class="studio-select" name="<?= $base ?>[count]"><option value="5">Até 5 produtos</option><option value="10" <?= $s['count'] === 10 ? 'selected' : '' ?>>Até 10 produtos</option></select></label>
+        <?php break; case 'tiles': ?>
+            <fieldset class="home-checks"><legend>Categorias, até quatro</legend><?php foreach ($categories as $category): ?><label class="studio-check"><input type="checkbox" name="<?= $base ?>[categories][]" value="<?= $category->id ?>" <?= in_array((int)$category->id, $s['categories'], true) ? 'checked' : '' ?>><?= $e($category->name) ?><?= $category->image ? '' : ' (sem foto)' ?></label><?php endforeach; ?></fieldset>
+            <p class="cms-hint">Sem nenhuma marcada, entram as primeiras do menu. Só aparecem as que têm foto. <a href="<?= url('/painel/loja/categorias') ?>">Editar as categorias</a></p>
+        <?php break; case 'text': ?>
+            <?= $input('title', 'Título', 80, '', ' data-summary') ?><label class="studio-field studio-label">Texto<textarea class="studio-input" name="<?= $base ?>[text]" rows="5" maxlength="600" placeholder="Vazio não mostra a seção"><?= $e($s['text']) ?></textarea></label>
+            <?= $input('button', 'Botão', 40, 'Vazio não mostra') ?><?= $input('link', 'Botão leva para', 255, '/p/sobre', ' list="site-destinos"') ?>
+        <?php break; case 'benefits': $items('benefit', 'Adicionar vantagem', 4); ?>
+        <?php break; case 'banners': ?>
+            <p class="cms-hint">Nos títulos, uma barra entre espaços quebra a linha: <code>Do asfalto / para a pista</code>.</p><?php $items('banner', 'Adicionar chamada', 6); ?>
+        <?php break; case 'gallery': ?>
+            <?= $input('title', 'Hashtag ou perfil', 40, 'Vazio não mostra a seção', ' data-summary') ?><?= $input('text', 'Texto', 120) ?>
+            <p class="cms-hint">Fotos quadradas. Sem nenhuma, entram as fotos dos produtos.</p><?php $items('photo', 'Adicionar foto', 6); ?>
+        <?php endswitch; ?>
+        <div class="home-section__tools"><button type="button" data-row-move="up"><ion-icon name="chevron-up-outline"></ion-icon>Subir</button><button type="button" data-row-move="down"><ion-icon name="chevron-down-outline"></ion-icon>Descer</button><?php if ($limit !== 1): ?><button type="button" data-section-copy><ion-icon name="copy-outline"></ion-icon>Repetir</button><?php endif; ?><button type="button" class="danger" data-row-remove><ion-icon name="trash-outline"></ion-icon>Remover</button></div>
+    </div>
+</li>

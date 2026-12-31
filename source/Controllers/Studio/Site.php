@@ -4,27 +4,72 @@ declare(strict_types=1);
 
 namespace Source\Controllers\Studio;
 
+use Source\Controllers\Web\Store;
+use Source\Services\Shop\Catalog;
+use Source\Services\Shop\HomePage;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Site as Content;
-use Source\Services\Shop\Store;
+use Source\Services\Shop\Store as Profile;
 use Source\Support\Audit;
 
 /** Conteúdo e aparência do site: página inicial, menus e marca da loja. */
 class Site extends Studio
 {
+    /** Editor da página inicial. Tudo aqui mexe no rascunho; só "publish" muda a loja. */
     public function home(?array $data): void
     {
         $user = $this->guard('slides.manage');
         if (!empty($data['action'])) {
-            $this->save($data, 'home', '/painel/site/inicio', 'Página inicial salva.', fn() => Content::saveHome(
-                $data,
-                fn(string $field, int $index): ?string => $this->uploadedImage("{$field}_file", $field, $index)
-            ));
+            $this->respond($data, fn(): array => $this->homeAction($data, (int)$user->id));
             return;
         }
+        $draft = HomePage::draft();
+        $page = $draft->page ?? HomePage::current();
         echo $this->view->render('components/site/home', $this->viewData('Página inicial', 'site-inicio', $user, [
-            'blocks' => Content::blocks(), 'destinations' => Content::destinations(), 'customized' => Content::customized('home'),
+            'page' => $page, 'draft' => $draft, 'versions' => HomePage::versions(), 'problems' => $draft ? HomePage::problems($page) : [],
+            'destinations' => Content::destinations(), 'categories' => Catalog::categories(),
         ]));
+    }
+
+    private function homeAction(array $data, int $userId): array
+    {
+        $revision = (int)$this->text($data, 'revision', 10);
+        $done = function (string $message): array {
+            $this->message->success($message)->flash();
+            return ['redirect' => url('/painel/site/inicio')];
+        };
+        switch ($data['action']) {
+            case 'image':
+                $path = $this->uploadedImage('image', 'pagina-inicial') ?? throw new ShopException('A imagem não chegou. Tente um arquivo menor.');
+                return ['path' => $path, 'src' => Content::picture($path, 600, 384)];
+            case 'draft':
+                // O PHP corta formulários muito grandes sem avisar. Sem o último campo, salvar apagaria seções.
+                if (empty($data['complete'])) {
+                    throw new ShopException('A página ficou grande demais para salvar. Remova uma seção e tente de novo.');
+                }
+                $page = HomePage::read($data);
+                return ['revision' => HomePage::saveDraft($page, $revision, $userId), 'problems' => HomePage::problems($page)];
+            case 'publish':
+                HomePage::publish($revision, $userId);
+                Audit::record('update', 'site_content', null, [], ['screen' => 'home', 'publicado' => true]);
+                return $done('Página inicial publicada.');
+            case 'discard':
+                HomePage::discard();
+                return $done('Rascunho descartado. O editor voltou ao que está na loja.');
+            case 'restore':
+                HomePage::restore((int)$this->text($data, 'version', 10), $revision, $userId);
+                return $done('A versão veio para o rascunho. Confira e publique.');
+            case 'default':
+                HomePage::startOver($revision, $userId);
+                return $done('A página padrão veio para o rascunho. Confira e publique.');
+        }
+        throw new ShopException('Ação desconhecida.');
+    }
+
+    public function homePreview(): void
+    {
+        $this->guard('slides.manage');
+        (new Store())->previewHome(HomePage::draft()->page ?? HomePage::current());
     }
 
     public function menus(?array $data): void
@@ -47,7 +92,7 @@ class Site extends Studio
             return;
         }
         echo $this->view->render('components/site/appearance', $this->viewData('Aparência', 'site-aparencia', $user, [
-            'brand' => Store::profile('brand'), 'customized' => Content::customized('brand'),
+            'brand' => Profile::profile('brand'), 'customized' => Content::customized('brand'),
         ]));
     }
 
