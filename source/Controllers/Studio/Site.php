@@ -90,6 +90,14 @@ class Site extends Studio
         ]));
     }
 
+    /** A loja com o menu grande só nesta resposta, para ver antes de trocar. */
+    public function menuPreview(): void
+    {
+        $this->guard('pages.manage');
+        Profile::tryOn('menus', ['style' => 'mega'] + Content::menus());
+        (new Store())->previewHome(HomePage::current());
+    }
+
     /** Lista dos visuais: o que está na loja e os guardados. */
     public function looks(?array $data): void
     {

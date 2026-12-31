@@ -116,7 +116,58 @@
     $$("[data-autosubmit]").forEach((input) => input.addEventListener("change", () => input.form.requestSubmit()));
 
     const menuButton = $(".menu-button");
-    menuButton?.addEventListener("click", () => menuButton.setAttribute("aria-expanded", String($(".menu").classList.toggle("is-open"))));
+    const menu = $("#menu"), mega = $(".mega");
+    menuButton?.addEventListener("click", () => {
+        const open = menu.classList.toggle("is-open");
+        menuButton.setAttribute("aria-expanded", String(open));
+        // O menu grande cobre a página no celular: começa onde o cabeçalho termina e trava a rolagem de trás.
+        if (!mega) return;
+        mega.style.setProperty("--mega-top", `${Math.max(0, menuButton.closest("header").getBoundingClientRect().bottom)}px`);
+        document.documentElement.classList.toggle("is-locked", open);
+    });
+
+    /* Menu grande. No computador, um painel com uma categoria por vez; no celular, sanfona. */
+    if (mega) {
+        const wide = matchMedia("(min-width:901px)"), toggle = $(".mega__toggle", mega), tabs = $$("button.mega__tab", mega);
+        const set = (button, open) => {
+            button.setAttribute("aria-expanded", String(open));
+            document.getElementById(button.getAttribute("aria-controls")).classList.toggle("is-open", open);
+        };
+        const isOpen = (button) => button.getAttribute("aria-expanded") === "true";
+        const choose = (chosen) => tabs.forEach((tab) => set(tab, tab === chosen));
+        const openPanel = (open) => {
+            if (!toggle || isOpen(toggle) === open) return;
+            set(toggle, open);
+            mega.classList.toggle("is-wide-open", open);
+            if (open) choose(tabs.find((tab) => "current" in tab.dataset) || tabs[0]);
+        };
+        const closePhone = () => { if (menu.classList.contains("is-open")) menuButton?.click(); };
+        toggle?.addEventListener("click", () => openPanel(!isOpen(toggle)));
+        let waiting;
+        tabs.forEach((tab, index) => {
+            tab.addEventListener("click", () => { if (wide.matches) choose(tab); else { const open = !isOpen(tab); choose(open ? tab : null); if (open) tab.scrollIntoView({ block: "nearest" }); } });
+            // A espera evita trocar de categoria quando o mouse só passa por cima a caminho das colunas.
+            tab.addEventListener("pointerenter", (event) => { if (wide.matches && event.pointerType === "mouse") waiting = setTimeout(() => choose(tab), 150); });
+            tab.addEventListener("pointerleave", () => clearTimeout(waiting));
+            tab.addEventListener("keydown", (event) => {
+                const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+                if (!step || !wide.matches) return;
+                event.preventDefault();
+                const next = tabs[(index + step + tabs.length) % tabs.length];
+                choose(next);
+                next.focus();
+            });
+        });
+        $$(".mega__column button", mega).forEach((button) => button.addEventListener("click", () => set(button, !isOpen(button))));
+        document.addEventListener("click", (event) => { if (!event.target.closest(".mega__toggle,.mega__panel")) openPanel(false); });
+        document.addEventListener("keydown", (event) => {
+            if (event.key !== "Escape") return;
+            if (toggle && isOpen(toggle)) { openPanel(false); toggle.focus(); } else if (menu.classList.contains("is-open")) { closePhone(); menuButton.focus(); }
+        });
+        mega.addEventListener("focusout", (event) => { if (wide.matches && event.relatedTarget && !event.relatedTarget.closest(".mega__toggle,.mega__panel")) openPanel(false); });
+        // Virar o aparelho ou mudar a janela troca de modo: começa fechado.
+        wide.addEventListener("change", () => { openPanel(false); closePhone(); choose(null); });
+    }
 
     /* Submenus: abrem ao passar o mouse, pelo CSS, e pelo botão no toque e no teclado. */
     const submenus = $$(".menu__item");
