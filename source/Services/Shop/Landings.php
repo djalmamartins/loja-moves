@@ -47,7 +47,7 @@ final class Landings
 
     public static function seen(object $landing): void
     {
-        if (!Searches::bot()) {
+        if (Overview::customer()) {
             Db::run('UPDATE shop_landings SET views=views+1 WHERE id=:id', ['id' => $landing->id]);
         }
     }

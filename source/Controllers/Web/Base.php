@@ -6,12 +6,12 @@ namespace Source\Controllers\Web;
 
 use Source\Core\Controller;
 use Source\Models\Auth;
-use Source\Models\Report\Access;
 use Source\Models\Report\Online;
 use Source\Models\User;
 use Source\Services\Shop\Cart;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Layouts;
+use Source\Services\Shop\Overview;
 use Source\Services\Shop\Redirects;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Site;
@@ -43,7 +43,7 @@ abstract class Base extends Controller
             $data['tracking'] = self::SILENT;
         }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && empty($page['quiet'])) {
-            (new Access())->report();
+            Overview::visit();
             (new Online())->report();
         }
         $title = isset($page['title']) ? $page['title'] . ' | ' . CONF_SITE_NAME : CONF_SITE_TITLE;

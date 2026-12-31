@@ -26,6 +26,7 @@ use Source\Support\Access as AccessControl;
 use Source\Support\Email;
 use Source\Core\Connect;
 use Source\Services\Shop\Db;
+use Source\Services\Shop\Overview;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Site;
 use Source\Services\Shop\Store;
@@ -40,7 +41,6 @@ class Studio extends Controller
         // Studio e Help Desk compartilham os mesmos componentes. A URL atual
         // define identidade, navegação e destinos sem duplicar a implementação.
         parent::__construct(self::VIEW_PATH);
-        (new Access())->report();
         (new Online())->report();
     }
 
@@ -107,9 +107,20 @@ class Studio extends Controller
         redirect($helpDesk ? "/helpdesk/login" : "/painel/login");
     }
 
-    public function dash(): void
+    public function dash(?array $data = null): void
     {
         $user = $this->guard("dashboard.view");
+        if (!empty($data["action"])) {
+            $this->guard("settings.manage");
+            $this->respond($data, function () use ($data): array {
+                $before = (string)Store::setting("overview.since");
+                Overview::start($this->text($data, "since", 10));
+                \Source\Support\Audit::record("update", "shop_settings", null, ["overview.since" => $before], ["overview.since" => (string)Store::setting("overview.since")]);
+                $this->message->success("Data trocada. Nenhum pedido ou visita foi apagado.")->flash();
+                return ["redirect" => url("/painel/dash")];
+            });
+            return;
+        }
         $steps = [];
         if ($user->can("settings.manage") && $user->can("shop.integrations")) {
             $steps = [
@@ -120,12 +131,10 @@ class Studio extends Controller
                 [CONF_MAIL_HOST !== "", "Enviar e-mails", "Sem servidor de e-mail o cliente não recebe avisos do pedido", "/painel/settings#mail"],
             ];
         }
-        $paid = "status IN ('paid','processing','shipped','delivered')";
+        $overview = Overview::read(is_string($_GET["periodo"] ?? null) ? $_GET["periodo"] : "30");
         echo $this->view->render("components/dash/home", $this->viewData("Início", "dash", $user, [
-            "pagesCount" => (int)Db::value("SELECT COUNT(*) FROM pages WHERE status='post'"),
-            "postsCount" => (int)Db::value("SELECT COUNT(*) FROM posts WHERE status='post'"),
-            "views" => (int)Db::value("SELECT COALESCE(SUM(pages),0) FROM report_access WHERE created_at>=DATE_SUB(CURDATE(), INTERVAL 6 DAY)"),
-            "sales" => $user->can("shop.orders") ? Db::one("SELECT COALESCE(SUM(IF({$paid} AND paid_at>=DATE_SUB(NOW(), INTERVAL 30 DAY),total,0)),0) total, COALESCE(SUM({$paid} AND paid_at>=DATE_SUB(NOW(), INTERVAL 30 DAY)),0) orders, COALESCE(SUM(status IN ('paid','processing')),0) to_ship FROM shop_orders") : null,
+            "overview" => $overview, "numbers" => $overview->numbers(),
+            "toPack" => $user->can("shop.orders") ? (int)Db::value("SELECT COUNT(*) FROM shop_orders WHERE status='paid'") : 0,
             "steps" => $steps
         ]));
     }

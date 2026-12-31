@@ -446,3 +446,33 @@ html .studio-v2 .cms-banners .studio-table{table-layout:fixed;min-width:0}
 .studio-v2 .cms-landings .studio-row-actions a{color:var(--studio-muted)}
 .cms-landings td small{display:block;overflow-wrap:anywhere}
 @media(max-width:760px){.cms-new{grid-template-columns:minmax(0,1fr)}}
+
+/* Visão geral do Início */
+.cms-period{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:16px}
+.cms-period nav{display:flex;padding:3px;border:1px solid var(--studio-border);border-radius:9px;background:var(--studio-surface)}
+.cms-period a{display:inline-flex;min-height:34px;align-items:center;padding:0 14px;border-radius:6px;color:var(--studio-text);font-size:.86rem;font-weight:500;text-decoration:none}
+.cms-period a:hover{color:var(--studio-primary)}
+.cms-period a[aria-current]{background:var(--studio-primary-soft);color:var(--studio-primary);font-weight:600}
+.cms-period p{margin:0;color:var(--studio-muted);font-size:.84rem}
+.studio-v2 .cms-overview{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:12px}
+.studio-v2 .cms-overview small{display:flex;align-items:center;gap:5px}
+.studio-v2 .cms-overview .is-up{color:var(--studio-success);font-weight:600}
+.studio-v2 .cms-overview .is-down{color:var(--studio-danger);font-weight:600}
+.cms-overview small ion-icon{flex:none;font-size:1rem}
+.studio-v2 .cms-overview__charts{margin:0 0 16px}
+.studio-v2 .cms-overview__charts .studio-panel{padding:0!important}
+.cms-overview__plot{padding:4px 20px 18px}
+.cms-since{margin-bottom:16px;color:var(--studio-muted);font-size:.84rem;line-height:1.5}
+.cms-since summary{display:flex;flex-wrap:wrap;gap:2px 8px;list-style:none;cursor:pointer}
+.cms-since summary::-webkit-details-marker{display:none}
+.cms-since summary b{color:var(--studio-primary);font-weight:600}
+.cms-since>div{margin-top:10px;padding:18px 20px;border:1px solid var(--studio-border);border-radius:10px;background:var(--studio-surface)}
+.cms-since>div p{max-width:78ch;margin:0;color:var(--studio-text)}
+.cms-since form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin:16px 0}
+@media(max-width:760px){
+    .cms-period nav{width:100%}
+    .cms-period a{flex:1;justify-content:center;padding:0 6px}
+    .studio-v2 .cms-overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .studio-v2 .cms-overview strong{font-size:1.25rem}
+    .studio-v2 .cms-overview small{align-items:flex-start}
+}
