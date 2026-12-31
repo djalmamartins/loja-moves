@@ -945,7 +945,9 @@ class Studio extends Controller
         $user = $this->guard("users.manage");
         $search = mb_substr(trim(strip_tags((string)($_GET["q"] ?? ""))), 0, 100);
         $status = in_array($_GET["status"] ?? "", ["confirmed", "registered"], true) ? $_GET["status"] : "";
-        $terms = ["status<>'trash'"];
+        // Clientes têm tela própria; aqui fica só quem entra no painel.
+        $team = "id IN (SELECT u.id FROM users u WHERE " . \Source\Services\Shop\CustomerList::TEAM . ")";
+        $terms = ["status<>'trash'", $team];
         $params = [];
         if ($search !== "") {
             $terms[] = "(first_name LIKE :q1 OR last_name LIKE :q2 OR email LIKE :q3 OR document LIKE :q4)";
@@ -977,7 +979,7 @@ class Studio extends Controller
         $pager = new Pager(url($this->environmentBase() . "/users/p/") . "page" . ($queryString ? "?{$queryString}" : ""), "Página", ["Anterior", "‹"], ["Próxima", "›"]);
         $pager->pager($find->count(), 12, max(1, (int)($data["page"] ?? 1)));
         $pdo = Connect::getInstance();
-        $stats = $pdo->query("SELECT COUNT(*) total,SUM(status='confirmed') active,SUM(status<>'confirmed') inactive FROM users WHERE status<>'trash'")->fetch();
+        $stats = $pdo->query("SELECT COUNT(*) total,SUM(status='confirmed') active,SUM(status<>'confirmed') inactive FROM users WHERE status<>'trash' AND {$team}")->fetch();
         $stats->admins = (int)$pdo->query("SELECT COUNT(*) FROM access_user_roles ur INNER JOIN access_roles r ON r.id=ur.role_id WHERE r.level>=50")->fetchColumn();
         $listedUsers = $find->order("id DESC")->limit($pager->limit())->offset($pager->offset())->fetch(true) ?: [];
         $activityMap = [];
@@ -1108,9 +1110,9 @@ class Studio extends Controller
             $stmt->execute(["user" => $targetUser->id]);
             foreach ($stmt->fetchAll() as $override) { $overrides[$override->slug] = $override->effect; }
         }
-        $defaultRole = null;
-        if (!$targetUser) { foreach ($roles as $availableRole) { if ($availableRole->slug === "user") { $defaultRole = $availableRole; break; } } }
-        echo $this->view->render("components/users/form", $this->viewData($targetUser ? "Acessos do usuário" : "Novo usuário", "users", $user, ["targetUser" => $targetUser, "address" => $targetUser ? $targetUser->address("main") : null, "roles" => $roles, "permissions" => $permissions, "overrides" => $overrides, "selectedRole" => $targetUser ? AccessControl::role($targetUser) : $defaultRole]));
+        // Quem é cliente volta para a lista de clientes; quem é da equipe, para a de usuários.
+        $isCustomer = $targetUser && !Db::value("SELECT 1 FROM users u WHERE u.id=:id AND " . \Source\Services\Shop\CustomerList::TEAM, ["id" => $targetUser->id]);
+        echo $this->view->render("components/users/form", $this->viewData($targetUser ? "Acessos do usuário" : "Novo usuário", $isCustomer ? "loja-clientes" : "users", $user, ["backTo" => $isCustomer ? "/loja/cliente/{$targetUser->id}" : "/users", "targetUser" => $targetUser, "address" => $targetUser ? $targetUser->address("main") : null, "roles" => $roles, "permissions" => $permissions, "overrides" => $overrides, "selectedRole" => $targetUser ? AccessControl::role($targetUser) : null]));
     }
 
     public function faqs(?array $data): void

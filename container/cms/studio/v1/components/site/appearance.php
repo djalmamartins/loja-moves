@@ -7,7 +7,7 @@ $theme = $brand['theme'];
 $files = ['logo' => ['Logo', 'Usado no topo da loja, no acesso ao painel e nos fundos claros.', ''], 'logo_dark' => ['Logo para fundo escuro', 'Usado no rodapé.', 'dark'], 'symbol' => ['Símbolo', 'Ícone da aba do navegador e imagem de compartilhamento.', '']];
 $colors = ['primary' => ['Cor principal', 'Topo, botões e preços'], 'accent' => ['Cor de destaque', 'Selos e botões de chamada'], 'footer' => ['Fundo do rodapé', 'O texto por cima é branco']];
 ?>
-<section class="studio-page-header"><div><p class="studio-eyebrow">Site</p><h1 class="studio-page-title">Aparência da loja</h1><p class="studio-page-description">A marca de <?= $e(CONF_SITE_NAME) ?>. O painel continua com a identidade do <?= $e(cms('name')) ?>.</p></div><div class="studio-page-actions"><a class="studio-btn" href="<?= url('/') ?>" target="_blank"><ion-icon name="open-outline"></ion-icon>Ver a loja</a></div></section>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Loja virtual</p><h1 class="studio-page-title">Aparência da loja</h1><p class="studio-page-description">A marca de <?= $e(CONF_SITE_NAME) ?>. O painel continua com a identidade do <?= $e(cms('name')) ?>.</p></div><div class="studio-page-actions"><a class="studio-btn" href="<?= url('/') ?>" target="_blank"><ion-icon name="open-outline"></ion-icon>Ver a loja</a></div></section>
 <form class="cms-form" method="post" enctype="multipart/form-data" action="<?= url('/painel/site/aparencia') ?>" data-appearance><?= csrf_input() ?><input type="hidden" name="action" value="save">
 <div class="cms-split">
     <div>

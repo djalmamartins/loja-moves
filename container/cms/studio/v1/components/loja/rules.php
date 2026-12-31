@@ -10,7 +10,7 @@ $money = static fn(?string $v): string => $v ? number_format((float)$v, 2, ',', 
 $input = static fn(string $name, string $label, string $value, string $hint = '', string $mode = 'numeric'): string => '<label class="studio-field studio-label">' . $label . '<input class="studio-input" name="' . $name . '" inputmode="' . $mode . '" value="' . $e($value) . '" placeholder="' . $e($hint) . '"></label>';
 $percent = Store::setting('cashback.percent');
 ?>
-<section class="studio-page-header"><div><p class="studio-eyebrow">Loja</p><h1 class="studio-page-title">Regras de venda</h1><p class="studio-page-description">Cashback para o cliente voltar e limites para cada compra. Campo vazio deixa a regra desligada.</p></div></section>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Promoções</p><h1 class="studio-page-title">Regras de venda</h1><p class="studio-page-description">Cashback para o cliente voltar e limites para cada compra. Campo vazio deixa a regra desligada.</p></div></section>
 <div class="loja-cols">
     <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Limites de compra</h2></header><form class="loja-gap" method="post" action="<?= $post ?>"><?= csrf_input() ?><input type="hidden" name="action" value="limits">
         <div class="studio-fields-three"><?= $input('min_total', 'Pedido mínimo (R$)', $money(Store::setting('rules.min_total')), 'Sem mínimo', 'decimal') ?><?= $input('min_items', 'Mínimo de peças', (string)Store::setting('rules.min_items'), 'Sem mínimo') ?><?= $input('max_items', 'Máximo de peças', (string)Store::setting('rules.max_items'), 'Sem máximo') ?></div>

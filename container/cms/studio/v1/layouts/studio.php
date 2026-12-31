@@ -19,35 +19,23 @@
             <span><?= htmlspecialchars(cms('name')) ?><small><?= htmlspecialchars(CONF_SITE_NAME) ?></small></span>
         </a>
         <?php
-        $groups = [
-            '' => [['dash', '/painel/dash', 'Início', 'grid-outline', 'dashboard.view']],
-            'Loja' => [
-                ['loja', '/painel/loja', 'Vendas', 'stats-chart-outline', 'shop.orders'], ['loja-pedidos', '/painel/loja/pedidos', 'Pedidos', 'receipt-outline', 'shop.orders'], ['loja-relatorios', '/painel/loja/relatorios', 'Relatórios', 'trending-up-outline', 'shop.orders'],
-                ['loja-produtos', '/painel/loja/produtos', 'Produtos', 'shirt-outline', 'shop.catalog'], ['loja-categorias', '/painel/loja/categorias', 'Categorias', 'file-tray-stacked-outline', 'shop.catalog'],
-                ['loja-promocoes', '/painel/loja/promocoes', 'Promoções', 'pricetags-outline', 'shop.marketing'], ['loja-ofertas', '/painel/loja/ofertas', 'Ofertas e brindes', 'time-outline', 'shop.marketing'], ['loja-cupons', '/painel/loja/cupons', 'Cupons', 'ticket-outline', 'shop.marketing'], ['loja-regras', '/painel/loja/regras', 'Regras de venda', 'options-outline', 'shop.marketing'], ['loja-atacado', '/painel/loja/atacado', 'Atacado', 'storefront-outline', 'shop.marketing'],
-                ['loja-avaliacoes', '/painel/loja/avaliacoes', 'Avaliações', 'star-outline', 'shop.marketing'], ['loja-carrinhos', '/painel/loja/carrinhos', 'Carrinhos e avisos', 'cart-outline', 'shop.marketing'], ['loja-novidades', '/painel/loja/novidades', 'Lista de e-mails', 'mail-outline', 'shop.marketing'],
-                ['loja-canais', '/painel/loja/canais', 'Mercado Livre', 'git-network-outline', 'shop.integrations'], ['loja-integracoes', '/painel/loja/integracoes', 'Integrações', 'extension-puzzle-outline', 'shop.integrations'],
-                ['loja-buscas', '/painel/loja/buscas', 'Buscas', 'search-outline', 'shop.marketing'], ['loja-enderecos', '/painel/loja/enderecos', 'Endereços antigos', 'arrow-redo-outline', 'shop.marketing'], ['loja-emails', '/painel/loja/emails', 'Textos dos e-mails', 'document-text-outline', 'shop.marketing'],
-            ],
-            'Site' => [
-                ['site-inicio', '/painel/site/inicio', 'Página inicial', 'home-outline', 'slides.manage'], ['slides', '/painel/slides', 'Destaques', 'albums-outline', 'slides.manage'],
-                ['site-menus', '/painel/site/menus', 'Menus', 'list-outline', 'pages.manage'], ['pages', '/painel/pages', 'Páginas', 'documents-outline', 'pages.manage'],
-                ['blog', '/painel/blog/home', 'Blog', 'newspaper-outline', 'articles.manage'], ['faqs', '/painel/faqs', 'Perguntas frequentes', 'help-circle-outline', 'faqs.manage'],
-                ['media', '/painel/media', 'Imagens', 'images-outline', 'media.manage'], ['site-aparencia', '/painel/site/aparencia', 'Aparência', 'color-palette-outline', 'settings.manage'],
-            ],
-            'Gestão' => [
-                ['reports', '/painel/reports', 'Visitas', 'eye-outline', 'reports.view'], ['notifications', '/painel/notifications', 'Avisos', 'notifications-outline', 'notifications.manage'],
-                ['users', '/painel/users', 'Usuários', 'people-outline', 'users.manage'], ['settings', '/painel/settings', 'Configurações', 'settings-outline', 'settings.manage'],
-                ['system-logs', '/painel/system-logs', 'Registros', 'bug-outline', 'logs.view'],
-            ],
-        ];
+        $menu = \Source\Support\PanelMenu::visible(static fn(string $permission): bool => $user->can($permission), $app);
+        $drawMenu = static function (bool $fixed) use ($menu, $app): void {
+            $section = '';
+            foreach ($menu as $group):
+                if ($group['fixed'] !== $fixed) continue;
+                if ($group['section'] !== $section): $section = $group['section']; ?><small><?= $section ?></small><?php endif;
+                if ($group['direct']): [$key, $href] = $group['items'][0]; ?>
+            <a <?= $app === $key ? 'class="active" aria-current="page"' : '' ?> href="<?= url($href) ?>" title="<?= $group['label'] ?>"><ion-icon name="<?= $group['icon'] ?>" class="studio-nav-icon"></ion-icon><span><?= $group['label'] ?></span></a>
+            <?php else: ?>
+            <details class="studio-nav-group<?= $group['open'] ? ' current' : '' ?>" name="menu-do-painel" <?= $group['open'] ? 'open' : '' ?>><summary title="<?= $group['label'] ?>"><ion-icon name="<?= $group['icon'] ?>" class="studio-nav-icon"></ion-icon><span><?= $group['label'] ?></span><ion-icon name="chevron-down-outline" class="studio-nav-arrow"></ion-icon></summary><div>
+                <?php foreach ($group['items'] as [$key, $href, $label]): ?><a <?= $app === $key ? 'class="active" aria-current="page"' : '' ?> href="<?= url($href) ?>"><?= $label ?></a><?php endforeach; ?>
+            </div></details>
+            <?php endif; endforeach;
+        };
         ?>
-        <nav class="studio-nav-v2" aria-label="Menu do painel">
-            <?php foreach ($groups as $group => $items): $items = array_filter($items, static fn(array $item): bool => $user->can($item[4])); if (!$items) continue; ?>
-            <?php if ($group !== ''): ?><small><?= $group ?></small><?php endif; ?>
-            <?php foreach ($items as [$key, $href, $label, $icon]): ?><a <?= $app === $key ? 'class="active" aria-current="page"' : '' ?> href="<?= url($href) ?>" title="<?= $label ?>"><ion-icon name="<?= $icon ?>" class="studio-nav-icon"></ion-icon><span><?= $label ?></span></a>
-            <?php endforeach; endforeach; ?>
-        </nav>
+        <nav class="studio-nav-v2" aria-label="Menu do painel"><?php $drawMenu(false); ?></nav>
+        <nav class="studio-nav-v2 studio-nav-fixed" aria-label="Configurações do painel"><?php $drawMenu(true); ?></nav>
         <div class="studio-sidebar-footer"><a href="<?= url('/') ?>" target="_blank"><ion-icon name="open-outline"></ion-icon><span>Ver a loja</span></a><a href="<?= url('/painel/sair') ?>"><ion-icon name="log-out-outline"></ion-icon><span>Sair</span></a></div>
     </aside>
     <button class="studio-sidebar-backdrop" type="button" aria-label="Fechar menu"></button>
@@ -109,6 +97,17 @@ studioMenuButton?.addEventListener('click',()=>{if(studioIsMobile()){document.bo
 document.querySelector('.studio-sidebar-backdrop')?.addEventListener('click',()=>{document.body.classList.remove('menu-open');studioSetMenuState()});
 window.addEventListener('resize',()=>{if(!studioIsMobile())document.body.classList.remove('menu-open');studioSetMenuState()});
 studioSetMenuState();
+const studioNavGroups=[...document.querySelectorAll('.studio-nav-group')];
+studioNavGroups.forEach(group=>{
+    group.querySelector('summary').addEventListener('click',event=>{
+        // Com o menu recolhido só há ícones: o clique abre o menu já no grupo escolhido.
+        if(studioIsMobile()||!document.body.classList.contains('menu-collapsed'))return;
+        event.preventDefault();group.open=true;studioMenuButton?.click();
+    });
+    // Navegadores antigos não conhecem o "name" do details, que deixa só um grupo aberto.
+    group.addEventListener('toggle',()=>{if(group.open)studioNavGroups.forEach(other=>{if(other!==group)other.open=false})});
+});
+document.querySelector('.studio-nav-v2 a.active')?.scrollIntoView({block:'nearest'});
 const studioProfile=document.querySelector('.studio-header-profile');
 const studioToggleProfile=()=>{const open=!studioProfile?.classList.contains('open');studioProfile?.classList.toggle('open',open);studioProfile?.setAttribute('aria-expanded',String(open))};
 studioProfile?.addEventListener('click',e=>{if(!e.target.closest('a'))studioToggleProfile()});

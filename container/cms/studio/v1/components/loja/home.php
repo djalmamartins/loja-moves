@@ -8,7 +8,7 @@ $max = max(1, ...array_values($series));
 $peak = array_search($max, $series, true);
 $cents = Money::cents($month->total);
 ?>
-<section class="studio-page-header"><div><p class="studio-eyebrow">Loja</p><h1 class="studio-page-title">Visão da loja</h1><p class="studio-page-description">Vendas, pedidos para enviar e peças acabando.</p></div>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Vendas</p><h1 class="studio-page-title">Visão da loja</h1><p class="studio-page-description">Vendas, pedidos para enviar e peças acabando.</p></div>
     <?php if ($user->can('shop.catalog')): ?><a class="studio-btn primary" href="<?= url('/painel/loja/produto') ?>"><ion-icon name="add-outline"></ion-icon>Novo produto</a><?php endif; ?></section>
 <?php if ($failedJobs): ?><p class="loja-note"><strong><?= $failedJobs ?> sincronização(ões) com falha.</strong> Veja o motivo em Log e confira as credenciais em Integrações.</p><?php endif; ?>
 <section class="loja-kpis">

@@ -1,5 +1,5 @@
 <?php $this->layout('layouts/studio'); $e = static fn($v): string => htmlspecialchars((string)$v); $names = array_column($categories, 'name', 'id'); ?>
-<section class="studio-page-header"><div><p class="studio-eyebrow">Loja</p><h1 class="studio-page-title">Categorias</h1><p class="studio-page-description">Organizam o menu e os filtros da loja.</p></div></section>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Produtos</p><h1 class="studio-page-title">Categorias</h1><p class="studio-page-description">Organizam o menu e os filtros da loja.</p></div></section>
 <div class="loja-cols">
     <section class="studio-panel"><div class="studio-table-wrap"><table class="studio-table"><thead><tr><th>Categoria</th><th>Dentro de</th><th>Produtos</th><th>Situação</th><th class="studio-table-action">Ações</th></tr></thead><tbody>
         <?php if (!$categories): ?><tr><td colspan="5"><div class="studio-empty">Crie a primeira categoria ao lado.</div></td></tr><?php endif; ?>

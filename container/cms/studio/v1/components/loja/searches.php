@@ -9,7 +9,7 @@ $rows = static function (array $searches, string $empty) use ($e): string {
     return $html;
 };
 ?>
-<section class="studio-page-header"><div><p class="studio-eyebrow">Loja</p><h1 class="studio-page-title">Buscas</h1><p class="studio-page-description">O que os clientes digitam na busca da loja e o que eles não encontram.</p></div>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Análises</p><h1 class="studio-page-title">Buscas</h1><p class="studio-page-description">O que os clientes digitam na busca da loja e o que eles não encontram.</p></div>
     <div class="loja-actions"><?php foreach (\Source\Controllers\Studio\Care::PERIODS as $period): ?><a class="studio-btn<?= $period === $days ? ' primary' : '' ?>" href="<?= url("/painel/loja/buscas?dias={$period}") ?>"<?= $period === $days ? ' aria-current="page"' : '' ?>><?= $period ?> dias</a><?php endforeach; ?></div></section>
 <div class="loja-cols">
     <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Buscas sem resultado</h2></header><div class="studio-table-wrap"><table class="studio-table"><thead><tr><th>Termo</th><th>Buscas</th><th>Produtos</th></tr></thead><tbody><?= $rows($missing, 'Nenhuma busca terminou sem produto neste período.') ?></tbody></table></div>

@@ -7,7 +7,7 @@ use Source\Services\Shop\Store;
 $this->layout('layouts/studio');
 $e = static fn($v): string => htmlspecialchars((string)$v);
 ?>
-<section class="studio-page-header"><div><p class="studio-eyebrow">Loja</p><h1 class="studio-page-title">Carrinhos e avisos</h1><p class="studio-page-description">Compras que pararam no meio e clientes esperando um produto voltar.</p></div></section>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Vendas</p><h1 class="studio-page-title">Carrinhos e avisos</h1><p class="studio-page-description">Compras que pararam no meio e clientes esperando um produto voltar.</p></div></section>
 <div class="loja-kpis"><div><span>Lembretes enviados em 30 dias</span><strong><?= $reminded ?></strong></div><div><span>Compras pagas vindas do lembrete</span><strong><?= (int)$recovered->orders ?></strong></div><div><span>Valor dessas compras</span><strong><?= Money::format(Money::cents($recovered->total)) ?></strong></div></div>
 <div class="loja-cols">
     <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Carrinhos parados há mais de uma hora</h2></header><div class="studio-table-wrap"><table class="studio-table"><thead><tr><th>Cliente</th><th>Itens</th><th>Valor</th><th>Lembrete</th></tr></thead><tbody>

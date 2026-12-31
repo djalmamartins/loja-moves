@@ -96,6 +96,9 @@ foreach (["novidades" => "subscribers", "produto" => "product", "produto/{id}" =
     $route->get("/{$path}", "Shop:{$action}");
     $route->post("/{$path}", "Shop:{$action}");
 }
+foreach (["clientes" => "customers", "clientes/planilha.csv" => "customersFile", "cliente/{ref}" => "customer"] as $path => $action) {
+    $route->get("/{$path}", "Customers:{$action}");
+}
 $route->get("/emails/previa/{type}", "Care:mailPreview");
 foreach (["regras" => "rules", "atacado" => "wholesale"] as $path => $action) {
     $route->get("/{$path}", "Rules:{$action}");

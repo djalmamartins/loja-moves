@@ -18,7 +18,7 @@ $typed = static fn(?string $value): string => $value === null ? '' : number_form
 $categoryList = array_column($categories, 'name', 'id');
 $fields = ['price' => 'Preço', 'compare_at' => 'Preço antigo', 'cost' => 'Custo', 'stock' => 'Estoque', 'status' => 'Situação'];
 ?>
-<section class="studio-page-header"><div><p class="studio-eyebrow">Loja</p><h1 class="studio-page-title">Alterar vários produtos</h1><p class="studio-page-description">Mude preço, estoque, situação ou categoria de uma vez. Dá para desfazer depois.</p></div><a class="studio-btn" href="<?= url('/painel/loja/produtos') ?>">Voltar aos produtos</a></section>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Produtos</p><h1 class="studio-page-title">Alterar vários produtos</h1><p class="studio-page-description">Mude preço, estoque, situação ou categoria de uma vez. Dá para desfazer depois.</p></div><a class="studio-btn" href="<?= url('/painel/loja/produtos') ?>">Voltar aos produtos</a></section>
 <nav class="studio-tabs" aria-label="Forma de alterar"><a class="<?= $grid ? '' : 'active' ?>" href="<?= $e($page . '?' . http_build_query($picked)) ?>"><ion-icon name="options-outline"></ion-icon>Por regra</a><a class="<?= $grid ? 'active' : '' ?>" href="<?= $e($page . '?' . http_build_query($picked + ['aba' => 'lista'])) ?>"><ion-icon name="layers-outline"></ion-icon>Direto na lista</a></nav>
 <?php if ($error): ?><p class="loja-note" role="alert"><?= $e($error) ?></p><?php endif; ?>
 <form class="studio-panel loja-gap ajax_off" method="get" action="<?= $page ?>">

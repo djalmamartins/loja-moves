@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Source\Support;
+
+/**
+ * Menu lateral do painel: dez linhas, cada uma com as próprias telas.
+ *
+ * Item: chave da tela, endereço, nome e permissão. Um grupo "direct" abre a tela dele, sem lista; o "fixed" fica preso embaixo.
+ */
+final class PanelMenu
+{
+    public const GROUPS = [
+        'inicio' => ['label' => 'Início', 'icon' => 'grid-outline', 'section' => '', 'direct' => true, 'items' => [['dash', '/painel/dash', 'Início', 'dashboard.view']]],
+        'analises' => ['label' => 'Análises', 'icon' => 'stats-chart-outline', 'section' => '', 'items' => [
+            ['loja-relatorios', '/painel/loja/relatorios', 'Relatórios', 'shop.orders'],
+            ['reports', '/painel/reports', 'Visitas', 'reports.view'],
+            ['loja-buscas', '/painel/loja/buscas', 'Buscas', 'shop.marketing'],
+        ]],
+        'vendas' => ['label' => 'Vendas', 'icon' => 'receipt-outline', 'section' => 'Gestão', 'items' => [
+            ['loja', '/painel/loja', 'Resumo de vendas', 'shop.orders'],
+            ['loja-pedidos', '/painel/loja/pedidos', 'Pedidos', 'shop.orders'],
+            ['loja-carrinhos', '/painel/loja/carrinhos', 'Carrinhos e avisos', 'shop.marketing'],
+        ]],
+        'produtos' => ['label' => 'Produtos', 'icon' => 'shirt-outline', 'section' => 'Gestão', 'items' => [
+            ['loja-produtos', '/painel/loja/produtos', 'Produtos', 'shop.catalog'],
+            ['loja-categorias', '/painel/loja/categorias', 'Categorias', 'shop.catalog'],
+            ['loja-avaliacoes', '/painel/loja/avaliacoes', 'Avaliações', 'shop.marketing'],
+        ]],
+        'clientes' => ['label' => 'Clientes', 'icon' => 'people-outline', 'section' => 'Gestão', 'items' => [
+            ['loja-clientes', '/painel/loja/clientes', 'Clientes', 'users.manage'],
+            ['loja-novidades', '/painel/loja/novidades', 'Lista de e-mails', 'shop.marketing'],
+            ['loja-atacado', '/painel/loja/atacado', 'Atacado', 'shop.marketing'],
+        ]],
+        'promocoes' => ['label' => 'Promoções', 'icon' => 'pricetags-outline', 'section' => 'Gestão', 'items' => [
+            ['loja-promocoes', '/painel/loja/promocoes', 'Promoções', 'shop.marketing'],
+            ['loja-ofertas', '/painel/loja/ofertas', 'Ofertas e brindes', 'shop.marketing'],
+            ['loja-cupons', '/painel/loja/cupons', 'Cupons', 'shop.marketing'],
+            ['loja-regras', '/painel/loja/regras', 'Regras de venda', 'shop.marketing'],
+        ]],
+        'loja-virtual' => ['label' => 'Loja virtual', 'icon' => 'storefront-outline', 'section' => 'Canais de venda', 'items' => [
+            ['site-aparencia', '/painel/site/aparencia', 'Aparência', 'settings.manage'],
+            ['site-inicio', '/painel/site/inicio', 'Página inicial', 'slides.manage'],
+            ['slides', '/painel/slides', 'Destaques', 'slides.manage'],
+            ['site-menus', '/painel/site/menus', 'Menus', 'pages.manage'],
+            ['pages', '/painel/pages', 'Páginas', 'pages.manage'],
+            ['blog', '/painel/blog/home', 'Blog', 'articles.manage'],
+            ['faqs', '/painel/faqs', 'Perguntas frequentes', 'faqs.manage'],
+            ['media', '/painel/media', 'Imagens', 'media.manage'],
+        ]],
+        'marketplaces' => ['label' => 'Marketplaces', 'icon' => 'git-network-outline', 'section' => 'Canais de venda', 'items' => [['loja-canais', '/painel/loja/canais', 'Mercado Livre', 'shop.integrations']]],
+        'integracoes' => ['label' => 'Integrações', 'icon' => 'extension-puzzle-outline', 'section' => 'Geral', 'direct' => true, 'items' => [['loja-integracoes', '/painel/loja/integracoes', 'Integrações', 'shop.integrations']]],
+        'configuracoes' => ['label' => 'Configurações', 'icon' => 'settings-outline', 'section' => '', 'fixed' => true, 'items' => [
+            ['settings', '/painel/settings', 'Dados da loja', 'settings.manage'],
+            ['users', '/painel/users', 'Usuários', 'users.manage'],
+            ['loja-emails', '/painel/loja/emails', 'Textos dos e-mails', 'shop.marketing'],
+            ['loja-enderecos', '/painel/loja/enderecos', 'Endereços antigos', 'shop.marketing'],
+            ['notifications', '/painel/notifications', 'Avisos', 'notifications.manage'],
+            ['system-logs', '/painel/system-logs', 'Registros', 'logs.view'],
+        ]],
+    ];
+
+    /**
+     * Só o que a pessoa pode abrir. Grupo sem nenhuma tela fica de fora.
+     *
+     * @param callable(string):bool $can
+     * @return array<string,array{label:string,icon:string,section:string,direct:bool,fixed:bool,open:bool,items:list<array{0:string,1:string,2:string,3:string}>}>
+     */
+    public static function visible(callable $can, string $current): array
+    {
+        $menu = [];
+        foreach (self::GROUPS as $key => $group) {
+            $items = array_values(array_filter($group['items'], static fn(array $item): bool => $can($item[3])));
+            if ($items) {
+                $menu[$key] = ['items' => $items, 'open' => in_array($current, array_column($items, 0), true)] + $group + ['direct' => false, 'fixed' => false];
+            }
+        }
+        return $menu;
+    }
+}

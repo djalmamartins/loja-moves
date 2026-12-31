@@ -4,7 +4,7 @@ Tudo começa desligado. Depois de atualizar o código, rode `php service/command
 
 ## Cashback
 
-Em **Loja, Regras de venda**. Uma porcentagem do que o cliente pagou pelos produtos vira saldo para a próxima compra. O frete e o cashback usado não contam.
+Em **Promoções, Regras de venda**. Uma porcentagem do que o cliente pagou pelos produtos vira saldo para a próxima compra. O frete e o cashback usado não contam.
 
 - A porcentagem que vale é a do momento da compra. O crédito nasce quando o pedido é pago, espera os dias de liberação e depois vence no prazo escolhido.
 - O cliente usa o saldo no carrinho, com a conta aberta. Sai primeiro o crédito que vence antes.
@@ -19,7 +19,7 @@ Um estado marcado ainda pode retirar no local. O desconto no Pix some quando o P
 
 ## Atacado
 
-Em **Loja, Atacado**. O cliente cria a conta, manda os dados da empresa em `/atacado` e espera a aprovação.
+Em **Clientes, Atacado**. O cliente cria a conta, manda os dados da empresa em `/atacado` e espera a aprovação.
 
 - **Varejo e atacado**: todos veem o preço da loja, e o revendedor aprovado vê o dele.
 - **Só atacado**: sem aprovação, a loja mostra os produtos sem preço e não vende. O catálogo do Google Merchant fica vazio.

@@ -6,7 +6,7 @@ $e = static fn($v): string => htmlspecialchars((string)$v);
 $post = url('/painel/loja/enderecos');
 $action = static fn(string $name, string $field, string $value, string $label, string $confirm = ''): string => '<form method="post" action="' . $post . '">' . csrf_input() . '<input type="hidden" name="action" value="' . $name . '"><input type="hidden" name="' . $field . '" value="' . $e($value) . '"><button class="studio-btn sm"' . ($confirm ? ' data-confirm-submit="' . $e($confirm) . '"' : '') . '>' . $label . '</button></form>';
 ?>
-<section class="studio-page-header"><div><p class="studio-eyebrow">Loja</p><h1 class="studio-page-title">Endereços antigos</h1><p class="studio-page-description">Leve quem chega por um link antigo para a página certa da loja nova, sem perder a visita nem a posição no Google.</p></div></section>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Configurações</p><h1 class="studio-page-title">Endereços antigos</h1><p class="studio-page-description">Leve quem chega por um link antigo para a página certa da loja nova, sem perder a visita nem a posição no Google.</p></div></section>
 <div class="loja-cols">
     <section class="studio-panel"><header class="studio-panel-header"><form class="studio-list-filter ajax_off" method="get"><label><ion-icon name="search-outline"></ion-icon><input class="studio-input" type="search" name="q" value="<?= $e($search) ?>" placeholder="Endereço antigo ou novo" aria-label="Endereço antigo ou novo"></label></form></header>
         <div class="studio-table-wrap"><table class="studio-table loja-paths"><thead><tr><th>De</th><th>Para</th><th>Visitas</th><th class="studio-table-action"></th></tr></thead><tbody>
