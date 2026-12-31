@@ -1,0 +1,1 @@
+<button class="favorite" type="button" data-favorite="<?= (int)$item->id ?>" aria-pressed="false" aria-label="Favoritar <?= htmlspecialchars($item->name) ?>"><svg><use href="#i-heart"/></svg></button>
