@@ -3,6 +3,7 @@
 namespace Source\Core;
 
 use MovesCode\View\Engine;
+use MovesCode\View\Theme;
 
 /**
  * ERP | Class View
@@ -17,12 +18,12 @@ class View
 
     /**
      * View constructor.
-     * @param string $path
+     * @param string|array $path uma pasta, ou várias, da mais específica para a padrão
      * @param string $ext
      */
-    public function __construct(string $path = CONF_VIEW_PATH, string $ext = CONF_VIEW_EXT)
+    public function __construct(string|array $path = CONF_VIEW_PATH, string $ext = CONF_VIEW_EXT)
     {
-        $this->engine = new Engine($path, $ext);
+        $this->engine = is_array($path) ? Engine::fromTheme(Theme::hierarchy(...$path), $ext) : new Engine($path, $ext);
     }
 
     /**

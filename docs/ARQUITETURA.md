@@ -5,6 +5,8 @@
 | Pasta | O que guarda |
 | --- | --- |
 | `config/lojas/` | Perfil de cada nicho: marca, cores, textos, variações, ficha, páginas iniciais |
+| `container/web/loja/layouts/` e `source/Services/Shop/Layouts.php` | Layouts prontos da vitrine |
+| `config/layouts.php` | Layouts pagos à venda |
 | `config/cms.php` | Nome, versão e assinatura do CMS, iguais em todas as lojas |
 | `source/Services/Shop/` | Regras da loja: catálogo, carrinho, pedidos, estoque, pagamento, frete, canais |
 | `source/Controllers/Web/` e `container/web/loja/v1/` | Vitrine |
@@ -27,6 +29,8 @@
 **Edições do site em linhas `site.*`.** Menus e aparência ficam em `shop_settings` e se combinam com o perfil. Voltar ao padrão apaga a linha. Um item de menu é `[nome, endereço]`; no topo pode ter um terceiro valor, a lista de subitens. No modo automático, as subcategorias aparecem dentro da categoria delas.
 
 **Página inicial em versões.** A tabela `shop_home_versions` guarda o rascunho e as publicações; a loja lê a mais nova. Sem nenhuma publicação, `HomePage` monta as seções a partir dos blocos fixos de antes, que continuam nas linhas `site.*`. Uma categoria apagada deixa a seção vazia em vez de quebrar a página.
+
+**Layout é uma camada, não outra loja.** Uma pasta com cores, fontes e só as telas que mudam; o resto sai de `v1`. A ordem é perfil, layout, painel. Layout que some ou foi feito para outra versão volta ao padrão. Ver [Layouts](LAYOUTS.md).
 
 **Dinheiro em centavos inteiros** no código e `DECIMAL` no banco, sem ponto flutuante.
 

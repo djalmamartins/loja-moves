@@ -9,12 +9,14 @@ use Source\Controllers\Web\Store;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\CheckoutLook;
 use Source\Services\Shop\HomePage;
+use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Looks;
 use Source\Services\Shop\Payments;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Site as Content;
 use Source\Services\Shop\Store as Profile;
 use Source\Support\Audit;
+use Source\Support\SupportContacts;
 
 /** Conteúdo e aparência do site: página inicial, menus e marca da loja. */
 class Site extends Studio
@@ -181,6 +183,57 @@ class Site extends Studio
                 return $done('Visual apagado.', $home);
         }
         throw new ShopException('Ação desconhecida.');
+    }
+
+    /** Layouts instalados e os que a Moves oferece. Com ?ver=nome, a prévia de um deles. */
+    public function layouts(?array $data): void
+    {
+        $user = $this->guard('settings.manage');
+        if (!empty($data['action'])) {
+            $this->respond($data, function () use ($data): array {
+                $slug = $data['action'] === 'back' ? (Layouts::previous() ?? throw new ShopException('Não há layout anterior para voltar.')) : $this->text($data, 'layout', 40);
+                $before = Layouts::published();
+                Layouts::publish($slug);
+                Audit::record('update', 'site_content', null, ['layout' => $before], ['screen' => 'layouts', 'layout' => $slug]);
+                $this->message->success('O layout ' . Layouts::all()[$slug]['name'] . ' está na loja.')->flash();
+                return ['redirect' => url('/painel/site/layouts')];
+            });
+            return;
+        }
+        $slug = is_string($_GET['ver'] ?? null) ? $_GET['ver'] : '';
+        $shared = ['layouts' => Layouts::all(), 'active' => Layouts::published(), 'previous' => Layouts::previous()];
+        if (isset($shared['layouts'][$slug])) {
+            $category = array_values(array_filter(Catalog::categories(), static fn(object $c): bool => $c->parent_id === null))[0] ?? null;
+            $product = Catalog::listing([], 'novidades', 1)['items'][0] ?? null;
+            echo $this->view->render('components/site/layout', $this->viewData('Prévia do layout', 'site-layouts', $user, $shared + ['slug' => $slug, 'pages' => array_filter([
+                'Página inicial' => '/', 'Produtos' => $category ? "/categoria/{$category->slug}" : '/loja', 'Produto' => $product ? "/produto/{$product->slug}" : '', 'Carrinho' => '/carrinho',
+            ])]));
+            return;
+        }
+        echo $this->view->render('components/site/layouts', $this->viewData('Layouts', 'site-layouts', $user, $shared + ['offers' => Layouts::offers(), 'ask' => static fn(string $name): string => SupportContacts::ask(static fn(string $key): string => (string)cms($key), "Quero o layout {$name} na loja " . CONF_SITE_NAME)]));
+    }
+
+    /** Uma página da loja com outro layout. Só leitura: quem está na loja não vê diferença. */
+    public function layoutPreview(array $data): void
+    {
+        $this->guard('settings.manage');
+        try {
+            Layouts::pretend((string)$data['slug']);
+        } catch (ShopException) {
+            redirect('/painel/site/layouts');
+        }
+        $path = is_string($_GET['pagina'] ?? null) ? $_GET['pagina'] : '/';
+        $address = (string)parse_url($path, PHP_URL_PATH);
+        parse_str((string)parse_url($path, PHP_URL_QUERY), $_GET);
+        $store = new Store();
+        match (true) {
+            preg_match('~^/produto/([a-z0-9-]+)$~', $address, $found) === 1 => $store->product(['slug' => $found[1]]),
+            preg_match('~^/categoria/([a-z0-9-]+)$~', $address, $found) === 1 => $store->listing(['slug' => $found[1]]),
+            $address === '/loja' => $store->listing([]),
+            $address === '/ofertas' => $store->offers(),
+            $address === '/carrinho' => (new Shopping())->cart(),
+            default => $store->home(),
+        };
     }
 
     private function save(array $data, string $screen, string $path, string $success, callable $work): void

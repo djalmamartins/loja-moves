@@ -15,6 +15,7 @@ Loja virtual completa sobre a base Organic Code (PHP 8.2, MariaDB, pacotes Moves
 - **Editor da página inicial**: monte a página vendo a loja ao lado, com seções que podem ser adicionadas, repetidas e ordenadas, rascunho e versões anteriores. Ver [como funciona](docs/PAGINA-INICIAL.md).
 - **Visual com prévia**: cores, letras e logo da loja e do checkout são editados ao lado da página pronta e só mudam a loja ao publicar. Dá para guardar vários visuais e trocar. Ver [como funciona](docs/VISUAL.md).
 - **Banners com data**: carrossel da página inicial, faixa em todas as páginas e topo da categoria, com imagem para celular e dia para entrar e sair. Ver [como funciona](docs/BANNERS.md).
+- **Layouts**: troca das telas, cores e fontes da loja com prévia, publicação e volta ao anterior. Ver [como funciona](docs/LAYOUTS.md).
 - **Painel organizado**: menu em dez grupos, com um aberto por vez, e uma tela de clientes com compras e total gasto, separada da equipe. Ver [como funciona](docs/PAINEL.md).
 - **Pagamento**: Pix na chave da loja com QR Code, Mercado Pago (Pix, cartão e boleto) e um meio de demonstração que nunca aparece em produção.
 - **Entrega**: tabela própria por estado e peso, retirada no local e Melhor Envio (Correios, Jadlog e outras).

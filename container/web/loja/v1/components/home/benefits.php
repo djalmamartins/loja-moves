@@ -1,0 +1,1 @@
+<?php if ($s['items']): ?><section class="benefits"><div class="wrap"><?php foreach ($s['items'] as [$icon, $title, $text]): ?><div><svg aria-hidden="true"><use href="#i-<?= $icon ?>"/></svg><p><strong><?= $e($title) ?></strong><?= $e($text) ?></p></div><?php endforeach; ?></div></section><?php endif; ?>

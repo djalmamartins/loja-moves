@@ -137,7 +137,7 @@ final class Looks
     /** Layout em uso na loja. */
     private static function layout(): string
     {
-        return 'padrao';
+        return Layouts::published();
     }
 
     private static function write(string $area, string $data): void

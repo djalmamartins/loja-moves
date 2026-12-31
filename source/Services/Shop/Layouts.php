@@ -1,0 +1,320 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Source\Services\Shop;
+
+use Source\Support\AppLogger;
+
+/**
+ * Layouts da loja: telas, cores e fontes prontas que trocam a cara da vitrine sem tocar no conteúdo.
+ *
+ * Cada layout é uma pasta com layout.php (nome, cores, fontes), assets/ e, se quiser, telas próprias. A tela que o
+ * layout não traz sai do padrão, em container/web/loja/v1. Os de layouts/ vêm com a plataforma; os de layouts-moves/
+ * são instalados à parte por service/commands/layout-install.php e nunca entram neste repositório.
+ *
+ * Ordem da aparência: perfil da loja, depois layout, depois o que foi salvo no painel.
+ */
+final class Layouts
+{
+    /** A loja sem layout: telas e cores do perfil. */
+    public const STANDARD = 'padrao';
+
+    /** Muda quando uma tela do padrão passa a receber dados diferentes. Um layout diz para qual foi feito. */
+    public const CONTRACT = 1;
+
+    private const NAME = '/^[a-z][a-z0-9-]{1,39}$/';
+    private const FILES = ['php', 'css', 'js', 'svg', 'webp', 'png', 'jpg', 'jpeg', 'woff2', 'txt', 'md'];
+
+    private static ?array $all = null;
+    private static ?string $pretended = null;
+    /** Pasta dos layouts instalados, trocada só nos testes. */
+    private static ?string $installed = null;
+
+    /** @return array<string,array{name:string,segment:string,description:string,version:string,price:float,free:bool,directory:string,theme:array,fonts:array,families:array}> */
+    public static function all(): array
+    {
+        if (self::$all === null) {
+            self::$all = [self::STANDARD => self::complete([
+                'name' => 'Padrão', 'segment' => 'Qualquer loja', 'description' => 'O visual que veio com a loja, com as cores e o logo da marca.',
+            ], self::base('v1'), true)];
+            foreach ([[self::base('layouts'), true], [self::$installed ?? self::base('layouts-moves'), false]] as [$folder, $free]) {
+                foreach (glob("{$folder}/*/layout.php") ?: [] as $file) {
+                    $slug = basename(dirname($file));
+                    if (isset(self::$all[$slug]) || !($manifest = self::read(dirname($file)))) {
+                        continue;
+                    }
+                    self::$all[$slug] = self::complete($manifest, dirname($file), $free);
+                }
+            }
+        }
+        return self::$all;
+    }
+
+    /** Lê as pastas de novo na próxima consulta. */
+    public static function forget(?string $installed = null): void
+    {
+        self::$all = null;
+        self::$installed = $installed;
+        Store::forget();
+    }
+
+    /** Layout em uso. Uma pasta que sumiu ou não serve mais volta ao padrão, para a loja nunca ficar fora do ar. */
+    public static function active(): string
+    {
+        return self::$pretended ?? self::published();
+    }
+
+    public static function published(): string
+    {
+        $slug = Store::stored('layout.active') ?: self::STANDARD;
+        return isset(self::all()[$slug]) ? $slug : self::STANDARD;
+    }
+
+    /** O que estava na loja antes da última troca, se ainda dá para voltar. */
+    public static function previous(): ?string
+    {
+        $slug = Store::stored('layout.previous');
+        return $slug && $slug !== self::published() && isset(self::all()[$slug]) ? $slug : null;
+    }
+
+    /** Troca o layout da loja. Produtos, textos, menus e página inicial ficam como estão. */
+    public static function publish(string $slug): void
+    {
+        if (!isset(self::all()[$slug])) {
+            throw new ShopException('Esse layout não está instalado nesta loja.');
+        }
+        $current = self::published();
+        if ($slug === $current) {
+            throw new ShopException('Esse layout já está na loja.');
+        }
+        Db::transaction(static function () use ($slug, $current): void {
+            // Guarda o visual de hoje como o do layout que sai, para a volta trazer as mesmas cores.
+            Looks::current('store');
+            Looks::current('checkout');
+            Store::set('layout.previous', $current);
+            Store::set('layout.active', $slug);
+            Looks::activate($slug);
+        });
+        Store::forget();
+    }
+
+    /** Mostra outro layout só nesta resposta. Nada é gravado. */
+    public static function pretend(?string $slug): void
+    {
+        if ($slug !== null && !isset(self::all()[$slug])) {
+            throw new ShopException('Esse layout não está instalado nesta loja.');
+        }
+        self::$pretended = $slug;
+        Store::forget();
+    }
+
+    public static function previewing(): bool
+    {
+        return self::$pretended !== null;
+    }
+
+    /** Põe as cores e fontes do layout por cima das do perfil. */
+    public static function dress(array $profile): array
+    {
+        $layout = self::all()[self::active()];
+        if ($layout['theme']) {
+            $profile['brand']['theme'] = $layout['theme'] + $profile['brand']['theme'];
+        }
+        if ($layout['fonts']) {
+            $profile['brand']['fonts'] = $layout['fonts'];
+        }
+        return $profile;
+    }
+
+    /** Na prévia de outro layout, o logo e a frase da loja valem, mas as cores salvas são as do layout mostrado. */
+    public static function fitting(array $brand): array
+    {
+        if (self::$pretended === null || self::$pretended === self::published()) {
+            return $brand;
+        }
+        unset($brand['theme'], $brand['fonts']);
+        $saved = Db::value("SELECT live FROM shop_looks WHERE area='store' AND layout=:l AND is_current=1", ['l' => self::$pretended]);
+        return array_intersect_key((array)json_decode((string)$saved, true), ['theme' => 1, 'fonts' => 1]) + $brand;
+    }
+
+    /** Pastas onde a loja procura as telas, da mais específica para o padrão. @return list<string> */
+    public static function directories(): array
+    {
+        return array_values(array_unique([self::all()[self::active()]['directory'], self::base('v1')]));
+    }
+
+    /** Endereço de um arquivo de assets/, do layout em uso ou, se ele não tiver, do padrão. */
+    public static function asset(string $path): string
+    {
+        foreach (self::directories() as $directory) {
+            if (is_file("{$directory}/assets/{$path}")) {
+                return self::address($directory, $path);
+            }
+        }
+        return self::address(self::base('v1'), $path);
+    }
+
+    /** Folha de estilo do layout em uso, somada à da loja. O padrão não tem. */
+    public static function stylesheet(): ?string
+    {
+        $slug = self::active();
+        $directory = self::all()[$slug]['directory'];
+        return $slug !== self::STANDARD && is_file("{$directory}/assets/layout.css") ? self::address($directory, 'layout.css') : null;
+    }
+
+    /** Imagem de capa para a lista do painel. */
+    public static function cover(string $slug): ?string
+    {
+        $directory = self::all()[$slug]['directory'] ?? '';
+        return $slug !== self::STANDARD && is_file("{$directory}/assets/capa.webp") ? self::address($directory, 'capa.webp') : null;
+    }
+
+    /**
+     * Layouts pagos que a Moves oferece e esta loja ainda não tem. A lista fica em config/layouts.php.
+     *
+     * @return array<string,array{name:string,segment:string,description:string,price:float,image:string,demo:string}>
+     */
+    public static function offers(?array $list = null): array
+    {
+        $ready = [];
+        foreach ($list ?? require dirname(__DIR__, 3) . '/config/layouts.php' as $slug => $offer) {
+            // Sem nome ou sem preço ainda não é uma oferta.
+            if (isset(self::all()[$slug]) || empty($offer['name']) || (float)($offer['price'] ?? 0) <= 0) {
+                continue;
+            }
+            $safe = static fn(string $key): string => preg_match('~^https://[^\s"<>]+$~', (string)($offer[$key] ?? '')) ? $offer[$key] : '';
+            $ready[$slug] = ['name' => (string)$offer['name'], 'segment' => (string)($offer['segment'] ?? ''), 'description' => (string)($offer['description'] ?? ''), 'price' => (float)$offer['price'], 'image' => $safe('image'), 'demo' => $safe('demo')];
+        }
+        return $ready;
+    }
+
+    /**
+     * Copia para a loja um layout que veio de fora, de uma pasta ou de um .zip. Só pela linha de comando:
+     * um layout tem código PHP, então nunca pode chegar por um formulário.
+     *
+     * @return string nome da pasta instalada
+     */
+    public static function install(string $source, ?string $target = null): string
+    {
+        $target ??= self::base('layouts-moves');
+        $work = sys_get_temp_dir() . '/layout-' . bin2hex(random_bytes(6));
+        try {
+            if (is_file($source)) {
+                self::unzip($source, $work);
+                $source = $work;
+            }
+            if (!is_file("{$source}/layout.php")) {
+                $inside = glob("{$source}/*/layout.php") ?: [];
+                $source = count($inside) === 1 ? dirname($inside[0]) : throw new ShopException('Não achei o arquivo layout.php do layout.');
+            }
+            $manifest = self::read($source) ?? throw new ShopException('O arquivo layout.php não é válido ou foi feito para outra versão da loja.');
+            $slug = (string)($manifest['slug'] ?? basename((string)realpath($source)));
+            if (!preg_match(self::NAME, $slug) || $slug === self::STANDARD || is_dir(self::base('layouts') . "/{$slug}")) {
+                throw new ShopException("O nome \"{$slug}\" não pode ser usado por um layout instalado.");
+            }
+            $files = self::files($source);
+            $new = "{$target}/.{$slug}.novo";
+            $old = "{$target}/.{$slug}.antigo";
+            self::erase($new);
+            self::erase($old);
+            foreach ($files as $file) {
+                if (!is_dir(dirname("{$new}/{$file}")) && !mkdir(dirname("{$new}/{$file}"), 0775, true)) {
+                    throw new ShopException("Sem permissão para escrever em {$target}.");
+                }
+                copy("{$source}/{$file}", "{$new}/{$file}");
+            }
+            // A troca é por nome, então a loja nunca vê a pasta pela metade.
+            if (is_dir("{$target}/{$slug}")) {
+                rename("{$target}/{$slug}", $old);
+            }
+            rename($new, "{$target}/{$slug}");
+            self::erase($old);
+            self::$all = null;
+            return $slug;
+        } finally {
+            self::erase($work);
+        }
+    }
+
+    /** @return list<string> caminhos relativos, só dos tipos que um layout usa */
+    private static function files(string $source): array
+    {
+        $files = [];
+        $source = (string)realpath($source);
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($source, \FilesystemIterator::SKIP_DOTS)) as $file) {
+            $path = str_replace('\\', '/', substr($file->getPathname(), strlen($source) + 1));
+            // Arquivos ocultos, como os do Git e do macOS, ficam de fora sem reclamar.
+            if (preg_match('~(^|/)(\.|__MACOSX)~', $path)) {
+                continue;
+            }
+            if ($file->isLink() || !$file->isFile() || !in_array(strtolower($file->getExtension()), self::FILES, true)) {
+                throw new ShopException("O layout tem um arquivo que não é aceito: {$path}");
+            }
+            $files[] = $path;
+        }
+        return $files;
+    }
+
+    private static function unzip(string $file, string $target): void
+    {
+        $zip = new \ZipArchive();
+        if ($zip->open($file) !== true) {
+            throw new ShopException('Não consegui abrir o arquivo .zip.');
+        }
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = str_replace('\\', '/', (string)$zip->getNameIndex($i));
+            if (str_starts_with($name, '/') || str_contains($name, ':') || in_array('..', explode('/', $name), true)) {
+                throw new ShopException('O .zip tem um caminho que sai da pasta do layout.');
+            }
+        }
+        $done = $zip->extractTo($target);
+        $zip->close();
+        if (!$done) {
+            throw new ShopException('Não consegui extrair o arquivo .zip.');
+        }
+    }
+
+    private static function erase(string $directory): void
+    {
+        if (!is_dir($directory)) {
+            return;
+        }
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST) as $file) {
+            $file->isDir() && !$file->isLink() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+        }
+        rmdir($directory);
+    }
+
+    /** Lê o layout.php. Um arquivo com defeito tira o layout da lista em vez de derrubar a loja. */
+    private static function read(string $directory): ?array
+    {
+        try {
+            $manifest = (static fn(string $file): mixed => require $file)("{$directory}/layout.php");
+        } catch (\Throwable $error) {
+            AppLogger::exception($error, 'shop', ['event_type' => 'layout_ignored', 'directory' => basename($directory)]);
+            return null;
+        }
+        return is_array($manifest) && !empty($manifest['name']) && (int)($manifest['contract'] ?? 0) === self::CONTRACT ? $manifest : null;
+    }
+
+    private static function complete(array $manifest, string $directory, bool $free): array
+    {
+        return [
+            'name' => (string)$manifest['name'], 'segment' => (string)($manifest['segment'] ?? ''), 'description' => (string)($manifest['description'] ?? ''),
+            'version' => (string)($manifest['version'] ?? '1.0.0'), 'price' => (float)($manifest['price'] ?? 0), 'free' => $free,
+            'directory' => $directory, 'theme' => (array)($manifest['theme'] ?? []), 'fonts' => (array)($manifest['fonts'] ?? []), 'families' => (array)($manifest['families'] ?? []),
+        ];
+    }
+
+    private static function address(string $directory, string $path): string
+    {
+        $root = dirname(__DIR__, 3);
+        return url(str_replace('\\', '/', substr($directory, strlen($root))) . "/assets/{$path}") . '?v=' . (is_file("{$directory}/assets/{$path}") ? filemtime("{$directory}/assets/{$path}") : 0);
+    }
+
+    private static function base(string $folder): string
+    {
+        return $folder === 'v1' ? moves_container_path('web', CONF_VIEW_THEMES) : dirname(__DIR__, 3) . "/container/web/loja/{$folder}";
+    }
+}

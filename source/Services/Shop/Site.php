@@ -219,10 +219,16 @@ final class Site
         'archivo' => ['Archivo', "'Archivo', sans-serif", 'archivo.woff2'],
     ];
 
+    /** As fontes da loja e as do layout em uso. @return array<string,array{0:string,1:string,2:string}> */
+    public static function fonts(): array
+    {
+        return Layouts::all()[Layouts::active()]['families'] + self::FONTS;
+    }
+
     /** Qual das fontes a família usa. Sem família, a loja usa Archivo. */
     public static function font(?string $family): string
     {
-        foreach (self::FONTS as $key => [$name]) {
+        foreach (self::fonts() as $key => [$name]) {
             if (str_contains((string)$family, $name)) {
                 return $key;
             }
@@ -274,17 +280,18 @@ final class Site
             $theme['hero-mark'] = $theme['primary'];
         }
         $theme['radius'] = max(0, min(24, (int)($data['radius'] ?? 6))) . 'px';
+        $fonts = self::fonts();
         foreach (['display', 'body'] as $place) {
             $font = self::font($current[$place] ?? null);
-            $chosen = is_string($data["font_{$place}"] ?? null) && isset(self::FONTS[$data["font_{$place}"]]) ? $data["font_{$place}"] : $font;
+            $chosen = is_string($data["font_{$place}"] ?? null) && isset($fonts[$data["font_{$place}"]]) ? $data["font_{$place}"] : $font;
             if ($chosen !== $font) {
-                $theme[$place] = self::FONTS[$chosen][1];
+                $theme[$place] = $fonts[$chosen][1];
             } elseif (isset($current[$place])) {
                 $theme[$place] = $current[$place];
             }
         }
         $theme['display-case'] = isset($data['title_case']) ? ($data['title_case'] === 'uppercase' ? 'uppercase' : 'none') : $current['display-case'];
-        $files = [self::FONTS[self::font($theme['body'] ?? null)][2], self::FONTS[self::font($theme['display'] ?? null)][2]];
+        $files = [$fonts[self::font($theme['body'] ?? null)][2], $fonts[self::font($theme['display'] ?? null)][2]];
         if (str_contains($current['script'] ?? '', 'Road Rage')) {
             $files[] = 'road-rage.woff2';
         }

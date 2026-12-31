@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Source\Services\Shop;
+
+/** O que toda página de produto precisa para montar preço e opções, seja qual for o layout. */
+final class ProductPage
+{
+    /**
+     * Opção que abre escolhida e a lista que o loja.js usa para trocar preço e estoque sem recarregar.
+     *
+     * @return array{chosen:object,offer:array,variants:list<array>,total:int}
+     */
+    public static function options(object $product, mixed $sku = null): array
+    {
+        $chosen = null;
+        foreach ($product->variants as $variant) {
+            if ($variant->sku === $sku) {
+                $chosen = $variant;
+                break;
+            }
+        }
+        $chosen ??= array_values(array_filter($product->variants, static fn(object $v): bool => $v->available > 0))[0] ?? $product->variants[0];
+        $variants = array_map(static fn(object $v): array => ['id' => (int)$v->id, 'sku' => $v->sku, 'options' => (object)$v->options, 'price' => Money::format(Money::cents($v->price)), 'compare' => Money::cents($v->compare_at) > Money::cents($v->price) ? Money::format(Money::cents($v->compare_at)) : '', 'available' => $v->available] + Pricing::labels(Money::cents($v->price)), $product->variants);
+        return ['chosen' => $chosen, 'offer' => Pricing::labels(Money::cents($chosen->price)), 'variants' => $variants, 'total' => (int)array_sum(array_column($variants, 'available'))];
+    }
+
+    /** @return list<array{0:string,1:string}> marca e características, prontas para a ficha */
+    public static function specs(object $product): array
+    {
+        $labels = Store::profile('attributes', []);
+        $specs = $product->brand ? [['Marca', (string)$product->brand]] : [];
+        foreach ($product->attributes as $key => $value) {
+            $specs[] = [(string)($labels[$key]['label'] ?? $key), (string)$value];
+        }
+        return $specs;
+    }
+}
