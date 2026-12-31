@@ -317,6 +317,7 @@ class Site extends Studio
         match (true) {
             preg_match('~^/produto/([a-z0-9-]+)$~', $address, $found) === 1 => $store->product(['slug' => $found[1]]),
             preg_match('~^/categoria/([a-z0-9-]+)$~', $address, $found) === 1 => $store->listing(['slug' => $found[1]]),
+            preg_match('~^/especial/([a-z0-9-]+)$~', $address, $found) === 1 => $store->landing(['slug' => $found[1]]),
             $address === '/loja' => $store->listing([]),
             $address === '/ofertas' => $store->offers(),
             $address === '/carrinho' => (new Shopping())->cart(),

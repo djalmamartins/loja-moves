@@ -6,8 +6,8 @@ use Source\Services\Shop\Pricing;
 use Source\Services\Shop\Site;
 use Source\Services\Shop\Wholesale;
 
-// Oferta ao lado do destaque: a primeira em oferta com estoque. Sem nenhuma, o destaque ocupa a linha toda.
-$deal = Wholesale::hidden() ? null : (Catalog::listing(['offers' => true, 'in_stock' => true], 'novidades', 1)['items'][0] ?? null);
+// Oferta ao lado do destaque: a primeira em oferta com estoque. Sem nenhuma, e na capa de uma landing page, o destaque ocupa a linha toda.
+$deal = !empty($cover) || Wholesale::hidden() ? null : (Catalog::listing(['offers' => true, 'in_stock' => true], 'novidades', 1)['items'][0] ?? null);
 $price = $deal ? Money::cents($deal->price_min) : 0;
 $labels = $deal ? Pricing::labels($price) : [];
 $ends = $deal ? Campaigns::endsAt((int)$deal->id) : null;

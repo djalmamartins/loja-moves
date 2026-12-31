@@ -98,6 +98,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .benefits strong{display:block;color:var(--ink);text-transform:var(--display-case)}
 .section{padding-block:64px 0}
 .product+.section,.section--last{padding-bottom:72px}
+/* Vantagens logo depois de uma seção sem fundo, sem encostar nela. */
+main>:is(.section,.tiles)+.benefits,main>[data-section]:has(>:is(.section,.tiles))+[data-section]>.benefits{margin-top:32px}
 /* Última seção da página: sem fundo próprio, ela não pode encostar na faixa de e-mails nem no rodapé. */
 main>:is(.section,.tiles):last-of-type,main>[data-section]:last-of-type>:is(.section,.tiles){padding-bottom:72px}
 .section__head{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:28px}
@@ -511,12 +513,15 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
 .product__info .notice{margin:16px 0}
 
 /* Checkout: topo simples e recado */
+/* O topo só com o logo é o mesmo em todo layout: logo à esquerda, carrinho à direita. */
+.is-bare .site-header .wrap{display:flex;min-height:88px;gap:22px;padding-block:0}
+.is-bare .site-header .site-logo{padding-inline:0}
 .is-bare .site-header__safe{display:flex;align-items:center;gap:8px;margin:0;color:var(--muted);font-size:.94rem;font-weight:600}
 .is-bare .site-header__safe svg{width:22px;height:22px}
 .is-bare .site-header .link{margin-left:auto}
 .is-bare .site-footer .wrap{display:block}
 .summary__message{margin:12px 0 0;font-size:.94rem;text-align:center}
-@media(max-width:900px){.is-bare .site-header .wrap{padding-block:10px}.is-bare .site-header__safe{display:none}}
+@media(max-width:900px){.is-bare .site-header .wrap{min-height:0;padding-block:10px}.is-bare .site-header__safe{display:none}}
 
 /* Banners só de imagem: a arte já traz o texto e não pode ser cortada. */
 .hero__slide--whole{min-height:0!important;aspect-ratio:1920/850}
