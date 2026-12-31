@@ -6,7 +6,7 @@ Ficam em **Loja virtual, Landing pages**. São páginas para uma campanha ou col
 
 ![Editor de uma landing page](imagens/landing-page.jpg)
 
-- **Criar**: dê um nome. A página nasce em rascunho, com uma capa e uma vitrine.
+- **Criar**: dê um nome. A página nasce em rascunho, com uma capa e uma vitrine. No tipo **Captar contatos**, nasce com o topo simples e um [cadastro de contatos](ROLETA-E-CONTATOS.md).
 - **Editar**: é o mesmo editor da [página inicial](PAGINA-INICIAL.md), com as mesmas seções, prévia, rascunho salvo sozinho e versões. No lugar dos Banners do topo entra a **Capa**: imagem de 1920 × 850, outra opcional de 1080 × 1350 para o celular, título, texto e botão.
 - **Dados da página**: título, endereço, descrição para buscadores e **Topo só com o logo e o carrinho**, que tira o menu, a busca, o cadastro de e-mails e as colunas do rodapé.
 - **Publicar**: a página entra no ar, no mapa do site e nas sugestões de endereço dos menus, banners e botões. Ela não entra no menu sozinha.
