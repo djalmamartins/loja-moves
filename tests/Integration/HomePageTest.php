@@ -6,6 +6,7 @@ namespace LojaTests\Integration;
 
 use Source\Services\Shop\Db;
 use Source\Services\Shop\HomePage;
+use Source\Services\Shop\Layouts;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Site;
 use Source\Services\Shop\Store;
@@ -239,5 +240,23 @@ final class HomePageTest extends ShopTestCase
             Db::insert('posts', ['title' => $uri, 'subtitle' => '', 'uri' => $uri, 'content' => 'x', 'status' => $status, 'post_at' => $date]);
         }
         self::assertSame(['no-ar'], array_column(HomePage::ready($page)[1]['items'], 'uri'));
+    }
+
+    public function testAShelfLeavesForLastWhatTheOneAboveShowedOnlyWhereTheLayoutAsks(): void
+    {
+        foreach (range(1, 6) as $n) {
+            $id = Db::insert('shop_products', ['name' => "Variado {$n}", 'slug' => "variado-{$n}", 'status' => 'active', 'created_at' => date('Y-m-d H:i:s', time() + 60 * $n)]);
+            $this->variant(5, '100.00', ['Tamanho' => 'M'], $id);
+        }
+        $shelf = ['type' => 'products', 'show' => '1', 'source' => 'latest', 'count' => '5'];
+        $first = static fn(): array => array_map(static fn(array $s): array => array_slice(array_column($s['items'], 'slug'), 0, 2), HomePage::ready(HomePage::read(['sections' => ['a' => $shelf, 'b' => $shelf]])));
+        try {
+            Layouts::pretend('praia');
+            self::assertSame([['variado-6', 'variado-5'], ['variado-2', 'variado-1']], $first());
+            Layouts::pretend(null);
+            self::assertSame([['variado-6', 'variado-5'], ['variado-6', 'variado-5']], $first());
+        } finally {
+            Layouts::pretend(null);
+        }
     }
 }

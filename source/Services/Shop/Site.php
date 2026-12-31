@@ -57,6 +57,38 @@ final class Site
         return theme("/assets/{$path}", CONF_VIEW_THEMES) . '?v=' . (is_file($file) ? filemtime($file) : 0);
     }
 
+    /** O símbolo da marca, quando ele é um desenho de uma cor só e pode virar marca-d'água. Senão, vazio. */
+    public static function mark(): string
+    {
+        $path = (string)Store::profile('brand.symbol');
+        $sent = str_starts_with($path, CONF_UPLOAD_IMAGE_DIR . '/');
+        $file = $sent ? dirname(__DIR__, 3) . '/' . CONF_UPLOAD_DIR . "/{$path}" : moves_container_path('web', CONF_VIEW_THEMES) . "/assets/{$path}";
+        if (!str_ends_with(strtolower($path), '.svg') || !is_file($file)) {
+            return '';
+        }
+        preg_match_all('/fill\s*[=:]\s*["\']?\s*([^"\';\s>]+)/i', (string)file_get_contents($file), $fills);
+        return count(array_diff(array_unique(array_map('strtolower', $fills[1])), ['none'])) === 1 ? self::asset($path) : '';
+    }
+
+    /** Dados do rodapé que cada loja preenche se quiser: campo do formulário => chave e tamanho. */
+    private const COMPANY = ['store_legal_name' => ['store.legal_name', 120], 'store_hours' => ['store.hours', 120]];
+
+    /** Guarda a razão social e o horário de atendimento. Campo que não veio no formulário fica como está. */
+    public static function saveCompany(array $data): void
+    {
+        foreach (self::COMPANY as $field => [$key, $limit]) {
+            if (array_key_exists($field, $data)) {
+                Store::set($key, self::text($data[$field], $limit));
+            }
+        }
+    }
+
+    /** @return array{store_legal_name:string,store_hours:string} vazio quando a loja não preencheu */
+    public static function company(): array
+    {
+        return array_map(static fn(array $field): string => trim((string)Store::setting($field[0])), self::COMPANY);
+    }
+
     /** Imagem de fundo já no tamanho certo. As do tema saem como estão. */
     public static function picture(string $path, int $width, int $height): string
     {
