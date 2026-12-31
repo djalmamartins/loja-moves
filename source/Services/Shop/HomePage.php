@@ -27,7 +27,7 @@ final class HomePage
         'video' => ['Vídeo com produto', 'Vídeos do YouTube, do Vimeo ou um arquivo .mp4, cada um com o produto que aparece nele.', 'play-circle-outline', 0],
         'testimonials' => ['Depoimentos', 'O que os clientes disseram, das avaliações da loja ou escrito por você.', 'chatbubbles-outline', 0],
         'news' => ['Notícias', 'Os últimos textos publicados no blog.', 'newspaper-outline', 0],
-        'gallery' => ['Redes sociais e fotos', 'Hashtag da marca ao lado de até seis fotos.', 'images-outline', 0],
+        'gallery' => ['Instagram e fotos', 'O arroba da loja com as últimas publicações, ou com até seis fotos escolhidas por você.', 'images-outline', 0],
     ];
     /** Só um dos dois abre cada página: os banners da loja são da inicial; a capa, de uma landing page. */
     private const ONLY = ['hero' => false, 'cover' => true];
@@ -244,7 +244,7 @@ final class HomePage
                         $items[] = ['image' => $image, 'link' => $link($item['link'] ?? '')];
                     }
                 }
-                return ['title' => Site::text($row['title'] ?? '', 40), 'text' => Site::text($row['text'] ?? '', 120), 'items' => $items];
+                return ['profile' => Site::text($row['profile'] ?? '', 80), 'source' => ($row['source'] ?? '') === 'own' ? 'own' : 'instagram', 'title' => Site::text($row['title'] ?? '', 40), 'text' => Site::text($row['text'] ?? '', 120), 'items' => $items];
         }
         return [];
     }
@@ -303,6 +303,8 @@ final class HomePage
                         break;
                     }
                 }
+            } elseif ($section['type'] === 'gallery' && ($section['profile'] ?? '') !== '' && !Instagram::handle($section['profile'])) {
+                $problems[] = "em {$name}, confira o arroba. Use só o nome do perfil, como @sualoja.";
             } elseif ($section['type'] === 'gallery' && array_filter($section['items'], static fn(array $item): bool => $bad($item['link']))) {
                 $problems[] = "em {$name}, confira para onde levam as fotos. Use endereços que começam com / ou https://.";
             }
@@ -331,7 +333,7 @@ final class HomePage
             };
         };
         $categories = null;
-        $ready = [];
+        $ready = $seen = [];
         foreach ($page['sections'] as $section) {
             if (!$section['show']) {
                 continue;
@@ -350,7 +352,11 @@ final class HomePage
                 case 'products':
                     $category = str_starts_with($section['source'], 'category:') ? $categories[(int)substr($section['source'], 9)] ?? null : null;
                     // Categoria apagada ou escondida: a seção fica vazia, em vez de mostrar outra coisa.
-                    $section['items'] = $category || isset(self::SOURCES[$section['source']]) ? $products($section['source'], $section['count']) : [];
+                    $section['items'] = $category || isset(self::SOURCES[$section['source']]) ? $products($section['source'], $section['count'] + count($seen)) : [];
+                    // Num layout que pede variedade, o que já apareceu numa vitrine de cima vai para o fim da fileira. Nada some.
+                    $section['items'] = array_slice([...array_filter($section['items'], static fn(object $p): bool => !isset($seen[$p->id])), ...array_filter($section['items'], static fn(object $p): bool => isset($seen[$p->id]))], 0, $section['count']);
+                    // Só conta como visto o que cabe na tela sem passar a fileira.
+                    $seen += Layouts::varied() ? array_fill_keys(array_column(array_slice($section['items'], 0, 4), 'id'), true) : [];
                     $section['more'] = $category ? "/categoria/{$category->slug}" : ($section['source'] === 'offers' ? '/ofertas' : '/loja');
                     $section['title'] = $section['title'] !== '' ? $section['title'] : ($category->name ?? ['featured' => 'Destaques', 'offers' => 'Ofertas', 'sold' => 'Mais vendidos'][$section['source']] ?? 'Novidades');
                     break;
@@ -386,12 +392,35 @@ final class HomePage
                     $section['items'] = Db::all("SELECT title, subtitle, uri, cover, post_at FROM posts WHERE status='post' AND deleted_at IS NULL AND post_at<=NOW() ORDER BY post_at DESC, id DESC LIMIT " . (int)$section['count']);
                     break;
                 case 'gallery':
+                    $section = self::gallery($section);
                     $section['photos'] = $section['items'] ? [] : array_slice(array_filter([...$products('latest', 5), ...$products('featured', 5)], static fn(object $item): bool => (bool)$item->image), 0, 6);
                     break;
             }
             $ready[] = $section;
         }
         return $ready;
+    }
+
+    /**
+     * As publicações do Instagram, quando há conta conectada; senão, as fotos escolhidas. Foto sem endereço abre o perfil.
+     */
+    private static function gallery(array $section): array
+    {
+        $feed = ($section['source'] ?? '') === 'own' ? null : Instagram::feed();
+        $written = Instagram::handle((string)($section['profile'] ?? ''));
+        $handle = $feed['username'] ?? $written ?? Instagram::handle((string)CONF_SOCIAL_INSTAGRAM_PAGE);
+        $section['handle'] = $handle ?? '';
+        $section['profile_url'] = $handle ? Instagram::profileUrl($handle) : '';
+        if ($section['title'] === '' && ($feed || $written)) {
+            $section['title'] = "@{$handle}";
+        }
+        $names = $feed || !$section['items'] ? [] : Site::destinations();
+        $section['items'] = array_map(static fn(array $item): array => ['image' => $item['image'], 'link' => $item['link'] ?: $section['profile_url'], 'label' => match (true) {
+            $feed !== null => 'Publicação no Instagram' . ($item['text'] !== '' ? ": {$item['text']}" : ''),
+            $item['link'] === '' => "Abrir @{$handle} no Instagram",
+            default => $names[$item['link']] ?? 'Foto da galeria',
+        }], $feed['posts'] ?? $section['items']);
+        return $section;
     }
 
     /** Produto à venda de um endereço /produto/nome, com os dados do cartão da vitrine. */

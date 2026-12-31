@@ -23,7 +23,7 @@ Fica em **Loja virtual, Página inicial**. À esquerda estão as seções; ao la
 | Notícias | Os três, quatro, seis ou oito últimos textos do blog |
 | Texto | Título, parágrafo e botão |
 | Vantagens da loja | Até quatro frases com ícone |
-| Redes sociais e fotos | Hashtag e até seis fotos |
+| Instagram e fotos | O arroba da loja com as últimas publicações, se a conta estiver conectada, ou até seis fotos escolhidas. Ver [INSTAGRAM.md](INSTAGRAM.md) |
 
 O vídeo só é carregado do YouTube ou do Vimeo quando o cliente aperta o play; até lá aparece a capa, ou a foto do produto. Depoimentos e Notícias não têm texto de exemplo: sem avaliação aprovada ou sem publicação no blog, a seção não aparece na loja. Escreva só o que um cliente disse de verdade, com a autorização dele.
 
