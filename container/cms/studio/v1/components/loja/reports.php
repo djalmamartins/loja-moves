@@ -24,7 +24,7 @@ $cards = [
     'Valor médio por pedido' => ['average', Money::format($totals['average'])], 'Peças vendidas' => ['pieces', (string)$totals['pieces']],
 ];
 ?>
-<section class="studio-page-header"><div><p class="studio-eyebrow">Loja</p><h1 class="studio-page-title">Relatórios</h1><p class="studio-page-description">Quanto vendeu, o que mais saiu, para onde e como pagaram.</p></div></section>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Análises</p><h1 class="studio-page-title">Relatórios</h1><p class="studio-page-description">Quanto vendeu, o que mais saiu, para onde e como pagaram.</p></div></section>
 <form class="studio-panel loja-gap ajax_off" method="get" action="<?= $page ?>">
     <div class="loja-filters loja-period">
         <label>Período<select class="studio-select" name="periodo"><?php foreach (SalesReport::PERIODS as $key => $label): ?><option value="<?= $key ?>" <?= $report->period === (string)$key ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></label>

@@ -18,7 +18,7 @@ $input = static fn(string $name, string $label, string $type = 'text'): string =
 $more = count(array_diff_key($filters, ['q' => 1, 'status' => 1, 'de' => 1, 'ate' => 1]));
 $file = $page . '/planilha.csv?' . http_build_query($filters);
 ?>
-<section class="studio-page-header"><div><p class="studio-eyebrow">Loja</p><h1 class="studio-page-title">Pedidos</h1><p class="studio-page-description">Vendas da loja e dos marketplaces na mesma lista.</p></div></section>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Vendas</p><h1 class="studio-page-title">Pedidos</h1><p class="studio-page-description">Vendas da loja e dos marketplaces na mesma lista.</p></div></section>
 <form class="studio-panel loja-gap ajax_off" method="get" action="<?= $page ?>">
     <div class="loja-filters">
         <label>Buscar<input class="studio-input" type="search" name="q" value="<?= $e($filters['q'] ?? '') ?>" placeholder="Número, cliente, e-mail ou rastreio"></label>

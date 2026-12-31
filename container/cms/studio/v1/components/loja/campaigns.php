@@ -16,7 +16,7 @@ $when = static fn(object $row): string => trim(($row->starts_at ? 'De ' . date_f
 $input = static fn(?string $date): string => $date ? date_fmt($date, 'Y-m-d\TH:i') : '';
 $scope = $editing->scope ?? 'all';
 ?>
-<section class="studio-page-header"><div><p class="studio-eyebrow">Loja</p><h1 class="studio-page-title">Ofertas e brindes</h1><p class="studio-page-description">Promoções que começam e acabam na hora marcada, e brinde para compras a partir de um valor.</p></div></section>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Promoções</p><h1 class="studio-page-title">Ofertas e brindes</h1><p class="studio-page-description">Promoções que começam e acabam na hora marcada, e brinde para compras a partir de um valor.</p></div></section>
 <div class="loja-cols">
     <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Promoções com data</h2></header><div class="studio-table-wrap"><table class="studio-table"><thead><tr><th>Promoção</th><th>Desconto</th><th>Situação</th><th class="studio-table-action"></th></tr></thead><tbody>
         <?php if (!$campaigns): ?><tr><td colspan="4"><div class="studio-empty">Nenhuma promoção criada.</div></td></tr><?php endif; ?>

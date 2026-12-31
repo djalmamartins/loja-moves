@@ -7,7 +7,7 @@ $e = static fn($v): string => htmlspecialchars((string)$v);
 $post = url('/painel/loja/avaliacoes');
 $colors = ['pending' => 'pending', 'approved' => 'approved', 'rejected' => 'rejected'];
 ?>
-<section class="studio-page-header"><div><p class="studio-eyebrow">Loja</p><h1 class="studio-page-title">Avaliações</h1><p class="studio-page-description">Só avalia quem comprou e já recebeu. A avaliação aparece na loja depois que você aprova.</p></div></section>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Produtos</p><h1 class="studio-page-title">Avaliações</h1><p class="studio-page-description">Só avalia quem comprou e já recebeu. A avaliação aparece na loja depois que você aprova.</p></div></section>
 <div class="loja-cols">
     <section class="studio-panel"><form class="loja-actions" method="get" action="<?= $post ?>"><label class="studio-field studio-label">Mostrar<select class="studio-select" name="status" onchange="this.form.submit()"><option value="">Todas</option><?php foreach (Reviews::LABELS as $key => $label): ?><option value="<?= $key ?>" <?= $status === $key ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></label></form>
         <ul class="loja-reviews"><?php if (!$reviews): ?><li><div class="studio-empty">Nenhuma avaliação aqui.</div></li><?php endif; ?>

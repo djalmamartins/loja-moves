@@ -10,7 +10,7 @@ $action = static fn(string $name, object $row, string $label, string $confirm = 
 $picked = $editing ? array_map(static fn(object $p): int => (int)$p->id, $editing->products) : [];
 $slots = max(3, min(Marketing::KIT_LIMIT, count($picked) + 1));
 ?>
-<section class="studio-page-header"><div><p class="studio-eyebrow">Loja</p><h1 class="studio-page-title">Promoções</h1><p class="studio-page-description">Descontos que entram sozinhos no carrinho. Kit e desconto progressivo não somam: vale o maior. Cupom e Pix entram sobre o que sobra.</p></div></section>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Promoções</p><h1 class="studio-page-title">Promoções</h1><p class="studio-page-description">Descontos que entram sozinhos no carrinho. Kit e desconto progressivo não somam: vale o maior. Cupom e Pix entram sobre o que sobra.</p></div></section>
 <div class="loja-cols">
     <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Kits e compre junto</h2></header><div class="studio-table-wrap"><table class="studio-table"><thead><tr><th>Kit</th><th>Desconto</th><th>Situação</th><th class="studio-table-action"></th></tr></thead><tbody>
         <?php if (!$kits): ?><tr><td colspan="4"><div class="studio-empty">Nenhum kit criado.</div></td></tr><?php endif; ?>

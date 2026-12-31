@@ -11,7 +11,7 @@ $notes = [
     'manifesto' => 'Um parágrafo sobre a marca, com botão para a página Sobre.', 'community' => 'Hashtag da marca ao lado de até seis fotos.',
 ];
 ?>
-<section class="studio-page-header"><div><p class="studio-eyebrow">Site</p><h1 class="studio-page-title">Página inicial</h1><p class="studio-page-description">Escolha o que aparece, em que ordem e com quais textos.</p></div><div class="studio-page-actions"><a class="studio-btn" href="<?= url('/') ?>" target="_blank"><ion-icon name="open-outline"></ion-icon>Ver a loja</a></div></section>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Loja virtual</p><h1 class="studio-page-title">Página inicial</h1><p class="studio-page-description">Escolha o que aparece, em que ordem e com quais textos.</p></div><div class="studio-page-actions"><a class="studio-btn" href="<?= url('/') ?>" target="_blank"><ion-icon name="open-outline"></ion-icon>Ver a loja</a></div></section>
 <form class="cms-form" method="post" enctype="multipart/form-data" action="<?= url('/painel/site/inicio') ?>"><?= csrf_input() ?><input type="hidden" name="action" value="save">
 <p class="cms-hint">Nos títulos, use uma barra entre espaços para quebrar a linha: <code>Do asfalto / para a pista</code>.</p>
 <ol class="cms-blocks" data-rows>

@@ -1,6 +1,6 @@
 # Cuidar da loja
 
-Três telas do painel, no menu **Loja**. Depois de atualizar o código, rode `php service/commands/database-migrate.php apply` (migração 010).
+Três telas do painel: **Buscas** fica em **Análises**; **Endereços antigos** e **Textos dos e-mails**, em **Configurações**. Depois de atualizar o código, rode `php service/commands/database-migrate.php apply` (migração 010).
 
 ## Buscas
 

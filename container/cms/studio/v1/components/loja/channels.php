@@ -7,7 +7,7 @@ $this->layout('layouts/studio');
 $e = static fn($v): string => htmlspecialchars((string)$v);
 $labels = ['active' => 'No ar', 'paused' => 'Pausado', 'pending' => 'Na fila', 'error' => 'Recusado'];
 ?>
-<section class="studio-page-header"><div><p class="studio-eyebrow">Canais</p><h1 class="studio-page-title">Mercado Livre</h1><p class="studio-page-description">Cada variação vira um anúncio. O estoque é o mesmo da loja e as vendas entram em Pedidos.</p></div></section>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Marketplaces</p><h1 class="studio-page-title">Mercado Livre</h1><p class="studio-page-description">Cada variação vira um anúncio. O estoque é o mesmo da loja e as vendas entram em Pedidos.</p></div></section>
 <?php if (!$connected): ?><p class="loja-note">A conta ainda não está conectada. Cadastre o aplicativo em <a href="<?= url('/painel/loja/integracoes#mercadolivre') ?>">Integrações</a> para publicar.</p><?php endif; ?>
 <section class="studio-panel"><div class="studio-table-wrap"><table class="studio-table"><thead><tr><th>Variação</th><th>Na loja</th><th>Estoque</th><th>Anúncio</th><th>Publicar</th></tr></thead><tbody>
     <?php if (!$variants): ?><tr><td colspan="5"><div class="studio-empty">Coloque produtos à venda para anunciar.</div></td></tr><?php endif; ?>
