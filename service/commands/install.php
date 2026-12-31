@@ -26,6 +26,7 @@ require $root . '/vendor/autoload.php';
 use Source\Models\User;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Db;
+use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Store;
 
 if (PHP_SAPI !== 'cli') {
@@ -37,6 +38,12 @@ $brand = Store::profile('brand');
 if (!Db::value('SELECT site_name FROM settings LIMIT 1')) {
     Db::run('UPDATE settings SET ' . implode(', ', array_map(static fn(string $c): string => "{$c}=:{$c}", array_keys($brand['site']))), $brand['site']);
     fwrite(STDOUT, "Identidade aplicada: {$brand['name']}\n");
+}
+
+// Layout com que a loja nasce. Depois disso quem escolhe é o painel.
+$layout = Store::profile('layout');
+if ($layout && !Store::stored('layout.active') && isset(Layouts::all()[$layout])) {
+    Store::set('layout.active', $layout);
 }
 
 foreach (Store::profile('pages', []) as $uri => [$title, $html]) {
