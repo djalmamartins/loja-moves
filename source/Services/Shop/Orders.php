@@ -80,7 +80,7 @@ final class Orders
             $id = Db::insert('shop_orders', $customer + [
                 'public_token' => bin2hex(random_bytes(20)), 'checkout_key' => $key, 'user_id' => $userId,
                 'subtotal' => Money::decimal($subtotal), 'discount' => Money::decimal($discount),
-                'promo_discount' => Money::decimal($summary->promo->discount), 'promo_label' => $summary->promo->label, 'pix_offer' => Money::decimal($summary->pix_offer),
+                'promo_discount' => Money::decimal($summary->promo->discount), 'promo_label' => $summary->promo->label, 'sets_json' => $summary->promo->sets ? json_encode($summary->promo->sets, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) : null, 'pix_offer' => Money::decimal($summary->pix_offer),
                 'recovered' => $cart->recovered() ? 1 : 0, 'credit_used' => Money::decimal($summary->credit), 'cashback_percent' => Credits::percent(), 'wholesale' => $summary->wholesale ? 1 : 0, 'shipping' => Money::decimal($quote->price),
                 'total' => Money::decimal($subtotal - $discount + $quote->price), 'coupon_code' => $coupon->code ?? null,
                 'shipping_provider' => $quote->provider, 'shipping_service' => $quote->service, 'shipping_label' => $quote->label, 'shipping_days' => $quote->days,
@@ -232,6 +232,12 @@ final class Orders
             'Cashback usado' => $credit,
             'Desconto no Pix' => $pix,
         ]);
+    }
+
+    /** @return list<array{name:string,quantity:int,pieces:list<array{name:string,options:string}>}> kits e conjuntos do pedido, com as peças como foram compradas */
+    public static function sets(object $order): array
+    {
+        return json_decode((string)($order->sets_json ?? ''), true) ?: [];
     }
 
     /** Quanto o cliente paga com este meio. Só o Pix tem valor diferente, e só enquanto o pedido está aberto. */

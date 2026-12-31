@@ -6,6 +6,7 @@ namespace LojaTests\Integration;
 
 use Source\Services\Shop\Db;
 use Source\Services\Shop\HomePage;
+use Source\Services\Shop\Layouts;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Site;
 use Source\Services\Shop\Store;
@@ -239,5 +240,62 @@ final class HomePageTest extends ShopTestCase
             Db::insert('posts', ['title' => $uri, 'subtitle' => '', 'uri' => $uri, 'content' => 'x', 'status' => $status, 'post_at' => $date]);
         }
         self::assertSame(['no-ar'], array_column(HomePage::ready($page)[1]['items'], 'uri'));
+    }
+
+    public function testAShelfLeavesForLastWhatTheOneAboveShowedOnlyWhereTheLayoutAsks(): void
+    {
+        foreach (range(1, 6) as $n) {
+            $id = Db::insert('shop_products', ['name' => "Variado {$n}", 'slug' => "variado-{$n}", 'status' => 'active', 'created_at' => date('Y-m-d H:i:s', time() + 60 * $n)]);
+            $this->variant(5, '100.00', ['Tamanho' => 'M'], $id);
+        }
+        $shelf = ['type' => 'products', 'show' => '1', 'source' => 'latest', 'count' => '5'];
+        $first = static fn(): array => array_map(static fn(array $s): array => array_slice(array_column($s['items'], 'slug'), 0, 2), HomePage::ready(HomePage::read(['sections' => ['a' => $shelf, 'b' => $shelf]])));
+        try {
+            Layouts::pretend('praia');
+            self::assertSame([['variado-6', 'variado-5'], ['variado-2', 'variado-1']], $first());
+            Layouts::pretend(null);
+            self::assertSame([['variado-6', 'variado-5'], ['variado-6', 'variado-5']], $first());
+        } finally {
+            Layouts::pretend(null);
+        }
+    }
+
+    public function testTheNewsletterPictureSurvivesTheEditorAndShowsInThePreview(): void
+    {
+        $photo = 'images/teste-cadastro-' . uniqid() . '.png';
+        $file = dirname(__DIR__, 2) . '/' . CONF_UPLOAD_DIR . "/{$photo}";
+        imagepng(imagecreatetruecolor(60, 30), $file);
+        $address = $_SERVER['REQUEST_URI'] ?? null;
+        $level = ob_get_level();
+        try {
+            Store::set('site.newsletter_image', json_encode($photo, JSON_UNESCAPED_SLASHES));
+            Store::forget();
+            // O formulário devolve o caminho que recebeu; aqui só um texto muda.
+            foreach (['Primeira', 'Segunda'] as $topbar) {
+                $now = HomePage::current();
+                self::assertSame($photo, $now['picture']);
+                $form = ['texts' => ['topbar' => $topbar] + $now['texts'], 'picture' => $now['picture'], 'sections' => ['a1' => self::text()]];
+                $revision = HomePage::saveDraft(HomePage::read($form), 0, 1);
+                self::assertSame($photo, HomePage::draft()->page['picture']);
+                HomePage::publish($revision, 1);
+                Store::forget();
+                self::assertSame($photo, Store::profile('newsletter_image'));
+            }
+            Layouts::pretend('praia');
+            $_SERVER['REQUEST_URI'] = '/painel/site/inicio/previa';
+            ob_start();
+            (new \Source\Controllers\Web\Store())->previewHome(HomePage::current());
+            self::assertStringContainsString('praia-end__picture', (string)ob_get_clean());
+        } finally {
+            while (ob_get_level() > $level) {
+                ob_end_clean();
+            }
+            Layouts::pretend(null);
+            unset($_SERVER['REQUEST_URI']);
+            if ($address !== null) {
+                $_SERVER['REQUEST_URI'] = $address;
+            }
+            unlink($file);
+        }
     }
 }

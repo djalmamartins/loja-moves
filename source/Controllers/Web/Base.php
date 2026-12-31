@@ -57,6 +57,8 @@ abstract class Base extends Controller
             'brands' => Catalog::brands(),
             'tracking' => Tracking::ids() + ['path' => Tracking::publicPath($address), 'secret' => Tracking::secret($address), 'private' => $this->private],
             'events' => [],
+            // A página inicial, também na prévia do editor, que abre em outro endereço.
+            'front' => $path === '/',
             'wholesaleMode' => Wholesale::mode(),
             'priceHidden' => Wholesale::hidden(),
             'cartCount' => Cart::current()->count(),

@@ -198,4 +198,25 @@ final class LayoutsTest extends ShopTestCase
             }
         }
     }
+
+    public function testOnlyASymbolOfOneColorBecomesTheWatermark(): void
+    {
+        $folder = dirname(__DIR__, 2) . '/' . CONF_UPLOAD_DIR . '/images';
+        $before = Store::setting('site.brand');
+        $files = ['uma' => '<svg fill="#3E4633"><path d="M0 0"/></svg>', 'duas' => '<svg><rect fill="#111"/><path fill="#fff" d="M0 0"/></svg>'];
+        try {
+            foreach ($files as $name => $svg) {
+                file_put_contents("{$folder}/teste-{$name}.svg", $svg);
+                Store::set('site.brand', json_encode(['symbol' => "images/teste-{$name}.svg"]));
+                Store::forget();
+                self::assertSame($name === 'uma', Site::mark() !== '', $name);
+            }
+        } finally {
+            Store::set('site.brand', (string)$before);
+            Store::forget();
+            foreach (array_keys($files) as $name) {
+                @unlink("{$folder}/teste-{$name}.svg");
+            }
+        }
+    }
 }

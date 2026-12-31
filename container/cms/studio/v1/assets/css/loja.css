@@ -89,6 +89,12 @@
 .loja-scope .for-category,.loja-scope .for-products{display:none}
 .loja-scope:has([name=scope] [value=category]:checked) .for-category{display:grid}
 .loja-scope:has([name=scope] [value=products]:checked) .for-products{display:block}
+.loja-kind:has([name=kind][value=choose]:checked) .for-fixed,.loja-kind:has([name=kind][value=fixed]:checked) .for-choose{display:none}
+.loja-set{margin-top:12px;padding:10px 12px;border:1px solid var(--studio-border);border-radius:8px;color:var(--studio-text);font-size:.84rem}
+.loja-set strong{color:var(--studio-ink)}
+.loja-set ul{margin:4px 0 0;padding:0;list-style:none}
+.loja-set li{padding:2px 0}
+.loja-set small{color:var(--studio-muted)}
 .loja-picklist{display:grid;gap:8px;max-height:220px;margin-top:8px;padding:10px 12px;overflow:auto;border:1px solid var(--studio-border);border-radius:8px}
 .loja-chart.dense{gap:1px}
 .loja-chart.dense button i{right:0;left:0;border-radius:2px 2px 0 0}
@@ -119,3 +125,6 @@
 @media(max-width:560px){.loja-limit{grid-template-columns:1fr 1fr}.loja-limit>span{grid-column:1/-1;padding:0}.loja-two-step{grid-template-columns:minmax(0,1fr)}.loja-two-step__code{max-width:220px}}
 .loja-resellers td:nth-child(-n+2){overflow-wrap:anywhere}
 .loja-resellers .loja-actions{flex-direction:column;align-items:stretch}
+.loja-instagram{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;max-width:640px}
+.loja-instagram a,.loja-instagram img{display:block;width:100%;height:auto;border-radius:8px}
+@media (max-width:600px){.loja-instagram{grid-template-columns:repeat(3,minmax(0,1fr))}}

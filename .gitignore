@@ -15,6 +15,7 @@ storage/cert/
 storage/files/
 storage/images/
 storage/logs/
+storage/medias/
 storage/lojas/
 storage/plataforma/
 storage/output/

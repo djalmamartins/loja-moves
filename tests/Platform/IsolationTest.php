@@ -95,10 +95,30 @@ final class IsolationTest extends PlatformCase
         $folder = '/storage/lojas/' . self::slug('ana');
         self::assertSame(200, self::get('ana', "{$folder}/images/marca/logo.svg")[0]);
         self::assertSame(404, self::get('beto', "{$folder}/images/marca/logo.svg")[0]);
+        foreach (['medias', 'temp'] as $place) {
+            @mkdir(self::$root . "{$folder}/{$place}/reels", 0755, true);
+            file_put_contents(self::$root . "{$folder}/{$place}/reels/praia.mp4", 'video-da-ana');
+        }
+        self::assertSame([200, 404], [self::get('ana', "{$folder}/medias/reels/praia.mp4")[0], self::get('beto', "{$folder}/medias/reels/praia.mp4")[0]]);
+        self::assertSame(404, self::get('ana', "{$folder}/temp/reels/praia.mp4")[0], 'Um envio pela metade não sai pelo navegador.');
         file_put_contents(self::$root . "{$folder}/sessions/sess_teste", 'segredo-da-sessao');
         self::assertStringNotContainsString('segredo-da-sessao', self::get('ana', "{$folder}/sessions/sess_teste")[2]);
         [, $where] = self::command([PHP_BINARY, '-r', 'require "vendor/autoload.php"; echo CONF_UPLOAD_DIR, " ", CONF_IMAGE_CACHE;'], ['LOJA' => self::slug('ana')]);
         self::assertSame(ltrim($folder, '/') . ' ' . ltrim($folder, '/') . '/images/cache', $where);
+    }
+
+    public function testTheInstagramReturnGoesOnlyToTheStoreThatAsked(): void
+    {
+        $console = self::$env['PLATFORM_HOST'];
+        $state = self::slug('ana') . '.' . str_repeat('a', 32);
+        [$status, $headers] = self::http($console, "/instagram/retorno?code=abc&state={$state}");
+        self::assertSame(303, $status);
+        self::assertContains('Location: http://' . self::domain('ana') . "/painel/loja/instagram/retorno?code=abc&state={$state}", $headers);
+        foreach (['', 'state=outro.com.x', 'state=loja-que-nao-existe.x', 'state[]=x'] as $query) {
+            self::assertSame(404, self::http($console, "/instagram/retorno?code=abc&{$query}")[0], $query);
+        }
+        // Sem entrar no painel da loja, o retorno não conecta nada.
+        self::assertStringContainsString('/painel', implode(' ', preg_grep('/^Location:/', self::get('ana', "/painel/loja/instagram/retorno?code=abc&state={$state}")[1])));
     }
 
     public function testACommandWithoutAStoreStops(): void

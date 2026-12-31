@@ -18,12 +18,12 @@ Fica em **Loja virtual, Página inicial**. À esquerda estão as seções; ao la
 | Vitrine de produtos | Em destaque, mais novos, em oferta, mais vendidos ou de uma categoria. Até 5, 10 ou 15 produtos, em grade ou em carrossel com setas |
 | Chamadas com imagem | Até seis imagens grandes com botão. Com **A arte já traz o texto**, a imagem aparece inteira, na largura do conteúdo, e vira o link |
 | Atalhos de categoria | As categorias escolhidas ou as primeiras do menu |
-| Vídeo com produto | Até dez vídeos do YouTube, do Vimeo ou de um endereço `.mp4`, deitados ou em pé, com o produto que aparece neles |
+| Reels e vídeos | Os vídeos em pé da tela [Reels](REELS.md), ou até dez do YouTube, do Vimeo ou de um endereço `.mp4`, deitados ou em pé, com o produto que aparece neles |
 | Depoimentos | As avaliações aprovadas com texto e nota 4 ou 5, ou textos escritos pela loja |
 | Notícias | Os três, quatro, seis ou oito últimos textos do blog |
 | Texto | Título, parágrafo e botão |
 | Vantagens da loja | Até quatro frases com ícone |
-| Redes sociais e fotos | Hashtag e até seis fotos |
+| Instagram e fotos | O arroba da loja com as últimas publicações, se a conta estiver conectada, ou até seis fotos escolhidas. Ver [INSTAGRAM.md](INSTAGRAM.md) |
 
 O vídeo só é carregado do YouTube ou do Vimeo quando o cliente aperta o play; até lá aparece a capa, ou a foto do produto. Depoimentos e Notícias não têm texto de exemplo: sem avaliação aprovada ou sem publicação no blog, a seção não aparece na loja. Escreva só o que um cliente disse de verdade, com a autorização dele.
 

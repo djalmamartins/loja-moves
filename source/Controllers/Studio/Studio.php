@@ -1433,6 +1433,7 @@ class Studio extends Controller
                 $settings->{$field} = $image;
             }
             if (!$settings->save()) { echo json_encode(["message" => $settings->message()->render()]); return; }
+            Site::saveCompany($data);
             \Source\Support\AppLogger::log('info', 'Configurações do site atualizadas', ['event_type' => 'settings_updated', 'users_id' => $user->id, 'changed_fields' => array_values(array_intersect($fields, array_keys($data))), 'status' => 'resolved'], 'settings');
             echo json_encode(["reload" => true]);
             return;

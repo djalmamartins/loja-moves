@@ -222,6 +222,12 @@ final class Layouts
         return $shape > 1 && self::upright($path) ? (int)round($width * $shape) : $width;
     }
 
+    /** O layout em uso evita repetir, numa vitrine da página inicial, os produtos das vitrines de cima? */
+    public static function varied(): bool
+    {
+        return self::all()[self::active()]['varied'];
+    }
+
     /** O layout em uso só recebe pedido de orçamento, sem compra pela loja? */
     public static function quotes(): bool
     {
@@ -415,7 +421,7 @@ final class Layouts
             'name' => (string)$manifest['name'], 'segment' => (string)($manifest['segment'] ?? ''), 'description' => (string)($manifest['description'] ?? ''),
             'version' => (string)($manifest['version'] ?? '1.0.0'), 'price' => (float)($manifest['price'] ?? 0), 'free' => $free,
             'directory' => $directory, 'theme' => (array)($manifest['theme'] ?? []), 'fonts' => (array)($manifest['fonts'] ?? []), 'families' => (array)($manifest['families'] ?? []),
-            'group' => (string)($manifest['group'] ?? ''), 'words' => (string)($manifest['words'] ?? ''), 'structure' => basename($directory), 'cover' => (string)($manifest['cover'] ?? 'capa.webp'), 'sale' => (string)($manifest['sale'] ?? 'cart'), 'kit' => (array)($manifest['kit'] ?? []), 'tiles' => max(1, min(12, (int)($manifest['tiles'] ?? 4))), 'photo' => max(1.0, min(2.0, (float)($manifest['photo'] ?? 1))),
+            'group' => (string)($manifest['group'] ?? ''), 'words' => (string)($manifest['words'] ?? ''), 'structure' => basename($directory), 'cover' => (string)($manifest['cover'] ?? 'capa.webp'), 'sale' => (string)($manifest['sale'] ?? 'cart'), 'kit' => (array)($manifest['kit'] ?? []), 'tiles' => max(1, min(12, (int)($manifest['tiles'] ?? 4))), 'varied' => !empty($manifest['varied']), 'photo' => max(1.0, min(2.0, (float)($manifest['photo'] ?? 1))),
         ];
     }
 
