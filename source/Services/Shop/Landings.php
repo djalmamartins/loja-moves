@@ -52,11 +52,14 @@ final class Landings
         }
     }
 
-    public static function create(string $name, int $userId): int
+    public static function create(string $name, int $userId, bool $capture = false): int
     {
         $name = Site::text($name, 80);
         if (self::slug($name) === '') {
             throw new ShopException('Dê um nome para a página, como Volta às aulas.');
+        }
+        if ($capture) {
+            return self::start($name, HomePage::read(['meta' => ['title' => $name, 'bare' => '1'], 'sections' => ['cadastro' => ['type' => 'capture', 'show' => '1', 'title' => $name, 'text' => 'Deixe seu e-mail e receba as novidades antes de todo mundo.']]], true), $userId);
         }
         return self::start($name, HomePage::read(['meta' => ['title' => $name], 'sections' => [
             'capa' => ['type' => 'cover', 'show' => '1', 'title' => $name, 'show_text' => '1'],

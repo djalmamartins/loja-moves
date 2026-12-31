@@ -439,42 +439,6 @@ class Shop extends Studio
         exit;
     }
 
-    public function subscribers(?array $data): void
-    {
-        $user = $this->guard('shop.marketing');
-        if (($data['action'] ?? '') === 'delete') {
-            $this->respond($data, static function () use ($data): array {
-                $id = (int)($data['subscriber_id'] ?? 0);
-                Db::run('DELETE FROM shop_subscribers WHERE id=:id', ['id' => $id]);
-                Audit::record('delete', 'shop_subscribers', $id);
-                return ['redirect' => url('/painel/loja/novidades')];
-            });
-            return;
-        }
-        $pager = $this->pagination('/painel/loja/novidades', $total = (int)Db::value('SELECT COUNT(*) FROM shop_subscribers'));
-        echo $this->view->render('components/loja/subscribers', $this->viewData('Lista de e-mails', 'loja-novidades', $user, [
-            'total' => $total, 'paginator' => $pager->render('studio-pagination'),
-            'subscribers' => Db::all("SELECT * FROM shop_subscribers ORDER BY id DESC LIMIT {$pager->limit()} OFFSET {$pager->offset()}"),
-        ]));
-    }
-
-    public function subscribersFile(): void
-    {
-        $this->guard('shop.marketing');
-        Audit::record('export', 'shop_subscribers', 0);
-        header('Content-Type: text/csv; charset=utf-8');
-        header('Content-Disposition: attachment; filename="novidades-' . date('Y-m-d') . '.csv"');
-        header('Cache-Control: private, no-store');
-        $output = fopen('php://output', 'w');
-        fputcsv($output, ['email', 'cadastro', 'nome'], ',', '"', '');
-        // Planilhas executam células que começam com estes sinais.
-        $safe = static fn(string $cell): string => preg_match('/^[=+\-@]/', $cell) ? "'{$cell}" : $cell;
-        foreach (Db::all('SELECT email, name, created_at FROM shop_subscribers ORDER BY id') as $row) {
-            fputcsv($output, [$safe($row->email), $row->created_at, $safe($row->name)], ',', '"', '');
-        }
-        fclose($output);
-    }
-
     public function coupons(?array $data): void
     {
         $user = $this->guard('shop.marketing');
@@ -508,7 +472,7 @@ class Shop extends Studio
             });
             return;
         }
-        echo $this->view->render('components/loja/coupons', $this->viewData('Cupons', 'loja-cupons', $user, ['coupons' => Db::all('SELECT * FROM shop_coupons ORDER BY active DESC, id DESC')]));
+        echo $this->view->render('components/loja/coupons', $this->viewData('Cupons', 'loja-cupons', $user, ['coupons' => Db::all('SELECT * FROM shop_coupons WHERE wheel_id IS NULL ORDER BY active DESC, id DESC')]));
     }
 
     public function payments(?array $data): void

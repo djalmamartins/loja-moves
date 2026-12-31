@@ -16,4 +16,7 @@ return [
     'mercado-livre' => ['name' => 'Mercado Livre', 'type' => 'Marketplace', 'text' => 'Anúncios, estoque e pedidos junto com os da loja.', 'status' => 'testing'],
     'google-analytics' => ['name' => 'Google Analytics 4', 'type' => 'Medição', 'text' => 'Visitas, carrinhos e compras de quem aceitou os cookies.', 'status' => 'testing'],
     'meta-pixel' => ['name' => 'Pixel da Meta', 'type' => 'Medição', 'text' => 'Eventos da loja para os anúncios no Facebook e no Instagram.', 'status' => 'testing'],
+    'google-ads' => ['name' => 'Google Ads e Tag Manager', 'type' => 'Medição', 'text' => 'Compra contada como conversão e um contêiner para as suas tags.', 'status' => 'testing'],
+    'tiktok-pinterest' => ['name' => 'TikTok e Pinterest', 'type' => 'Medição', 'text' => 'Produto visto, carrinho e compra, de quem aceitou os cookies.', 'status' => 'testing'],
+    'instagram' => ['name' => 'Instagram', 'type' => 'Divulgação', 'text' => 'As fotos do perfil da loja na página inicial.', 'status' => 'testing'],
 ];

@@ -4,6 +4,7 @@ use Source\Services\Shop\HomePage;
 use Source\Services\Shop\Instagram;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Site;
+use Source\Services\Shop\Wheels;
 
 $e = static fn(mixed $v): string => htmlspecialchars((string)$v);
 [$label, $hint, $icon, $limit] = HomePage::TYPES[$s['type']];
@@ -53,6 +54,13 @@ $items = function (string $partial, string $add, int $max, string $class = '') u
         <?php break; case 'testimonials': ?>
             <?= $input('title', 'Título', 80, 'Quem comprou conta', ' data-summary') ?>
             <p class="cms-hint">Sem nada escrito aqui, entram as avaliações aprovadas com texto e nota 4 ou 5. <a href="<?= url('/painel/loja/avaliacoes') ?>">Ver as avaliações</a></p><p class="cms-hint">Escreva só o que um cliente disse de verdade, com a autorização dele.</p><?php $items('testimonial', 'Adicionar depoimento', 6); ?>
+        <?php break; case 'capture': ?>
+            <label class="studio-field studio-label">O que oferece<select class="studio-select" name="<?= $base ?>[wheel]"><option value="0">Só o cadastro, sem prêmio</option><?php foreach (Wheels::all() as $wheel): ?><option value="<?= $wheel->id ?>" <?= (int)$s['wheel'] === (int)$wheel->id ? 'selected' : '' ?>><?= $e($wheel->name) ?><?= $wheel->state === 'running' ? '' : ' (' . ['waiting' => 'agendada', 'ended' => 'encerrada', 'off' => 'desligada'][$wheel->state] . ')' ?></option><?php endforeach; ?></select></label>
+            <p class="cms-hint">Com uma roleta ou presente, valem os textos e regras de lá. Os campos abaixo entram quando ela acaba. <a href="<?= url('/painel/loja/roletas') ?>">Roleta e presentes</a></p>
+            <?= $input('title', 'Título', 80, 'Entre para a lista', ' data-summary') ?><label class="studio-field studio-label">Texto<textarea class="studio-input" name="<?= $base ?>[text]" rows="3" maxlength="300"><?= $e($s['text']) ?></textarea></label><?= $input('button', 'Botão', 30, 'Quero participar') ?><?= $input('done', 'Depois de cadastrar', 160, 'Obrigado! As novidades chegam no seu e-mail.') ?>
+            <label class="studio-check"><input type="checkbox" name="<?= $base ?>[ask_name]" value="1" <?= empty($s['ask_name']) ? '' : 'checked' ?>><span>Pedir também o nome</span></label>
+            <div><p class="cms-label">Imagem, 900 × 900 pixels (opcional)</p><?php $this->insert('components/site/partials/picture', ['id' => "imagem-{$s['id']}-image", 'name' => "{$base}[image]", 'file' => '', 'value' => $s['image'], 'src' => $s['image'] === '' ? '' : Site::picture($s['image'], 450, 450)]) ?><button class="studio-btn sm" type="button" data-picture-clear="#imagem-<?= $e($s['id']) ?>-image" style="margin-top:8px">Sem imagem</button></div>
+            <p class="cms-hint">Quem se cadastra aparece em <a href="<?= url('/painel/loja/novidades') ?>">Contatos</a>. O aceite para receber campanhas fica sempre desmarcado.</p>
         <?php break; case 'news': ?>
             <?= $input('title', 'Título', 80, 'Notícias', ' data-summary') ?><label class="studio-field studio-label">Quantidade<select class="studio-select" name="<?= $base ?>[count]"><?php foreach (HomePage::NEWS as $many): ?><option value="<?= $many ?>" <?= $s['count'] === $many ? 'selected' : '' ?>>Até <?= $many ?> textos</option><?php endforeach; ?></select></label>
             <p class="cms-hint">Os textos vêm de <a href="<?= url('/painel/blog/home') ?>">Notícias</a>.</p>

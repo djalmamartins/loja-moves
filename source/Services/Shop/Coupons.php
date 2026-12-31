@@ -12,7 +12,7 @@ final class Coupons
     }
 
     /** Confere se o cupom vale agora. Com $lock, trava a linha para o fechamento do pedido. */
-    public static function check(string $code, int $subtotal, ?string $email, bool $lock = false): object
+    public static function check(string $code, int $subtotal, ?string $email, bool $lock = false, ?string $document = null): object
     {
         $coupon = Db::one(
             'SELECT *, (starts_at IS NOT NULL AND starts_at>NOW()) not_started, (ends_at IS NOT NULL AND ends_at<NOW()) ended FROM shop_coupons WHERE code=:c AND active=1' . ($lock ? ' FOR UPDATE' : ''),
@@ -35,6 +35,9 @@ final class Coupons
             if ($used >= $coupon->max_per_customer) {
                 throw new ShopException('Você já usou este cupom.');
             }
+        }
+        if ($email !== null && $coupon->wheel_id !== null) {
+            WheelSpin::claim($coupon, $email, $document);
         }
         return $coupon;
     }

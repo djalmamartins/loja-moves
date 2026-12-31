@@ -73,7 +73,10 @@ final class Orders
             $discount = $summary->discount;
             $coupon = null;
             if ($summary->coupon) {
-                $coupon = Coupons::check($summary->coupon->code, $subtotal, $customer['customer_email'], true);
+                $coupon = Coupons::check($summary->coupon->code, $subtotal, $customer['customer_email'], true, $customer['customer_document'] ?? null);
+                if ($coupon->type === 'gift' && (int)($gift->variant_id ?? 0) !== (int)$coupon->gift_variant_id) {
+                    throw new ShopException('O brinde do seu cupom está sem estoque agora. Fale com a gente ou tire o cupom para continuar.');
+                }
                 Db::run('UPDATE shop_coupons SET used=used+1 WHERE id=:id', ['id' => $coupon->id]);
             }
             $hours = max(1, (int)Store::setting('order.pending_hours', '48'));
