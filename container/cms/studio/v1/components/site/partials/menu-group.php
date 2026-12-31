@@ -1,0 +1,6 @@
+<?php /** Item do menu do topo com os subitens dele. */ $e = static fn($v): string => htmlspecialchars((string)$v); $children = $item[2] ?? []; ?>
+<li class="cms-menu__item" data-row>
+    <div class="cms-row"><label><span>Nome</span><input class="studio-input" name="header[<?= $i ?>][label]" maxlength="40" value="<?= $e($item[0] ?? '') ?>"></label><label class="grow"><span>Leva para</span><input class="studio-input" name="header[<?= $i ?>][link]" list="site-destinos" value="<?= $e($item[1] ?? '') ?>" placeholder="Vazio só abre o submenu"></label><?php $this->insert('components/site/partials/controls') ?></div>
+    <div class="cms-menu__sub"><ul class="cms-rows" data-rows data-limit="<?= \Source\Services\Shop\Site::SUBITEMS ?>"><?php foreach ($children as $n => $child) $this->insert('components/site/partials/menu-item', ['name' => "header[{$i}][items]", 'i' => $n, 'item' => $child]); ?></ul>
+        <template><?php $this->insert('components/site/partials/menu-item', ['name' => "header[{$i}][items]", 'i' => '__sub__', 'item' => []]) ?></template><button class="studio-btn sm" type="button" data-row-add="__sub__"><ion-icon name="add-outline"></ion-icon>Adicionar subitem</button></div>
+</li>

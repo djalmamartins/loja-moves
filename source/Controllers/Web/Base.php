@@ -9,7 +9,6 @@ use Source\Models\Auth;
 use Source\Models\Report\Access;
 use Source\Models\Report\Online;
 use Source\Models\User;
-use Source\Services\Shop\Bundles;
 use Source\Services\Shop\Cart;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Redirects;
@@ -45,8 +44,6 @@ abstract class Base extends Controller
             'head' => $this->seo->render($title, $page['description'] ?? CONF_SITE_DESC, url($path), $image ?: Site::asset(Profile::profile('brand.symbol')), $page['index'] ?? true),
             'categories' => array_values(array_filter(Catalog::categories(), static fn(object $c): bool => $c->parent_id === null)),
             'brands' => Catalog::brands(),
-            'hasOffers' => Catalog::hasOffers(),
-            'hasKits' => Bundles::any(),
             'tracking' => Tracking::ids() + ['path' => Tracking::publicPath($address), 'secret' => Tracking::secret($address), 'private' => $this->private],
             'events' => [],
             'wholesaleMode' => Wholesale::mode(),

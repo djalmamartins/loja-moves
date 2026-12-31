@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LojaTests\Integration;
 
+use Source\Services\Shop\Db;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Site;
 use Source\Services\Shop\Store;
@@ -34,6 +35,40 @@ final class SiteTest extends ShopTestCase
 
         $this->expectException(ShopException::class);
         Site::saveMenus(['header_mode' => 'custom', 'header' => []]);
+    }
+
+    public function testMenuItemOpensSubmenu(): void
+    {
+        Site::saveMenus(['header_mode' => 'custom', 'header' => [
+            4 => ['label' => 'Roupas', 'link' => '', 'items' => [7 => ['label' => 'Ofertas', 'link' => '/ofertas'], 9 => ['label' => '', 'link' => ''], 8 => ['label' => 'Marcas', 'link' => '/marcas']]],
+            2 => ['label' => 'Kits', 'link' => '/kits', 'items' => [['label' => '', 'link' => '']]],
+        ]]);
+
+        self::assertSame([['Roupas', '', [['Ofertas', '/ofertas'], ['Marcas', '/marcas']]], ['Kits', '/kits']], Site::menus()['items'], 'Item sem subitens é guardado como antes.');
+        self::assertSame(['Ofertas', 'Marcas'], array_column(Site::links(Site::menus()['items'])[0]['children'], 'label'));
+        self::assertSame([], Site::links([['Só rascunho', '', [['Sumiu', '/p/pagina-que-nao-existe']]]]), 'Submenu vazio não aparece.');
+
+        foreach ([['label' => 'Sem destino', 'link' => ''], ['label' => '', 'link' => '', 'items' => [['label' => 'Ofertas', 'link' => '/ofertas']]], ['label' => 'Ruim', 'link' => '/kits', 'items' => [['label' => 'X', 'link' => 'javascript:1']]]] as $row) {
+            try {
+                Site::saveMenus(['header_mode' => 'custom', 'header' => [$row]]);
+                self::fail('Aceitou um item incompleto.');
+            } catch (ShopException) {
+                self::addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testAutomaticMenuPutsSubcategoriesInsideTheirCategory(): void
+    {
+        $new = static fn(string $slug, ?int $parent, int $active = 1): int => (int)Db::insert('shop_categories', ['name' => $slug, 'slug' => $slug, 'parent_id' => $parent, 'position' => -1, 'active' => $active]);
+        $root = $new('menu-raiz', null);
+        $child = $new('menu-filha', $root);
+        $new('menu-neta', $child);
+        $new('menu-desligada', $root, 0);
+
+        $items = array_column(Site::automatic(), null, 0);
+        self::assertSame(['menu-filha', 'menu-neta'], array_column($items['menu-raiz'][2], 0));
+        self::assertArrayNotHasKey('menu-filha', $items);
     }
 
     public function testAppearancePicksReadableTextAndRefusesLightFooter(): void

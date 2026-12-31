@@ -253,3 +253,10 @@ html .studio-app-site-inicio .studio-page-header .studio-eyebrow{display:none!im
 .home-editor__stage{top:150px}
 .home-stage__view{height:calc(100vh - 222px)}
 @media(max-width:1024px){html .studio-app-site-inicio .studio-page-header{position:static}.home-tabs{position:static}.home-stage__view{height:calc(100vh - 300px)}}
+
+/* Itens do menu do topo com subitens */
+.cms-menu__item{display:grid;gap:10px;padding:14px;border-radius:10px;background:var(--studio-surface-soft)}
+.cms-menu__sub{display:grid;gap:10px;justify-items:start;margin-left:14px;padding-left:16px;border-left:2px solid var(--studio-border)}
+.cms-menu__sub>.cms-rows{width:100%}
+.cms-menu__sub>.cms-rows:empty{display:none}
+@media(max-width:760px){.cms-menu__sub{margin-left:0;padding-left:12px}}

@@ -44,7 +44,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const template = add.previousElementSibling;
             const list = template.previousElementSibling;
             const holder = document.createElement("template");
-            holder.innerHTML = template.innerHTML.replaceAll("__i__", String(next++));
+            holder.innerHTML = template.innerHTML.replaceAll(add.dataset.rowAdd || "__i__", String(next++));
             list.append(holder.content);
             refresh(list);
             changed(list);

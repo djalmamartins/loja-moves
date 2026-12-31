@@ -14,6 +14,7 @@
     'card' => '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 9.500h20M6 15h4"/>',
     'box' => '<path d="m12 2.500 8.500 4.700v9.600L12 21.500l-8.500-4.700V7.200z"/><path d="m3.500 7.200 8.500 4.800 8.500-4.800M12 12v9.500"/>',
     'arrow' => '<path d="M4 12h16m-5-5 5 5-5 5"/>',
+    'down' => '<path d="m6 9 6 6 6-6"/>',
     'left' => '<path d="m15 5-7 7 7 7"/>',
     'right' => '<path d="m9 5 7 7-7 7"/>',
     'instagram' => '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/>',
