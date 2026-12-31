@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Source\Controllers\Web;
 
+use Source\Core\Session;
 use Source\Models\Faq\Question;
 use Source\Services\Shop\Banners;
 use Source\Services\Shop\Brands;
@@ -17,9 +18,11 @@ use Source\Services\Shop\HomePage;
 use Source\Services\Shop\Landings;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Money;
+use Source\Services\Shop\ProductPage;
 use Source\Services\Shop\Promotions;
 use Source\Services\Shop\PurchaseRules;
 use Source\Services\Shop\RateLimit;
+use Source\Services\Shop\Reels;
 use Source\Services\Shop\Reviews;
 use Source\Services\Shop\Searches;
 use Source\Services\Shop\ShopException;
@@ -181,14 +184,7 @@ class Store extends Base
             $this->error(['errcode' => '404']);
             return;
         }
-        $names = array_keys(Profile::profile('options', []));
-        $choices = [];
-        foreach ($names as $name) {
-            $values = array_values(array_unique(array_filter(array_map(static fn(object $v): string => (string)($v->options[$name] ?? ''), $product->variants))));
-            if ($values) {
-                $choices[$name] = Catalog::sortOptions($name, $values);
-            }
-        }
+        $choices = ProductPage::choices($product);
         $this->page('product', [
             'title' => $product->name,
             'description' => $product->subtitle ?: mb_substr(trim(strip_tags((string)$product->description)), 0, 155),
@@ -196,6 +192,25 @@ class Store extends Base
         ], ['product' => $product, 'choices' => $choices, 'related' => Suggestions::for([(int)$product->id]), 'offerEnds' => Campaigns::endsAt((int)$product->id), 'zipcode' => Cart::current()->zipcode(),
             'kits' => Layouts::quotes() ? [] : Bundles::available((int)$product->id, 3), 'rules' => Promotions::rules((int)$product->id), 'limits' => PurchaseRules::label($product), 'cashback' => Wholesale::hidden() ? 0.0 : Credits::percent(), 'maxQuantity' => Cart::limit(), 'reviews' => Reviews::of((int)$product->id),
             'events' => Wholesale::hidden() ? [] : [Tracking::event('view_item', Money::cents($product->variants[0]->price), [Tracking::item($product->variants[0]->sku, $product->name, Money::cents($product->variants[0]->price))])]]);
+    }
+
+    /** O que a tela cheia dos vídeos precisa para vender sem sair dela. */
+    public function reelProduct(array $data): void
+    {
+        $product = Reels::sells() ? Catalog::product((string)$data['slug']) : null;
+        if (!$product || !$product->variants) {
+            $this->json(['message' => 'Este produto não está à venda.'], 404);
+            return;
+        }
+        ['chosen' => $chosen, 'variants' => $variants] = ProductPage::options($product);
+        $session = new Session();
+        if (!$session->csrf_token) {
+            $session->csrf();
+        }
+        $this->json([
+            'name' => $product->name, 'url' => url("/produto/{$product->slug}"), 'csrf' => $session->csrf_token, 'chosen' => (int)$chosen->id, 'variants' => $variants, 'quantity' => max(1, (int)$product->min_quantity),
+            'choices' => array_map(static fn(string $name, array $values): array => ['name' => $name, 'values' => $values], array_keys($choices = ProductPage::choices($product)), $choices),
+        ]);
     }
 
     public function kits(): void

@@ -26,7 +26,8 @@ class Reels extends Studio
                 }
                 if ($data['action'] === 'places') {
                     Store::set('reels.product', empty($data['product_page']) ? '0' : '1');
-                    Audit::record('update', 'reels', null, [], ['pagina_do_produto' => !empty($data['product_page'])]);
+                    Store::set('reels.buy', empty($data['buy']) ? '0' : '1');
+                    Audit::record('update', 'reels', null, [], ['comprar_no_video' => !empty($data['buy']), 'pagina_do_produto' => !empty($data['product_page'])]);
                     $this->message->success('Escolha salva.')->flash();
                     return ['reload' => true];
                 }

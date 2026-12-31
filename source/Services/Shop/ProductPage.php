@@ -26,6 +26,19 @@ final class ProductPage
         return ['chosen' => $chosen, 'offer' => Pricing::labels(Money::cents($chosen->price)), 'variants' => $variants, 'total' => (int)array_sum(array_column($variants, 'available'))];
     }
 
+    /** @return array<string,list<string>> nome da opção => valores, na ordem da loja */
+    public static function choices(object $product): array
+    {
+        $choices = [];
+        foreach (array_keys(Store::profile('options', [])) as $name) {
+            $values = array_values(array_unique(array_filter(array_map(static fn(object $v): string => (string)($v->options[$name] ?? ''), $product->variants))));
+            if ($values) {
+                $choices[$name] = Catalog::sortOptions($name, $values);
+            }
+        }
+        return $choices;
+    }
+
     /** @return list<array{0:string,1:string}> marca e características, prontas para a ficha */
     public static function specs(object $product): array
     {

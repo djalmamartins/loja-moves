@@ -105,6 +105,15 @@ final class ReelsTest extends ShopTestCase
         self::assertNull(Reels::ofProduct((int)$mine->id)[0]['product'], 'O cliente já está na página do produto.');
     }
 
+    public function testBuyingInsideTheVideoNeedsTheSwitchAndACart(): void
+    {
+        self::assertFalse(Reels::sells());
+        Store::set('reels.buy', '1');
+        self::assertTrue(Reels::sells());
+        Store::set('wholesale.mode', 'only');
+        self::assertFalse(Reels::sells(), 'Preço só para revendedor não aparece no vídeo.');
+    }
+
     public function testReplacingAndDeletingLeaveNoFileBehind(): void
     {
         $id = $this->reel(['title' => 'Um']);

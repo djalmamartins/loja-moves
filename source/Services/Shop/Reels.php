@@ -149,6 +149,12 @@ final class Reels
         return $reels;
     }
 
+    /** A tela cheia vende? Só se o lojista ligou, e nunca onde o preço ou a compra não aparecem. */
+    public static function sells(): bool
+    {
+        return Store::enabled('reels.buy') && Layouts::sale() === 'cart' && !Wholesale::hidden();
+    }
+
     public static function address(string $video): string
     {
         return url('/' . CONF_UPLOAD_DIR . "/{$video}");

@@ -24,11 +24,12 @@ A seção **Reels e vídeos** da página inicial e das landing pages mostra os d
 
 A mesma seção ainda aceita endereços do YouTube, do Vimeo e de arquivos `.mp4`: escolha **De endereços que eu escrevo**.
 
-## Outros lugares
+## Mais opções
 
-Começam desligados. Liga-se no fim da tela Reels.
+Começam desligadas. Liga-se no fim da tela Reels.
 
 - **Página do produto**: mostra os vídeos ligados àquele produto, depois da descrição. Produto sem vídeo não muda.
+- **Comprar dentro do vídeo**: na tela cheia, o cliente escolhe as opções e põe no carrinho sem sair. Preço e estoque vêm do servidor na hora. Não vale em layouts de orçamento nem quando o preço é só para revendedor.
 
 ## Por dentro
 
