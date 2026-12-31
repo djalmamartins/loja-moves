@@ -24,7 +24,7 @@
 
 **A marca da loja não toca a do CMS.** O perfil e a tela Aparência mudam só a vitrine, os e-mails da loja e o logo no cartão de entrada. O painel lê a própria identidade de `config/cms.php`.
 
-**Edições do site em linhas `site.*`.** Menus e aparência ficam em `shop_settings` e se combinam com o perfil. Voltar ao padrão apaga a linha.
+**Edições do site em linhas `site.*`.** Menus e aparência ficam em `shop_settings` e se combinam com o perfil. Voltar ao padrão apaga a linha. Um item de menu é `[nome, endereço]`; no topo pode ter um terceiro valor, a lista de subitens. No modo automático, as subcategorias aparecem dentro da categoria delas.
 
 **Página inicial em versões.** A tabela `shop_home_versions` guarda o rascunho e as publicações; a loja lê a mais nova. Sem nenhuma publicação, `HomePage` monta as seções a partir dos blocos fixos de antes, que continuam nas linhas `site.*`. Uma categoria apagada deixa a seção vazia em vez de quebrar a página.
 

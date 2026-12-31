@@ -118,6 +118,29 @@
     const menuButton = $(".menu-button");
     menuButton?.addEventListener("click", () => menuButton.setAttribute("aria-expanded", String($(".menu").classList.toggle("is-open"))));
 
+    /* Submenus: abrem ao passar o mouse, pelo CSS, e pelo botão no toque e no teclado. */
+    const submenus = $$(".menu__item");
+    const openSubmenu = (chosen) => submenus.forEach((item) => {
+        item.classList.toggle("is-open", item === chosen);
+        $("button", item).setAttribute("aria-expanded", String(item === chosen));
+    });
+    submenus.forEach((item) => {
+        // Perto da borda direita, a lista abre para o outro lado.
+        const place = () => { item.classList.remove("is-end"); item.classList.toggle("is-end", $(".menu__sub", item).getBoundingClientRect().right > document.documentElement.clientWidth); };
+        item.addEventListener("pointerenter", place);
+        $("button", item).addEventListener("click", () => { openSubmenu(item.classList.contains("is-open") ? null : item); place(); });
+    });
+    if (submenus.length) {
+        document.addEventListener("click", (event) => { if (!event.target.closest(".menu__item")) openSubmenu(null); });
+        document.addEventListener("keydown", (event) => {
+            const open = $(".menu__item.is-open");
+            if (event.key !== "Escape" || !open) return;
+            openSubmenu(null);
+            $("button", open).focus();
+        });
+        $(".menu").addEventListener("focusout", (event) => { if (event.relatedTarget && !event.relatedTarget.closest(".menu__item.is-open")) openSubmenu(null); });
+    }
+
     /* Destaques: troca manual; avança sozinho só para quem não pediu menos movimento. */
     const hero = $("[data-carousel]"), slides = hero ? $$(".hero__slide", hero) : [];
     if (slides.length > 1) {

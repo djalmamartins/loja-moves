@@ -80,7 +80,7 @@ class Site extends Studio
             return;
         }
         echo $this->view->render('components/site/menus', $this->viewData('Menus', 'site-menus', $user, [
-            'menus' => Content::menus(), 'destinations' => Content::destinations(), 'customized' => Content::customized('menus'),
+            'menus' => Content::menus(), 'automatic' => Content::automatic(), 'destinations' => Content::destinations(), 'customized' => Content::customized('menus'),
         ]));
     }
 

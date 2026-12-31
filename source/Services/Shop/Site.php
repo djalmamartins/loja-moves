@@ -26,6 +26,12 @@ final class Site
 
     public const ICONS = ['truck' => 'Entrega', 'shield' => 'Segurança', 'card' => 'Cartão', 'pix' => 'Pix', 'box' => 'Pacote', 'swap' => 'Troca', 'heart' => 'Coração', 'user' => 'Atendimento'];
 
+    /** Quantos itens cabem no menu do topo: o bastante para começar pela cópia do automático. */
+    public const ITEMS = 9;
+
+    /** Quantos itens cabem dentro de um item do menu do topo. */
+    public const SUBITEMS = 10;
+
     /** Endereço do WhatsApp cadastrado em Configurações. Sem número, o item some do menu. */
     public const WHATSAPP = 'whatsapp';
 
@@ -79,27 +85,60 @@ final class Site
     /**
      * Itens prontos para a tela. Páginas ainda não publicadas ficam fora, para o menu não levar a um erro.
      *
-     * @return array<int,array{label:string,link:string,external:bool,path:string}>
+     * Um item é [nome, endereço] ou [nome, endereço, subitens]. Com subitens, o endereço pode ficar vazio:
+     * o item só abre a lista.
+     *
+     * @return array<int,array{label:string,link:string,external:bool,path:string,children:array}>
      */
     public static function links(array $items): array
     {
         static $published = null;
         $published ??= array_flip(array_map(static fn(object $p): string => '/p/' . $p->uri, Db::all("SELECT uri FROM pages WHERE status='post'")));
         $ready = [];
-        foreach ($items as [$label, $link]) {
+        foreach ($items as $item) {
+            [$label, $link] = $item;
+            $children = empty($item[2]) ? [] : self::links($item[2]);
             if ($link === self::WHATSAPP) {
                 $number = preg_replace('/\D/', '', CONF_SITE_WHATSAPP);
-                if ($number === '') {
-                    continue;
-                }
-                $link = 'https://wa.me/' . (strlen($number) > 11 ? $number : "55{$number}");
+                $link = $number === '' ? '' : 'https://wa.me/' . (strlen($number) > 11 ? $number : "55{$number}");
             } elseif (str_starts_with($link, '/p/') && !isset($published[strtok($link, '?#')])) {
+                $link = '';
+            }
+            if ($link === '' && !$children) {
                 continue;
             }
-            $external = !str_starts_with($link, '/');
-            $ready[] = ['label' => $label, 'link' => $external ? $link : url($link), 'external' => $external, 'path' => $external ? '' : $link];
+            $external = $link !== '' && !str_starts_with($link, '/');
+            $ready[] = ['label' => $label, 'link' => $external || $link === '' ? $link : url($link), 'external' => $external, 'path' => $external ? '' : $link, 'children' => $children];
         }
         return $ready;
+    }
+
+    /** Menu do topo que acompanha o catálogo: categorias com as subcategorias, marcas, kits e ofertas. */
+    public static function automatic(): array
+    {
+        $inside = [];
+        foreach (Catalog::categories() as $category) {
+            $inside[(int)$category->parent_id][] = $category;
+        }
+        // Categorias de dentro das de dentro entram na mesma lista: o menu abre um nível só.
+        $branch = static function (int $id) use (&$branch, $inside): array {
+            $items = [];
+            foreach ($inside[$id] ?? [] as $category) {
+                array_push($items, [$category->name, "/categoria/{$category->slug}"], ...$branch((int)$category->id));
+            }
+            return $items;
+        };
+        $items = [];
+        foreach (array_slice($inside[0] ?? [], 0, 6) as $category) {
+            $children = array_slice($branch((int)$category->id), 0, self::SUBITEMS);
+            $items[] = array_merge([$category->name, "/categoria/{$category->slug}"], $children ? [$children] : []);
+        }
+        foreach ([['Marcas', '/marcas', count(Catalog::brands()) > 1], ['Kits', '/kits', Bundles::any()], ['Ofertas', '/ofertas', Catalog::hasOffers()]] as [$label, $link, $show]) {
+            if ($show) {
+                $items[] = [$label, $link];
+            }
+        }
+        return $items;
     }
 
     /** Destinos conhecidos, oferecidos ao montar menus e botões. @return array<string,string> endereço => nome */
@@ -140,22 +179,26 @@ final class Site
 
     public static function saveMenus(array $data): void
     {
-        $read = static function (mixed $rows, int $limit): array {
+        $read = static function (mixed $rows, int $limit, bool $nested = false) use (&$read): array {
             $items = [];
             foreach (array_slice((array)$rows, 0, $limit) as $row) {
                 $label = self::text($row['label'] ?? '', 40);
-                $link = trim((string)($row['link'] ?? ''));
-                if ($label === '' && $link === '') {
+                $link = is_string($row['link'] ?? null) ? trim($row['link']) : '';
+                $children = $nested ? $read($row['items'] ?? [], self::SUBITEMS) : [];
+                if ($label === '' && $link === '' && !$children) {
                     continue;
                 }
                 if ($label === '') {
-                    throw new ShopException("Escreva o nome do item que leva para {$link}.");
+                    throw new ShopException($link !== '' ? "Escreva o nome do item que leva para {$link}." : "Escreva o nome do item que abre \"{$children[0][0]}\".");
                 }
-                $items[] = [$label, self::link($link, true)];
+                if ($link === '' && !$children) {
+                    throw new ShopException("Escolha para onde leva o item \"{$label}\" ou coloque subitens nele.");
+                }
+                $items[] = array_merge([$label, $link === '' ? '' : self::link($link, true)], $children ? [$children] : []);
             }
             return $items;
         };
-        $header = ($data['header_mode'] ?? '') === 'custom' ? $read($data['header'] ?? [], 8) : null;
+        $header = ($data['header_mode'] ?? '') === 'custom' ? $read($data['header'] ?? [], self::ITEMS, true) : null;
         if ($header === []) {
             throw new ShopException('Adicione pelo menos um item ao menu do topo ou volte para o modo automático.');
         }
