@@ -13,6 +13,9 @@ use Source\Support\AppLogger;
  * layout não traz sai do padrão, em container/web/loja/v1. Os de layouts/ vêm com a plataforma; os de layouts-moves/
  * são instalados à parte por service/commands/layout-install.php e nunca entram neste repositório.
  *
+ * Uma pasta de layouts/ também pode trazer modelos.php: vários modelos sobre as mesmas telas, um por ramo de loja, cada
+ * um com cores, fontes e um ponto de partida (categorias, opções e textos, ver Starter).
+ *
  * Ordem da aparência: perfil da loja, depois layout, depois o que foi salvo no painel.
  */
 final class Layouts
@@ -23,6 +26,11 @@ final class Layouts
     /** Muda quando uma tela do padrão passa a receber dados diferentes. Um layout diz para qual foi feito. */
     public const CONTRACT = 1;
 
+    /** Grupos de ramos na lista do painel, na ordem. */
+    public const GROUPS = ['Comida e bebida', 'Moda e beleza', 'Casa e presentes', 'Dia a dia', 'Tecnologia e lazer', 'Obra, carro e indústria', 'Serviços'];
+
+    private const STRUCTURES = ['mercado', 'cardapio', 'casa', 'pecas', 'servicos'];
+
     private const NAME = '/^[a-z][a-z0-9-]{1,39}$/';
     private const FILES = ['php', 'css', 'js', 'svg', 'webp', 'png', 'jpg', 'jpeg', 'woff2', 'txt', 'md'];
 
@@ -31,7 +39,7 @@ final class Layouts
     /** Pasta dos layouts instalados, trocada só nos testes. */
     private static ?string $installed = null;
 
-    /** @return array<string,array{name:string,segment:string,description:string,version:string,price:float,free:bool,directory:string,theme:array,fonts:array,families:array}> */
+    /** @return array<string,array{name:string,segment:string,description:string,version:string,price:float,free:bool,directory:string,theme:array,fonts:array,families:array,group:string,structure:string,cover:string,sale:string,kit:array,words:string}> */
     public static function all(): array
     {
         if (self::$all === null) {
@@ -44,7 +52,11 @@ final class Layouts
                     if (isset(self::$all[$slug]) || !($manifest = self::read(dirname($file)))) {
                         continue;
                     }
-                    self::$all[$slug] = self::complete($manifest, dirname($file), $free);
+                    // Uma estrutura só empresta as telas aos seus modelos; sozinha ela não vai para a loja.
+                    if (empty($manifest['structure'])) {
+                        self::$all[$slug] = self::complete($manifest, dirname($file), $free);
+                    }
+                    self::$all += self::models($manifest, dirname($file), $free);
                 }
             }
         }
@@ -148,13 +160,14 @@ final class Layouts
     /** Pastas onde a loja procura as telas, da mais específica para o padrão. @return list<string> */
     public static function directories(): array
     {
-        return array_values(array_unique([self::all()[self::active()]['directory'], self::base('v1')]));
+        $directory = self::all()[self::active()]['directory'];
+        return array_values(array_unique([$directory, ...self::shares($directory) ? [self::base('layouts/comum')] : [], self::base('v1')]));
     }
 
     /** Endereço de um arquivo de assets/, do layout em uso ou, se ele não tiver, do padrão. */
     public static function asset(string $path): string
     {
-        foreach (self::directories() as $directory) {
+        foreach ([...self::directories(), self::base('layouts/comum')] as $directory) {
             if (is_file("{$directory}/assets/{$path}")) {
                 return self::address($directory, $path);
             }
@@ -162,19 +175,48 @@ final class Layouts
         return self::address(self::base('v1'), $path);
     }
 
-    /** Folha de estilo do layout em uso, somada à da loja. O padrão não tem. */
-    public static function stylesheet(): ?string
+    /** Folhas de estilo do layout em uso, somadas à da loja. O padrão não tem. @return list<string> */
+    public static function stylesheets(): array
     {
         $slug = self::active();
         $directory = self::all()[$slug]['directory'];
-        return $slug !== self::STANDARD && is_file("{$directory}/assets/layout.css") ? self::address($directory, 'layout.css') : null;
+        $sheets = self::shares($directory) ? [self::address(self::base('layouts/comum'), 'estrutura.css')] : [];
+        return $slug !== self::STANDARD && is_file("{$directory}/assets/layout.css") ? [...$sheets, self::address($directory, 'layout.css')] : [];
+    }
+
+    /** As estruturas feitas só para modelos dividem telas e estilo na pasta comum. */
+    private static function shares(string $directory): bool
+    {
+        return in_array(basename($directory), self::STRUCTURES, true) && dirname($directory) === self::base('layouts');
+    }
+
+    /** As @font-face das fontes compartilhadas que o layout em uso oferece. As próprias dele estão em layout.css. */
+    public static function faces(): string
+    {
+        $css = '';
+        foreach (array_intersect_key(self::letters(), self::all()[self::active()]['families']) as [$name, , $file, $weights]) {
+            $css .= "@font-face{font-family:\"{$name}\";src:url(" . strtok(self::asset("fonts/{$file}"), '?') . ") format(\"woff2\");font-weight:{$weights};font-display:swap}";
+        }
+        return $css;
+    }
+
+    /** Como a loja vende com o layout em uso: cart é o carrinho; quote, price e buy são da estrutura Serviços. */
+    public static function sale(): string
+    {
+        return self::all()[self::active()]['sale'];
+    }
+
+    /** O layout em uso só recebe pedido de orçamento, sem compra pela loja? */
+    public static function quotes(): bool
+    {
+        return in_array(self::sale(), ['quote', 'price'], true);
     }
 
     /** Imagem de capa para a lista do painel. */
     public static function cover(string $slug): ?string
     {
-        $directory = self::all()[$slug]['directory'] ?? '';
-        return $slug !== self::STANDARD && is_file("{$directory}/assets/capa.webp") ? self::address($directory, 'capa.webp') : null;
+        ['directory' => $directory, 'cover' => $cover] = self::all()[$slug] ?? ['directory' => '', 'cover' => ''];
+        return $slug !== self::STANDARD && is_file("{$directory}/assets/{$cover}") ? self::address($directory, $cover) : null;
     }
 
     /**
@@ -217,7 +259,7 @@ final class Layouts
             }
             $manifest = self::read($source) ?? throw new ShopException('O arquivo layout.php não é válido ou foi feito para outra versão da loja.');
             $slug = (string)($manifest['slug'] ?? basename((string)realpath($source)));
-            if (!preg_match(self::NAME, $slug) || $slug === self::STANDARD || is_dir(self::base('layouts') . "/{$slug}")) {
+            if (!preg_match(self::NAME, $slug) || $slug === self::STANDARD || is_dir(self::base('layouts') . "/{$slug}") || !empty(self::all()[$slug]['free'])) {
                 throw new ShopException("O nome \"{$slug}\" não pode ser usado por um layout instalado.");
             }
             $files = self::files($source);
@@ -305,12 +347,59 @@ final class Layouts
         return is_array($manifest) && !empty($manifest['name']) && (int)($manifest['contract'] ?? 0) === self::CONTRACT ? $manifest : null;
     }
 
+    /** Os modelos de modelos.php, já com as cores calculadas. @return array<string,array> */
+    private static function models(array $structure, string $directory, bool $free): array
+    {
+        if (!is_file("{$directory}/modelos.php")) {
+            return [];
+        }
+        $ready = [];
+        foreach ((array)require "{$directory}/modelos.php" as $slug => $model) {
+            [$display, $body, $weight, $case] = $model['letters'] + [3 => 'none'];
+            $letters = self::letters();
+            $families = array_intersect_key($letters, [$display => 1, $body => 1]);
+            $ready[$slug] = self::complete([
+                'segment' => $model['uses'],
+                'theme' => ['body' => $letters[$body][1], 'display' => $letters[$display][1], 'display-weight' => $weight, 'display-case' => $case, 'display-stretch' => '100%', 'script' => 'var(--display)', 'script-weight' => $weight, 'script-turn' => '0deg', 'script-size' => '1', 'radius' => $model['radius']]
+                    + self::palette($model['colors'], !empty($structure['filled'])) + (array)($structure['theme'] ?? []),
+                'fonts' => array_values(array_unique([$letters[$body][2], $letters[$display][2]])),
+                'families' => array_map(static fn(array $font): array => array_slice($font, 0, 3), $families),
+                'cover' => "capas/{$slug}.webp",
+            ] + $model + $structure, $directory, $free);
+        }
+        return $ready;
+    }
+
+    /** As cores de um modelo saem de quatro; as outras são calculadas para o texto sempre poder ser lido. */
+    private static function palette(array $colors, bool $filled): array
+    {
+        ['primary' => $primary, 'accent' => $accent, 'wash' => $wash, 'ink' => $ink] = $colors;
+        $paper = $colors['paper'] ?? '#ffffff';
+        $dark = Site::darken($primary, .72);
+        // O texto de apoio clareia só até onde ainda se lê no fundo mais escuro dos dois.
+        for ($part = .42; Site::contrast($muted = Site::blend($ink, $paper, $part), $wash) < 4.6 && $part > 0; $part -= .04);
+        // $filled: o destaque da estrutura fica sobre a cor principal.
+        return [
+            'primary' => $primary, 'primary-dark' => $dark, 'secondary' => $primary, 'accent' => $accent, 'on-primary' => Site::ink($primary), 'on-accent' => Site::ink($accent),
+            'ink' => $ink, 'muted' => $muted, 'line' => Site::blend($ink, $paper, .86), 'paper' => $paper, 'wash' => $wash, 'footer' => $colors['footer'] ?? $dark,
+            'hero-ink' => $filled ? Site::ink($primary) : $ink, 'hero-mark' => 'currentColor', 'hero-back' => 'transparent',
+        ];
+    }
+
+    /** Fontes compartilhadas entre os modelos. @return array<string,array{0:string,1:string,2:string,3:string}> */
+    private static function letters(): array
+    {
+        static $letters = null;
+        return $letters ??= require self::base('layouts/comum') . '/fontes.php';
+    }
+
     private static function complete(array $manifest, string $directory, bool $free): array
     {
         return [
             'name' => (string)$manifest['name'], 'segment' => (string)($manifest['segment'] ?? ''), 'description' => (string)($manifest['description'] ?? ''),
             'version' => (string)($manifest['version'] ?? '1.0.0'), 'price' => (float)($manifest['price'] ?? 0), 'free' => $free,
             'directory' => $directory, 'theme' => (array)($manifest['theme'] ?? []), 'fonts' => (array)($manifest['fonts'] ?? []), 'families' => (array)($manifest['families'] ?? []),
+            'group' => (string)($manifest['group'] ?? ''), 'words' => (string)($manifest['words'] ?? ''), 'structure' => basename($directory), 'cover' => (string)($manifest['cover'] ?? 'capa.webp'), 'sale' => (string)($manifest['sale'] ?? 'cart'), 'kit' => (array)($manifest['kit'] ?? []),
         ];
     }
 

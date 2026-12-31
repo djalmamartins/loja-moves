@@ -15,6 +15,7 @@ use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Looks;
 use Source\Services\Shop\Payments;
 use Source\Services\Shop\ShopException;
+use Source\Services\Shop\Starter;
 use Source\Services\Shop\Site as Content;
 use Source\Services\Shop\Store as Profile;
 use Source\Support\Audit;
@@ -281,9 +282,17 @@ class Site extends Studio
             $this->respond($data, function () use ($data): array {
                 $slug = $data['action'] === 'back' ? (Layouts::previous() ?? throw new ShopException('Não há layout anterior para voltar.')) : $this->text($data, 'layout', 40);
                 $before = Layouts::published();
-                Layouts::publish($slug);
-                Audit::record('update', 'site_content', null, ['layout' => $before], ['screen' => 'layouts', 'layout' => $slug]);
-                $this->message->success('O layout ' . Layouts::all()[$slug]['name'] . ' está na loja.')->flash();
+                $said = '';
+                if ($data['action'] !== 'starter') {
+                    Layouts::publish($slug);
+                    $said = 'O layout ' . Layouts::all()[$slug]['name'] . ' está na loja.';
+                }
+                if ($data['action'] === 'starter' || !empty($data['starter'])) {
+                    ['categories' => $created, 'home' => $home] = Starter::apply($slug);
+                    $said = trim($said . ' ' . ($created ? ($created === 1 ? 'Uma categoria foi criada.' : "{$created} categorias foram criadas.") : 'As categorias do ramo já existiam.') . ($home ? ' Os textos do ramo entraram na página inicial.' : ' Os textos da sua página inicial não mudaram.'));
+                }
+                Audit::record('update', 'site_content', null, ['layout' => $before], ['screen' => 'layouts', 'layout' => $slug, 'acao' => $data['action']]);
+                $this->message->success($said)->flash();
                 return ['redirect' => url('/painel/site/layouts')];
             });
             return;
@@ -293,7 +302,7 @@ class Site extends Studio
         if (isset($shared['layouts'][$slug])) {
             $category = array_values(array_filter(Catalog::categories(), static fn(object $c): bool => $c->parent_id === null))[0] ?? null;
             $product = Catalog::listing([], 'novidades', 1)['items'][0] ?? null;
-            echo $this->view->render('components/site/layout', $this->viewData('Prévia do layout', 'site-layouts', $user, $shared + ['slug' => $slug, 'pages' => array_filter([
+            echo $this->view->render('components/site/layout', $this->viewData('Prévia do layout', 'site-layouts', $user, $shared + ['slug' => $slug, 'starter' => Starter::summary($slug), 'empty' => !$product, 'pages' => array_filter([
                 'Página inicial' => '/', 'Produtos' => $category ? "/categoria/{$category->slug}" : '/loja', 'Produto' => $product ? "/produto/{$product->slug}" : '', 'Carrinho' => '/carrinho',
             ])]));
             return;

@@ -439,6 +439,19 @@ html .studio-v2 .cms-banners .studio-table{table-layout:fixed;min-width:0}
 .layout-card__body>.studio-btn,.layout-card__actions{margin-top:auto}
 .layout-card__actions{display:flex;flex-wrap:wrap;gap:8px}
 .studio-page-actions form{display:contents}
+.layout-group[hidden],.layout-card[hidden]{display:none}
+.layout-find{display:grid;gap:14px;margin-bottom:28px}
+.layout-find__search{position:relative;display:block;max-width:520px}
+.layout-find__search ion-icon{position:absolute;z-index:1;top:50%;left:14px;color:var(--studio-muted);font-size:1.15rem;transform:translateY(-50%)}
+.studio-v2 .layout-find__search input{width:100%;min-height:44px;padding:10px 14px 10px 42px!important;border:1px solid var(--studio-border)!important;border-radius:10px;background:var(--studio-surface)!important;color:inherit}
+.layout-find__groups{display:flex;flex-wrap:wrap;gap:8px}
+.layout-find__groups button{min-height:36px;padding:6px 14px;border:1px solid var(--studio-border);border-radius:18px;background:var(--studio-surface);color:var(--studio-text);font:inherit;font-size:.86rem;cursor:pointer}
+.layout-find__groups button[aria-pressed=true]{border-color:var(--studio-primary);background:var(--studio-primary);color:#fff}
+.studio-v2 .layout-starter{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:20px;padding:18px 20px;border:1px solid var(--studio-border);border-radius:12px;background:var(--studio-surface)}
+.studio-v2 .layout-starter h2{margin:0 0 4px;font-size:1rem}
+.layout-starter p{max-width:76ch;margin:0;color:var(--studio-text);font-size:.88rem;line-height:1.5}
+.layout-starter label{display:flex;flex:none;align-items:center;gap:8px;min-height:44px;font-weight:600;font-size:.9rem;cursor:pointer}
+@media(max-width:640px){.studio-v2 .layout-starter{align-items:stretch;flex-direction:column;gap:12px}.layout-find__groups{flex-wrap:nowrap;overflow-x:auto;margin-inline:-14px;padding-inline:14px;scrollbar-width:none}.layout-find__groups button{flex:none}}
 @media(max-width:640px){.layout-stage .home-stage__bar{flex-direction:column;align-items:stretch}.layout-stage .home-stage__bar>div{overflow-x:auto}}
 
 /* Landing pages */

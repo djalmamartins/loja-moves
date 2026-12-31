@@ -158,6 +158,13 @@ final class Site
         return $list;
     }
 
+    /** Conversa no WhatsApp da loja já com o assunto. Sem número cadastrado, a central de ajuda. */
+    public static function contact(string $subject): string
+    {
+        $number = preg_replace('/\D/', '', CONF_SITE_WHATSAPP);
+        return $number === '' ? url('/ajuda') : 'https://wa.me/' . (strlen($number) > 11 ? $number : "55{$number}") . '?text=' . rawurlencode($subject);
+    }
+
     /** Endereço pronto para o href, ou null quando não é seguro ou está incompleto. */
     public static function href(string $value): ?string
     {
@@ -356,6 +363,13 @@ final class Site
     public static function darken(string $hex, float $keep): string
     {
         return '#' . implode('', array_map(static fn(string $pair): string => sprintf('%02x', (int)round(hexdec($pair) * $keep)), str_split(ltrim($hex, '#'), 2)));
+    }
+
+    /** Mistura duas cores. $part é quanto da segunda entra, de 0 a 1. */
+    public static function blend(string $hex, string $with, float $part): string
+    {
+        [$a, $b] = [str_split(ltrim($hex, '#'), 2), str_split(ltrim($with, '#'), 2)];
+        return '#' . implode('', array_map(static fn(string $x, string $y): string => sprintf('%02x', (int)round(hexdec($x) * (1 - $part) + hexdec($y) * $part)), $a, $b));
     }
 
     /** Tom vizinho da cor principal que ainda deixa ler texto branco; se clarear demais, fica a própria cor. */

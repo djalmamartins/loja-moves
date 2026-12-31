@@ -52,7 +52,7 @@ final class LayoutsTest extends ShopTestCase
     {
         self::assertSame(Layouts::STANDARD, Layouts::active());
         self::assertNull(Layouts::previous());
-        self::assertNull(Layouts::stylesheet());
+        self::assertSame([], Layouts::stylesheets());
         self::assertSame(Store::load(Store::slug())['brand'], Store::profile('brand'));
     }
 

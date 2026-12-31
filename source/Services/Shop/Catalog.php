@@ -11,7 +11,7 @@ final class Catalog
         (SELECT path FROM shop_product_images i WHERE i.product_id=p.id ORDER BY position, id LIMIT 1) image,
         (SELECT path FROM shop_product_images i WHERE i.product_id=p.id ORDER BY position, id LIMIT 1 OFFSET 1) image_hover,
         MIN(v.price) price_min, MAX(v.price) price_max, SUBSTRING_INDEX(GROUP_CONCAT(COALESCE(v.compare_at,0) ORDER BY v.price, v.compare_at DESC),',',1) compare_at,
-        SUM(GREATEST(v.stock-v.reserved,0)) available, COUNT(v.id) variants,
+        SUM(GREATEST(v.stock-v.reserved,0)) available, COUNT(v.id) variants, MIN(v.id) variant_id, MIN(v.sku) sku, p.min_quantity,
         (SELECT AVG(r.rating) FROM shop_reviews r WHERE r.product_id=p.id AND r.status='approved') rating,
         (SELECT COUNT(*) FROM shop_reviews r WHERE r.product_id=p.id AND r.status='approved') reviews
         FROM shop_products p JOIN ";
