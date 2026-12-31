@@ -748,6 +748,17 @@ function cms(string $key): string
     return (string)$identity[$key];
 }
 
+/** Nome do CMS para o topo do menu e a entrada, com a letra de destaque marcada. */
+function cms_wordmark(): string
+{
+    [$name, $accent] = [cms('name'), cms('name_accent')];
+    $at = $accent === '' ? false : mb_strpos($name, $accent);
+    if ($at === false) {
+        return htmlspecialchars($name);
+    }
+    return htmlspecialchars(mb_substr($name, 0, $at)) . '<b>' . htmlspecialchars($accent) . '</b>' . htmlspecialchars(mb_substr($name, $at + mb_strlen($accent)));
+}
+
 /**
  * Return the logo selected in settings when it exists, with a theme fallback.
  */

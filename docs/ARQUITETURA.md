@@ -52,7 +52,7 @@
 
 ## O que mudou em relação ao Organic Code
 
-- O painel virou o Moves CMS, em `/painel`, com identidade própria e sem os módulos de ERP e App.
+- O painel virou o Moveshop, em `/painel`, com identidade própria e sem os módulos de ERP e App.
 - O painel não depende mais de jQuery nem de TinyMCE, que não estavam no repositório. O editor é o Organic Editor.
 - A fonte Gotham saiu, por ser paga, e deu lugar à Archivo.
 - Registro de erro não envia mais e-mail durante a requisição.

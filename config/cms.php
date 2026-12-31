@@ -3,10 +3,12 @@
 /**
  * Identidade do CMS, igual em todas as lojas. A marca de cada loja fica em config/lojas e em Loja virtual > Visual da loja.
  *
- * O nome é provisório. Para trocar, basta mudar aqui: login, menu, rodapé, títulos e e-mails leem deste arquivo.
+ * Moves e Shop dividem o mesmo S. Para trocar o nome, basta mudar aqui: login, menu, rodapé, títulos e e-mails leem deste arquivo.
  */
 return [
-    'name' => 'Moves CMS',
+    'name' => 'Moveshop',
+    // Letra do nome que ganha a cor de destaque no menu e na entrada. Vazio não destaca nada.
+    'name_accent' => 's',
     'version' => '1.0.0',
     'tagline' => 'Loja, conteúdo e canais de venda no mesmo lugar.',
 
@@ -16,10 +18,10 @@ return [
     'credit' => 'Desenvolvido pela Moves',
 
     // Caminhos a partir de container/cms/studio/v1/assets/images/
-    'symbol' => 'moves/simbolo.svg',
+    'symbol' => 'moves/moveshop.svg',
     'maker_logo' => 'moves/logo.svg',
     'maker_logo_dark' => 'moves/logo-escuro.svg',
-    'color' => '#7411b8',
+    'color' => '#1f64d6',
 
     // Cores do painel. Botões, links e item atual do menu usam o destaque; os tons claros e escuros saem dele.
     'panel_accent' => '#1f64d6',

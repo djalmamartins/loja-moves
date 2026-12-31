@@ -16,7 +16,7 @@
     <aside class="studio-sidebar">
         <a class="studio-brand-v2" href="<?= url('/painel/dash') ?>">
             <img src="<?= themeStudio('/assets/images/' . cms('symbol'), 'default') ?>" alt="" width="34" height="34">
-            <span><?= htmlspecialchars(cms('name')) ?></span>
+            <span class="cms-wordmark"><?= cms_wordmark() ?></span>
         </a>
         <a class="studio-store-card" href="<?= url('/') ?>" target="_blank" title="Ver a loja"><img src="<?= htmlspecialchars(\Source\Services\Shop\Site::asset((string)\Source\Services\Shop\Store::profile('brand.symbol'))) ?>" alt="" width="26" height="26"><span><?= htmlspecialchars(CONF_SITE_NAME) ?><small>Ver a loja</small></span><ion-icon name="open-outline"></ion-icon></a>
         <?php
