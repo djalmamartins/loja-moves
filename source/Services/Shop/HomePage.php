@@ -24,7 +24,7 @@ final class HomePage
         'tiles' => ['Atalhos de categoria', 'As categorias da loja, com foto.', 'grid-outline', 0],
         'text' => ['Texto', 'Título, parágrafo e botão sobre a cor da loja.', 'document-text-outline', 0],
         'benefits' => ['Vantagens da loja', 'Até quatro frases curtas com ícone.', 'shield-checkmark-outline', 0],
-        'video' => ['Vídeo com produto', 'Vídeos do YouTube, do Vimeo ou um arquivo .mp4, cada um com o produto que aparece nele.', 'play-circle-outline', 0],
+        'video' => ['Reels e vídeos', 'Os vídeos em pé da tela Reels, ou vídeos do YouTube, do Vimeo e arquivos .mp4, cada um com o produto que aparece nele.', 'play-circle-outline', 0],
         'testimonials' => ['Depoimentos', 'O que os clientes disseram, das avaliações da loja ou escrito por você.', 'chatbubbles-outline', 0],
         'news' => ['Notícias', 'Os últimos textos publicados no blog.', 'newspaper-outline', 0],
         'gallery' => ['Redes sociais e fotos', 'Hashtag da marca ao lado de até seis fotos.', 'images-outline', 0],
@@ -224,7 +224,9 @@ final class HomePage
                         $items[] = $video;
                     }
                 }
-                return ['title' => Site::text($row['title'] ?? '', 80), 'shape' => ($row['shape'] ?? '') === 'tall' ? 'tall' : 'wide', 'items' => $items];
+                // Quem não diz de onde vêm os vídeos escreveu os endereços, ou ainda não tem nenhum e começa pela tela Reels.
+                $source = in_array($row['source'] ?? '', ['reels', 'links'], true) ? $row['source'] : ($items || ($row['shape'] ?? '') === 'wide' ? 'links' : 'reels');
+                return ['title' => Site::text($row['title'] ?? '', 80), 'source' => $source, 'shape' => $source === 'reels' || ($row['shape'] ?? '') === 'tall' ? 'tall' : 'wide', 'items' => $items];
             case 'testimonials':
                 $items = [];
                 foreach ($rows(6) as $item) {
@@ -284,7 +286,7 @@ final class HomePage
                 }
             } elseif ($section['type'] === 'text' && ($bad($section['link']) || ($section['button'] !== '' && $section['link'] === ''))) {
                 $problems[] = "em {$name}, confira para onde leva o botão. Use um endereço que começa com / ou https://.";
-            } elseif ($section['type'] === 'video') {
+            } elseif ($section['type'] === 'video' && ($section['source'] ?? '') !== 'reels') {
                 foreach ($section['items'] as $n => $item) {
                     $which = 'do vídeo ' . ($n + 1);
                     if (Site::video($item['video']) === null) {
@@ -364,12 +366,16 @@ final class HomePage
                     $section['items'] = array_values(array_filter($section['items'], static fn(array $item): bool => $item['image'] !== '' && $item['title'] !== ''));
                     break;
                 case 'video':
+                    if (($section['source'] ?? '') === 'reels') {
+                        $section['items'] = Reels::shown(self::VIDEOS);
+                        break;
+                    }
                     $videos = [];
                     foreach ($section['items'] as $item) {
                         $product = self::product($item['product']);
                         $picture = $item['image'] !== '' ? $item['image'] : (string)($product->image ?? '');
                         if (($player = Site::video($item['video'])) && $picture !== '') {
-                            $videos[] = ['player' => $player, 'image' => $picture, 'title' => $item['title'] !== '' ? $item['title'] : ($product->name ?? ''), 'product' => $product];
+                            $videos[] = ['player' => $player, 'clip' => Site::clip($item['video']), 'image' => $picture, 'title' => $item['title'] !== '' ? $item['title'] : ($product->name ?? ''), 'product' => $product];
                         }
                     }
                     $section['items'] = $videos;

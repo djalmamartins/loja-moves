@@ -42,17 +42,6 @@
         new ResizeObserver(() => place(current, "auto")).observe(row);
     });
 
-    /* Os vídeos da loja tocam sem som enquanto estão à vista. Um toque pausa ou volta a tocar. */
-    const clips = $$(".praia-reel video"), stopped = new Set(calm ? clips : []);
-    const watch = new IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => {
-        if (isIntersecting && !stopped.has(target)) target.play().catch(() => {}); else target.pause();
-    }), { threshold: 0.4 });
-    clips.forEach((clip) => watch.observe(clip));
-    $$("[data-clip]").forEach((button) => button.addEventListener("click", () => {
-        const clip = button.previousElementSibling;
-        if (clip.paused) { stopped.delete(clip); clip.play().catch(() => {}); } else { stopped.add(clip); clip.pause(); }
-    }));
-
     const top = document.querySelector("[data-top]");
     addEventListener("scroll", () => { top.hidden = scrollY < 600; }, { passive: true });
     top.addEventListener("click", () => scrollTo({ top: 0, behavior }));

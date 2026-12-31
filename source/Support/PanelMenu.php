@@ -48,6 +48,7 @@ final class PanelMenu
             ['site-layouts', '/painel/site/layouts', 'Layouts', 'settings.manage'],
             ['site-checkout', '/painel/site/checkout', 'Visual do checkout', 'settings.manage'],
             ['slides', '/painel/slides', 'Banners', 'slides.manage'],
+            ['reels', '/painel/reels', 'Reels', 'slides.manage'],
             ['site-inicio', '/painel/site/inicio', 'Página inicial', 'slides.manage'],
             ['site-landings', '/painel/site/landing-pages', 'Landing pages', 'slides.manage'],
             ['site-menus', '/painel/site/menus', 'Menus', 'pages.manage'],

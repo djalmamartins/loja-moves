@@ -45,8 +45,10 @@ $items = function (string $partial, string $add, int $max, string $class = '') u
         <?php break; case 'banners': ?>
             <p class="cms-hint">Nos títulos, uma barra entre espaços quebra a linha: <code>Do asfalto / para a pista</code>.</p><?php $items('banner', 'Adicionar chamada', 6); ?>
         <?php break; case 'video': ?>
-            <?= $input('title', 'Título', 80, 'Vazio não mostra', ' data-summary') ?><label class="studio-field studio-label">Formato<select class="studio-select" name="<?= $base ?>[shape]"><option value="wide">Deitado, como no YouTube</option><option value="tall" <?= ($s['shape'] ?? '') === 'tall' ? 'selected' : '' ?>>Em pé, como nos vídeos curtos</option></select></label>
-            <p class="cms-hint">O vídeo só carrega quando o cliente toca nele. Sem capa, entra a foto do produto.</p><?php $items('video', 'Adicionar vídeo', HomePage::VIDEOS); ?>
+            <?= $input('title', 'Título', 80, 'Vazio não mostra', ' data-summary') ?><label class="studio-field studio-label">De onde vêm os vídeos<select class="studio-select video-source" name="<?= $base ?>[source]"><option value="reels">Da tela Reels</option><option value="links" <?= ($s['source'] ?? 'links') === 'links' ? 'selected' : '' ?>>De endereços que eu escrevo</option></select></label>
+            <p class="cms-hint video-reels">Entram os <?= HomePage::VIDEOS ?> primeiros publicados. Sem nenhum, a seção não aparece na loja. <a href="<?= url('/painel/reels') ?>">Enviar e ordenar os Reels</a></p>
+            <div class="video-links"><label class="studio-field studio-label">Formato<select class="studio-select" name="<?= $base ?>[shape]"><option value="wide">Deitado, como no YouTube</option><option value="tall" <?= ($s['shape'] ?? '') === 'tall' ? 'selected' : '' ?>>Em pé, como nos vídeos curtos</option></select></label>
+            <p class="cms-hint">Do YouTube e do Vimeo, o vídeo só carrega quando o cliente toca nele. Sem capa, entra a foto do produto.</p><?php $items('video', 'Adicionar vídeo', HomePage::VIDEOS); ?></div>
         <?php break; case 'testimonials': ?>
             <?= $input('title', 'Título', 80, 'Quem comprou conta', ' data-summary') ?>
             <p class="cms-hint">Sem nada escrito aqui, entram as avaliações aprovadas com texto e nota 4 ou 5. <a href="<?= url('/painel/loja/avaliacoes') ?>">Ver as avaliações</a></p><p class="cms-hint">Escreva só o que um cliente disse de verdade, com a autorização dele.</p><?php $items('testimonial', 'Adicionar depoimento', 6); ?>
