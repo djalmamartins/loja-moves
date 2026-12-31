@@ -1,20 +1,13 @@
 <?php
 use Source\Services\Shop\Money;
-use Source\Services\Shop\Pricing;
+use Source\Services\Shop\ProductPage;
 use Source\Services\Shop\Promotions;
 use Source\Services\Shop\Store;
 
 $this->layout('layouts/loja');
 $e = static fn($v): string => htmlspecialchars((string)$v);
-$chosen = null;
-foreach ($product->variants as $variant) {
-    if ($variant->sku === ($_GET['sku'] ?? '')) { $chosen = $variant; break; }
-}
-$chosen ??= array_values(array_filter($product->variants, static fn(object $v): bool => $v->available > 0))[0] ?? $product->variants[0];
-$variants = array_map(static fn(object $v): array => ['id' => (int)$v->id, 'sku' => $v->sku, 'options' => (object)$v->options, 'price' => Money::format(Money::cents($v->price)), 'compare' => Money::cents($v->compare_at) > Money::cents($v->price) ? Money::format(Money::cents($v->compare_at)) : '', 'available' => $v->available] + Pricing::labels(Money::cents($v->price)), $product->variants);
-$offer = Pricing::labels(Money::cents($chosen->price));
-$labels = Store::profile('attributes', []);
-$total = array_sum(array_column($variants, 'available'));
+['chosen' => $chosen, 'offer' => $offer, 'variants' => $variants, 'total' => $total] = ProductPage::options($product, $_GET['sku'] ?? null);
+$specs = ProductPage::specs($product);
 $trail = $product->categories[0] ?? null;
 ?>
 <nav class="wrap trail" aria-label="Você está em"><a href="<?= url('/') ?>">Início</a><?php if ($trail): ?><a href="<?= url("/categoria/{$trail->slug}") ?>"><?= $e($trail->name) ?></a><?php endif; ?></nav>
@@ -38,16 +31,8 @@ $trail = $product->categories[0] ?? null;
         <form class="freight" <?= $priceHidden ? 'hidden' : '' ?> action="<?= url('/frete') ?>" method="post" data-freight><?= csrf_input() ?><input type="hidden" name="variant_id" value="<?= $chosen->id ?>"><label for="cep">Calcular entrega</label><div><input id="cep" name="zipcode" inputmode="numeric" autocomplete="postal-code" data-mask="cep" placeholder="00000-000" value="<?= $e($zipcode) ?>" required><button class="button button--line">Calcular</button></div><ul class="freight__quotes" aria-live="polite"></ul></form>
         <?php if ($product->size_chart): ?><details class="fold"><summary>Tabela de medidas</summary><div class="scroll"><table><?php foreach ($product->size_chart as $i => $row): ?><tr><?php foreach ($row as $cell): ?><<?= $i ? 'td' : 'th' ?>><?= $e($cell) ?></<?= $i ? 'td' : 'th' ?>><?php endforeach; ?></tr><?php endforeach; ?></table></div></details><?php endif; ?>
         <?php if ($product->description): ?><details class="fold" open><summary>Descrição</summary><div class="rich"><?= $product->description ?></div></details><?php endif; ?>
-        <?php if ($product->attributes || $product->brand): ?><details class="fold"><summary>Ficha</summary><dl class="specs"><?php if ($product->brand): ?><dt>Marca</dt><dd><?= $e($product->brand) ?></dd><?php endif; ?><?php foreach ($product->attributes as $key => $value): ?><dt><?= $e($labels[$key]['label'] ?? $key) ?></dt><dd><?= $e($value) ?></dd><?php endforeach; ?></dl></details><?php endif; ?>
+        <?php if ($specs): ?><details class="fold"><summary>Ficha</summary><dl class="specs"><?php foreach ($specs as [$label, $value]): ?><dt><?= $e($label) ?></dt><dd><?= $e($value) ?></dd><?php endforeach; ?></dl></details><?php endif; ?>
     </div>
 </article>
-<?php if ($kits): ?><section class="wrap section"><header class="section__head"><h2>Compre junto</h2></header><?php foreach ($kits as $kit) $this->insert('components/partials/kit', ['kit' => $kit, 'heading' => 'h3', 'here' => (int)$product->id]); ?></section><?php endif; ?>
-<?php if ($reviews['count']): ?><section class="wrap section" id="avaliacoes"><header class="section__head"><h2>Avaliações de quem comprou</h2><?php $this->insert('components/partials/stars', $reviews) ?></header><ul class="reviews"><?php foreach ($reviews['items'] as $review): ?><li><?php $this->insert('components/partials/stars', ['average' => (float)$review->rating, 'count' => 0]) ?><?php if ($review->body): ?><p><?= nl2br($e($review->body)) ?></p><?php endif; ?><small><strong><?= $e($review->author) ?></strong>, compra confirmada em <?= date_fmt($review->created_at, 'm/Y') ?></small><?php if ($review->reply): ?><blockquote><strong>Resposta da loja</strong><?= nl2br($e($review->reply)) ?></blockquote><?php endif; ?></li><?php endforeach; ?></ul></section><?php endif; ?>
-<?php if ($related): ?><section class="wrap section"><header class="section__head"><h2>Combina com</h2></header><div class="grid"><?php foreach ($related as $item) $this->insert('components/partials/card', ['item' => $item]); ?></div></section><?php endif; ?>
-<script type="application/json" id="variants"><?= json_encode($variants, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
-<script type="application/ld+json"><?= json_encode(array_filter([
-    '@context' => 'https://schema.org', '@type' => 'Product', 'name' => $product->name, 'description' => trim(strip_tags((string)$product->description)) ?: $product->subtitle,
-    'image' => array_map(static fn(object $i): string => image($i->path, 1200, 1200), $product->images), 'brand' => ['@type' => 'Brand', 'name' => $product->brand ?: CONF_SITE_NAME],
-    'aggregateRating' => $reviews['count'] ? ['@type' => 'AggregateRating', 'ratingValue' => $reviews['average'], 'reviewCount' => $reviews['count']] : null,
-    'offers' => $priceHidden ? null : array_map(static fn(object $v): array => ['@type' => 'Offer', 'sku' => $v->sku, 'price' => Money::decimal(Money::cents($v->price)), 'priceCurrency' => 'BRL', 'availability' => 'https://schema.org/' . ($v->available ? 'InStock' : 'OutOfStock'), 'url' => url("/produto/{$product->slug}?sku=" . rawurlencode($v->sku))], $product->variants),
-]), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
+<?php $this->insert('components/partials/product-more') ?>
+<?php $this->insert('components/partials/product-data', ['variants' => $variants]) ?>

@@ -8,6 +8,21 @@ namespace Source\Support;
 final class SupportContacts
 {
     /**
+     * Endereço para pedir algo à Moves, com o assunto já escrito. Sem WhatsApp nem e-mail, abre a tela Atendimento.
+     *
+     * @param callable(string):string $read lê uma chave de config/cms.php
+     */
+    public static function ask(callable $read, string $message): string
+    {
+        $number = preg_replace('/\D/', '', $read('support_whatsapp'));
+        if ($number !== '') {
+            return 'https://wa.me/' . (strlen($number) > 11 ? $number : "55{$number}") . '?text=' . rawurlencode($message);
+        }
+        $email = $read('support_email');
+        return filter_var($email, FILTER_VALIDATE_EMAIL) ? "mailto:{$email}?subject=" . rawurlencode($message) : url('/painel/atendimento');
+    }
+
+    /**
      * @param callable(string):string $read lê uma chave de config/cms.php
      * @return array<string,list<array{icon:string,title:string,text:string,href:string}>>
      */

@@ -24,3 +24,5 @@ graphify-out/
 .phpunit.cache/
 storage/database/
 !/container/cms/studio/v1/assets/vendor/
+# Layouts pagos, instalados por service/commands/layout-install.php. O código deles nunca entra aqui.
+/container/web/loja/layouts-moves/

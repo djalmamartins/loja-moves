@@ -36,7 +36,7 @@ final class Store
     /** Lê o perfil por caminho: Store::profile('brand.name'). */
     public static function profile(string $path, mixed $default = null): mixed
     {
-        self::$profile ??= self::customize(self::load(self::slug()));
+        self::$profile ??= self::customize(self::original());
         $value = self::$profile;
         foreach (explode('.', $path) as $key) {
             if (!is_array($value) || !array_key_exists($key, $value)) {
@@ -47,10 +47,10 @@ final class Store
         return $value;
     }
 
-    /** O perfil como veio com a loja, sem as edições do painel. */
+    /** O perfil da loja com o layout em uso, sem as edições do painel. */
     public static function original(): array
     {
-        return self::load(self::slug());
+        return Layouts::dress(self::load(self::slug()));
     }
 
     /** Troca partes do perfil só nesta resposta, para a prévia do editor. Nada é gravado. */
@@ -79,7 +79,7 @@ final class Store
             $value = json_decode((string)$value, true);
             $profile[$key] = match ($key) {
                 'texts' => array_replace($profile['texts'] ?? [], (array)$value),
-                'brand' => array_replace_recursive($profile['brand'], (array)$value),
+                'brand' => array_replace_recursive($profile['brand'], Layouts::fitting((array)$value)),
                 default => $value,
             };
         }
@@ -95,6 +95,12 @@ final class Store
             }
         }
         return self::$settings;
+    }
+
+    /** Só o que está gravado no banco, sem o valor inicial do perfil. */
+    public static function stored(string $name): ?string
+    {
+        return self::saved()[$name] ?? null;
     }
 
     public static function setting(string $name, ?string $default = null): ?string

@@ -11,6 +11,7 @@ use Source\Models\Report\Online;
 use Source\Models\User;
 use Source\Services\Shop\Cart;
 use Source\Services\Shop\Catalog;
+use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Redirects;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Site;
@@ -25,12 +26,19 @@ abstract class Base extends Controller
 
     public function __construct()
     {
-        parent::__construct(moves_container_path('web', CONF_VIEW_THEME));
+        // Com a loja em manutenção, o tema é outro e os layouts não entram.
+        parent::__construct(CONF_VIEW_THEME === CONF_VIEW_THEMES ? Layouts::directories() : moves_container_path('web', CONF_VIEW_THEME));
     }
 
     /** @param array{title?:string,description?:string,image?:?string,index?:bool,path?:string,quiet?:bool} $page */
     protected function page(string $template, array $page, array $data = []): void
     {
+        // A prévia de um layout não conta visita, não mede nada e não vai para buscadores.
+        if (Layouts::previewing()) {
+            $this->privatePage();
+            $page = ['index' => false, 'quiet' => true] + $page;
+            $data['tracking'] = ['ga4' => '', 'pixel' => '', 'path' => '/', 'secret' => false, 'private' => true];
+        }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && empty($page['quiet'])) {
             (new Access())->report();
             (new Online())->report();
