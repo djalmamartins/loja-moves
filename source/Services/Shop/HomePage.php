@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Source\Services\Shop;
 
 /**
- * Página inicial montada por seções, com rascunho e versões.
+ * Página inicial montada por seções, com rascunho e versões. As landing pages usam o mesmo formato: nelas, $landing é
+ * o número da página e 'meta' guarda título e endereço (ver Landings). Zero é a página inicial.
  *
  * Quem edita mexe só no rascunho; a loja lê a última versão publicada. Enquanto nada foi publicado por
  * aqui, a página sai dos blocos fixos de antes, com a mesma ordem, textos e imagens.
@@ -16,6 +17,7 @@ final class HomePage
 {
     /** tipo => nome, explicação, ícone e quantas vezes pode aparecer */
     public const TYPES = [
+        'cover' => ['Capa', 'Uma imagem grande com título e botão, no alto da página.', 'image-outline', 1],
         'hero' => ['Banners do topo', 'O carrossel grande, com os banners cadastrados.', 'albums-outline', 1],
         'products' => ['Vitrine de produtos', 'Uma fileira de produtos: em destaque, novos, em oferta ou de uma categoria.', 'shirt-outline', 0],
         'banners' => ['Chamadas com imagem', 'Imagens grandes que levam para uma categoria ou página.', 'image-outline', 0],
@@ -27,6 +29,8 @@ final class HomePage
         'news' => ['Notícias', 'Os últimos textos publicados no blog.', 'newspaper-outline', 0],
         'gallery' => ['Redes sociais e fotos', 'Hashtag da marca ao lado de até seis fotos.', 'images-outline', 0],
     ];
+    /** Só um dos dois abre cada página: os banners da loja são da inicial; a capa, de uma landing page. */
+    private const ONLY = ['hero' => false, 'cover' => true];
     public const LIMIT = 20;
     public const SOURCES = ['featured' => 'Em destaque', 'latest' => 'Mais novos, sem repetir os em destaque', 'offers' => 'Em oferta'];
 
@@ -34,27 +38,36 @@ final class HomePage
     private const TEXTS = ['topbar' => 120, 'search' => 60, 'newsletter' => 80, 'newsletter_text' => 160, 'signature' => 40];
     private const HISTORY = 10;
 
-    /** O que está no ar. */
-    public static function current(): array
+    /** Tipos que podem entrar na página. */
+    public static function types(bool $landing = false): array
     {
-        $page = self::decode(Db::value("SELECT page FROM shop_home_versions WHERE status='published' ORDER BY id DESC LIMIT 1"));
+        return array_filter(self::TYPES, static fn(string $type): bool => (self::ONLY[$type] ?? $landing) === $landing, ARRAY_FILTER_USE_KEY);
+    }
+
+    /** O que está no ar. */
+    public static function current(int $landing = 0): array
+    {
+        $page = self::decode(Db::value("SELECT page FROM shop_home_versions WHERE landing_id=:l AND status='published' ORDER BY id DESC LIMIT 1", ['l' => $landing]));
+        if ($landing) {
+            return $page ?? self::read([], true);
+        }
         return ['sections' => $page['sections'] ?? self::fixedBlocks()] + self::everywhere();
     }
 
     /** @return ?object rascunho com page, revision, updated_at e author */
-    public static function draft(): ?object
+    public static function draft(int $landing = 0): ?object
     {
-        $row = Db::one("SELECT h.*, u.first_name author FROM shop_home_versions h LEFT JOIN users u ON u.id=h.user_id WHERE h.status='draft' ORDER BY h.id DESC LIMIT 1");
+        $row = Db::one("SELECT h.*, u.first_name author FROM shop_home_versions h LEFT JOIN users u ON u.id=h.user_id WHERE h.landing_id=:l AND h.status='draft' ORDER BY h.id DESC LIMIT 1", ['l' => $landing]);
         if ($row) {
-            $row->page = self::decode($row->page) ?? self::current();
+            $row->page = self::decode($row->page) ?? self::current($landing);
         }
         return $row;
     }
 
     /** @return list<object> publicações, da mais nova para a mais antiga; a primeira está no ar */
-    public static function versions(): array
+    public static function versions(int $landing = 0): array
     {
-        return Db::all("SELECT h.id, h.note, h.updated_at, u.first_name author FROM shop_home_versions h LEFT JOIN users u ON u.id=h.user_id WHERE h.status='published' ORDER BY h.id DESC");
+        return Db::all("SELECT h.id, h.note, h.updated_at, u.first_name author FROM shop_home_versions h LEFT JOIN users u ON u.id=h.user_id WHERE h.landing_id=:l AND h.status='published' ORDER BY h.id DESC", ['l' => $landing]);
     }
 
     /**
@@ -62,26 +75,26 @@ final class HomePage
      *
      * @return int nova revisão
      */
-    public static function saveDraft(array $page, int $revision, int $userId): int
+    public static function saveDraft(array $page, int $revision, int $userId, int $landing = 0): int
     {
-        return Db::transaction(static function () use ($page, $revision, $userId): int {
+        return Db::transaction(static function () use ($page, $revision, $userId, $landing): int {
             // Trava uma linha que sempre existe, para dois primeiros salvamentos não criarem dois rascunhos.
             Db::run("INSERT IGNORE INTO shop_settings (name, value) VALUES ('home.lock', '')");
             Db::one("SELECT name FROM shop_settings WHERE name='home.lock' FOR UPDATE");
-            $draft = Db::one("SELECT id, revision FROM shop_home_versions WHERE status='draft' ORDER BY id DESC LIMIT 1");
+            $draft = Db::one("SELECT id, revision FROM shop_home_versions WHERE landing_id=:l AND status='draft' ORDER BY id DESC LIMIT 1", ['l' => $landing]);
             if ((int)($draft->revision ?? 0) !== $revision) {
                 throw new ShopException('O rascunho mudou em outra aba ou por outra pessoa. Atualize a página para continuar.');
             }
             $row = ['page' => self::encode($page), 'revision' => $revision + 1, 'user_id' => $userId, 'updated_at' => date('Y-m-d H:i:s')];
-            $draft ? Db::update('shop_home_versions', (int)$draft->id, $row) : Db::insert('shop_home_versions', ['status' => 'draft'] + $row);
+            $draft ? Db::update('shop_home_versions', (int)$draft->id, $row) : Db::insert('shop_home_versions', ['landing_id' => $landing, 'status' => 'draft'] + $row);
             return $revision + 1;
         });
     }
 
-    public static function publish(int $revision, int $userId): void
+    public static function publish(int $revision, int $userId, int $landing = 0): void
     {
-        Db::transaction(static function () use ($revision, $userId): void {
-            $draft = Db::one("SELECT * FROM shop_home_versions WHERE status='draft' ORDER BY id DESC LIMIT 1 FOR UPDATE");
+        Db::transaction(static function () use ($revision, $userId, $landing): void {
+            $draft = Db::one("SELECT * FROM shop_home_versions WHERE landing_id=:l AND status='draft' ORDER BY id DESC LIMIT 1 FOR UPDATE", ['l' => $landing]);
             if (!$draft) {
                 throw new ShopException('Não há nada novo para publicar.');
             }
@@ -89,36 +102,40 @@ final class HomePage
                 throw new ShopException('O rascunho mudou em outra aba ou por outra pessoa. Atualize a página e confira antes de publicar.');
             }
             $page = self::decode($draft->page) ?? [];
-            if ($problems = self::problems($page)) {
+            if ($problems = self::problems($page, $landing)) {
                 throw new ShopException('Antes de publicar: ' . $problems[0]);
             }
             $now = date('Y-m-d H:i:s');
             // A página de antes do editor vira a primeira versão, para dar para voltar a ela.
-            if (!Db::value("SELECT 1 FROM shop_home_versions WHERE status='published' LIMIT 1")) {
+            if (!$landing && !Db::value("SELECT 1 FROM shop_home_versions WHERE landing_id=0 AND status='published' LIMIT 1")) {
                 Db::insert('shop_home_versions', ['status' => 'published', 'page' => self::encode(self::current()), 'note' => 'Como estava antes do editor', 'updated_at' => $now]);
             }
-            Db::insert('shop_home_versions', ['status' => 'published', 'page' => self::encode($page), 'user_id' => $userId, 'updated_at' => $now]);
+            Db::insert('shop_home_versions', ['landing_id' => $landing, 'status' => 'published', 'page' => self::encode($page), 'user_id' => $userId, 'updated_at' => $now]);
             Db::run('DELETE FROM shop_home_versions WHERE id=:id', ['id' => $draft->id]);
-            $saved = json_decode((string)Db::value("SELECT value FROM shop_settings WHERE name='site.texts'"), true) ?: [];
-            Store::set('site.texts', self::encode(array_replace($saved, $page['texts'])));
-            Store::set('site.newsletter_image', self::encode($page['picture'] ?: null));
-            $old = Db::all("SELECT id FROM shop_home_versions WHERE status='published' ORDER BY id DESC LIMIT 100 OFFSET " . self::HISTORY);
+            if ($landing) {
+                Landings::wentLive($landing, $page['meta']);
+            } else {
+                $saved = json_decode((string)Db::value("SELECT value FROM shop_settings WHERE name='site.texts'"), true) ?: [];
+                Store::set('site.texts', self::encode(array_replace($saved, $page['texts'])));
+                Store::set('site.newsletter_image', self::encode($page['picture'] ?: null));
+            }
+            $old = Db::all("SELECT id FROM shop_home_versions WHERE landing_id=:l AND status='published' ORDER BY id DESC LIMIT 100 OFFSET " . self::HISTORY, ['l' => $landing]);
             foreach ($old as $row) {
                 Db::run('DELETE FROM shop_home_versions WHERE id=:id', ['id' => $row->id]);
             }
         });
     }
 
-    public static function discard(): void
+    public static function discard(int $landing = 0): void
     {
-        Db::run("DELETE FROM shop_home_versions WHERE status='draft'");
+        Db::run("DELETE FROM shop_home_versions WHERE landing_id=:l AND status='draft'", ['l' => $landing]);
     }
 
     /** Traz uma publicação antiga para o rascunho. A loja só muda quando a pessoa publicar. */
-    public static function restore(int $versionId, int $revision, int $userId): void
+    public static function restore(int $versionId, int $revision, int $userId, int $landing = 0): void
     {
-        $page = self::decode(Db::value("SELECT page FROM shop_home_versions WHERE id=:id AND status='published'", ['id' => $versionId]));
-        self::saveDraft($page ?? throw new ShopException('Essa versão não existe mais.'), $revision, $userId);
+        $page = self::decode(Db::value("SELECT page FROM shop_home_versions WHERE id=:id AND landing_id=:l AND status='published'", ['id' => $versionId, 'l' => $landing]));
+        self::saveDraft($page ?? throw new ShopException('Essa versão não existe mais.'), $revision, $userId, $landing);
     }
 
     /** Põe no rascunho a página que vem com a loja. */
@@ -133,18 +150,22 @@ final class HomePage
     }
 
     /** Lê o formulário do editor. Nada é recusado aqui: o que falta aparece em problems(). */
-    public static function read(array $input): array
+    public static function read(array $input, bool $landing = false): array
     {
+        $types = self::types($landing);
         $sections = [];
         $used = [];
         foreach (array_slice((array)($input['sections'] ?? []), 0, self::LIMIT, true) as $id => $row) {
             $type = is_array($row) ? ($row['type'] ?? '') : '';
-            $limit = is_string($type) ? (self::TYPES[$type][3] ?? null) : null;
+            $limit = is_string($type) ? ($types[$type][3] ?? null) : null;
             if ($limit === null || !preg_match('/^[a-z0-9]{1,24}$/', (string)$id) || ($limit && ($used[$type] ?? 0) >= $limit)) {
                 continue;
             }
             $used[$type] = ($used[$type] ?? 0) + 1;
             $sections[] = ['id' => (string)$id, 'type' => $type, 'show' => !empty($row['show'])] + self::fields($type, $row);
+        }
+        if ($landing) {
+            return ['meta' => Landings::read($input['meta'] ?? null), 'sections' => $sections];
         }
         $texts = [];
         foreach (self::TEXTS as $key => $limit) {
@@ -158,6 +179,11 @@ final class HomePage
         $rows = static fn(int $limit): array => array_filter(array_slice(array_values((array)($row['items'] ?? [])), 0, $limit), 'is_array');
         $link = static fn(mixed $value): string => is_string($value) ? mb_substr(trim($value), 0, 255) : '';
         switch ($type) {
+            case 'cover':
+                return [
+                    'image' => Site::keepImage($row['image'] ?? '') ?? '', 'image_mobile' => Site::keepImage($row['image_mobile'] ?? '') ?? '', 'title' => Site::text($row['title'] ?? '', 120), 'text' => Site::text($row['text'] ?? '', 200),
+                    'button' => Site::text($row['button'] ?? '', 40), 'link' => $link($row['link'] ?? ''), 'position' => in_array($row['position'] ?? '', ['center', 'right'], true) ? $row['position'] : 'left', 'show_text' => !empty($row['show_text']),
+                ];
             case 'products':
                 $source = (string)(is_string($row['source'] ?? null) ? $row['source'] : '');
                 return ['eyebrow' => Site::text($row['eyebrow'] ?? '', 40), 'title' => Site::text($row['title'] ?? '', 80), 'source' => isset(self::SOURCES[$source]) || preg_match('/^category:\d{1,9}$/', $source) ? $source : 'latest', 'count' => in_array((int)($row['count'] ?? 5), [10, 15], true) ? (int)$row['count'] : 5, 'carousel' => !empty($row['carousel'])];
@@ -218,16 +244,26 @@ final class HomePage
     }
 
     /** @return list<string> o que impede de publicar, na ordem da página */
-    public static function problems(array $page): array
+    public static function problems(array $page, int $landing = 0): array
     {
-        $problems = [];
+        $problems = isset($page['meta']) ? Landings::problems($page['meta'], $landing) : [];
         $bad = static fn(string $link): bool => $link !== '' && Site::href($link) === null;
         foreach ($page['sections'] ?? [] as $section) {
             if (!$section['show']) {
                 continue;
             }
             $name = self::TYPES[$section['type']][0];
-            if ($section['type'] === 'banners') {
+            if ($section['type'] === 'cover') {
+                if ($section['image'] === '') {
+                    $problems[] = "em {$name}, escolha a imagem do computador.";
+                }
+                if ($section['title'] === '') {
+                    $problems[] = "em {$name}, escreva o título.";
+                }
+                if ($bad($section['link']) || ($section['button'] !== '' && $section['link'] === '')) {
+                    $problems[] = "em {$name}, confira para onde ela leva. Use um endereço que começa com / ou https://.";
+                }
+            } elseif ($section['type'] === 'banners') {
                 foreach ($section['items'] as $item) {
                     $which = $item['title'] !== '' ? "a chamada \"{$item['title']}\"" : 'uma chamada';
                     if ($item['title'] === '') {
@@ -297,6 +333,13 @@ final class HomePage
                 $categories ??= array_column(Catalog::categories(), null, 'id');
             }
             switch ($section['type']) {
+                case 'cover':
+                    // O mesmo formato de um banner do topo, para a capa seguir o desenho de cada layout.
+                    $section['slide'] = $section['image'] === '' ? null : (object)[
+                        'cover' => $section['image'], 'cover_mobile' => $section['image_mobile'], 'title' => $section['title'], 'subtitle' => $section['text'], 'button' => $section['button'] !== '' ? $section['button'] : 'Ver mais',
+                        'link' => Site::href($section['link']) === null ? '' : $section['link'], 'position' => $section['position'], 'show_text' => $section['show_text'],
+                    ];
+                    break;
                 case 'products':
                     $category = str_starts_with($section['source'], 'category:') ? $categories[(int)substr($section['source'], 9)] ?? null : null;
                     // Categoria apagada ou escondida: a seção fica vazia, em vez de mostrar outra coisa.

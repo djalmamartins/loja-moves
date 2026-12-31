@@ -22,6 +22,9 @@ use Source\Services\Shop\Wholesale;
 /** O que toda tela da loja compartilha: tema, menu, carrinho e respostas de formulário. */
 abstract class Base extends Controller
 {
+    /** Medição desligada, para as prévias do painel. */
+    protected const SILENT = ['ga4' => '', 'pixel' => '', 'path' => '/', 'secret' => false, 'private' => true];
+
     private bool $private = false;
 
     public function __construct()
@@ -37,7 +40,7 @@ abstract class Base extends Controller
         if (Layouts::previewing()) {
             $this->privatePage();
             $page = ['index' => false, 'quiet' => true] + $page;
-            $data['tracking'] = ['ga4' => '', 'pixel' => '', 'path' => '/', 'secret' => false, 'private' => true];
+            $data['tracking'] = self::SILENT;
         }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && empty($page['quiet'])) {
             (new Access())->report();

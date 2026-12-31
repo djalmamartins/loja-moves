@@ -1,4 +1,4 @@
-// Editor da página inicial: rascunho salvo sozinho, prévia da loja ao lado e seções que mudam de lugar.
+// Editor da página inicial e das landing pages: rascunho salvo sozinho, prévia da loja ao lado e seções que mudam de lugar.
 document.addEventListener("DOMContentLoaded", function () {
     const editor = document.querySelector("[data-home-editor]");
     if (!editor) return;
@@ -39,6 +39,8 @@ document.addEventListener("DOMContentLoaded", function () {
             problems.hidden = !answer.problems.length;
             problems.querySelector("span").textContent = answer.problems[0] || "";
             say("Rascunho salvo. A loja ainda não mudou.");
+            const slug = form.querySelector("[data-slug]");
+            if (slug && answer.slug) slug.textContent = answer.slug;
             show();
         }).catch(function (error) {
             dirty = true;
@@ -86,7 +88,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const show = function () {
         stage.querySelectorAll("iframe:not(.is-ready)").forEach(function (frame) { frame.remove(); });
         const frame = document.createElement("iframe");
-        frame.title = "Prévia da página inicial";
+        frame.title = editor.dataset.previewTitle;
         frame.src = editor.dataset.preview;
         frame.addEventListener("load", function () {
             const page = frame.contentDocument;

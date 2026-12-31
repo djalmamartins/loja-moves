@@ -1,6 +1,7 @@
 <?php
-/** Uma seção do editor da página inicial. $s é a seção e $categories, as categorias da loja. */
+/** Uma seção do editor da página inicial e das landing pages. $s é a seção e $categories, as categorias da loja. */
 use Source\Services\Shop\HomePage;
+use Source\Services\Shop\Site;
 
 $e = static fn(mixed $v): string => htmlspecialchars((string)$v);
 [$label, $hint, $icon, $limit] = HomePage::TYPES[$s['type']];
@@ -20,7 +21,13 @@ $items = function (string $partial, string $add, int $max, string $class = '') u
     </header>
     <div class="home-section__body" hidden>
         <p class="cms-hint"><?= $hint ?></p>
-        <?php switch ($s['type']): case 'hero': ?>
+        <?php switch ($s['type']): case 'cover': ?>
+            <?php foreach (['image' => ['No computador, 1920 × 850 pixels', 600, 266], 'image_mobile' => ['No celular, 1080 × 1350 pixels (opcional)', 480, 600]] as $key => [$name, $width, $height]): ?><div><p class="cms-label"><?= $name ?></p><?php $this->insert('components/site/partials/picture', ['id' => "imagem-{$s['id']}-{$key}", 'name' => "{$base}[{$key}]", 'file' => '', 'value' => $s[$key], 'src' => $s[$key] === '' ? '' : Site::picture($s[$key], $width, $height)]) ?><?php if ($key === 'image_mobile'): ?><button class="studio-btn sm" type="button" data-picture-clear="#imagem-<?= $e($s['id']) ?>-image_mobile" style="margin-top:8px">Usar a do computador</button><?php endif; ?></div><?php endforeach; ?>
+            <?= $input('title', 'Título', 120, '', ' data-summary') ?><p class="cms-hint">Uma barra entre espaços quebra a linha: <code>Volta às aulas / tudo novo</code>.</p>
+            <label class="studio-check"><input type="checkbox" name="<?= $base ?>[show_text]" value="1" <?= $s['show_text'] ? 'checked' : '' ?>><span>Escrever o título e o botão sobre a imagem<small>Desmarque se a arte já vem com o texto. A imagem inteira vira o link.</small></span></label>
+            <?= $input('text', 'Texto', 200) ?><?= $input('button', 'Botão', 40, 'Ver mais') ?><?= $input('link', 'Leva para', 255, 'Vazio não mostra o botão', ' list="site-destinos"') ?>
+            <label class="studio-field studio-label">Lado do texto<select class="studio-select" name="<?= $base ?>[position]"><?php foreach (['left' => 'Esquerda', 'center' => 'Centro', 'right' => 'Direita'] as $value => $name): ?><option value="<?= $value ?>" <?= $s['position'] === $value ? 'selected' : '' ?>><?= $name ?></option><?php endforeach; ?></select></label>
+        <?php break; case 'hero': ?>
             <a class="studio-btn sm" href="<?= url('/painel/slides') ?>"><ion-icon name="albums-outline"></ion-icon>Editar os banners</a><p class="cms-hint">Os banners têm tela própria e mudam na loja assim que são salvos.</p>
         <?php break; case 'products': $categorySource = str_starts_with((string)$s['source'], 'category:'); ?>
             <?= $input('eyebrow', 'Linha de cima', 40) ?><?= $input('title', 'Título', 80, 'Vazio usa o nome da lista', ' data-summary') ?>

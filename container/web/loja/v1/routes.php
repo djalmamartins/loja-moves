@@ -16,6 +16,7 @@ $route->post("/novidades", "Store:subscribe");
 $route->post("/avise-me", "Store:alert");
 $route->get("/categoria/{slug}", "Store:listing");
 $route->get("/produto/{slug}", "Store:product");
+$route->get("/especial/{slug}", "Store:landing");
 $route->get("/ajuda", "Store:help");
 $route->get("/diario", "Store:journal");
 $route->get("/diario/{uri}", "Store:article");

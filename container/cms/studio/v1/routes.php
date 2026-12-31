@@ -77,11 +77,12 @@ $route->get("/ops/{errcode}", "Studio:error");
 /** SITE */
 $route->group("/painel/site");
 $route->get("/inicio/previa", "Site:homePreview");
+$route->get("/landing-pages/{id}/previa", "Site:landingPreview");
 $route->get("/menus/previa", "Site:menuPreview");
 $route->get("/layouts/previa/{slug}", "Site:layoutPreview");
 $route->get("/checkout/previa", "Site:checkoutPreview");
 $route->get("/aparencia/{id}/previa", "Site:lookPreview");
-foreach (["inicio" => "home", "menus" => "menus", "aparencia" => "looks", "checkout" => "checkout", "layouts" => "layouts", "aparencia/{id}" => "look"] as $path => $action) {
+foreach (["inicio" => "home", "menus" => "menus", "aparencia" => "looks", "checkout" => "checkout", "layouts" => "layouts", "aparencia/{id}" => "look", "landing-pages" => "landings", "landing-pages/{id}" => "landing"] as $path => $action) {
     $route->get("/{$path}", "Site:{$action}");
     $route->post("/{$path}", "Site:{$action}");
 }
