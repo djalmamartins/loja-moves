@@ -212,9 +212,9 @@ h2{font-size:clamp(1.3rem,1.9vw,1.65rem)}
     .benefits .wrap>div,.benefits .wrap>div+div{padding-left:0}
     .benefits svg{width:26px;height:26px}
     .tiles{grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
-    .tiles a{grid-template-columns:52px minmax(0,1fr);gap:10px;padding:8px}
+    .tiles a{grid-template-columns:44px minmax(0,1fr);gap:8px;padding:8px}
     .tiles svg{display:none}
-    .tiles strong{padding:0;font-size:.94rem}
+    .tiles strong{padding:0;font-size:.86rem;overflow-wrap:anywhere}
     .section{padding-top:40px}
     .section>.grid{display:flex;overflow-x:auto;gap:12px;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px;scroll-snap-type:x mandatory;scrollbar-width:none}
     .section>.grid>.card{flex:0 0 min(216px,62vw);scroll-snap-align:start}
