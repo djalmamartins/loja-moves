@@ -25,7 +25,8 @@ $items = function (string $partial, string $add, int $max, string $class = '') u
         <?php break; case 'products': $categorySource = str_starts_with((string)$s['source'], 'category:'); ?>
             <?= $input('eyebrow', 'Linha de cima', 40) ?><?= $input('title', 'Título', 80, 'Vazio usa o nome da lista', ' data-summary') ?>
             <label class="studio-field studio-label">Produtos<select class="studio-select" name="<?= $base ?>[source]"><?php foreach (HomePage::SOURCES as $value => $name): ?><option value="<?= $value ?>" <?= $s['source'] === $value ? 'selected' : '' ?>><?= $name ?></option><?php endforeach; ?><optgroup label="De uma categoria"><?php $known = false; foreach ($categories as $category): $known = $known || $s['source'] === "category:{$category->id}"; ?><option value="category:<?= $category->id ?>" <?= $s['source'] === "category:{$category->id}" ? 'selected' : '' ?>><?= $e($category->name) ?></option><?php endforeach; ?><?php if ($categorySource && !$known): ?><option value="<?= $e($s['source']) ?>" selected>Categoria que não está mais na loja</option><?php endif; ?></optgroup></select></label>
-            <label class="studio-field studio-label">Quantidade<select class="studio-select" name="<?= $base ?>[count]"><option value="5">Até 5 produtos</option><option value="10" <?= $s['count'] === 10 ? 'selected' : '' ?>>Até 10 produtos</option></select></label>
+            <label class="studio-field studio-label">Quantidade<select class="studio-select" name="<?= $base ?>[count]"><option value="5">Até 5 produtos</option><option value="10" <?= $s['count'] === 10 ? 'selected' : '' ?>>Até 10 produtos</option><option value="15" <?= $s['count'] === 15 ? 'selected' : '' ?>>Até 15 produtos</option></select></label>
+            <label class="studio-check"><input type="checkbox" name="<?= $base ?>[carousel]" value="1" <?= empty($s['carousel']) ? '' : 'checked' ?>><span>Mostrar em carrossel<small>Uma fileira só, que o cliente passa para o lado.</small></span></label>
         <?php break; case 'tiles': ?>
             <fieldset class="home-checks"><legend>Categorias, até quatro</legend><?php foreach ($categories as $category): ?><label class="studio-check"><input type="checkbox" name="<?= $base ?>[categories][]" value="<?= $category->id ?>" <?= in_array((int)$category->id, $s['categories'], true) ? 'checked' : '' ?>><?= $e($category->name) ?><?= $category->image ? '' : ' (sem foto)' ?></label><?php endforeach; ?></fieldset>
             <p class="cms-hint">Sem nenhuma marcada, entram as primeiras do menu. Só aparecem as que têm foto. <a href="<?= url('/painel/loja/categorias') ?>">Editar as categorias</a></p>
@@ -35,6 +36,15 @@ $items = function (string $partial, string $add, int $max, string $class = '') u
         <?php break; case 'benefits': $items('benefit', 'Adicionar vantagem', 4); ?>
         <?php break; case 'banners': ?>
             <p class="cms-hint">Nos títulos, uma barra entre espaços quebra a linha: <code>Do asfalto / para a pista</code>.</p><?php $items('banner', 'Adicionar chamada', 6); ?>
+        <?php break; case 'video': ?>
+            <?= $input('title', 'Título', 80, 'Vazio não mostra', ' data-summary') ?><label class="studio-field studio-label">Formato<select class="studio-select" name="<?= $base ?>[shape]"><option value="wide">Deitado, como no YouTube</option><option value="tall" <?= ($s['shape'] ?? '') === 'tall' ? 'selected' : '' ?>>Em pé, como nos vídeos curtos</option></select></label>
+            <p class="cms-hint">O vídeo só carrega quando o cliente toca nele. Sem capa, entra a foto do produto.</p><?php $items('video', 'Adicionar vídeo', 4); ?>
+        <?php break; case 'testimonials': ?>
+            <?= $input('title', 'Título', 80, 'Quem comprou conta', ' data-summary') ?>
+            <p class="cms-hint">Sem nada escrito aqui, entram as avaliações aprovadas com texto e nota 4 ou 5. <a href="<?= url('/painel/loja/avaliacoes') ?>">Ver as avaliações</a></p><p class="cms-hint">Escreva só o que um cliente disse de verdade, com a autorização dele.</p><?php $items('testimonial', 'Adicionar depoimento', 6); ?>
+        <?php break; case 'news': ?>
+            <?= $input('title', 'Título', 80, 'Notícias', ' data-summary') ?><label class="studio-field studio-label">Quantidade<select class="studio-select" name="<?= $base ?>[count]"><option value="3">Até 3 textos</option><option value="6" <?= $s['count'] === 6 ? 'selected' : '' ?>>Até 6 textos</option></select></label>
+            <p class="cms-hint">Os textos vêm de <a href="<?= url('/painel/blog/home') ?>">Notícias</a>.</p>
         <?php break; case 'gallery': ?>
             <?= $input('title', 'Hashtag ou perfil', 40, 'Vazio não mostra a seção', ' data-summary') ?><?= $input('text', 'Texto', 120) ?>
             <p class="cms-hint">Fotos quadradas. Sem nenhuma, entram as fotos dos produtos.</p><?php $items('photo', 'Adicionar foto', 6); ?>

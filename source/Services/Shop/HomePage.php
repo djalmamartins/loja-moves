@@ -22,6 +22,9 @@ final class HomePage
         'tiles' => ['Atalhos de categoria', 'Até quatro categorias com foto.', 'grid-outline', 0],
         'text' => ['Texto', 'Título, parágrafo e botão sobre a cor da loja.', 'document-text-outline', 0],
         'benefits' => ['Vantagens da loja', 'Até quatro frases curtas com ícone.', 'shield-checkmark-outline', 0],
+        'video' => ['Vídeo com produto', 'Até quatro vídeos do YouTube ou do Vimeo, cada um com o produto que aparece nele.', 'play-circle-outline', 0],
+        'testimonials' => ['Depoimentos', 'O que os clientes disseram, das avaliações da loja ou escrito por você.', 'chatbubbles-outline', 0],
+        'news' => ['Notícias', 'Os últimos textos publicados no blog.', 'newspaper-outline', 0],
         'gallery' => ['Redes sociais e fotos', 'Hashtag da marca ao lado de até seis fotos.', 'images-outline', 0],
     ];
     public const LIMIT = 20;
@@ -157,7 +160,7 @@ final class HomePage
         switch ($type) {
             case 'products':
                 $source = (string)(is_string($row['source'] ?? null) ? $row['source'] : '');
-                return ['eyebrow' => Site::text($row['eyebrow'] ?? '', 40), 'title' => Site::text($row['title'] ?? '', 80), 'source' => isset(self::SOURCES[$source]) || preg_match('/^category:\d{1,9}$/', $source) ? $source : 'latest', 'count' => (int)($row['count'] ?? 5) === 10 ? 10 : 5];
+                return ['eyebrow' => Site::text($row['eyebrow'] ?? '', 40), 'title' => Site::text($row['title'] ?? '', 80), 'source' => isset(self::SOURCES[$source]) || preg_match('/^category:\d{1,9}$/', $source) ? $source : 'latest', 'count' => in_array((int)($row['count'] ?? 5), [10, 15], true) ? (int)$row['count'] : 5, 'carousel' => !empty($row['carousel'])];
             case 'tiles':
                 return ['categories' => array_slice(array_values(array_unique(array_filter(array_map('intval', array_filter((array)($row['categories'] ?? []), 'is_scalar'))))), 0, 4)];
             case 'text':
@@ -182,6 +185,26 @@ final class HomePage
                     }
                 }
                 return ['items' => $items];
+            case 'video':
+                $items = [];
+                foreach ($rows(4) as $item) {
+                    $video = ['video' => $link($item['video'] ?? ''), 'image' => Site::keepImage($item['image'] ?? '') ?? '', 'product' => $link($item['product'] ?? ''), 'title' => Site::text($item['title'] ?? '', 80)];
+                    if (implode('', $video) !== '') {
+                        $items[] = $video;
+                    }
+                }
+                return ['title' => Site::text($row['title'] ?? '', 80), 'shape' => ($row['shape'] ?? '') === 'tall' ? 'tall' : 'wide', 'items' => $items];
+            case 'testimonials':
+                $items = [];
+                foreach ($rows(6) as $item) {
+                    $said = ['text' => Site::text($item['text'] ?? '', 400), 'name' => Site::text($item['name'] ?? '', 60), 'detail' => Site::text($item['detail'] ?? '', 60)];
+                    if (implode('', $said) !== '') {
+                        $items[] = $said;
+                    }
+                }
+                return ['title' => Site::text($row['title'] ?? '', 80), 'items' => $items];
+            case 'news':
+                return ['title' => Site::text($row['title'] ?? '', 80), 'count' => (int)($row['count'] ?? 3) === 6 ? 6 : 3];
             case 'gallery':
                 $items = [];
                 foreach ($rows(6) as $item) {
@@ -219,6 +242,25 @@ final class HomePage
                 }
             } elseif ($section['type'] === 'text' && ($bad($section['link']) || ($section['button'] !== '' && $section['link'] === ''))) {
                 $problems[] = "em {$name}, confira para onde leva o botão. Use um endereço que começa com / ou https://.";
+            } elseif ($section['type'] === 'video') {
+                foreach ($section['items'] as $n => $item) {
+                    $which = 'do vídeo ' . ($n + 1);
+                    if (Site::video($item['video']) === null) {
+                        $problems[] = "em {$name}, confira o endereço {$which}. Copie do YouTube ou do Vimeo.";
+                    }
+                    if ($item['product'] !== '' && !self::product($item['product'])) {
+                        $problems[] = "em {$name}, o produto {$which} não está à venda. Escolha outro ou deixe vazio.";
+                    } elseif ($item['image'] === '' && !(self::product($item['product'])->image ?? null)) {
+                        $problems[] = "em {$name}, escolha a capa {$which}.";
+                    }
+                }
+            } elseif ($section['type'] === 'testimonials') {
+                foreach ($section['items'] as $item) {
+                    if ($item['text'] === '' || $item['name'] === '') {
+                        $problems[] = "em {$name}, cada depoimento precisa do texto e do nome de quem falou.";
+                        break;
+                    }
+                }
             } elseif ($section['type'] === 'gallery' && array_filter($section['items'], static fn(array $item): bool => $bad($item['link']))) {
                 $problems[] = "em {$name}, confira para onde levam as fotos. Use endereços que começam com / ou https://.";
             }
@@ -236,7 +278,7 @@ final class HomePage
      */
     public static function ready(array $page): array
     {
-        $featured = Catalog::listing(['featured' => true], 'novidades', 10)['items'];
+        $featured = Catalog::listing(['featured' => true], 'novidades', 15)['items'];
         $products = static function (string $source, int $count) use ($featured): array {
             return match (true) {
                 $source === 'featured' => array_slice($featured, 0, $count),
@@ -271,6 +313,26 @@ final class HomePage
                 case 'banners':
                     $section['items'] = array_values(array_filter($section['items'], static fn(array $item): bool => $item['image'] !== '' && $item['title'] !== ''));
                     break;
+                case 'video':
+                    $videos = [];
+                    foreach ($section['items'] as $item) {
+                        $product = self::product($item['product']);
+                        $picture = $item['image'] !== '' ? $item['image'] : (string)($product->image ?? '');
+                        if (($player = Site::video($item['video'])) && $picture !== '') {
+                            $videos[] = ['player' => $player, 'image' => $picture, 'title' => $item['title'] !== '' ? $item['title'] : ($product->name ?? ''), 'product' => $product];
+                        }
+                    }
+                    $section['items'] = $videos;
+                    break;
+                case 'testimonials':
+                    $section['written'] = (bool)$section['items'];
+                    $section['items'] = $section['items']
+                        ? array_values(array_filter($section['items'], static fn(array $item): bool => $item['text'] !== '' && $item['name'] !== ''))
+                        : Reviews::best(6);
+                    break;
+                case 'news':
+                    $section['items'] = Db::all("SELECT title, subtitle, uri, cover, post_at FROM posts WHERE status='post' AND deleted_at IS NULL AND post_at<=NOW() ORDER BY post_at DESC, id DESC LIMIT " . (int)$section['count']);
+                    break;
                 case 'gallery':
                     $section['photos'] = $section['items'] ? [] : array_slice(array_filter([...$products('latest', 5), ...$products('featured', 5)], static fn(object $item): bool => (bool)$item->image), 0, 6);
                     break;
@@ -278,6 +340,16 @@ final class HomePage
             $ready[] = $section;
         }
         return $ready;
+    }
+
+    /** Produto à venda de um endereço /produto/nome, com os dados do cartão da vitrine. */
+    private static function product(string $link): ?object
+    {
+        if (!preg_match('~^/produto/([a-z0-9-]+)$~', $link, $slug)) {
+            return null;
+        }
+        $id = (int)Db::value("SELECT id FROM shop_products WHERE slug=:s AND status='active'", ['s' => $slug[1]]);
+        return $id ? Catalog::listing(['ids' => [$id]], 'novidades', 1)['items'][0] ?? null : null;
     }
 
     /** Os oito blocos fixos que existiam antes do editor, já como seções. */

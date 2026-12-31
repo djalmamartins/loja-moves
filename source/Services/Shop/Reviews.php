@@ -19,6 +19,15 @@ final class Reviews
         ];
     }
 
+    /** As avaliações aprovadas mais novas com texto e nota 4 ou 5, para a página inicial. @return list<array> */
+    public static function best(int $limit): array
+    {
+        return array_map(static fn(object $r): array => ['text' => $r->body, 'name' => $r->author, 'detail' => $r->name, 'rating' => (int)$r->rating, 'link' => "/produto/{$r->slug}"], Db::all(
+            "SELECT r.author, r.body, r.rating, p.name, p.slug FROM shop_reviews r JOIN shop_products p ON p.id=r.product_id AND p.status='active'
+             WHERE r.status='approved' AND r.rating>=4 AND r.body IS NOT NULL AND r.body<>'' ORDER BY r.id DESC LIMIT " . $limit
+        ));
+    }
+
     /** @return list<object> produtos entregues neste pedido, com a avaliação já feita quando houver */
     public static function forOrder(object $order): array
     {

@@ -210,6 +210,36 @@
         }
     }
 
+    /* Vitrine em carrossel: rola com o dedo, o teclado ou as setas, que só aparecem quando há o que rolar. */
+    $$(".grid--row").forEach((row) => {
+        const arrows = $(".shelf__arrows", row.closest("section"));
+        if (!arrows) return;
+        const buttons = $$("[data-shelf]", arrows);
+        const update = () => {
+            const end = row.scrollWidth - row.clientWidth;
+            arrows.hidden = end <= 4;
+            buttons[0].disabled = row.scrollLeft <= 4;
+            buttons[1].disabled = row.scrollLeft >= end - 4;
+        };
+        buttons.forEach((button) => button.addEventListener("click", () => row.scrollBy({ left: Number(button.dataset.shelf) * row.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })));
+        row.addEventListener("scroll", update, { passive: true });
+        new ResizeObserver(update).observe(row);
+    });
+
+    /* Vídeo: a página do YouTube ou do Vimeo só entra quando o cliente toca. */
+    document.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-player]");
+        if (!button) return;
+        const frame = document.createElement("iframe");
+        frame.src = button.dataset.player;
+        frame.title = button.dataset.title;
+        frame.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
+        frame.allowFullscreen = true;
+        frame.referrerPolicy = "strict-origin-when-cross-origin";
+        button.replaceWith(frame);
+        frame.focus();
+    });
+
     /* Favoritos ficam neste aparelho, sem precisar de conta. */
     const FAVORITES = "loja:favoritos";
     const favorites = () => { try { return JSON.parse(localStorage.getItem(FAVORITES)) || []; } catch { return []; } };
