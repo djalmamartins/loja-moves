@@ -86,6 +86,17 @@ final class SetsTest extends ShopTestCase
         self::assertSame(1800, $cart->summary()->discount, 'Outra peça da mesma categoria completa o conjunto.');
     }
 
+    public function testAddressOpensWithOnePieceOfEachPartMarked(): void
+    {
+        [$top, $spare, $bottom] = array_map($this->productOf(...), [$this->piece($this->tops), $this->piece($this->tops), $this->piece($this->bottoms)]);
+        [, $slots] = $this->set();
+        $page = Bundles::find('conjunto-verao', true);
+        $mark = static fn(int $product): array => ['product' => $product, 'variant' => 0];
+        self::assertSame([$slots[0] => $mark($top)], Bundles::chosen($page, [$top], []));
+        self::assertSame([$slots[0] => $mark($top), $slots[1] => $mark($bottom)], Bundles::chosen($page, [$bottom, $top, $spare], []), 'A ordem no endereço não importa, e cada parte fica com uma peça.');
+        self::assertSame([], Bundles::chosen($page, [999999], []));
+    }
+
     public function testMissingOrForeignChoiceStopsThePurchaseWithAClearWarning(): void
     {
         [$top, $bottom] = [$this->piece($this->tops), $this->piece($this->bottoms)];
@@ -125,7 +136,7 @@ final class SetsTest extends ShopTestCase
         $cart = Cart::current();
         Bundles::addToCart($id, [$slots[0] => $top, $slots[1] => $bottom], $cart);
         $cart->add($top, 1);
-        self::assertSame([$slots[0] => ['product' => $this->productOf($top), 'variant' => $top], $slots[1] => ['product' => $this->productOf($bottom), 'variant' => $bottom]], Bundles::chosen(Bundles::find('conjunto-verao', true), 0, [$top, $bottom]));
+        self::assertSame([$slots[0] => ['product' => $this->productOf($top), 'variant' => $top], $slots[1] => ['product' => $this->productOf($bottom), 'variant' => $bottom]], Bundles::chosen(Bundles::find('conjunto-verao', true), [], [$top, $bottom]));
 
         Bundles::addToCart($id, [$slots[0] => $top, $slots[1] => $new], $cart, [], [$top, $bottom]);
         $items = array_map(static fn(object $i): int => (int)$i->quantity, array_column($cart->items(), null, 'variant_id'));
