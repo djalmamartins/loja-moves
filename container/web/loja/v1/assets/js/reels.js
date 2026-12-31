@@ -69,7 +69,7 @@
         viewer = document.createElement("dialog");
         viewer.className = "reels-viewer";
         viewer.setAttribute("aria-label", "Vídeos da loja");
-        viewer.innerHTML = `<div class="reels-viewer__stage"><img alt=""><video playsinline></video><button class="reels-viewer__toggle" type="button">${icon('<path fill="currentColor" d="M8 5v14l11-7z"/>')}</button>
+        viewer.innerHTML = `<div class="reels-viewer__stage"><img alt=""><video playsinline loop></video><button class="reels-viewer__toggle" type="button">${icon('<path fill="currentColor" d="M8 5v14l11-7z"/>')}</button>
             <div class="reels-viewer__bar"><span class="reels-viewer__count" aria-live="polite"></span><button type="button" data-do="sound"></button><button type="button" data-do="close" aria-label="Fechar">${icon('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div>
             <div class="reels-viewer__foot"><p></p><a class="reels-viewer__product" hidden></a><div class="reels-viewer__progress"><i></i></div></div></div>
             <div class="reels-viewer__steps"><button type="button" data-do="previous" aria-label="Vídeo anterior">${icon('<path d="m6 15 6-6 6 6"/>')}</button><button type="button" data-do="next" aria-label="Próximo vídeo">${icon('<path d="m6 9 6 6 6-6"/>')}</button></div>`;
@@ -77,9 +77,8 @@
         const video = $("video", viewer), toggle = $(".reels-viewer__toggle", viewer), bar = $(".reels-viewer__progress i", viewer);
         const paint = () => { toggle.setAttribute("aria-label", video.paused ? "Tocar" : "Pausar"); viewer.classList.toggle("is-paused", video.paused); };
         video.addEventListener("playing", () => { viewer.classList.add("is-playing"); paint(); });
-        video.addEventListener("pause", () => { if (!video.ended) paint(); });
+        video.addEventListener("pause", () => { paint(); });
         video.addEventListener("timeupdate", () => { bar.style.transform = `scaleX(${video.duration ? video.currentTime / video.duration : 0})`; });
-        video.addEventListener("ended", () => go(1));
         video.addEventListener("error", () => {
             if (!viewer.open || !video.getAttribute("src")) return;
             viewer.classList.remove("is-playing", "is-paused");
@@ -157,7 +156,6 @@
         }
         stage.classList.remove("is-next", "is-previous");
         if (step) { void stage.offsetWidth; stage.classList.add(step > 0 ? "is-next" : "is-previous"); }
-        video.loop = list.length < 2;
         video.muted = !sound;
         video.src = frame.dataset.src;
         paintSound();

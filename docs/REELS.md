@@ -16,8 +16,9 @@ Vídeo do iPhone em HEVC é recusado, porque muitos navegadores não o tocam: em
 
 A seção **Reels e vídeos** da página inicial e das landing pages mostra os dez primeiros publicados. Sem nenhum, ela não aparece.
 
+- É um carrossel que só anda quando a pessoa mexe: setas no computador, arraste no celular. O próximo aparece cortado na borda. Poucos vídeos ficam no centro, sem setas.
 - Nenhum vídeo é pedido antes de a seção chegar à tela. Tocam, sem som, o mais perto do meio no celular e os três mais perto no computador.
-- O toque abre a tela cheia com som. Ao acabar, passa ao próximo; também passa arrastando, pela roda do mouse, pelas setas ou pelos botões.
+- O toque abre a tela cheia com som. O vídeo se repete até a pessoa passar ao próximo, arrastando, pela roda do mouse, pelas setas ou pelos botões.
 - Quem pediu menos movimento ou economia de dados vê só as capas e toca se quiser. Um botão em cada vídeo pausa todos.
 - Vídeo que não carrega deixa a capa no lugar.
 
