@@ -7,8 +7,9 @@ $name = "{$base}[items][{$i}]";
 ?>
 <li class="home-item" data-row>
     <?php $this->insert('components/site/partials/picture', ['id' => "imagem-{$section}-{$i}", 'name' => "{$name}[image]", 'file' => '', 'value' => $image, 'src' => $image === '' ? '' : Site::picture($image, 600, 384)]) ?>
+    <label class="studio-field studio-label">Linha de cima<input class="studio-input" name="<?= $name ?>[label]" maxlength="40" value="<?= $e($item['label'] ?? '') ?>" placeholder="Vazio não mostra"></label>
     <label class="studio-field studio-label">Título<input class="studio-input" name="<?= $name ?>[title]" maxlength="80" value="<?= $e($item['title'] ?? '') ?>" data-summary></label>
-    <label class="studio-field studio-label">Texto<input class="studio-input" name="<?= $name ?>[text]" maxlength="80" value="<?= $e($item['text'] ?? '') ?>"></label>
+    <label class="studio-field studio-label">Texto<input class="studio-input" name="<?= $name ?>[text]" maxlength="120" value="<?= $e($item['text'] ?? '') ?>"></label>
     <label class="studio-field studio-label">Botão<input class="studio-input" name="<?= $name ?>[button]" maxlength="40" value="<?= $e($item['button'] ?? '') ?>" placeholder="Ver coleção"></label>
     <label class="studio-field studio-label">Leva para<input class="studio-input" name="<?= $name ?>[link]" list="site-destinos" maxlength="255" value="<?= $e($item['link'] ?? '') ?>" placeholder="/categoria/skate"></label>
     <label class="studio-field studio-label">Cor do texto<select class="studio-select" name="<?= $name ?>[tone]"><option value="light">Escuro, para imagem clara</option><option value="dark" <?= ($item['tone'] ?? '') === 'dark' ? 'selected' : '' ?>>Branco, para imagem escura</option></select></label>

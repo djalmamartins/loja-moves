@@ -166,7 +166,7 @@ final class LayoutsTest extends ShopTestCase
 
     public function testFreeLayoutsAreComplete(): void
     {
-        foreach (['tecnologia', 'moda'] as $slug) {
+        foreach (['praia', 'tecnologia', 'moda'] as $slug) {
             self::assertArrayHasKey($slug, Layouts::all());
             $folder = dirname(__DIR__, 2) . "/container/web/loja/layouts/{$slug}";
             self::assertFileExists("{$folder}/assets/capa.webp");
@@ -178,5 +178,24 @@ final class LayoutsTest extends ShopTestCase
         }
         self::assertSame('tecnologia', Layouts::previous());
         self::assertFalse(Layouts::upright('images/nao-existe.webp'));
+    }
+
+    public function testPhotoKeepsItsShapeOnlyWhereTheLayoutAsks(): void
+    {
+        $files = [];
+        foreach (['tall' => [20, 30], 'square' => [30, 30]] as $name => [$width, $height]) {
+            $files[$name] = "images/teste-{$name}-" . uniqid() . '.png';
+            imagepng(imagecreatetruecolor($width, $height), dirname(__DIR__, 2) . '/' . CONF_UPLOAD_DIR . "/{$files[$name]}");
+        }
+        try {
+            self::assertSame(400, Layouts::height($files['tall'], 400));
+            Layouts::pretend('praia');
+            self::assertSame([600, 400], [Layouts::height($files['tall'], 400), Layouts::height($files['square'], 400)]);
+        } finally {
+            Layouts::pretend(null);
+            foreach ($files as $file) {
+                unlink(dirname(__DIR__, 2) . '/' . CONF_UPLOAD_DIR . "/{$file}");
+            }
+        }
     }
 }

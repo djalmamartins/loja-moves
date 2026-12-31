@@ -1,4 +1,5 @@
 <?php
+use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\ProductPage;
 use Source\Services\Shop\Promotions;
@@ -12,8 +13,8 @@ $trail = $product->categories[0] ?? null;
 ?>
 <nav class="wrap trail" aria-label="Você está em"><a href="<?= url('/') ?>">Início</a><?php if ($trail): ?><a href="<?= url("/categoria/{$trail->slug}") ?>"><?= $e($trail->name) ?></a><?php endif; ?></nav>
 <article class="wrap product">
-    <div class="gallery"><?php if ($product->images): ?><div class="gallery__main"><img data-gallery-main src="<?= image($product->images[0]->path, 1200, 1200) ?>" alt="<?= $e($product->images[0]->alt ?: $product->name) ?>" width="1200" height="1200" fetchpriority="high"></div>
-        <?php if (count($product->images) > 1): ?><div class="gallery__thumbs"><?php foreach ($product->images as $i => $image): ?><button type="button" data-value="<?= $e($image->option_value) ?>" data-full="<?= image($image->path, 1200, 1200) ?>" aria-label="Foto <?= $i + 1 ?>" <?= $i ? '' : 'aria-current="true"' ?>><img src="<?= image($image->path, 200, 200) ?>" alt="" width="200" height="200"></button><?php endforeach; ?></div><?php endif; ?><?php else: ?><div class="gallery__main"></div><?php endif; ?></div>
+    <div class="gallery"><?php if ($product->images): ?><div class="gallery__main"><img data-gallery-main src="<?= image($product->images[0]->path, 1200, $high = Layouts::height($product->images[0]->path, 1200)) ?>" alt="<?= $e($product->images[0]->alt ?: $product->name) ?>" width="1200" height="<?= $high ?>" fetchpriority="high"></div>
+        <?php if (count($product->images) > 1): ?><div class="gallery__thumbs"><?php foreach ($product->images as $i => $image): ?><button type="button" data-value="<?= $e($image->option_value) ?>" data-full="<?= image($image->path, 1200, Layouts::height($image->path, 1200)) ?>" aria-label="Foto <?= $i + 1 ?>" <?= $i ? '' : 'aria-current="true"' ?>><img src="<?= image($image->path, 200, $high = Layouts::height($image->path, 200)) ?>" alt="" width="200" height="<?= $high ?>"></button><?php endforeach; ?></div><?php endif; ?><?php else: ?><div class="gallery__main"></div><?php endif; ?></div>
     <div class="product__info">
         <h1><?= $e($product->name) ?></h1><?php if ($product->subtitle): ?><p class="product__subtitle"><?= $e($product->subtitle) ?></p><?php endif; ?><?php if ($reviews['count']): ?><a class="product__rating" href="#avaliacoes"><?php $this->insert('components/partials/stars', $reviews) ?></a><?php endif; ?>
         <form action="<?= url('/carrinho/adicionar') ?>" method="post" data-ajax data-product><?= csrf_input() ?><input type="hidden" name="variant_id" value="<?= $chosen->id ?>">

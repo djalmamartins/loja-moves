@@ -450,10 +450,11 @@ class Shop extends Studio
         header('Content-Disposition: attachment; filename="novidades-' . date('Y-m-d') . '.csv"');
         header('Cache-Control: private, no-store');
         $output = fopen('php://output', 'w');
-        fputcsv($output, ['email', 'cadastro'], ',', '"', '');
-        foreach (Db::all('SELECT email, created_at FROM shop_subscribers ORDER BY id') as $row) {
-            // Planilhas executam células que começam com estes sinais.
-            fputcsv($output, [preg_match('/^[=+\-@]/', $row->email) ? "'{$row->email}" : $row->email, $row->created_at], ',', '"', '');
+        fputcsv($output, ['email', 'cadastro', 'nome'], ',', '"', '');
+        // Planilhas executam células que começam com estes sinais.
+        $safe = static fn(string $cell): string => preg_match('/^[=+\-@]/', $cell) ? "'{$cell}" : $cell;
+        foreach (Db::all('SELECT email, name, created_at FROM shop_subscribers ORDER BY id') as $row) {
+            fputcsv($output, [$safe($row->email), $row->created_at, $safe($row->name)], ',', '"', '');
         }
         fclose($output);
     }

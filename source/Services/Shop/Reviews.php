@@ -22,10 +22,17 @@ final class Reviews
     /** As avaliações aprovadas mais novas com texto e nota 4 ou 5, para a página inicial. @return list<array> */
     public static function best(int $limit): array
     {
-        return array_map(static fn(object $r): array => ['text' => $r->body, 'name' => $r->author, 'detail' => $r->name, 'rating' => (int)$r->rating, 'link' => "/produto/{$r->slug}"], Db::all(
-            "SELECT r.author, r.body, r.rating, p.name, p.slug FROM shop_reviews r JOIN shop_products p ON p.id=r.product_id AND p.status='active'
+        return array_map(static fn(object $r): array => ['text' => $r->body, 'name' => $r->author, 'detail' => $r->name, 'rating' => (int)$r->rating, 'link' => "/produto/{$r->slug}", 'date' => (string)$r->created_at, 'image' => $r->image], Db::all(
+            "SELECT r.author, r.body, r.rating, r.created_at, p.name, p.slug, (SELECT i.path FROM shop_product_images i WHERE i.product_id=p.id ORDER BY i.position, i.id LIMIT 1) image FROM shop_reviews r JOIN shop_products p ON p.id=r.product_id AND p.status='active'
              WHERE r.status='approved' AND r.rating>=4 AND r.body IS NOT NULL AND r.body<>'' ORDER BY r.id DESC LIMIT " . $limit
         ));
+    }
+
+    /** Nota média e quantidade de todas as avaliações aprovadas da loja. @return array{average:float,count:int} */
+    public static function total(): array
+    {
+        $total = Db::one("SELECT COUNT(*) quantity, COALESCE(AVG(r.rating),0) average FROM shop_reviews r JOIN shop_products p ON p.id=r.product_id AND p.status='active' WHERE r.status='approved'");
+        return ['average' => round((float)$total->average, 1), 'count' => (int)$total->quantity];
     }
 
     /** @return list<object> produtos entregues neste pedido, com a avaliação já feita quando houver */
