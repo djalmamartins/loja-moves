@@ -123,6 +123,10 @@ class Store extends Base
             }
             // A resposta é a mesma para quem já estava na lista, para não revelar quem é cliente.
             Db::run('INSERT INTO shop_subscribers (email) VALUES (:e) ON DUPLICATE KEY UPDATE email=VALUES(email)', ['e' => $email]);
+            // Só alguns layouts pedem o nome. Quem já estava na lista com nome fica com o que tinha.
+            if (($name = Site::text($data['name'] ?? '', 80)) !== '') {
+                Db::run("UPDATE shop_subscribers SET name=:n WHERE email=:e AND name=''", ['n' => $name, 'e' => $email]);
+            }
             return ['success' => 'Pronto, você está na lista de novidades.'];
         });
     }

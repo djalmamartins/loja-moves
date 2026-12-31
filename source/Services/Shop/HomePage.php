@@ -21,10 +21,10 @@ final class HomePage
         'hero' => ['Banners do topo', 'O carrossel grande, com os banners cadastrados.', 'albums-outline', 1],
         'products' => ['Vitrine de produtos', 'Uma fileira de produtos: em destaque, novos, em oferta ou de uma categoria.', 'shirt-outline', 0],
         'banners' => ['Chamadas com imagem', 'Imagens grandes que levam para uma categoria ou página.', 'image-outline', 0],
-        'tiles' => ['Atalhos de categoria', 'Até quatro categorias com foto.', 'grid-outline', 0],
+        'tiles' => ['Atalhos de categoria', 'As categorias da loja, com foto.', 'grid-outline', 0],
         'text' => ['Texto', 'Título, parágrafo e botão sobre a cor da loja.', 'document-text-outline', 0],
         'benefits' => ['Vantagens da loja', 'Até quatro frases curtas com ícone.', 'shield-checkmark-outline', 0],
-        'video' => ['Vídeo com produto', 'Até quatro vídeos do YouTube ou do Vimeo, cada um com o produto que aparece nele.', 'play-circle-outline', 0],
+        'video' => ['Vídeo com produto', 'Vídeos do YouTube, do Vimeo ou um arquivo .mp4, cada um com o produto que aparece nele.', 'play-circle-outline', 0],
         'testimonials' => ['Depoimentos', 'O que os clientes disseram, das avaliações da loja ou escrito por você.', 'chatbubbles-outline', 0],
         'news' => ['Notícias', 'Os últimos textos publicados no blog.', 'newspaper-outline', 0],
         'gallery' => ['Redes sociais e fotos', 'Hashtag da marca ao lado de até seis fotos.', 'images-outline', 0],
@@ -32,7 +32,10 @@ final class HomePage
     /** Só um dos dois abre cada página: os banners da loja são da inicial; a capa, de uma landing page. */
     private const ONLY = ['hero' => false, 'cover' => true];
     public const LIMIT = 20;
-    public const SOURCES = ['featured' => 'Em destaque', 'latest' => 'Mais novos, sem repetir os em destaque', 'offers' => 'Em oferta'];
+    public const SOURCES = ['featured' => 'Em destaque', 'latest' => 'Mais novos, sem repetir os em destaque', 'offers' => 'Em oferta', 'sold' => 'Mais vendidos'];
+    public const VIDEOS = 10;
+    /** Quantas notícias cabem na seção. */
+    public const NEWS = [3, 4, 6, 8];
 
     /** Textos que aparecem em toda a loja e são publicados junto. */
     private const TEXTS = ['topbar' => 120, 'search' => 60, 'newsletter' => 80, 'newsletter_text' => 160, 'signature' => 40];
@@ -188,7 +191,7 @@ final class HomePage
                 $source = (string)(is_string($row['source'] ?? null) ? $row['source'] : '');
                 return ['eyebrow' => Site::text($row['eyebrow'] ?? '', 40), 'title' => Site::text($row['title'] ?? '', 80), 'source' => isset(self::SOURCES[$source]) || preg_match('/^category:\d{1,9}$/', $source) ? $source : 'latest', 'count' => in_array((int)($row['count'] ?? 5), [10, 15], true) ? (int)$row['count'] : 5, 'carousel' => !empty($row['carousel'])];
             case 'tiles':
-                return ['categories' => array_slice(array_values(array_unique(array_filter(array_map('intval', array_filter((array)($row['categories'] ?? []), 'is_scalar'))))), 0, 4)];
+                return ['title' => Site::text($row['title'] ?? '', 80), 'categories' => array_slice(array_values(array_unique(array_filter(array_map('intval', array_filter((array)($row['categories'] ?? []), 'is_scalar'))))), 0, Layouts::tiles())];
             case 'text':
                 return ['title' => Site::text($row['title'] ?? '', 80), 'text' => Site::text($row['text'] ?? '', 600), 'button' => Site::text($row['button'] ?? '', 40), 'link' => $link($row['link'] ?? '')];
             case 'benefits':
@@ -203,7 +206,7 @@ final class HomePage
                 $items = [];
                 foreach ($rows(6) as $item) {
                     $banner = [
-                        'title' => Site::text($item['title'] ?? '', 80), 'text' => Site::text($item['text'] ?? '', 80), 'button' => Site::text($item['button'] ?? '', 40), 'link' => $link($item['link'] ?? ''),
+                        'label' => Site::text($item['label'] ?? '', 40), 'title' => Site::text($item['title'] ?? '', 80), 'text' => Site::text($item['text'] ?? '', 120), 'button' => Site::text($item['button'] ?? '', 40), 'link' => $link($item['link'] ?? ''),
                         'image' => Site::keepImage($item['image'] ?? '') ?? '', 'tone' => ($item['tone'] ?? '') === 'dark' ? 'dark' : 'light', 'script' => !empty($item['script']),
                     ];
                     if ($banner['title'] . $banner['text'] . $banner['image'] . $banner['link'] !== '') {
@@ -213,7 +216,7 @@ final class HomePage
                 return ['items' => $items];
             case 'video':
                 $items = [];
-                foreach ($rows(4) as $item) {
+                foreach ($rows(self::VIDEOS) as $item) {
                     $video = ['video' => $link($item['video'] ?? ''), 'image' => Site::keepImage($item['image'] ?? '') ?? '', 'product' => $link($item['product'] ?? ''), 'title' => Site::text($item['title'] ?? '', 80)];
                     if (implode('', $video) !== '') {
                         $items[] = $video;
@@ -225,12 +228,13 @@ final class HomePage
                 foreach ($rows(6) as $item) {
                     $said = ['text' => Site::text($item['text'] ?? '', 400), 'name' => Site::text($item['name'] ?? '', 60), 'detail' => Site::text($item['detail'] ?? '', 60)];
                     if (implode('', $said) !== '') {
-                        $items[] = $said;
+                        $rating = is_scalar($item['rating'] ?? null) ? (int)$item['rating'] : 0;
+                        $items[] = $said + ['rating' => $rating >= 1 && $rating <= 5 ? $rating : 0];
                     }
                 }
                 return ['title' => Site::text($row['title'] ?? '', 80), 'items' => $items];
             case 'news':
-                return ['title' => Site::text($row['title'] ?? '', 80), 'count' => (int)($row['count'] ?? 3) === 6 ? 6 : 3];
+                return ['title' => Site::text($row['title'] ?? '', 80), 'count' => in_array((int)($row['count'] ?? 3), self::NEWS, true) ? (int)$row['count'] : 3];
             case 'gallery':
                 $items = [];
                 foreach ($rows(6) as $item) {
@@ -282,7 +286,7 @@ final class HomePage
                 foreach ($section['items'] as $n => $item) {
                     $which = 'do vídeo ' . ($n + 1);
                     if (Site::video($item['video']) === null) {
-                        $problems[] = "em {$name}, confira o endereço {$which}. Copie do YouTube ou do Vimeo.";
+                        $problems[] = "em {$name}, confira o endereço {$which}. Copie do YouTube ou do Vimeo, ou use um endereço que termina em .mp4.";
                     }
                     if ($item['product'] !== '' && !self::product($item['product'])) {
                         $problems[] = "em {$name}, o produto {$which} não está à venda. Escolha outro ou deixe vazio.";
@@ -320,6 +324,7 @@ final class HomePage
                 $source === 'featured' => array_slice($featured, 0, $count),
                 $source === 'latest' => Catalog::listing($featured ? ['featured' => false] : [], 'novidades', $count)['items'],
                 $source === 'offers' => Catalog::listing(['offers' => true], 'novidades', $count)['items'],
+                $source === 'sold' => Catalog::bestsellers($count),
                 default => Catalog::listing(['category' => (int)substr($source, 9)], 'novidades', $count)['items'],
             };
         };
@@ -341,17 +346,19 @@ final class HomePage
                     ];
                     break;
                 case 'products':
+                    // Posição entre as vitrines da página, para o layout variar o desenho delas.
+                    $section['turn'] = 1 + count(array_filter($ready, static fn(array $before): bool => $before['type'] === 'products' && $before['items']));
                     $category = str_starts_with($section['source'], 'category:') ? $categories[(int)substr($section['source'], 9)] ?? null : null;
                     // Categoria apagada ou escondida: a seção fica vazia, em vez de mostrar outra coisa.
                     $section['items'] = $category || isset(self::SOURCES[$section['source']]) ? $products($section['source'], $section['count']) : [];
                     $section['more'] = $category ? "/categoria/{$category->slug}" : ($section['source'] === 'offers' ? '/ofertas' : '/loja');
-                    $section['title'] = $section['title'] !== '' ? $section['title'] : ($category->name ?? ['featured' => 'Destaques', 'offers' => 'Ofertas'][$section['source']] ?? 'Novidades');
+                    $section['title'] = $section['title'] !== '' ? $section['title'] : ($category->name ?? ['featured' => 'Destaques', 'offers' => 'Ofertas', 'sold' => 'Mais vendidos'][$section['source']] ?? 'Novidades');
                     break;
                 case 'tiles':
                     $chosen = $section['categories']
                         ? array_filter(array_map(static fn(int $id): ?object => $categories[$id] ?? null, $section['categories']))
                         : array_filter($categories, static fn(object $c): bool => $c->parent_id === null);
-                    $section['items'] = array_slice(array_values(array_filter($chosen, static fn(object $c): bool => (bool)$c->image)), 0, 4);
+                    $section['items'] = array_slice(array_values(array_filter($chosen, static fn(object $c): bool => (bool)$c->image)), 0, Layouts::tiles());
                     break;
                 case 'banners':
                     $section['items'] = array_values(array_filter($section['items'], static fn(array $item): bool => $item['image'] !== '' && $item['title'] !== ''));
@@ -393,6 +400,22 @@ final class HomePage
         }
         $id = (int)Db::value("SELECT id FROM shop_products WHERE slug=:s AND status='active'", ['s' => $slug[1]]);
         return $id ? Catalog::listing(['ids' => [$id]], 'novidades', 1)['items'][0] ?? null : null;
+    }
+
+    /**
+     * Página com que um modelo começa. Só entra numa loja que nunca mexeu na página inicial; as seções que ainda
+     * dependem de foto ou vídeo da loja vêm desligadas.
+     *
+     * @param list<array> $sections
+     */
+    public static function begin(array $sections, string $note): void
+    {
+        $rows = [];
+        foreach ($sections as $i => $section) {
+            $rows['s' . ($i + 1)] = $section + ['show' => '1'];
+        }
+        $page = self::read(['sections' => $rows] + self::everywhere());
+        Db::insert('shop_home_versions', ['status' => 'published', 'page' => self::encode($page), 'note' => $note, 'updated_at' => date('Y-m-d H:i:s')]);
     }
 
     /** Os oito blocos fixos que existiam antes do editor, já como seções. */

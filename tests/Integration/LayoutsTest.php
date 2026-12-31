@@ -166,7 +166,7 @@ final class LayoutsTest extends ShopTestCase
 
     public function testFreeLayoutsAreComplete(): void
     {
-        foreach (['tecnologia', 'moda'] as $slug) {
+        foreach (['praia', 'tecnologia', 'moda'] as $slug) {
             self::assertArrayHasKey($slug, Layouts::all());
             $folder = dirname(__DIR__, 2) . "/container/web/loja/layouts/{$slug}";
             self::assertFileExists("{$folder}/assets/capa.webp");

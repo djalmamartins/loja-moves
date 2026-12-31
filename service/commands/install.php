@@ -11,6 +11,7 @@ declare(strict_types=1);
  *
  *   php service/commands/install.php --renovar-demo
  *
+ * --demo carrega os produtos de exemplo do perfil. Numa loja da plataforma, diga qual: --demo=demo-praia.
  * --marca põe o nome da loja no lugar do nome do perfil, com um logo provisório. É como a plataforma cria lojas.
  * --modelo faz a loja nascer com o modelo de um ramo, já com as categorias e os textos dele. Os nomes estão em docs/LAYOUTS.md.
  * --renovar-demo troca as imagens da demonstração já instalada e cria os produtos de exemplo novos.
@@ -30,6 +31,7 @@ require $root . '/vendor/autoload.php';
 use Source\Models\User;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Db;
+use Source\Services\Shop\HomePage;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Nameplate;
 use Source\Services\Shop\Starter;
@@ -38,7 +40,7 @@ use Source\Services\Shop\Store;
 if (PHP_SAPI !== 'cli') {
     exit(1);
 }
-$options = getopt('', ['email:', 'cpf:', 'nome:', 'modelo:', 'marca:', 'demo', 'renovar-demo']);
+$options = getopt('', ['email:', 'cpf:', 'nome:', 'modelo:', 'marca:', 'demo::', 'renovar-demo']);
 
 $brand = Store::profile('brand');
 $name = trim((string)($options['marca'] ?? ''));
@@ -84,9 +86,9 @@ if (!Db::value('SELECT 1 FROM faq_channels LIMIT 1')) {
 }
 
 if (isset($options['demo'])) {
-    $folder = "{$root}/database/demo/" . Store::slug();
+    $folder = "{$root}/database/demo/" . (is_string($options['demo']) ? basename($options['demo']) : Store::slug());
     if (!is_file("{$folder}/catalog.php")) {
-        fwrite(STDERR, "Este perfil não tem catálogo de demonstração.\n");
+        fwrite(STDERR, "Não há catálogo de demonstração com esse nome.\n");
         exit(1);
     }
     if (Db::value('SELECT 1 FROM shop_products LIMIT 1')) {
@@ -179,6 +181,14 @@ function loadDemo(array $demo, string $folder, string $root): int
     return Db::transaction(static function () use ($demo, $image): int {
         $categories = [];
         foreach ($demo['categories'] as $i => $category) {
+            // Uma loja que nasceu com um modelo já pode ter a categoria, ainda sem foto.
+            if ($here = (int)Db::value('SELECT id FROM shop_categories WHERE name=:n AND parent_id IS NULL', ['n' => $category['name']])) {
+                $categories[$category['name']] = $here;
+                if (isset($category['image'])) {
+                    Db::run('UPDATE shop_categories SET image=:i WHERE id=:id AND image IS NULL', ['i' => $image($category['image']), 'id' => $here]);
+                }
+                continue;
+            }
             $categories[$category['name']] = Db::insert('shop_categories', [
                 'name' => $category['name'], 'slug' => Catalog::uniqueSlug('shop_categories', $category['name']), 'position' => $i,
                 'description' => $category['description'] ?? null, 'image' => isset($category['image']) ? $image($category['image']) : null,
@@ -195,6 +205,21 @@ function loadDemo(array $demo, string $folder, string $root): int
         }
         foreach ($demo['coupons'] ?? [] as $coupon) {
             Db::insert('shop_coupons', $coupon);
+        }
+        foreach ($demo['posts'] ?? [] as $i => $post) {
+            $uri = str_slug($post['title']);
+            if (!Db::value('SELECT 1 FROM posts WHERE uri=:u', ['u' => $uri])) {
+                Db::insert('posts', ['title' => $post['title'], 'subtitle' => $post['subtitle'], 'uri' => $uri, 'content' => $post['content'], 'cover' => $image($post['image']), 'status' => 'post', 'post_at' => date('Y-m-d H:i:s', time() - 60 - $i * 86400)]);
+            }
+        }
+        // A página de exemplo só entra enquanto ninguém editou a da loja.
+        if (isset($demo['home']) && !HomePage::draft() && !array_filter(HomePage::versions(), static fn(object $version): bool => $version->author !== null)) {
+            HomePage::begin(array_map(static function (array $section) use ($categories): array {
+                if (str_starts_with((string)($section['source'] ?? ''), 'category:')) {
+                    $section['source'] = 'category:' . $categories[substr($section['source'], 9)];
+                }
+                return $section;
+            }, $demo['home']), 'Página da demonstração');
         }
         return count($demo['products']);
     });

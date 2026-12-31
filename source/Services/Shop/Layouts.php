@@ -39,7 +39,7 @@ final class Layouts
     /** Pasta dos layouts instalados, trocada só nos testes. */
     private static ?string $installed = null;
 
-    /** @return array<string,array{name:string,segment:string,description:string,version:string,price:float,free:bool,directory:string,theme:array,fonts:array,families:array,group:string,structure:string,cover:string,sale:string,kit:array,words:string}> */
+    /** @return array<string,array{name:string,segment:string,description:string,version:string,price:float,free:bool,directory:string,theme:array,fonts:array,families:array,group:string,structure:string,cover:string,sale:string,kit:array,words:string,tiles:int}> */
     public static function all(): array
     {
         if (self::$all === null) {
@@ -204,6 +204,12 @@ final class Layouts
     public static function sale(): string
     {
         return self::all()[self::active()]['sale'];
+    }
+
+    /** Quantos atalhos de categoria cabem na página inicial do layout em uso. */
+    public static function tiles(): int
+    {
+        return self::all()[self::active()]['tiles'];
     }
 
     /** O layout em uso só recebe pedido de orçamento, sem compra pela loja? */
@@ -399,7 +405,7 @@ final class Layouts
             'name' => (string)$manifest['name'], 'segment' => (string)($manifest['segment'] ?? ''), 'description' => (string)($manifest['description'] ?? ''),
             'version' => (string)($manifest['version'] ?? '1.0.0'), 'price' => (float)($manifest['price'] ?? 0), 'free' => $free,
             'directory' => $directory, 'theme' => (array)($manifest['theme'] ?? []), 'fonts' => (array)($manifest['fonts'] ?? []), 'families' => (array)($manifest['families'] ?? []),
-            'group' => (string)($manifest['group'] ?? ''), 'words' => (string)($manifest['words'] ?? ''), 'structure' => basename($directory), 'cover' => (string)($manifest['cover'] ?? 'capa.webp'), 'sale' => (string)($manifest['sale'] ?? 'cart'), 'kit' => (array)($manifest['kit'] ?? []),
+            'group' => (string)($manifest['group'] ?? ''), 'words' => (string)($manifest['words'] ?? ''), 'structure' => basename($directory), 'cover' => (string)($manifest['cover'] ?? 'capa.webp'), 'sale' => (string)($manifest['sale'] ?? 'cart'), 'kit' => (array)($manifest['kit'] ?? []), 'tiles' => max(1, min(12, (int)($manifest['tiles'] ?? 4))),
         ];
     }
 

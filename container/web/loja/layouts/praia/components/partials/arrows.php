@@ -1,0 +1,1 @@
+<div class="shelf__arrows" hidden><button type="button" data-shelf="-1" aria-label="<?= $what ?>: voltar"><svg><use href="#i-left"/></svg></button><button type="button" data-shelf="1" aria-label="<?= $what ?>: avançar"><svg><use href="#i-right"/></svg></button></div>
