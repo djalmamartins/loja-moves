@@ -81,46 +81,161 @@ final class Provisioner
         if ($tenant && $tenant->domain !== $host) {
             throw new PlatformException("A criação de {$slug} ficou pela metade com o endereço {$tenant->domain}. Use o mesmo endereço para continuar.");
         }
+        if ($tenant && $this->brought($tenant->id)) {
+            throw new PlatformException("{$slug} estava sendo trazida de outra instalação. Continue com o comando trazer.");
+        }
         if ($tenant) {
             $this->pdo->prepare('UPDATE tenants SET name=?, owner_email=?, profile=?, model=? WHERE id=?')->execute([$name, $email, $profile, $model, $tenant->id]);
         } else {
-            $tenant = $this->register($slug, $name, $email, $host, $profile, $model);
+            $tenant = $this->register($slug, $name, $email, [$host], $profile, $model, bin2hex(random_bytes(32)), 'created');
         }
+        $this->house($tenant);
+        return $tenant;
+    }
 
+    /** Banco, usuário e pastas da loja. */
+    private function house(Tenant $tenant): void
+    {
         $this->pdo->exec("CREATE DATABASE IF NOT EXISTS `{$tenant->database}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
         $this->user($tenant->user, $tenant->password());
         // No GRANT o sublinhado é curinga: sem a barra, loja_a alcançaria também o banco lojaXa.
         $this->pdo->exec('GRANT ALL PRIVILEGES ON `' . str_replace('_', '\\_', $tenant->database) . "`.* TO {$this->account($tenant->user)}");
         $this->folders($tenant);
+    }
+
+    /** O nome curto e os endereços estão livres? Uma vinda interrompida da mesma loja não conta. @param list<string> $hosts */
+    public function free(string $slug, array $hosts): void
+    {
+        $this->central();
+        $tenant = Tenants::bySlug($slug, $this->pdo);
+        if ($tenant && ($tenant->status !== Tenant::CREATING || !$this->brought($tenant->id))) {
+            throw new PlatformException("Já existe uma loja com o nome curto {$slug}.");
+        }
+        $taken = $this->pdo->prepare('SELECT 1 FROM tenant_domains WHERE host=? AND tenant_id<>?');
+        foreach ($hosts as $host) {
+            $taken->execute([$host, $tenant->id ?? 0]);
+            if ($taken->fetchColumn()) {
+                throw new PlatformException("O endereço {$host} já é de outra loja.");
+            }
+        }
+        if (!$tenant) {
+            $this->vacant($this->database($slug));
+        }
+    }
+
+    /** Lugar vazio e fechado para uma loja que vem de outra instalação, com a chave que ela já usava. @param list<string> $hosts */
+    public function adopt(string $slug, string $name, string $email, array $hosts, string $profile, string $key): Tenant
+    {
+        $this->free($slug, $hosts);
+        if (Tenants::bySlug($slug, $this->pdo)) {
+            $this->discard($slug);
+        }
+        $tenant = $this->register($slug, $name, $email, $hosts, $profile, null, $key, 'bringing');
+        $this->house($tenant);
         return $tenant;
     }
 
-    private function register(string $slug, string $name, string $email, string $host, string $profile, ?string $model): Tenant
+    private function brought(int $tenantId): bool
+    {
+        $event = $this->pdo->prepare("SELECT 1 FROM tenant_events WHERE tenant_id=? AND event='bringing' LIMIT 1");
+        $event->execute([$tenantId]);
+        return (bool)$event->fetchColumn();
+    }
+
+    /**
+     * O que impede de desfazer a vinda de uma loja: o que só existe aqui. A origem nunca é tocada.
+     *
+     * @return array<string, int> pedidos, contas e produtos novos ou mudados desde que ela chegou
+     */
+    public function since(string $slug): array
+    {
+        $tenant = $this->tenant($slug);
+        $moment = $this->pdo->prepare("SELECT created_at FROM tenant_events WHERE tenant_id=? AND event='brought' ORDER BY id DESC LIMIT 1");
+        $moment->execute([$tenant->id]);
+        $moment = $moment->fetchColumn();
+        if ($moment === false) {
+            throw new PlatformException("{$slug} não veio de outra instalação. Este comando só desfaz a vinda de uma loja.");
+        }
+        $found = [];
+        foreach (['shop_orders' => ['pedidos novos', 'created_at'], 'users' => ['contas novas', 'created_at'], 'shop_products' => ['produtos novos ou mudados', 'updated_at']] as $table => [$label, $column]) {
+            $count = $this->pdo->prepare("SELECT COUNT(*) FROM `{$tenant->database}`.`{$table}` WHERE {$column}>?");
+            $count->execute([$moment]);
+            $found[$label] = (int)$count->fetchColumn();
+        }
+        return $found;
+    }
+
+    /** Apaga da plataforma a cópia de uma loja trazida: banco, usuário, arquivos e cadastro. Só fechada, e só a que tem origem. */
+    public function discard(string $slug): void
+    {
+        $tenant = $this->tenant($slug);
+        if (!$this->brought($tenant->id) || $tenant->status === Tenant::ACTIVE) {
+            throw new PlatformException('Só dá para retirar uma loja trazida de outra instalação e que esteja suspensa.');
+        }
+        $bills = $this->pdo->prepare('SELECT (SELECT COUNT(*) FROM subscriptions WHERE tenant_id=:id)+(SELECT COUNT(*) FROM invoices WHERE tenant_id=:id2)');
+        $bills->execute(['id' => $tenant->id, 'id2' => $tenant->id]);
+        if ((int)$bills->fetchColumn()) {
+            throw new PlatformException('Esta loja tem mensalidade registrada e não pode ser retirada.');
+        }
+        $this->pdo->exec("DROP DATABASE IF EXISTS `{$tenant->database}`");
+        $this->pdo->exec("DROP USER IF EXISTS {$this->account($tenant->user)}");
+        $folder = dirname(__DIR__, 2) . '/' . $tenant->storage();
+        if (is_dir($folder) && !is_link($folder)) {
+            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($folder, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST) as $file) {
+                $file->isDir() && !$file->isLink() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+            }
+            rmdir($folder);
+        }
+        $this->pdo->prepare('DELETE FROM tenant_requests WHERE slug=?')->execute([$slug]);
+        foreach (['tenant_events', 'tenant_domains'] as $table) {
+            $this->pdo->prepare("DELETE FROM {$table} WHERE tenant_id=?")->execute([$tenant->id]);
+        }
+        $this->pdo->prepare('DELETE FROM tenants WHERE id=?')->execute([$tenant->id]);
+    }
+
+    /** Loja no ar sem prazo de teste e sem mensalidade: nada a suspende sozinha. */
+    public function freeOfCharge(string $slug): void
+    {
+        $tenant = $this->tenant($slug);
+        $this->pdo->prepare('UPDATE tenants SET trial_ends_on=NULL, trial_notice=0, paid_until=NULL, late_since=NULL WHERE id=?')->execute([$tenant->id]);
+        $this->event($tenant->id, 'hired');
+    }
+
+    private function database(string $slug): string
     {
         $prefix = Env::get('PLATFORM_DB_PREFIX', 'moveshop_');
         if (!preg_match('/^[a-z0-9_]{1,16}$/', $prefix)) {
             throw new PlatformException('PLATFORM_DB_PREFIX aceita até 16 letras minúsculas, números e sublinhados.');
         }
-        $database = $prefix . str_replace('-', '_', $slug);
+        return $prefix . str_replace('-', '_', $slug);
+    }
+
+    private function vacant(string $database): void
+    {
         $exists = $this->pdo->prepare('SELECT 1 FROM information_schema.schemata WHERE schema_name=?');
         $exists->execute([$database]);
         // Um banco que já existe pode ser de outra coisa: nunca é aproveitado.
         if ($database === Central::name() || $exists->fetchColumn()) {
             throw new PlatformException("O banco {$database} já existe e não é desta loja. Escolha outro nome curto.");
         }
-        $taken = $this->pdo->prepare('SELECT 1 FROM tenant_domains WHERE host=?');
-        $taken->execute([$host]);
-        if ($taken->fetchColumn()) {
-            throw new PlatformException("O endereço {$host} já é de outra loja.");
-        }
+    }
+
+    /** @param list<string> $hosts o primeiro é o principal */
+    private function register(string $slug, string $name, string $email, array $hosts, string $profile, ?string $model, string $key, string $event): Tenant
+    {
+        $this->free($slug, $hosts);
+        $database = $this->database($slug);
         $this->pdo->beginTransaction();
         try {
             $this->pdo->prepare('INSERT INTO tenants (slug, name, profile, model, owner_email, db_name, db_user, db_pass, app_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')->execute([
-                $slug, $name, $profile, $model, $email, $database, $prefix . bin2hex(random_bytes(6)), Vault::seal(bin2hex(random_bytes(24))), Vault::seal(bin2hex(random_bytes(32))),
+                $slug, $name, $profile, $model, $email, $database, Env::get('PLATFORM_DB_PREFIX', 'moveshop_') . bin2hex(random_bytes(6)), Vault::seal(bin2hex(random_bytes(24))), Vault::seal($key),
             ]);
             $id = (int)$this->pdo->lastInsertId();
-            $this->pdo->prepare('INSERT INTO tenant_domains (host, tenant_id, is_primary) VALUES (?, ?, 1)')->execute([$host, $id]);
-            $this->event($id, 'created', $host);
+            $domain = $this->pdo->prepare('INSERT INTO tenant_domains (host, tenant_id, is_primary) VALUES (?, ?, ?)');
+            foreach ($hosts as $i => $host) {
+                $domain->execute([$host, $id, (int)($i === 0)]);
+            }
+            $this->event($id, $event, $hosts[0]);
             $this->pdo->commit();
         } catch (\Throwable $exception) {
             $this->pdo->rollBack();

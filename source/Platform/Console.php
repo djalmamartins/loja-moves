@@ -114,7 +114,7 @@ final class Console extends Site
             'title' => 'Lojas', 'app' => 'shops', 'search' => $search, 'status' => $status, 'plan' => $plan, 'total' => $total, 'page' => $page, 'pages' => $pages, 'counts' => $counts, 'trials' => $this->rows("SELECT COUNT(*) total FROM tenants WHERE status='active' AND trial_ends_on IS NOT NULL")[0]->total,
             'monthly' => $this->rows("SELECT COALESCE(SUM(p.price), 0) total FROM tenants t JOIN plans p ON p.id=t.plan_id WHERE t.status='active' AND t.trial_ends_on IS NULL")[0]->total,
             'shops' => $this->rows('SELECT t.id, t.slug, t.name, t.status, t.model, t.owner_email, t.trial_ends_on, t.paid_until, t.created_at, p.name plan, (SELECT d.host FROM tenant_domains d WHERE d.tenant_id=t.id AND d.is_primary=1 LIMIT 1) host FROM tenants t LEFT JOIN plans p ON p.id=t.plan_id WHERE ' . $where . ' ORDER BY t.id DESC LIMIT ' . self::PAGE . ' OFFSET ' . ($page - 1) * self::PAGE, $values),
-            'plans' => $this->rows('SELECT id, name FROM plans ORDER BY price, name'),
+            'plans' => $this->rows('SELECT id, name FROM plans ORDER BY price, name'), 'scheme' => Env::get('PLATFORM_SCHEME', 'https'),
         ] + $this->waiting());
     }
 

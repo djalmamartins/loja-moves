@@ -1,6 +1,15 @@
-# Loja da Tribo
+# Moveshop
 
-Loja virtual completa sobre a base Organic Code (PHP 8.2, MariaDB, pacotes MovesCode e o painel Moveshop). A primeira marca é a Loja da Tribo. O mesmo código atende outros nichos trocando um arquivo de perfil.
+Plataforma de lojas virtuais da Moves: uma instalação, muitas lojas, cada uma com banco, arquivos, chaves e endereço próprios, e um painel da Moves que mostra todas. Feita sobre a base Organic Code (PHP 8.2, MariaDB, pacotes MovesCode e o painel Moveshop). A primeira loja é a Loja da Tribo.
+
+## Versões
+
+| Versão | O que é | Onde está |
+| --- | --- | --- |
+| 1, loja única | Uma instalação por loja, sem a plataforma. Só recebe correções | ramo `loja-unica` |
+| 2, SaaS | Esta linha: muitas lojas numa instalação. Tudo o que é novo entra aqui | [Plataforma](docs/PLATAFORMA.md) |
+
+Uma loja da versão 1 vem para a versão 2 com um comando, sem perder produtos, pedidos, clientes, senhas nem contas de pagamento: ver [Trazer uma loja que roda sozinha](docs/PLATAFORMA.md#trazer-uma-loja-que-roda-sozinha).
 
 ![Página inicial](docs/imagens/inicio.jpg)
 
@@ -28,6 +37,12 @@ Loja virtual completa sobre a base Organic Code (PHP 8.2, MariaDB, pacotes Moves
 - **Site editável pelo Moveshop**: ordem, textos e imagens da página inicial, banners, menus do topo (com submenus) e do rodapé, páginas, blog, perguntas frequentes, logo e cores da loja.
 
 ![Entrada do Moveshop](docs/imagens/cms-entrada.jpg)
+
+## Instalar
+
+A instalação da versão 2 está em [Plataforma](docs/PLATAFORMA.md#preparar): preencher o `.env`, `preparar`, criar as lojas e ligar o painel da Moves.
+
+O que segue abaixo, até "Atualizar uma loja já instalada", monta uma loja sozinha. Serve para desenvolver e testar; para usar assim de verdade, prefira o ramo `loja-unica`.
 
 ## Instalar com Docker
 

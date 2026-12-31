@@ -28,12 +28,13 @@ final class Tenant
         /** Limites do plano; nulo não limita. */
         public readonly ?int $maxProducts = null,
         public readonly ?int $maxTeam = null,
+        public readonly ?string $paidUntil = null,
     ) {
     }
 
     public static function fromRow(object $row): self
     {
-        return new self((int)$row->id, $row->slug, $row->name, $row->status, $row->profile, $row->db_name, $row->db_user, $row->db_pass, $row->app_key, (string)$row->domain, $row->trial_ends_on ?? null, $row->late_since ?? null, isset($row->max_products) ? (int)$row->max_products : null, isset($row->max_team) ? (int)$row->max_team : null);
+        return new self((int)$row->id, $row->slug, $row->name, $row->status, $row->profile, $row->db_name, $row->db_user, $row->db_pass, $row->app_key, (string)$row->domain, $row->trial_ends_on ?? null, $row->late_since ?? null, isset($row->max_products) ? (int)$row->max_products : null, isset($row->max_team) ? (int)$row->max_team : null, $row->paid_until ?? null);
     }
 
     public function password(): string

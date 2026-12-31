@@ -1,6 +1,6 @@
 # Várias lojas numa instalação
 
-A Moveshop pode atender muitos lojistas com o mesmo código. O endereço acessado diz qual loja abre. Sem as linhas `PLATFORM_` no `.env`, nada disto vale e a instalação continua sendo de uma loja só.
+A Moveshop pode atender muitos lojistas com o mesmo código. O endereço acessado diz qual loja abre. Sem as linhas `PLATFORM_` no `.env`, a instalação é de uma loja só, modo que ficou para desenvolver e testar.
 
 ## O que separa uma loja da outra
 
@@ -47,7 +47,7 @@ Opcionais: `PLATFORM_DB_HOST` e `PLATFORM_DB_PORT`, `PLATFORM_DB_PREFIX` (começ
 
 ## Painel da Moves
 
-Todas as lojas numa tela, num endereço só da Moves. Lista com busca e filtros, loja nova, suspender e reativar, endereços, planos e histórico de quem mudou o quê. Para ligar:
+Todas as lojas numa tela, num endereço só da Moves. Lista com busca e filtros, botões para abrir a loja e o painel de cada uma, loja nova, suspender e reativar, endereços, planos e histórico de quem mudou o quê. Para ligar:
 
 1. No `.env`, `PLATFORM_HOST=endereço do painel`. Opcional: `PLATFORM_STORES_DOMAIN`, o domínio em que as lojas novas nascem, usado só para sugerir o endereço.
 2. `php service/commands/moveshop.php preparar`
@@ -102,6 +102,28 @@ Suspender uma loja pela equipe não para a cobrança: cancele também a assinatu
 
 A integração foi feita pela documentação e só foi testada com respostas simuladas. Antes de ligar, faça uma assinatura com uma conta de teste do Mercado Pago.
 
+## Trazer uma loja que roda sozinha
+
+Uma loja com instalação própria (versão 1) vira uma loja da plataforma. Vêm produtos, estoque, pedidos, clientes, senhas, login em duas etapas, imagens, configurações, contas de pagamento, frete e marketplace, versões da página e a fila de e-mails. A chave da loja (`APP_KEY`) vem junto, por isso nada precisa ser cadastrado de novo. A origem é só lida.
+
+```bash
+php service/commands/moveshop.php trazer --loja=pet-da-ana --origem=/pasta/da/outra/instalacao \
+  --endereco=petdaana.com.br,www.petdaana.com.br
+```
+
+Sem `--aplicar` é uma simulação: mostra as contagens, os textos que vão mudar e o que impede a vinda, sem gravar nada. O primeiro endereço é o principal, e os outros levam a ele. Nome e e-mail do lojista saem da própria loja; `--nome` e `--email` trocam. Se o `.env` da origem aponta para um banco que só o Docker alcança, informe `--servidor=127.0.0.1:porta`.
+
+Para valer:
+
+1. Faça uma cópia do banco e da pasta `storage` da origem.
+2. Tire a origem do ar e pare o processo de segundo plano dela. Com ele rodando, o comando recusa: um pedido ou e-mail seria tratado duas vezes.
+3. Repita o comando com `--aplicar`. Ele copia, compara cada linha e cada arquivo com a origem, aplica as migrações que faltarem e só então abre a loja. Se algo falhar, apaga o que copiou.
+4. Aponte os endereços para esta instalação. A origem fica desligada e guardada.
+
+Nos textos, o endereço antigo da loja vira o principal, e o caminho das imagens vira o da plataforma. Sites de fora e endereços de e-mail não mudam. Não vêm sessões, registros em arquivo e miniaturas: as pessoas entram de novo, com a mesma senha. A loja chega sem prazo, sem plano e sem mensalidade.
+
+**Voltar.** Aponte o endereço para a pasta de origem, ligue o processo dela e suspenda a loja aqui. O que foi vendido aqui nesse meio tempo não vai para a origem. Para refazer a vinda, com a loja suspensa, `retirar --loja=pet-da-ana` mostra o que só existe aqui e, com `--aplicar`, apaga a cópia. Havendo pedido ou conta nova, recusa.
+
 ## Criar uma loja pelo comando
 
 ```bash
@@ -120,11 +142,13 @@ php service/commands/moveshop.php listar
 php service/commands/moveshop.php suspender --loja=pet-da-ana
 php service/commands/moveshop.php reativar --loja=pet-da-ana
 php service/commands/moveshop.php endereco --loja=pet-da-ana --endereco=www.petdaana.com.br [--principal]
+php service/commands/moveshop.php sem-cobranca --loja=pet-da-ana
 php service/commands/moveshop.php atualizar
 ```
 
 - **Suspender** fecha vitrine e painel e não apaga nada. Pagamentos já feitos continuam sendo confirmados.
 - **Endereço** novo leva ao principal. O domínio também precisa apontar para o servidor e ter certificado HTTPS.
+- **Sem cobrança** tira o prazo de teste e a mensalidade, para uma loja da própria Moves. Sem prazo, nada suspende a loja sozinho. `listar` mostra o prazo de cada uma.
 - **Atualizar** aplica as migrações em todas as lojas depois de um `git pull`. Uma loja com erro não impede as outras. Faça uma cópia dos bancos antes.
 
 Um comando dentro de uma loja só leva o nome dela: `LOJA=pet-da-ana php service/commands/two-step-off.php ana@exemplo.com`.
@@ -137,4 +161,4 @@ Todos os domínios apontam para a mesma pasta. No Apache, um `VirtualHost` padr�
 
 ## Testes
 
-`php tests/run.php --testsuite platform` cria duas lojas de verdade e tenta passar de uma para a outra por endereço, sessão, banco, chave e arquivo. Também entra no painel da Moves, cria e suspende uma loja por ele, faz o cadastro do lojista até o fim do teste, percorre a mensalidade com um Mercado Pago simulado e confere o que cada tela não alcança. Precisa de um usuário de banco que possa criar bancos e usuários; sem ele, é pulado. O teste usa o servidor embutido do PHP, então mudanças no `.htaccess` precisam ser conferidas num Apache.
+`php tests/run.php --testsuite platform` cria duas lojas de verdade e tenta passar de uma para a outra por endereço, sessão, banco, chave e arquivo. Também entra no painel da Moves, cria e suspende uma loja por ele, faz o cadastro do lojista até o fim do teste, percorre a mensalidade com um Mercado Pago simulado, traz uma loja de outra instalação e a retira, e confere o que cada tela não alcança. Precisa de um usuário de banco que possa criar bancos e usuários; sem ele, é pulado. O teste usa o servidor embutido do PHP, então mudanças no `.htaccess` precisam ser conferidas num Apache.

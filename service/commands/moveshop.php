@@ -11,6 +11,9 @@ declare(strict_types=1);
  *   php service/commands/moveshop.php suspender --loja=pet-da-ana
  *   php service/commands/moveshop.php reativar --loja=pet-da-ana
  *   php service/commands/moveshop.php endereco --loja=pet-da-ana --endereco=www.petdaana.com.br [--principal]
+ *   php service/commands/moveshop.php sem-cobranca --loja=pet-da-ana
+ *   php service/commands/moveshop.php trazer --loja=pet-da-ana --origem=/pasta/da/outra/instalacao --endereco=petdaana.com.br,www.petdaana.com.br [--nome=] [--email=] [--servidor=127.0.0.1:3306] [--aplicar]
+ *   php service/commands/moveshop.php retirar --loja=pet-da-ana [--aplicar]
  *   php service/commands/moveshop.php atualizar
  *   php service/commands/moveshop.php equipe --email=voce@moves.com.br --nome="Seu nome"
  *   php service/commands/moveshop.php atender [--loop]
@@ -24,6 +27,7 @@ require $root . '/source/Platform/load.php';
 
 use Source\Platform\Billing;
 use Source\Platform\Central;
+use Source\Platform\Importer;
 use Source\Platform\PlatformException;
 use Source\Platform\Provisioner;
 use Source\Platform\Requests;
@@ -62,7 +66,8 @@ try {
             break;
         case 'listar':
             foreach ($shops->all() as $tenant) {
-                $say(sprintf('%-24s %-12s %s', $tenant->slug, ['active' => 'no ar', 'suspended' => 'suspensa', 'creating' => 'incompleta'][$tenant->status], $tenant->url()));
+                $terms = $tenant->trialEndsOn ? "teste até {$tenant->trialEndsOn}" : ($tenant->paidUntil ? "pago até {$tenant->paidUntil}" : 'sem prazo');
+                $say(sprintf('%-24s %-12s %-24s %s', $tenant->slug, ['active' => 'no ar', 'suspended' => 'suspensa', 'creating' => 'incompleta'][$tenant->status], $terms, $tenant->url()));
             }
             break;
         case 'suspender':
@@ -73,6 +78,32 @@ try {
         case 'endereco':
             $shops->domain($need('loja'), $need('endereco'), isset($options['principal']));
             $say('Endereço salvo.');
+            break;
+        case 'sem-cobranca':
+            $shops->freeOfCharge($need('loja'));
+            $say('A loja fica no ar sem prazo e sem mensalidade.');
+            break;
+        case 'trazer':
+            $tenant = (new Importer($shops, $say))->run($need('origem'), $need('loja'), preg_split('/[\s,]+/', $need('endereco'), -1, PREG_SPLIT_NO_EMPTY), $options['nome'] ?? null, $options['email'] ?? null, $options['servidor'] ?? null, isset($options['aplicar']));
+            if ($tenant) {
+                $say("Loja no ar: {$tenant->url()}");
+                $say('Aponte o endereço para esta instalação e deixe a origem desligada, com o processo de segundo plano parado.');
+            }
+            break;
+        case 'retirar':
+            $since = $shops->since($need('loja'));
+            foreach ($since as $label => $count) {
+                $say(sprintf('  %6d %s desde que a loja veio', $count, $label));
+            }
+            if ($since['pedidos novos'] || $since['contas novas']) {
+                throw new PlatformException('Há pedidos ou contas que só existem aqui. Para voltar à instalação de origem sem perdê-los, suspenda a loja em vez de retirar.');
+            }
+            if (!isset($options['aplicar'])) {
+                $say('Simulação: nada foi apagado. Com --aplicar, a cópia desta loja na plataforma é apagada. A instalação de origem não é tocada.');
+                break;
+            }
+            $shops->discard($options['loja']);
+            $say('Loja retirada da plataforma. A instalação de origem continua como estava.');
             break;
         case 'atualizar':
             $shops->prepare();
@@ -116,7 +147,7 @@ try {
             } while (isset($options['loop']) && time() - $started < 3600);
             break;
         default:
-            throw new PlatformException('Uso: php service/commands/moveshop.php [preparar|criar|listar|suspender|reativar|endereco|atualizar|equipe|atender]');
+            throw new PlatformException('Uso: php service/commands/moveshop.php [preparar|criar|listar|suspender|reativar|endereco|sem-cobranca|trazer|retirar|atualizar|equipe|atender]');
     }
 } catch (Throwable $exception) {
     fwrite(STDERR, $exception->getMessage() . PHP_EOL);
