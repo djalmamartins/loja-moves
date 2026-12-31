@@ -60,7 +60,7 @@
                 </div>
             </nav>
         </header>
-        <div class="studio-content"><?= $this->section('content') ?></div>
+        <div class="studio-content"><?php if (defined('CONF_TRIAL_ENDS_ON') && CONF_TRIAL_ENDS_ON): ?><p class="studio-trial" style="margin:0 0 16px;padding:10px 16px;border:1px solid var(--cms-accent);border-radius:8px">Sua loja está em teste até <strong><?= date('d/m/Y', strtotime(CONF_TRIAL_ENDS_ON)) ?></strong>. Depois dessa data ela sai do ar, e nada é apagado.</p><?php endif; ?><?= $this->section('content') ?></div>
         <footer class="studio-footer"><a href="<?= url('/painel/versions') ?>"><?= htmlspecialchars(cms('name')) ?> <?= htmlspecialchars($currentVersion ?? VERSION_STUDIO) ?></a><a class="cms-maker" href="<?= htmlspecialchars(cms('maker_url')) ?>" target="_blank" rel="noopener"><span>Feito pela</span><img class="light" src="<?= themeStudio('/assets/images/' . cms('maker_logo'), 'default') ?>" alt="<?= htmlspecialchars(cms('maker')) ?>" width="82" height="10"><img class="dark" src="<?= themeStudio('/assets/images/' . cms('maker_logo_dark'), 'default') ?>" alt="" width="82" height="10"></a></footer>
     </main>
 </div>

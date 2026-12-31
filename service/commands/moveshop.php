@@ -26,6 +26,7 @@ use Source\Platform\Central;
 use Source\Platform\PlatformException;
 use Source\Platform\Provisioner;
 use Source\Platform\Requests;
+use Source\Platform\Signups;
 use Source\Platform\Team;
 use Source\Platform\Tenant;
 
@@ -102,9 +103,10 @@ try {
             }
             // Só um atende por vez: o que ficou pela metade é de um processo que caiu.
             $pdo->exec("UPDATE tenant_requests SET status='failed', message='O atendimento foi interrompido. Tente de novo.', finished_at=NOW() WHERE status='running'");
+            $pdo->exec("UPDATE signups s JOIN tenant_requests r ON r.slug=s.reserved AND r.kind='create' AND r.status='failed' SET s.status='failed' WHERE s.status='creating'");
             $started = time();
             do {
-                while (Requests::serve($pdo, $shops)) {
+                while (Signups::serve($pdo, $shops) || Requests::serve($pdo, $shops)) {
                 }
                 if (isset($options['loop'])) {
                     sleep(2);

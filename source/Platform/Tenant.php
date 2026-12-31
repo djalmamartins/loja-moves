@@ -22,12 +22,14 @@ final class Tenant
         private readonly string $sealedPassword,
         private readonly string $sealedKey,
         public readonly string $domain,
+        /** Último dia do teste, ou nulo quando a loja não está em teste. */
+        public readonly ?string $trialEndsOn = null,
     ) {
     }
 
     public static function fromRow(object $row): self
     {
-        return new self((int)$row->id, $row->slug, $row->name, $row->status, $row->profile, $row->db_name, $row->db_user, $row->db_pass, $row->app_key, (string)$row->domain);
+        return new self((int)$row->id, $row->slug, $row->name, $row->status, $row->profile, $row->db_name, $row->db_user, $row->db_pass, $row->app_key, (string)$row->domain, $row->trial_ends_on ?? null);
     }
 
     public function password(): string

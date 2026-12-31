@@ -35,7 +35,7 @@ abstract class PlatformCase extends TestCase
         self::$pdo = $pdo;
         self::$env = [
             'MOVESOS_ENV' => 'local', 'PLATFORM_DB_NAME' => self::$prefix . 'central', 'PLATFORM_DB_PREFIX' => self::$prefix, 'PLATFORM_DB_USER' => self::$prefix . 'leitura',
-            'PLATFORM_DB_PASS' => bin2hex(random_bytes(12)), 'PLATFORM_KEY' => bin2hex(random_bytes(32)), 'PLATFORM_SCHEME' => 'http', 'PLATFORM_HOST' => 'painel-' . self::$tag . '.lab', 'PLATFORM_DB_HOST' => CONF_DB_HOST, 'PLATFORM_DB_PORT' => (string)CONF_DB_PORT,
+            'PLATFORM_DB_PASS' => bin2hex(random_bytes(12)), 'PLATFORM_KEY' => bin2hex(random_bytes(32)), 'PLATFORM_SCHEME' => 'http', 'PLATFORM_HOST' => 'painel-' . self::$tag . '.lab', 'PLATFORM_SIGNUP_HOST' => 'criar-' . self::$tag . '.lab', 'PLATFORM_STORES_DOMAIN' => self::$tag . '.lab', 'PLATFORM_DB_HOST' => CONF_DB_HOST, 'PLATFORM_DB_PORT' => (string)CONF_DB_PORT,
         ] + array_diff_key(getenv(), ['LOJA' => 1, 'APP_KEY' => 1, 'APP_URL' => 1, 'STORE_PROFILE' => 1]);
         self::ok(self::platform('preparar'));
         foreach (static::SHOPS as $who => $model) {
@@ -88,6 +88,31 @@ abstract class PlatformCase extends TestCase
     protected static function create(string $who, array $more = []): array
     {
         return self::command([PHP_BINARY, 'service/commands/moveshop.php', 'criar', '--loja=' . self::slug($who), "--nome=Loja de {$who}", '--endereco=' . self::domain($who), "--email={$who}@example.com", '--cpf=' . self::CPF[$who], ...$more], ['ADMIN_PASSWORD' => "senha-de-{$who}-1"]);
+    }
+
+    protected static function central(string $sql): mixed
+    {
+        self::$pdo->exec('USE `' . self::$env['PLATFORM_DB_NAME'] . '`');
+        return self::$pdo->query($sql)->fetchColumn();
+    }
+
+    /** Conexão de uma das telas da Moveshop, como o servidor web a usa. */
+    protected static function screen(string $role): PDO
+    {
+        return new PDO('mysql:host=' . CONF_DB_HOST . ';port=' . CONF_DB_PORT . ';dbname=' . self::$env['PLATFORM_DB_NAME'], self::$env['PLATFORM_DB_USER'] . "_{$role}", hash_hmac('sha256', "{$role}-da-moves", self::$env['PLATFORM_KEY']), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    }
+
+    /** @param list<string> $commands */
+    protected static function denies(PDO $pdo, array $commands): void
+    {
+        foreach ($commands as $sql) {
+            try {
+                $pdo->query($sql);
+                self::fail("Devia ser negado: {$sql}");
+            } catch (\PDOException $exception) {
+                self::assertContains((int)$exception->errorInfo[1], [1044, 1142, 1143], $sql);
+            }
+        }
     }
 
     /** @return array{0:int,1:string} */

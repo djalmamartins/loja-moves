@@ -16,7 +16,7 @@
 | `source/Services/Shop/HomePage.php` | Seções, rascunho e versões da página inicial |
 | `source/Services/Shop/Site.php`, `source/Controllers/Studio/Site.php` e `components/site/` | Página inicial, menus e aparência, editados no painel |
 | `source/{Boot,Core,Models,Support}/` | Base Organic Code: sessão, usuários, permissões, registros, conteúdo |
-| `source/Platform/` e `database/platform/` | Várias lojas numa instalação: cadastro central, criação, separação e o painel da Moves (telas em `container/central/`) |
+| `source/Platform/` e `database/platform/` | Várias lojas numa instalação: cadastro central, criação, separação, painel da Moves e cadastro do lojista (telas em `container/central/`) |
 | `service/` | Instalador, migrações e o processo de segundo plano |
 
 ## Decisões

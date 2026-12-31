@@ -38,9 +38,11 @@ final class Requests
         if (!$taken->rowCount()) {
             return true;
         }
+        $data = [];
         try {
+            $data = $row->payload ? json_decode(Vault::open($row->payload), true, 8, JSON_THROW_ON_ERROR) : [];
             $shops->actor = $row->actor;
-            $result = self::run($shops, $row->kind, $row->slug, $row->payload ? json_decode(Vault::open($row->payload), true, 8, JSON_THROW_ON_ERROR) : []);
+            $result = self::run($pdo, $shops, $row->kind, $row->slug, $data);
             $pdo->prepare("UPDATE tenant_requests SET status='done', message=NULL, payload=NULL, result=?, finished_at=NOW() WHERE id=?")->execute([$result === null ? null : Vault::seal($result), $row->id]);
         } catch (\Throwable $exception) {
             $message = $exception instanceof PlatformException ? $exception->getMessage() : 'Erro inesperado. Veja o registro do servidor.';
@@ -48,19 +50,31 @@ final class Requests
                 fwrite(STDERR, "Pedido {$row->id}: {$exception->getMessage()}\n");
             }
             $pdo->prepare("UPDATE tenant_requests SET status='failed', message=?, finished_at=NOW() WHERE id=?")->execute([mb_substr($message, 0, 500), $row->id]);
+            if (isset($data['signup'])) {
+                Signups::fail($pdo, $data['signup'], $message);
+            }
         }
         return true;
     }
 
-    private static function run(Provisioner $shops, string $kind, string $slug, array $data): ?string
+    private static function run(PDO $pdo, Provisioner $shops, string $kind, string $slug, array $data): ?string
     {
         switch ($kind) {
             case 'create':
                 $tenant = $shops->create($slug, $data['name'], $data['email'], $data['host'], 'nova-loja', $data['model']);
+                if (isset($data['trial'])) {
+                    $shops->trial($slug, $data['trial']);
+                }
                 // Ninguém vê esta senha: o lojista escolhe a dele pelo link.
                 $shops->open($tenant, $data['name'], $data['email'], $data['cpf'], $data['model'], ['ADMIN_PASSWORD' => bin2hex(random_bytes(16))]);
                 $shops->plan($slug, $data['plan']);
-                return $shops->accessLink($slug);
+                $link = $shops->accessLink($slug);
+                if (isset($data['signup'])) {
+                    // Quem criou pela página recebe o link nela, e não a equipe da Moves.
+                    Signups::done($pdo, $data['signup'], $link, $tenant, $data['trial']);
+                    return null;
+                }
+                return $link;
             case 'access':
                 return $shops->accessLink($slug);
             case 'suspend':

@@ -4,7 +4,7 @@ use Source\Platform\Models;
 
 [$label, $tone] = Console::STATUS[$shop->status];
 $here = '/loja/' . $e($shop->slug);
-$words = ['created' => 'Loja criada', 'active' => 'Loja no ar', 'suspended' => 'Loja suspensa', 'domain_added' => 'Endereço acrescentado', 'domain_primary' => 'Endereço principal trocado', 'plan' => 'Plano trocado'];
+$words = ['created' => 'Loja criada', 'active' => 'Loja no ar', 'suspended' => 'Loja suspensa', 'domain_added' => 'Endereço acrescentado', 'domain_primary' => 'Endereço principal trocado', 'plan' => 'Plano trocado', 'trial' => 'Prazo do teste mudado', 'hired' => 'Loja contratada', 'trial_ended' => 'Teste encerrado, loja suspensa'];
 $button = static fn(string $action, string $text, string $class = '', string $ask = ''): string => "<form method=\"post\" action=\"{$here}\">{$csrf}<button class=\"button {$class}\" name=\"action\" value=\"{$action}\"" . ($ask !== '' ? ' data-ask="' . $e($ask) . '"' : '') . ">{$text}</button></form>";
 $busy = (bool)$requests;
 ?>
@@ -31,6 +31,13 @@ $busy = (bool)$requests;
         <section class="card"><header class="card__head"><h2>Plano</h2></header>
             <form class="inline" method="post" action="<?= $here ?>"><?= $csrf ?><label>Plano contratado<select name="plan"><option value="">Sem plano</option><?php foreach ($plans as $plan): ?><option value="<?= (int)$plan->id ?>" <?= (int)$shop->plan_id === (int)$plan->id ? 'selected' : '' ?>><?= $e($plan->name) ?>, <?= $money($plan->price) ?></option><?php endforeach; ?></select></label><button class="button" name="action" value="plan">Salvar</button></form>
         </section>
+        <?php if ($shop->trial_ends_on): ?>
+        <section class="card stack"><header class="card__head"><h2>Teste</h2></header>
+            <p class="help"><?= $shop->trial_ends_on < date('Y-m-d') ? 'O teste acabou em ' : 'A loja está em teste até ' ?><?= $date($shop->trial_ends_on) ?>. Marcar como contratada tira o prazo; a cobrança ainda é por sua conta.</p>
+            <form class="inline" method="post" action="<?= $here ?>"><?= $csrf ?><label>Último dia do teste<input type="date" name="date" value="<?= $e($shop->trial_ends_on) ?>" min="<?= date('Y-m-d') ?>" required></label><button class="button" name="action" value="trial">Salvar</button></form>
+            <div class="actions"><?= $button('hired', 'Marcar como contratada', 'primary') ?></div>
+        </section>
+        <?php endif; ?>
         <section class="card stack"><header class="card__head"><h2>Situação</h2></header>
             <?php if ($shop->status === 'active'): ?><p class="help">Suspender fecha a vitrine e o painel. Nada é apagado, e pagamentos já feitos continuam sendo confirmados.</p><div class="actions"><?= $busy ? '' : $button('access', 'Novo link de acesso') . $button('suspend', 'Suspender loja', 'danger', "Suspender {$shop->name}? A loja sai do ar na hora.") ?></div>
             <?php elseif ($shop->status === 'suspended'): ?><p class="help">A loja está fechada para clientes e para o lojista.</p><div class="actions"><?= $busy ? '' : $button('resume', 'Reativar loja', 'primary') ?></div>

@@ -17,10 +17,15 @@ final class Gate
         return PHP_SAPI === 'cli' ? self::fromCommand() : self::fromRequest();
     }
 
-    /** O endereço pedido é o do painel da Moves? */
-    public static function isConsole(): bool
+    /** Tela da própria Moveshop que atende neste endereço, ou nulo quando ele é de uma loja. */
+    public static function site(): ?string
     {
-        return Central::enabled() && Central::consoleHost() !== '' && Tenants::host((string)($_SERVER['HTTP_HOST'] ?? '')) === Central::consoleHost();
+        $host = Central::enabled() ? Tenants::host((string)($_SERVER['HTTP_HOST'] ?? '')) : '';
+        return $host === '' ? null : match ($host) {
+            Central::consoleHost() => 'Console',
+            Central::signupHost() => 'Signup',
+            default => null,
+        };
     }
 
     public static function fromCommand(): Tenant

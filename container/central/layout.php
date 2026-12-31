@@ -5,6 +5,7 @@ $images = '/container/cms/studio/v1/assets/images/';
 $wordmark = $e($before) . '<b>' . $e($cms['name_accent']) . '</b>' . $e($after);
 $icons = [
     'shops' => '<path d="M4 9h16l-1.500-5h-13zM5 9v11h14V9M9 20v-6h6v6"/>', 'new' => '<path d="M12 5v14M5 12h14"/>', 'plans' => '<path d="M4 7h16v11H4zM4 11h16"/>',
+    'signups' => '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c.6-3.600 3.600-5 8-5 1 0 2 .1 2.800.300M18 14v6m-3-3h6"/>',
     'password' => '<path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>', 'out' => '<path d="M14 5H5v14h9M10 12h10m-3.500-3.500L20 12l-3.500 3.500"/>', 'menu' => '<path d="M4 7h16M4 12h16M4 17h16"/>',
 ];
 $icon = static fn(string $name): string => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' . $icons[$name] . '</svg>';
@@ -35,7 +36,7 @@ $icon = static fn(string $name): string => '<svg viewBox="0 0 24 24" fill="none"
     <button class="side__toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu" data-menu><?= $icon('menu') ?></button>
     <div class="side__menu" id="menu">
         <nav aria-label="Menu do painel">
-            <?php foreach (['shops' => ['/', 'Lojas'], 'new' => ['/nova', 'Nova loja'], 'plans' => ['/planos', 'Planos'], 'password' => ['/senha', 'Trocar senha']] as $key => [$href, $label]): ?><a href="<?= $href ?>" <?= $app === $key ? 'aria-current="page"' : '' ?>><?= $icon($key) ?><?= $label ?></a>
+            <?php foreach (['shops' => ['/', 'Lojas'], 'new' => ['/nova', 'Nova loja'], 'plans' => ['/planos', 'Planos'], 'signups' => ['/cadastro', 'Cadastro'], 'password' => ['/senha', 'Trocar senha']] as $key => [$href, $label]): ?><a href="<?= $href ?>" <?= $app === $key ? 'aria-current="page"' : '' ?>><?= $icon($key) ?><?= $label ?></a>
             <?php endforeach; ?>
         </nav>
         <form method="post" action="/sair"><?= $csrf ?><p><strong><?= $e($admin->name) ?></strong><small><?= $e($admin->email) ?></small></p><button aria-label="Sair" title="Sair"><?= $icon('out') ?></button></form>

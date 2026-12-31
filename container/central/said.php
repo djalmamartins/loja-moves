@@ -1,0 +1,1 @@
+<section class="card stack"><h1><?= $e($title) ?></h1><p class="help"><?= $e($text) ?></p><?php if ($back): ?><div class="actions"><a class="button primary" href="/">Criar uma loja</a></div><?php endif; ?></section>

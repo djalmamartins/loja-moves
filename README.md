@@ -24,7 +24,7 @@ Loja virtual completa sobre a base Organic Code (PHP 8.2, MariaDB, pacotes Moves
 - **Entrega**: tabela própria por estado e peso, retirada no local e Melhor Envio (Correios, Jadlog e outras).
 - **Mercado Livre**: conexão da conta, publicação de anúncios, estoque único com a loja e entrada dos pedidos no mesmo painel.
 - **Moveshop** em `/painel`: produtos, pedidos, estoque, cupons, integrações, usuários, permissões e registro de atividades.
-- **Plataforma**: muitas lojas no mesmo código, cada uma com endereço, painel e banco próprios, e um painel da Moves com todos os clientes. Ver [como funciona](docs/PLATAFORMA.md).
+- **Plataforma**: muitas lojas no mesmo código, cada uma com endereço, painel e banco próprios, um painel da Moves com todos os clientes e uma página em que o lojista cria a própria loja em teste. Ver [como funciona](docs/PLATAFORMA.md).
 - **Site editável pelo Moveshop**: ordem, textos e imagens da página inicial, banners, menus do topo (com submenus) e do rodapé, páginas, blog, perguntas frequentes, logo e cores da loja.
 
 ![Entrada do Moveshop](docs/imagens/cms-entrada.jpg)
