@@ -218,8 +218,8 @@ a.card>span:last-child{font-size:.9rem;line-height:20px}
 .praia-voices figcaption small{color:var(--muted);font-size:.8rem}
 
 /* Vitrine de ofertas: a única com fundo, para o desconto se destacar das outras */
-.praia-sale{margin-top:var(--air);padding-block:64px;text-align:center}
-.praia-sale::before{position:absolute;z-index:-1;inset:0 calc(50% - 50vw);background:var(--wash);content:""}
+/* O fundo vai de ponta a ponta com sombra, que não conta na largura da página. Com 100vw, a barra vertical do navegador entraria na conta e apareceria outra embaixo. */
+.praia-sale{margin-top:var(--air);padding-block:64px;background:var(--wash);box-shadow:0 0 0 100vmax var(--wash);clip-path:inset(0 -100vmax);text-align:center}
 .praia-sale .grid{text-align:left}
 .praia-sale>.button{min-width:240px;margin-top:40px}
 
