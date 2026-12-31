@@ -2,6 +2,7 @@
 use Source\Services\Shop\HomePage;
 use Source\Services\Shop\Reels;
 use Source\Services\Shop\Site;
+use Source\Services\Shop\Store;
 
 $this->layout('layouts/studio');
 $e = static fn($v): string => htmlspecialchars((string)$v);
@@ -20,3 +21,7 @@ $online = count(array_filter($reels, static fn(object $r): bool => $r->status ==
         <td class="studio-table-action"><div class="studio-row-actions"><?php foreach (['up' => ['Subir', $n === 0], 'down' => ['Descer', $n === count($reels) - 1]] as $to => [$move, $edge]): ?><form method="post" action="<?= url('/painel/reels') ?>"><?= csrf_input() ?><input type="hidden" name="action" value="move"><input type="hidden" name="reel_id" value="<?= $reel->id ?>"><button name="to" value="<?= $to ?>" title="<?= $move ?>" aria-label="<?= $move ?> <?= $e($name) ?>" <?= $edge ? 'disabled' : '' ?>><ion-icon name="chevron-<?= $to ?>-outline"></ion-icon></button></form><?php endforeach; ?><form method="post" action="<?= url('/painel/reels') ?>"><?= csrf_input() ?><input type="hidden" name="action" value="publish"><input type="hidden" name="reel_id" value="<?= $reel->id ?>"><button name="to" value="<?= $on ? 'draft' : 'post' ?>" title="<?= $on ? 'Tirar da loja' : 'Publicar' ?>" aria-label="<?= $on ? 'Tirar da loja' : 'Publicar' ?>: <?= $e($name) ?>"><ion-icon name="<?= $on ? 'eye-outline' : 'eye-off-outline' ?>"></ion-icon></button></form><a href="<?= $edit ?>" title="Editar" aria-label="Editar <?= $e($name) ?>"><ion-icon name="create-outline"></ion-icon></a></div></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
 </section>
 <?php if ($reels): ?><p class="cms-hint"><?= count($reels) ?> de <?= Reels::LIMIT ?> vídeos.<?= $atHome ? ' O título e o lugar da seção mudam em <a href="' . url('/painel/site/inicio') . '">Página inicial</a>.' : '' ?></p><?php endif; ?>
+<?php if ($reels): ?><section class="studio-panel reels-places"><header class="studio-panel-header"><div><h2 class="studio-panel-title">Outros lugares da loja</h2><p>Cada um só aparece se você ligar.</p></div></header>
+    <form method="post" action="<?= url('/painel/reels') ?>"><?= csrf_input() ?><input type="hidden" name="action" value="places">
+        <label class="studio-check"><input type="checkbox" name="product_page" value="1" <?= Store::enabled('reels.product') ? 'checked' : '' ?>><span>Página do produto<small>Mostra, depois da descrição, os vídeos ligados àquele produto. Produto sem vídeo não muda.</small></span></label>
+        <button class="studio-btn primary">Salvar</button></form></section><?php endif; ?>

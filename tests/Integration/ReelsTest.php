@@ -93,6 +93,18 @@ final class ReelsTest extends ShopTestCase
         self::assertSame([], $names());
     }
 
+    public function testTheProductPageShowsItsOwnReelsOnlyWhenTurnedOn(): void
+    {
+        [$mine, $other] = array_map(fn(): object => Db::one('SELECT p.id, p.slug FROM shop_products p JOIN shop_variants v ON v.product_id=p.id WHERE v.id=:i', ['i' => $this->variant()]), [1, 2]);
+        $this->reel(['title' => 'Meu', 'product' => "/produto/{$mine->slug}"]);
+        $this->reel(['title' => 'Rascunho', 'status' => 'draft', 'product' => "/produto/{$mine->slug}"]);
+        $this->reel(['title' => 'Outro', 'product' => "/produto/{$other->slug}"]);
+        self::assertSame([], Reels::ofProduct((int)$mine->id));
+        Store::set('reels.product', '1');
+        self::assertSame(['Meu'], array_column(Reels::ofProduct((int)$mine->id), 'title'));
+        self::assertNull(Reels::ofProduct((int)$mine->id)[0]['product'], 'O cliente já está na página do produto.');
+    }
+
     public function testReplacingAndDeletingLeaveNoFileBehind(): void
     {
         $id = $this->reel(['title' => 'Um']);
