@@ -6,6 +6,17 @@
     const frames = $$("[data-reel-frame]");
     if (!frames.length) return;
 
+    /* Números, só com a opção ligada: um vídeo aberto por mais de 2 segundos e cada toque num produto. */
+    const seen = new Set();
+    const tell = (frame, product) => {
+        if (!frame.dataset.id || window.frameElement) return;
+        const data = new FormData();
+        data.set("reel", frame.dataset.id);
+        if (product) data.set("product", product);
+        navigator.sendBeacon(`${document.body.dataset.base}/reels/numeros`, data);
+    };
+    frames.forEach((frame) => $("[data-reel-product]", frame.closest("[data-reel-item]"))?.addEventListener("click", () => tell(frame, frame.dataset.product)));
+
     /* Na página */
     const near = new Set();
     let stopped = Boolean(navigator.connection?.saveData), open = false;
@@ -79,7 +90,7 @@
         const paint = () => { toggle.setAttribute("aria-label", video.paused ? "Tocar" : "Pausar"); viewer.classList.toggle("is-paused", video.paused); };
         video.addEventListener("playing", () => { viewer.classList.add("is-playing"); paint(); });
         video.addEventListener("pause", () => { paint(); });
-        video.addEventListener("timeupdate", () => { bar.style.transform = `scaleX(${video.duration ? video.currentTime / video.duration : 0})`; });
+        video.addEventListener("timeupdate", () => { if (viewer.open && video.currentTime > 2 && !seen.has(list[at])) { seen.add(list[at]); tell(list[at]); } bar.style.transform = `scaleX(${video.duration ? video.currentTime / video.duration : 0})`; });
         video.addEventListener("error", () => {
             if (!viewer.open || !video.getAttribute("src")) return;
             viewer.classList.remove("is-playing", "is-paused");
@@ -96,6 +107,7 @@
             else if (action) go(action === "next" ? 1 : -1);
         });
         $(".reels-viewer__product", viewer).addEventListener("click", (event) => {
+            tell(list[at], list[at].dataset.product);
             if (!list[at].dataset.buy) return;
             event.preventDefault();
             trigger = event.currentTarget;
@@ -209,7 +221,12 @@
         sheet.onchange = null;
         sheet.replaceChildren(make("header", {}, make("b", { textContent: "Produtos do vídeo" }), closer("Voltar ao vídeo")), make("ul", {}, ...products().map((product) => {
             const row = make("a", { href: product.url }, product.image ? make("img", { src: product.image, alt: "", width: 56, height: 56 }) : "", make("span", {}, product.name, product.price ? make("b", { textContent: product.price }) : ""), make("em", { textContent: product.buy ? "Comprar" : "Ver" }));
-            if (product.buy) row.addEventListener("click", (event) => { event.preventDefault(); openBuy(product.buy, product.url, true); });
+            row.addEventListener("click", (event) => {
+                tell(list[at], product.id);
+                if (!product.buy) return;
+                event.preventDefault();
+                openBuy(product.buy, product.url, true);
+            });
             return make("li", {}, row);
         })));
         sheet.hidden = false;

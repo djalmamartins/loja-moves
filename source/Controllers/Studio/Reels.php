@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Source\Controllers\Studio;
 
 use Source\Services\Shop\Db;
+use Source\Services\Shop\ReelNumbers;
 use Source\Services\Shop\Reels as Content;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Store;
@@ -27,7 +28,8 @@ class Reels extends Studio
                 if ($data['action'] === 'places') {
                     Store::set('reels.product', empty($data['product_page']) ? '0' : '1');
                     Store::set('reels.buy', empty($data['buy']) ? '0' : '1');
-                    Audit::record('update', 'reels', null, [], ['comprar_no_video' => !empty($data['buy']), 'pagina_do_produto' => !empty($data['product_page'])]);
+                    Store::set('reels.numbers', empty($data['numbers']) ? '0' : '1');
+                    Audit::record('update', 'reels', null, [], ['comprar_no_video' => !empty($data['buy']), 'numeros' => !empty($data['numbers']), 'pagina_do_produto' => !empty($data['product_page'])]);
                     $this->message->success('Escolha salva.')->flash();
                     return ['reload' => true];
                 }
@@ -42,7 +44,7 @@ class Reels extends Studio
             });
             return;
         }
-        echo $this->view->render('components/reels/home', $this->viewData('Reels', 'reels', $user, ['reels' => Content::all(), 'atHome' => Content::atHome()]));
+        echo $this->view->render('components/reels/home', $this->viewData('Reels', 'reels', $user, ['reels' => Content::all(), 'numbers' => ReelNumbers::on() ? ReelNumbers::read() : null, 'atHome' => Content::atHome()]));
     }
 
     public function edit(?array $data): void

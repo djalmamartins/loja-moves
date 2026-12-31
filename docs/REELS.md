@@ -1,6 +1,6 @@
 # Reels
 
-Vídeos em pé que tocam na loja e levam ao produto. Ficam em **Loja virtual, Reels**. Depois de atualizar o código, aplique as migrações 017 e 058.
+Vídeos em pé que tocam na loja e levam ao produto. Ficam em **Loja virtual, Reels**. Depois de atualizar o código, aplique as migrações 017, 058 e 059.
 
 ## No painel
 
@@ -31,7 +31,8 @@ Começam desligadas. Liga-se no fim da tela Reels.
 
 - **Página do produto**: mostra os vídeos ligados àquele produto, depois da descrição. Produto sem vídeo não muda.
 - **Comprar dentro do vídeo**: na tela cheia, o cliente escolhe as opções e põe no carrinho sem sair. Preço e estoque vêm do servidor na hora. Não vale em layouts de orçamento nem quando o preço é só para revendedor.
+- **Números de cada vídeo**: a lista mostra os últimos 30 dias. **Vistos** conta quem abriu a tela cheia por mais de 2 segundos; tocar sozinho na página não conta. **Cliques** são toques num produto do vídeo. **Vendas** são pedidos pagos de quem clicou e comprou aquele produto na mesma visita, pelo valor dos produtos, sem frete nem desconto de cupom. Ficam só as somas por dia; o caminho do clique até a compra vive na sessão. Conta a partir de quando a opção é ligada.
 
 ## Por dentro
 
-`Reels` guarda e confere, `Mp4` lê o índice do arquivo sem depender de programa no servidor, e as tabelas são `shop_reels` e `shop_reel_products`. O envio pela metade fica em `temp/reels`, fora do alcance do navegador; o pronto vai para `medias/reels`, na pasta da própria loja, e só sai no endereço dela. O servidor web precisa poder criar essas pastas.
+`Reels` guarda e confere, `Mp4` lê o índice do arquivo sem depender de programa no servidor, e as tabelas são `shop_reels`, `shop_reel_products`, `shop_reel_days` e `shop_reel_sales`. O envio pela metade fica em `temp/reels`, fora do alcance do navegador; o pronto vai para `medias/reels`, na pasta da própria loja, e só sai no endereço dela. O servidor web precisa poder criar essas pastas.

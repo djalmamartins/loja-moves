@@ -20,6 +20,7 @@ use Source\Services\Shop\Orders;
 use Source\Services\Shop\Payments;
 use Source\Services\Shop\Pricing;
 use Source\Services\Shop\RateLimit;
+use Source\Services\Shop\ReelNumbers;
 use Source\Services\Shop\Shipping\Quote;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Store as Profile;
@@ -310,6 +311,9 @@ class Shopping extends Base
                 }
                 $order = Orders::place($cart, $form->customer, $quote, $key, $this->customer()?->id ? (int)$this->customer()->id : null);
                 $this->rememberAddress($form->customer);
+                if (ReelNumbers::on() && is_array($_SESSION['reel_path'] ?? null)) {
+                    ReelNumbers::sold((int)$order->id, $_SESSION['reel_path']);
+                }
             }
             return ['redirect' => $this->charge($order, $payment)];
         });

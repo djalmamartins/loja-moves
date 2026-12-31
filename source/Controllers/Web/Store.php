@@ -22,6 +22,7 @@ use Source\Services\Shop\ProductPage;
 use Source\Services\Shop\Promotions;
 use Source\Services\Shop\PurchaseRules;
 use Source\Services\Shop\RateLimit;
+use Source\Services\Shop\ReelNumbers;
 use Source\Services\Shop\Reels;
 use Source\Services\Shop\Reviews;
 use Source\Services\Shop\Searches;
@@ -192,6 +193,23 @@ class Store extends Base
         ], ['product' => $product, 'choices' => $choices, 'related' => Suggestions::for([(int)$product->id]), 'offerEnds' => Campaigns::endsAt((int)$product->id), 'zipcode' => Cart::current()->zipcode(),
             'kits' => Layouts::quotes() ? [] : Bundles::available((int)$product->id, 3), 'rules' => Promotions::rules((int)$product->id), 'limits' => PurchaseRules::label($product), 'cashback' => Wholesale::hidden() ? 0.0 : Credits::percent(), 'maxQuantity' => Cart::limit(), 'reviews' => Reviews::of((int)$product->id),
             'events' => Wholesale::hidden() ? [] : [Tracking::event('view_item', Money::cents($product->variants[0]->price), [Tracking::item($product->variants[0]->sku, $product->name, Money::cents($product->variants[0]->price))])]]);
+    }
+
+    /** Um vídeo visto ou um produto tocado. O navegador avisa e não espera resposta. */
+    public function reelNumber(?array $data): void
+    {
+        http_response_code(204);
+        $number = static fn(string $key): int => is_scalar($data[$key] ?? null) ? max(0, (int)$data[$key]) : 0;
+        if (!ReelNumbers::on() || !in_array($_SERVER['HTTP_SEC_FETCH_SITE'] ?? 'same-origin', ['same-origin', 'none'], true) || RateLimit::exceeded('reel-number', 600, 3600)) {
+            return;
+        }
+        if (!$number('product')) {
+            ReelNumbers::view($number('reel'));
+            return;
+        }
+        new Session();
+        // Session::set troca a lista por um objeto, que não aceita produto como chave.
+        $_SESSION['reel_path'] = ReelNumbers::click($number('reel'), $number('product'), is_array($_SESSION['reel_path'] ?? null) ? $_SESSION['reel_path'] : []);
     }
 
     /** O que a tela cheia dos vídeos precisa para vender sem sair dela. */
