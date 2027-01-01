@@ -9,7 +9,7 @@ use Source\Services\Shop\Wholesale;
 $online = Policies::returnsOnline();
 ['regret' => $regret, 'defect' => $defect, 'size' => $days, 'freight' => $pays, 'credit' => $credit] = Policies::returns();
 $methods = implode(' ', array_keys(Payments::options()));
-$contact = $rules['email'] ? 'pelo e-mail <a href="mailto:' . $e($rules['email']) . '">' . $e($rules['email']) . '</a>' : 'pelos canais de atendimento da loja';
+$contact = $rules['email'] ? 'pelo e-mail <a href="mailto:' . $e($rules['email']) . '">' . $e($rules['email']) . '</a>' : 'pelos canais de atendimento';
 $gift = (bool)Db::value('SELECT 1 FROM shop_gifts WHERE active=1 LIMIT 1');
 $sets = (bool)Db::value('SELECT 1 FROM shop_bundles WHERE active=1 LIMIT 1');
 $freight = ['store' => ' O envio de volta é por conta da loja.', 'customer' => ' O envio de volta é por conta do cliente.'][$pays] ?? ' Quem paga o envio é combinado com você antes, para não haver surpresa.';
