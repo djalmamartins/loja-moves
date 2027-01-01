@@ -216,3 +216,15 @@
 @media(max-width:1180px){.wheel-editor{grid-template-columns:minmax(0,1fr)}.wheel-editor__side{position:static}}
 @media(max-width:1000px){.studio-v2 .contact-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.wheel-colors{grid-template-columns:minmax(0,1fr)}.wheel-colors .cms-color .studio-input{grid-column:auto}.studio-v2 .wheel-new,.studio-v2 .mail-new,.studio-v2 .mail-kpis,.studio-v2 .contact-filters{grid-template-columns:minmax(0,1fr)}.wheel-prize,.wheel-prizes--one .wheel-prize{grid-template-columns:repeat(2,minmax(0,1fr))}.wheel-prize>*,.wheel-prizes--one .wheel-prize>*{grid-column:auto;grid-row:auto}.wheel-prize .wheel-prize__label,.wheel-prize .wheel-prize__color,.wheel-prize .cms-row__controls,.wheel-prize .wheel-prize__won{grid-column:1/-1}}
+.studio-app-loja-produtos .loja-ai>header{align-items:center}
+.loja-ai>header .loja-help{margin:0;white-space:nowrap}
+.loja-ai .loja-note{margin-bottom:14px}
+.loja-ai textarea{min-height:84px;resize:vertical}
+.loja-ai__actions{margin-top:14px;align-items:center}
+.loja-ai [data-ai-status]{margin-top:12px}
+.loja-ai [data-ai-status].is-bad{color:#b42323}
+[data-theme=dark] .loja-ai [data-ai-status].is-bad{color:#ff9c9c}
+.loja-ai__missing{margin-top:12px;color:var(--studio-text);font-size:.84rem}
+.loja-ai__missing ul{display:grid;gap:4px;margin:6px 0 0;padding:0 0 0 18px;list-style:disc}
+.studio-v2 .loja-product .is-ai{outline:2px solid var(--studio-primary)!important;outline-offset:-1px}
+.loja-product .studio-organic-editor.is-ai{border-radius:10px}

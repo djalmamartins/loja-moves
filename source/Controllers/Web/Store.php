@@ -188,8 +188,8 @@ class Store extends Base
         }
         $choices = ProductPage::choices($product);
         $this->page('product', [
-            'title' => $product->name,
-            'description' => $product->subtitle ?: mb_substr(trim(strip_tags((string)$product->description)), 0, 155),
+            'title' => $product->seo_title ?: $product->name,
+            'description' => $product->seo_description ?: $product->subtitle ?: mb_substr(trim(strip_tags((string)$product->description)), 0, 155),
             'image' => $product->images ? image($product->images[0]->path, 1200, 1200) : null,
         ], ['product' => $product, 'choices' => $choices, 'related' => Suggestions::for([(int)$product->id]), 'offerEnds' => Campaigns::endsAt((int)$product->id), 'zipcode' => Cart::current()->zipcode(),
             'kits' => Layouts::quotes() ? [] : Bundles::available((int)$product->id, 3, false), 'wholes' => Layouts::quotes() ? [] : Bundles::available((int)$product->id, 12, true), 'rules' => Promotions::rules((int)$product->id), 'limits' => PurchaseRules::label($product), 'cashback' => Wholesale::hidden() || Exclusions::has((int)$product->id) ? 0.0 : Credits::percent(), 'maxQuantity' => Cart::limit(), 'reviews' => Reviews::of((int)$product->id),
