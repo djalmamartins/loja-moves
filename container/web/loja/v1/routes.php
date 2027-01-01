@@ -76,5 +76,6 @@ $route->post("/conta/nova-senha/{code}", "Account:reset");
 
 /** AVISOS DOS PROVEDORES */
 $route->post("/webhooks/mercadopago", "Webhooks:mercadoPago");
+$route->post("/webhooks/asaas", "Webhooks:asaas");
 $route->post("/webhooks/mercadolivre", "Webhooks:mercadoLivre");
 $route->post("/webhooks/bling", "Webhooks:bling");

@@ -7,6 +7,7 @@ namespace Source\Controllers\Web;
 use Source\Services\Shop\Erp\Bling;
 use Source\Services\Shop\Erp\Sync;
 use Source\Services\Shop\Jobs;
+use Source\Services\Shop\Payment\AsaasGateway;
 use Source\Services\Shop\Payment\MercadoPagoGateway;
 use Source\Services\Shop\RateLimit;
 use Source\Services\Shop\Secrets;
@@ -29,6 +30,18 @@ class Webhooks
         }
         if (preg_match('/^[A-Za-z0-9_-]{4,80}$/', $id) && (($_GET['type'] ?? $body['type'] ?? '') === 'order')) {
             Jobs::push('payment.refresh', ['provider' => 'mercadopago', 'external_id' => $id], "payment.refresh:{$id}");
+        }
+        http_response_code(200);
+    }
+
+    public function asaas(): void
+    {
+        if (!AsaasGateway::validToken((string)($_SERVER['HTTP_ASAAS_ACCESS_TOKEN'] ?? ''))) {
+            http_response_code(401);
+            return;
+        }
+        if ($id = AsaasGateway::subject($this->body())) {
+            Jobs::push('payment.refresh', ['provider' => 'asaas', 'external_id' => $id], "payment.refresh:{$id}");
         }
         http_response_code(200);
     }

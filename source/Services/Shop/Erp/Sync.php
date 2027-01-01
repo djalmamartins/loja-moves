@@ -170,7 +170,7 @@ final class Sync
         $erp = self::client();
         $external = $link->external_id;
         if (!$external) {
-            $order->payment_method = Db::value("SELECT method FROM shop_payments WHERE order_id=:o AND status='approved' ORDER BY id DESC LIMIT 1", ['o' => $orderId]);
+            $order->payment_method = Db::value("SELECT IF(provider='asaas' AND method='card', 'credit', method) FROM shop_payments WHERE order_id=:o AND status='approved' ORDER BY id DESC LIMIT 1", ['o' => $orderId]);
             $lines = self::lines($erp, $orderId);
             // Uma resposta perdida pode ter deixado o pedido criado: procurar antes evita o segundo.
             $external = $erp->findOrder($order);

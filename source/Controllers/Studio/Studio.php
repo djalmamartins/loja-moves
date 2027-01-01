@@ -125,7 +125,7 @@ class Studio extends Controller
         if ($user->can("settings.manage") && $user->can("shop.integrations")) {
             $steps = [
                 [(bool)Db::value("SELECT 1 FROM shop_products WHERE status='active' LIMIT 1"), "Publicar produtos", "Cadastre o primeiro produto", "/painel/loja/produtos"],
-                [Store::enabled("payment.mercadopago.enabled") || Store::enabled("payment.pix.enabled"), "Receber pagamentos", "Ligue o Mercado Pago ou o Pix na sua chave", "/painel/loja/pagamentos"],
+                [Store::enabled("payment.mercadopago.enabled") || Store::enabled("payment.asaas.enabled") || Store::enabled("payment.pix.enabled"), "Receber pagamentos", "Ligue o Mercado Pago, o Asaas ou o Pix na sua chave", "/painel/loja/pagamentos"],
                 [(Store::enabled("shipping.table.enabled") && Db::value("SELECT 1 FROM shop_shipping_rates LIMIT 1")) || Store::enabled("shipping.melhorenvio.enabled") || Store::enabled("shipping.pickup.enabled"), "Calcular a entrega", "Ligue o Melhor Envio, a tabela própria ou a retirada", "/painel/loja/entregas"],
                 [CONF_SITE_WHATSAPP !== "" || CONF_MAIL_SUPPORT !== "", "Informar um contato", "WhatsApp ou e-mail de atendimento", "/painel/loja/redes"],
                 [CONF_MAIL_HOST !== "", "Enviar e-mails", "Sem servidor de e-mail o cliente não recebe avisos do pedido", "/painel/settings#mail"],
