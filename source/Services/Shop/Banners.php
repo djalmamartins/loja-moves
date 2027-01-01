@@ -88,19 +88,23 @@ final class Banners
     public static function frame(object $slide, string $style = ''): string
     {
         $spot = static fn(string $focus): string => str_replace(' ', '% ', $focus) . '%';
-        $marked = !empty($slide->focus) || !empty($slide->focus_mobile);
-        $styles = array_filter([
-            $style,
-            empty($slide->focus) ? '' : '--focus:' . $spot($slide->focus),
-            $marked && !empty($slide->cover_mobile) ? '--focus-mobile:' . $spot($slide->focus_mobile ?: '50 50') : '',
-        ]);
-        return ($styles ? ' style="' . implode(';', $styles) . '"' : '') . ($marked ? ' data-focus' : '') . ' data-fit="' . ($slide->fit ?? 'auto') . '"';
+        $focus = (string)($slide->focus ?? '');
+        // Com imagem própria, o celular só muda se ela tiver o próprio ponto; sem ela, a do computador leva o dela junto.
+        $mobile = empty($slide->cover_mobile) ? $focus : (string)($slide->focus_mobile ?? '');
+        $styles = array_filter([$style, $focus === '' ? '' : '--focus:' . $spot($focus), $mobile === '' ? '' : '--focus-mobile:' . $spot($mobile)]);
+        return ($styles ? ' style="' . implode(';', $styles) . '"' : '') . ($focus === '' ? '' : ' data-focus') . ($mobile === '' ? '' : ' data-focus-mobile') . ' data-fit="' . ($slide->fit ?? 'auto') . '"';
     }
 
     /** Quando entra a imagem do celular. Com altura escolhida, celular deitado usa a do computador, que é larga como ele. */
     public static function media(array $slides): string
     {
         return '(max-width:900px)' . (self::stage($slides) === '' ? '' : ' and (orientation:portrait)');
+    }
+
+    /** Altura do recorte da imagem. Com altura escolhida, a arte vai com a medida dela e quem recorta é a tela. */
+    public static function crop(array $slides, int $height): ?int
+    {
+        return self::stage($slides) === '' ? $height : null;
     }
 
     /** Ponto de foco digitado, "50 30", ou nulo. */

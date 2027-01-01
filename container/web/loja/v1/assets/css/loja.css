@@ -144,8 +144,20 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hero.hero[data-stage].is-level>.hero__slide{height:max(var(--stage),var(--level))!important}
 .hero[data-stage].hero>.hero__slide.is-free{height:auto!important}
 .hero .hero__slide.is-free{min-height:0!important;aspect-ratio:auto!important}
-.hero__slide[data-focus]{--spot:var(--focus,50% 50%)}
-.hero.hero .hero__slide[data-focus][data-focus] img{object-position:var(--spot)}
+/* Ponto de foco: o do computador e o do celular são separados; sem ele, vale o do layout. */
+@media(min-width:901px){
+    .hero__slide[data-focus]{--spot:var(--focus)}
+    .hero.hero .hero__slide[data-focus][data-focus] img{object-position:var(--focus)}
+}
+@media(max-width:900px){
+    .hero__slide[data-focus-mobile]{--spot:var(--focus-mobile)}
+    .hero.hero .hero__slide[data-focus-mobile][data-focus-mobile] img{object-position:var(--focus-mobile)}
+}
+@media(max-width:900px) and (orientation:landscape){
+    [data-stage] .hero__slide{--spot:50% 50%}
+    [data-stage] .hero__slide[data-focus]{--spot:var(--focus)}
+    .hero.hero[data-stage] .hero__slide[data-fit][data-fit] img{object-position:var(--spot)}
+}
 /* Onde o menu fica por cima da foto, --menu é a altura dele. */
 .hero.hero[data-stage] .hero__slide[data-fit=below] img{top:var(--menu,0px);height:calc(100% - var(--menu,0px))}
 /* No celular em pé, --foot é o espaço do texto embaixo, nos layouts em que ele fica sobre a foto. */
@@ -155,14 +167,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* Alguns layouts cortam a foto com regra mais forte; aqui a arte precisa aparecer inteira. */
 .is-level>.is-framed img{top:0!important;height:100%!important;object-fit:contain!important;object-position:var(--spot,50% 50%)!important}
 @media(max-width:900px){
-    .hero__slide[data-focus]{--spot:var(--focus-mobile,var(--focus,50% 50%))}
     /* Foto do tamanho do espaço, e não com altura própria, nos layouts em que ela fica acima ou abaixo do texto. */
     .hero--split[data-stage] .hero__slide:not(.hero__slide--whole){grid-template-rows:auto minmax(200px,1fr)}
     .hero--split[data-stage] .hero__slide .hero__picture{aspect-ratio:auto!important}
     .hero--split.hero[data-stage] .hero__slide--whole .hero__picture{position:absolute;inset:0}
     .hero--split[data-stage] .hero__slide .hero__picture img{position:absolute;inset:0;height:100%}
 }
-@media(max-width:900px) and (orientation:landscape){[data-stage] .hero__slide[data-focus]{--spot:var(--focus,50% 50%)}}
 .benefits{background:var(--paper)}
 .benefits .wrap{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:24px;padding-block:32px}
 .benefits .wrap>div{display:flex;align-items:center;gap:18px}
