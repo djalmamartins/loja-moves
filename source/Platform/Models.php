@@ -13,6 +13,7 @@ final class Models
         static $all = null;
         if ($all === null) {
             $all = [];
+            $brand = (require dirname(__DIR__, 2) . '/config/cms.php')['color'];
             foreach (glob(dirname(__DIR__, 2) . '/container/web/loja/layouts/*/layout.php') ?: [] as $file) {
                 $layout = (array)require $file;
                 $found = empty($layout['structure']) && !empty($layout['kit']) ? [basename(dirname($file)) => $layout] : [];
@@ -22,7 +23,7 @@ final class Models
                     $colors = $model['colors'] ?? $model['theme'] ?? [];
                     $all[$slug] = [
                         'cover' => $cover, 'name' => (string)$model['name'], 'group' => (string)($model['group'] ?? 'Outros'), 'uses' => (string)($model['uses'] ?? $model['segment'] ?? ''), 'words' => (string)($model['words'] ?? ''),
-                        'structure' => (string)$layout['name'], 'about' => (string)($layout['description'] ?? ''), 'color' => $colors['primary'] ?? '#1f64d6', 'accent' => $colors['accent'] ?? '#1f64d6',
+                        'structure' => (string)$layout['name'], 'about' => (string)($layout['description'] ?? ''), 'color' => $colors['primary'] ?? $brand, 'accent' => $colors['accent'] ?? $brand,
                         'categories' => array_map('strval', array_keys($model['kit']['categories'] ?? [])),
                     ];
                 }

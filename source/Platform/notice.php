@@ -17,7 +17,7 @@
 </head>
 <body>
 <main>
-    <img src="/container/cms/studio/v1/assets/images/moves/moveshop.svg" alt="Moveshop" width="48" height="48">
+    <img src="<?= htmlspecialchars((require dirname(__DIR__, 2) . '/config/cms.php')['icon']) ?>" alt="Moveshop" width="48" height="48">
     <h1><?= htmlspecialchars($title) ?></h1>
     <p><?= htmlspecialchars($text) ?></p>
 </main>

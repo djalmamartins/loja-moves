@@ -30,7 +30,7 @@ Para incluir uma tela, acrescente uma linha em `source/Support/PanelMenu.php`.
 
 ## Cores
 
-O painel tem fundo cinza-claro, cartões brancos e uma cor de destaque. As três cores ficam em `config/cms.php`: `panel_accent`, `panel_canvas` e `panel_menu`. Os outros tons são calculados a partir delas, no claro e no escuro. Verde, amarelo e vermelho ficam reservados para situação. As cores da loja não entram aqui.
+O painel tem fundo cinza-claro, cartões brancos e uma cor de destaque. Elas ficam em `config/cms.php`. O destaque é a cor da marca, `$color` no começo do arquivo: pinta também o ícone, o painel da Moves, o site de vendas e os e-mails da Moveshop. Trocar essa linha basta; as fotos do painel no site de vendas, em `container/central/assets/site/painel/`, são imagens e precisam ser refeitas. O fundo é `panel_canvas` e o menu, `panel_menu`. Os outros tons são calculados a partir delas, no claro e no escuro. Verde, amarelo e vermelho ficam reservados para situação. As cores da loja não entram aqui.
 
 ## Atendimento
 
