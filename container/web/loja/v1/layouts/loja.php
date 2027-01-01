@@ -51,6 +51,8 @@ $shared = compact('e', 'lines', 'link', 'menus', 'current', 'whatsapp', 'social'
 <?php if (!$bare && ($strip = Banners::shown('strip')[0] ?? null)) $this->insert('components/partials/banner', ['banner' => $strip]) ?>
 <?php $this->insert($bare ? 'components/partials/header-bare' : 'components/partials/header', $shared) ?>
 <?php if (!$bare && $menus['style'] === 'mega') $this->insert('components/partials/mega', $shared) ?>
+<?php if (!$bare): ?><script><?= file_get_contents(moves_container_path('web', CONF_VIEW_THEMES) . '/assets/js/menu.js') ?></script>
+<?php endif; ?>
 <main id="conteudo" tabindex="-1"><?= $this->section('content') ?></main>
 <?php $this->insert('components/partials/footer', $shared) ?>
 <div class="toast" role="status" aria-live="polite" hidden></div>

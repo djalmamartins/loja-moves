@@ -2,6 +2,8 @@
 
 Um layout troca as telas, as cores e as fontes da vitrine. Produtos, textos, menus, banners e página inicial continuam os mesmos.
 
+No computador, o menu do topo fica sempre em uma linha, em qualquer layout. Se os itens não cabem, os espaços apertam até 12 px, depois a letra diminui até 13 px. Se ainda não couber, os mesmos itens, na mesma ordem, ficam num painel aberto pelo botão de menu. Quem mede é `menu.js`. Com poucos itens, nada muda. Com o [menu grande](MENU-GRANDE.md), os links ao lado de Todas as categorias só apertam: se não couberem, continuam quebrando a linha.
+
 ## Usar
 
 1. Abra **Loja virtual, Layouts**.

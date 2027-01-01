@@ -85,6 +85,12 @@ b,strong{font-weight:500}
 @media(min-width:901px){
     .site-header.is-slim .wrap{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(64px,auto);gap:0 clamp(24px,3vw,56px);align-items:center;padding:0}
     .site-header.is-slim .menu{grid-column:2;grid-row:1;justify-content:flex-start;margin:0;gap:0 clamp(14px,1.6vw,30px)}
+    /* Itens demais para uma linha: o botão de menu entra antes do logo. */
+    .is-folded .menu-button{grid-column:1;grid-row:1;justify-self:start;margin-left:-6px}
+    .site-header.is-slim.is-folded .wrap{grid-template-columns:36px auto minmax(0,1fr) auto;column-gap:14px}
+    .is-slim.is-folded .site-logo{grid-column:2}
+    .is-slim.is-folded .site-header__actions{grid-column:4}
+    .is-folded .menu.menu .praia-menu__more{display:none}
 }
 
 /* Destaque de ponta a ponta: o texto ocupa um terço da foto, na posição escolhida */
