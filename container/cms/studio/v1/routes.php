@@ -190,6 +190,8 @@ foreach (["politicas" => "screen", "dados-pessoais" => "requests"] as $path => $
     $route->get("/{$path}", "Policies:{$action}");
     $route->post("/{$path}", "Policies:{$action}");
 }
+$route->get("/whatsapp", "WhatsApp:screen");
+$route->post("/whatsapp", "WhatsApp:screen");
 $route->get("/redes", "Networks:screen");
 $route->post("/redes", "Networks:screen");
 $route->get("/instagram/conectar", "Instagram:connect");

@@ -8,6 +8,7 @@ use Source\Core\Session;
 use Source\Core\View;
 use Source\Models\Auth;
 use Source\Models\User;
+use Source\Services\Shop\WhatsApp\Contacts as WhatsAppContacts;
 use Source\Support\Email;
 
 /** Conta do cliente. Usa a mesma tabela de usuários do Organic Code, com o papel "user". */
@@ -74,6 +75,7 @@ final class Customers
             Returns::forget((int)$user->id, $user->email);
             $phone = (string)preg_replace('/\D/', '', (string)$user->phone_cell);
             Db::run("DELETE FROM shop_ai_chats WHERE contact IN (:e, :p, :c) AND contact<>''", ['e' => $user->email, 'p' => $phone, 'c' => $phone === '' ? '' : "55{$phone}"]);
+            WhatsAppContacts::forget((int)$user->id, (string)$user->phone_cell);
             foreach (['shop_carts WHERE email=:e', 'shop_stock_alerts WHERE email=:e', 'mail_queue WHERE recipient_email=:e'] as $rest) {
                 Db::run("DELETE FROM {$rest}", ['e' => $user->email]);
             }

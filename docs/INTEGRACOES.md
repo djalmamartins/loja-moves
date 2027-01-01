@@ -75,6 +75,10 @@ No pedido pago, **Preparar etiqueta** mostra o preço sem gastar nada. **Comprar
 
 Webhooks não chegam em `loja.lab`, que só existe na sua máquina. Para testá-los, use um endereço público com HTTPS.
 
+## WhatsApp
+
+Avisos automáticos pela API oficial da Meta, simulados até serem ligados no servidor e na loja. Ver [WHATSAPP.md](WHATSAPP.md).
+
 ## CNPJ com letras
 
 Desde julho de 2026 um CNPJ novo pode ter letras nas 12 primeiras posições. Os dois últimos são sempre números, e os CNPJs antigos não mudam ([Receita Federal](https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/cnpj/cnpj-alfanumerico.pdf)). A loja aceita os dois e envia sem pontos, com letras maiúsculas.

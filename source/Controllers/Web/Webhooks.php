@@ -11,6 +11,8 @@ use Source\Services\Shop\Payment\AsaasGateway;
 use Source\Services\Shop\Payment\MercadoPagoGateway;
 use Source\Services\Shop\RateLimit;
 use Source\Services\Shop\Secrets;
+use Source\Services\Shop\WhatsApp\Meta;
+use Source\Services\Shop\WhatsApp\Notices;
 
 /**
  * Avisos dos provedores. Nunca confiam no conteúdo recebido: só registram que
@@ -71,9 +73,34 @@ class Webhooks
         http_response_code(200);
     }
 
-    private function raw(): string
+    /** A Meta confere o endereço uma vez, ao conectar. */
+    public function whatsappCheck(): void
     {
-        return (string)file_get_contents('php://input', false, null, 0, 65536);
+        $given = static fn(string $name): string => is_string($_GET[$name] ?? null) ? $_GET[$name] : '';
+        // O PHP troca o ponto por sublinhado ao ler ?hub.challenge=.
+        if ($given('hub_mode') !== 'subscribe' || !hash_equals(Meta::verifyToken(), $given('hub_verify_token'))) {
+            http_response_code(403);
+            return;
+        }
+        header('Content-Type: text/plain; charset=utf-8');
+        echo $given('hub_challenge');
+    }
+
+    /** Assinado com a chave do aplicativo. Traz a entrega dos avisos e as respostas de quem quer parar. */
+    public function whatsapp(): void
+    {
+        $raw = $this->raw(3145728);
+        if (!Meta::validSignature($raw, (string)($_SERVER['HTTP_X_HUB_SIGNATURE_256'] ?? ''))) {
+            http_response_code(401);
+            return;
+        }
+        Notices::receive((array)json_decode($raw, true));
+        http_response_code(200);
+    }
+
+    private function raw(int $limit = 65536): string
+    {
+        return (string)file_get_contents('php://input', false, null, 0, $limit);
     }
 
     private function body(): array

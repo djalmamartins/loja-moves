@@ -14,7 +14,7 @@ O menu lateral é separado em **Gestão**, **Canais de venda** e **Geral**, e s�
 | Produtos | Produtos, Categorias, Marcas, Sugestão de tamanho, Etiquetas de produto, Saída avulsa, Avaliações |
 | Clientes | Clientes, Atacado |
 | Promoções | Promoções, Ofertas com data, Metas e brindes, Cupons, Regras de venda |
-| Marketing | Redes e anúncios, Carrinhos e avisos, Roleta de descontos, Contatos, Campanhas de e-mail, Textos dos e-mails |
+| Marketing | Redes e anúncios, Carrinhos e avisos, Avisos no WhatsApp, Roleta de descontos, Contatos, Campanhas de e-mail, Textos dos e-mails |
 | Loja virtual | Visual da loja, Visual do checkout, Banners, Página inicial, Menus, Páginas internas, Notícias, Perguntas frequentes, Imagens |
 | Marketplaces | Mercado Livre, Shopee e TikTok Shop |
 | Pagamentos | abre direto |

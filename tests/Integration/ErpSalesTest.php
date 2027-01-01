@@ -15,6 +15,7 @@ use Source\Services\Shop\Returns;
 use Source\Services\Shop\Secrets;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Store;
+use Source\Services\Shop\WhatsApp\Notices as WhatsAppNotices;
 
 /** Shopee e TikTok Shop pelo Bling. O Bling daqui é simulado: nenhum destes testes prova uma conta real. */
 final class ErpSalesTest extends ShopTestCase
@@ -179,7 +180,12 @@ final class ErpSalesTest extends ShopTestCase
         self::assertSame([700], array_keys($this->orders));
         // Nada nosso chega a quem comprou no canal.
         self::assertSame([null, null, null], [$order->customer_email, $order->customer_phone, $order->customer_document]);
+        foreach (WhatsAppNotices::SWITCHES as $moment) {
+            Store::set("whatsapp.{$moment}.enabled", '1');
+        }
         Orders::transition((int)$order->id, 'shipped');
+        WhatsAppNotices::sweep();
+        self::assertSame(0, (int)Db::value('SELECT COUNT(*) FROM shop_whatsapp_notices'));
         self::assertSame(0, (int)Db::value('SELECT COUNT(*) FROM mail_queue'));
         self::assertSame(0, (int)Db::value('SELECT COUNT(*) FROM shop_payments'));
     }

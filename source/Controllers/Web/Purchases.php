@@ -21,6 +21,7 @@ use Source\Services\Shop\Reviews;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Tracking;
 use Source\Services\Shop\Vouchers;
+use Source\Services\Shop\WhatsApp\Contacts as WhatsAppContacts;
 
 /** Página do pedido. O endereço tem uma chave aleatória, então funciona sem conta. */
 class Purchases extends Base
@@ -44,6 +45,16 @@ class Purchases extends Base
             'qrcode' => $order->status === 'pending' && $payment?->status === 'pending' && $payment->pix_code ? self::qrcode($payment->pix_code) : null,
             'canRegister' => $order->customer_email && $order->customer_document && !$this->customer() && !$order->user_id && !Db::value('SELECT 1 FROM users WHERE email=:e OR document=:d', ['e' => $order->customer_email, 'd' => $order->customer_document]),
         ]);
+    }
+
+    /** Quem tem o endereço do pedido pode parar os avisos dele. */
+    public function silence(array $data): void
+    {
+        $this->submit($data, static function () use ($data): array {
+            $order = Orders::byToken((string)$data['token']) ?? throw new ShopException('Pedido não encontrado.');
+            WhatsAppContacts::leaveOrder($order);
+            return ['reload' => true];
+        });
     }
 
     /** Arquivo da nota fiscal, para quem tem o endereço do pedido. */

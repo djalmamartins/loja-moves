@@ -53,6 +53,7 @@ final class PanelMenu
         'marketing' => ['label' => 'Marketing', 'icon' => 'megaphone-outline', 'section' => 'Gestão', 'items' => [
             ['loja-redes', '/painel/loja/redes', 'Redes e anúncios', 'shop.social'],
             ['loja-carrinhos', '/painel/loja/carrinhos', 'Carrinhos e avisos', 'shop.marketing'],
+            ['loja-whatsapp', '/painel/loja/whatsapp', 'Avisos no WhatsApp', 'shop.marketing'],
             ['loja-roletas', '/painel/loja/roletas', 'Roleta de descontos', 'shop.marketing'],
             ['loja-novidades', '/painel/loja/novidades', 'Contatos', 'shop.marketing'],
             ['loja-campanhas', '/painel/loja/campanhas', 'Campanhas de e-mail', 'shop.marketing'],
