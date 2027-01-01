@@ -1,5 +1,5 @@
 <?php
-/** A roleta ou o presente: formulário, regras e lugar do resultado. Usado no pop-up, na página de captação e na prévia do painel. */
+/** A roleta ou o cupom igual para todos: formulário, regras e lugar do resultado. Usado no pop-up, na página de captação e na prévia do painel. */
 use Source\Services\Shop\Contacts;
 use Source\Services\Shop\Wheels;
 use Source\Services\Shop\WheelSpin;
@@ -20,7 +20,7 @@ $id = 'roleta-' . (int)$wheel->id;
                 <button class="button button--big"><?= $e($s->button) ?></button>
                 <p class="field-error" data-wheel-error role="alert"></p>
             </form>
-            <p class="wheel__small">Usamos seu e-mail para guardar o prêmio. <a href="<?= url('/p/privacidade') ?>" target="_blank">Privacidade</a></p>
+            <p class="wheel__small">Usamos seu e-mail para guardar o cupom. <a href="<?= url('/p/privacidade') ?>" target="_blank">Privacidade</a></p>
             <details class="wheel__rules"><summary><?= $draw ? 'Regras e chances' : 'Regras' ?></summary><ul><?php foreach (Wheels::rules($wheel, $odds) as $rule): ?><li><?= $e($rule) ?></li><?php endforeach; ?></ul>
                 <dl><?php foreach ($odds as $prize): ?><dt><?= $e($prize->label) ?><small><?= $e(Wheels::terms($prize)) ?></small></dt><dd><?= $draw ? Wheels::chance((int)$prize->chance) : '' ?></dd><?php endforeach; ?></dl></details></div>
         <div class="wheel__result" data-wheel-result tabindex="-1" hidden><p class="wheel__said" data-wheel-said></p><h2 data-wheel-label></h2><p data-wheel-terms></p>

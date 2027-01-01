@@ -70,15 +70,34 @@ final class WheelTest extends ShopTestCase
         $wheel = Wheels::find(Wheels::create('Roleta', 'draw'));
         self::assertSame('off', $wheel->state);
         self::assertNull(Wheels::popup('/'));
-        $this->refused('autorização', static fn() => Wheels::turn($wheel, true));
+        $this->refused('advogado', static fn() => Wheels::turn($wheel, true));
         $this->refused('somam 60%', static fn() => self::wheel([self::prize('10%', 'percent', '10', '50'), self::prize('Nada', 'none', '', '10')]));
         $this->refused('maior que zero', static fn() => self::wheel([self::prize('90%', 'percent', '90', '0'), self::prize('Nada', 'none', '', '100')]));
-        $this->refused('pelo menos um prêmio', static fn() => self::wheel([self::prize('A', 'none', '', '50'), self::prize('B', 'none', '', '50')]));
+        $this->refused('pelo menos um cupom', static fn() => self::wheel([self::prize('A', 'none', '', '50'), self::prize('B', 'none', '', '50')]));
         // No ar, uma edição ruim não entra.
         $live = self::wheel([self::prize('10%', 'percent', '10', '50'), self::prize('Nada', 'none', '', '50')]);
         [$next, $rows] = Wheels::read($live, ['title' => 'Gire', 'button' => 'Girar', 'checked' => '1', 'prizes' => [self::prize('10%', 'percent', '10', '40')]], [null, null]);
         $this->refused('não pode ser salva', static fn() => Wheels::save($next, $rows));
         self::assertCount(2, Wheels::prizes((int)$live->id));
+    }
+
+    public function testStartsWithCouponsOnlyAndDemoNeedsNoConfirmation(): void
+    {
+        $wheel = Wheels::find(Wheels::create('Roleta', 'draw'));
+        $prizes = Wheels::prizes((int)$wheel->id);
+        self::assertSame([], array_diff(array_column($prizes, 'kind'), ['percent', 'fixed', 'free_shipping']));
+        self::assertSame(10000, array_sum(array_column($prizes, 'chance')));
+        self::assertStringContainsString('Todo giro dá um cupom. O desconto varia', implode(' ', Wheels::rules($wheel, WheelSpin::odds($wheel))));
+        try {
+            Wheels::demo(true);
+            Wheels::turn($wheel, true);
+            self::assertSame('running', Wheels::find((int)$wheel->id)->state);
+        } finally {
+            Wheels::demo(null);
+        }
+        // A mesma loja, publicada: sai do ar até alguém confirmar.
+        self::assertSame('off', Wheels::find((int)$wheel->id)->state);
+        $this->refused('não está no ar', static fn() => self::play($wheel, 'ana@example.com'));
     }
 
     public function testDrawFollowsTheChancesShown(): void

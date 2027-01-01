@@ -44,7 +44,7 @@ final class PanelMenu
         'marketing' => ['label' => 'Marketing', 'icon' => 'megaphone-outline', 'section' => 'Gestão', 'items' => [
             ['loja-redes', '/painel/loja/redes', 'Redes e anúncios', 'shop.social'],
             ['loja-carrinhos', '/painel/loja/carrinhos', 'Carrinhos e avisos', 'shop.marketing'],
-            ['loja-roletas', '/painel/loja/roletas', 'Roleta e presentes', 'shop.marketing'],
+            ['loja-roletas', '/painel/loja/roletas', 'Roleta de descontos', 'shop.marketing'],
             ['loja-novidades', '/painel/loja/novidades', 'Contatos', 'shop.marketing'],
             ['loja-emails', '/painel/loja/emails', 'Textos dos e-mails', 'shop.marketing'],
         ]],

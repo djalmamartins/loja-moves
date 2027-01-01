@@ -67,7 +67,7 @@ final class WheelSpin
             if (self::mine($wheelId) || Db::value('SELECT 1 FROM shop_wheel_spins WHERE wheel_id=:w AND person_hash=:p' . self::window($wheel) . ' LIMIT 1', ['w' => $wheelId, 'p' => $person])) {
                 throw new ShopException($wheel->settings->repeat ? 'Você já participou. ' . Wheels::REPEATS[$wheel->settings->repeat] . ' por pessoa.' : 'Você já participou. É uma vez por pessoa.');
             }
-            $odds = self::odds($wheel) ?: throw new ShopException('Os prêmios acabaram. Obrigado pelo interesse!');
+            $odds = self::odds($wheel) ?: throw new ShopException('Os cupons acabaram. Obrigado pelo interesse!');
             $prize = self::draw($odds);
             $code = $prize->kind === 'none' ? null : self::coupon($wheel, $prize, $email);
             Db::run('UPDATE shop_wheel_prizes SET won=won+1 WHERE id=:id', ['id' => $prize->id]);
@@ -145,7 +145,7 @@ final class WheelSpin
     public static function claim(object $coupon, string $email, ?string $document): void
     {
         if (mb_strtolower(trim($email)) !== $coupon->email) {
-            throw new ShopException('Este cupom só vale para o e-mail que ganhou o prêmio. Use o mesmo e-mail na compra.');
+            throw new ShopException('Este cupom só vale para o e-mail que ganhou o desconto. Use o mesmo e-mail na compra.');
         }
         // Dois pedidos ao mesmo tempo com o mesmo CPF esperam um pelo outro.
         $wheel = Wheels::find((int)$coupon->wheel_id, true);
@@ -153,7 +153,7 @@ final class WheelSpin
             "SELECT 1 FROM shop_orders o JOIN shop_coupons k ON k.code=o.coupon_code WHERE k.wheel_id=:w AND o.customer_document=:d AND o.status NOT IN ('cancelled','refunded')" . self::window($wheel, 'o.') . ' LIMIT 1',
             ['w' => $wheel->id, 'd' => $document]
         )) {
-            throw new ShopException('Este CPF já usou um prêmio desta promoção.');
+            throw new ShopException('Este CPF já usou um cupom desta promoção.');
         }
     }
 

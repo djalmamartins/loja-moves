@@ -1,5 +1,5 @@
 <?php
-/** Uma fatia da roleta, ou o presente. $i, $prize (null na linha nova), $mode e $variants vêm de quem inclui. */
+/** Uma fatia da roleta, ou o cupom igual para todos. $i, $prize (null na linha nova), $mode e $variants vêm de quem inclui. */
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Promotions;
@@ -16,7 +16,7 @@ $kinds = $mode === 'same' ? array_diff_key(Wheels::KINDS, ['none' => 1, 'gift' =
     <input type="hidden" name="<?= $name ?>[id]" value="<?= (int)($prize->id ?? 0) ?>">
     <?php if ($mode === 'draw'): ?><label class="studio-field studio-label wheel-prize__color">Cor<input type="color" name="<?= $name ?>[color]" value="<?= $e($prize->color ?? '#1f3a5f') ?>"></label><?php endif; ?>
     <label class="studio-field studio-label wheel-prize__label">Texto<input class="studio-input" name="<?= $name ?>[label]" maxlength="28" value="<?= $e($prize->label ?? '') ?>" placeholder="10% de desconto"></label>
-    <label class="studio-field studio-label wheel-prize__kind">Prêmio<select class="studio-select" name="<?= $name ?>[kind]" data-prize-kind><?php foreach ($kinds as $key => $label): ?><option value="<?= $key ?>" <?= $kind === $key ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></label>
+    <label class="studio-field studio-label wheel-prize__kind">Tipo<select class="studio-select" name="<?= $name ?>[kind]" data-prize-kind><?php foreach ($kinds as $key => $label): ?><option value="<?= $key ?>" <?= $kind === $key ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></label>
     <label class="studio-field studio-label wheel-prize__value">Desconto<input class="studio-input" name="<?= $name ?>[value]" inputmode="decimal" value="<?= $e($value) ?>" placeholder="10"></label>
     <?php if ($mode === 'draw'): ?><label class="studio-field studio-label wheel-prize__gift">Produto<select class="studio-select" name="<?= $name ?>[variant_id]"><option value="">Escolha</option><?php foreach ($variants as $variant): ?><option value="<?= $variant->id ?>" <?= (int)($prize->variant_id ?? 0) === (int)$variant->id ? 'selected' : '' ?>><?= $e(implode(' · ', array_filter([$variant->name, Catalog::optionsLabel($variant->options_json)]))) ?></option><?php endforeach; ?></select></label>
     <label class="studio-field studio-label wheel-prize__chance">Chance (%)<input class="studio-input" name="<?= $name ?>[chance]" inputmode="decimal" value="<?= $e($prize ? rtrim(Wheels::chance((int)$prize->chance), '%') : '') ?>" placeholder="10" data-prize-chance></label>
