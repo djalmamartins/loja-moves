@@ -9,6 +9,8 @@ final class WheelSpin
 {
     /** Sem 0, O, 1, I e L, que se confundem ao digitar. */
     private const LETTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+    /** Onde o texto da fatia começa, contado do centro. A roleta tem raio 200 e a ponta do ponteiro chega a 172. */
+    public const TEXT = 162;
     /** Muita gente divide o mesmo endereço no celular, então o limite por conexão é folgado. */
     private const PER_CONNECTION = 20;
 
@@ -192,9 +194,15 @@ final class WheelSpin
         return array_map(static function (object $prize, int $n) use ($step, $point): array {
             $lines = explode("\n", wordwrap($prize->label, 14, "\n"));
             $longest = max(array_map('mb_strlen', $lines));
+            // O texto começa depois da ponta do ponteiro e diminui até caber no comprimento e na largura da fatia, que é menor perto do centro.
+            $size = min(17, 112 / ($longest * .56));
+            $room = static fn(float $size): float => 2 * (self::TEXT - $longest * .56 * $size) * tan(deg2rad(min(80, $step / 2)));
+            while ($size > 8 && count($lines) * $size * 1.12 > $room($size)) {
+                $size -= .5;
+            }
             [$r, $g, $b] = sscanf($prize->color, '#%2x%2x%2x');
             return [
-                'id' => (int)$prize->id, 'color' => $prize->color, 'ink' => $r * .299 + $g * .587 + $b * .114 > 150 ? '#14161a' : '#ffffff', 'angle' => $step * ($n + .5), 'lines' => $lines, 'size' => round(min(17, 112 / ($longest * .56)), 1),
+                'id' => (int)$prize->id, 'color' => $prize->color, 'ink' => $r * .299 + $g * .587 + $b * .114 > 150 ? '#14161a' : '#ffffff', 'angle' => $step * ($n + .5), 'lines' => $lines, 'size' => round($size, 1),
                 'path' => $step >= 360 ? 'M200 8a192 192 0 1 1 0 384a192 192 0 1 1 0-384z' : 'M200 200L' . $point($step * $n) . 'A192 192 0 ' . ($step > 180 ? 1 : 0) . ' 1 ' . $point($step * ($n + 1)) . 'z',
             ];
         }, $odds, array_keys($odds));
