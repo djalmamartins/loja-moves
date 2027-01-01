@@ -29,12 +29,10 @@ $variation = $previousPages > 0 ? (($currentPages - $previousPages) / $previousP
 <div class="studio-report-grid">
     <section class="studio-panel studio-report-traffic">
         <header><div><small>TRÁFEGO</small><h2>Visualizações por dia</h2><p>Evolução das páginas acessadas no período.</p></div><span>30 registros</span></header>
-        <div class="studio-report-chart" aria-label="Gráfico de visualizações diárias">
-            <?php if (!$days): ?><div class="studio-empty">Ainda não há dados de acesso.</div><?php endif; ?>
-            <?php foreach ($days as $day): $height=max(4,((int)$day->pages/$maxPages)*100); ?>
-                <div title="<?= date_fmt($day->created_at,'d/m/Y') ?>: <?= (int)$day->pages ?> visualizações"><b><?= (int)$day->pages ?></b><span style="height:<?= $height ?>%"></span><small><?= date_fmt($day->created_at,'d/m') ?></small></div>
-            <?php endforeach; ?>
-        </div>
+        <div class="studio-report-plot"><?php if (!$days): ?><div class="studio-empty">Ainda não há dados de acesso.</div><?php else: $peak = null; $name = static fn(object $day): string => date_fmt($day->created_at, 'd/m'); $said = static fn(object $day): string => number_format((int)$day->pages, 0, ',', '.') . ((int)$day->pages === 1 ? ' visualização' : ' visualizações'); ?>
+            <div class="loja-chart"><?php $at = 0; foreach ($days as $day): $top = $peak === null && (int)$day->pages === (int)$maxPages; if ($top) $peak = $day; ?><button type="button" class="<?= $top ? 'peak' : '' ?>" style="--v:<?= round((int)$day->pages / max(1, $maxPages) * 100, 1) ?>%;--x:<?= round(($at++ + .5) / count($days), 4) ?>" aria-label="<?= $name($day) ?>: <?= $said($day) ?>"><i></i><b><?= $name($day) ?> · <?= $said($day) ?></b></button><?php endforeach; ?></div>
+            <div class="loja-axis"><span><?= $name($days[array_key_first($days)]) ?></span><span><?= $name($days[array_key_last($days)]) ?></span></div>
+        <?php endif; ?></div>
         <footer><div><span>Maior volume</span><strong><?= number_format($maxPages,0,',','.') ?></strong></div><div><span>Média diária</span><strong><?= number_format(count($days) ? $totalPages/count($days) : 0,1,',','.') ?></strong></div><div><span>Total do período</span><strong><?= number_format($totalPages,0,',','.') ?></strong></div></footer>
     </section>
     <section class="studio-panel studio-report-online">

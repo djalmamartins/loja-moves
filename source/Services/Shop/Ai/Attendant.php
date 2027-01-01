@@ -7,6 +7,7 @@ namespace Source\Services\Shop\Ai;
 use Source\Models\Auth;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Db;
+use Source\Services\Shop\Freight;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Networks;
 use Source\Services\Shop\Pricing;
@@ -188,11 +189,11 @@ final class Attendant
     {
         $plain = static fn(?string $html): string => trim((string)preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace('<', ' <', (string)$html)), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
         $parts = [];
-        if ($free = Money::parse(Store::setting('shipping.free_over'))) {
+        if ($free = Freight::freeOver()) {
             $parts[] = 'Frete grátis em compras a partir de ' . Money::format($free) . ', na entrega mais barata.';
         }
-        if (($pix = Pricing::percent(Store::setting('payment.pix.discount'))) > 0) {
-            $parts[] = 'Pagando no Pix: ' . rtrim(rtrim(number_format($pix, 1, ',', ''), '0'), ',') . '% de desconto.';
+        if (($pix = Pricing::pixPercent()) > 0) {
+            $parts[] = 'Pagando no Pix: ' . rtrim(rtrim(number_format($pix, 1, ',', ''), '0'), ',') . '% de desconto nos produtos que participam das promoções. O valor final aparece no carrinho.';
         }
         if ($names = array_column(Catalog::categories(), 'name')) {
             $parts[] = 'Categorias: ' . implode(', ', $names) . '.';

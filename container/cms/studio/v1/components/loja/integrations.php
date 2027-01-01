@@ -34,7 +34,8 @@ $secret = static fn(string $name, string $label): string => '<label class="studi
     <div class="studio-fields-three"><?= $text('payment.pix.key', 'Chave Pix') ?><?= $text('payment.pix.name', 'Nome de quem recebe') ?><?= $text('payment.pix.city', 'Cidade') ?></div>
     <?php if (CONF_APP_ENV !== 'production') echo $check('payment.demo.enabled', 'Pagamento de demonstração (nunca aparece em produção)'); ?>
     <div class="studio-fields-three"><?= $text('payment.pix.discount', 'Desconto no Pix (%)', 'Vazio desliga') ?><?= $text('order.pending_hours', 'Horas para pagar antes de cancelar') ?></div>
-    <p class="loja-help">O desconto no Pix vale sobre os produtos, depois das promoções e do cupom. O frete não entra.</p><div><button class="studio-btn primary">Salvar pagamento</button></div></form></section>
+    <?= $check('payment.pix.promo_only.enabled', 'Tirar o desconto no Pix das categorias e dos produtos que não participam de promoções') ?>
+    <p class="loja-help">O desconto no Pix vale sobre os produtos, depois das promoções e do cupom. O frete não entra. Por ser do meio de pagamento, ele vale também para o que está fora das promoções, a não ser que você marque a opção acima.</p><div><button class="studio-btn primary">Salvar pagamento</button></div></form></section>
 <?php elseif ($screen === 'entregas'): ?><section class="studio-panel" id="entrega"><header class="studio-panel-header"><h2 class="studio-panel-title">Entrega</h2></header><form class="loja-gap" method="post" action="<?= $post ?>"><?= csrf_input() ?><input type="hidden" name="action" value="entrega">
     <?= $check('shipping.melhorenvio.enabled', 'Melhor Envio: Jadlog, Correios e outras transportadoras') ?>
     <div class="studio-fields-three"><?= $secret('melhorenvio_token', 'Token') ?><?= $text('shipping.origin_zipcode', 'CEP de origem') ?><?= $text('store.document', 'CNPJ ou CPF do remetente') ?></div>
