@@ -27,7 +27,7 @@ final class HomePage
         'video' => ['Reels e vídeos', 'Os vídeos em pé da tela Reels, ou vídeos do YouTube, do Vimeo e arquivos .mp4, cada um com o produto que aparece nele.', 'play-circle-outline', 0],
         'testimonials' => ['Depoimentos', 'O que os clientes disseram, das avaliações da loja ou escrito por você.', 'chatbubbles-outline', 0],
         'news' => ['Notícias', 'Os últimos textos publicados no blog.', 'newspaper-outline', 0],
-        'capture' => ['Cadastro de contatos', 'Pede o e-mail do cliente, com ou sem roleta de prêmios.', 'mail-outline', 1],
+        'capture' => ['Cadastro de contatos', 'Pede o e-mail do cliente, com ou sem cupom na hora.', 'mail-outline', 1],
         'gallery' => ['Instagram e fotos', 'O arroba da loja com as últimas publicações, ou com até seis fotos escolhidas por você.', 'images-outline', 0],
     ];
     /** Só um dos dois abre cada página: os banners da loja são da inicial; a capa, de uma landing page. */
@@ -314,7 +314,7 @@ final class HomePage
             } elseif ($section['type'] === 'capture' && $section['wheel']) {
                 $wheel = Wheels::find($section['wheel']);
                 if (!$wheel || $wheel->state === 'off' || $wheel->state === 'ended') {
-                    $problems[] = "em {$name}, " . ($wheel ? "ligue \"{$wheel->name}\" em Marketing, Roleta e presentes, ou escolha outra opção." : 'a roleta escolhida não existe mais.');
+                    $problems[] = "em {$name}, " . ($wheel ? "ligue \"{$wheel->name}\" em Marketing, Roleta de descontos, ou escolha outra opção." : 'a roleta escolhida não existe mais.');
                 }
             } elseif ($section['type'] === 'capture' && $section['title'] === '') {
                 $problems[] = "em {$name}, escreva o título.";

@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace Source\Services\Shop;
 
 /**
- * Roletas de prêmios e presentes de boas-vindas, como o lojista monta. O giro fica em WheelSpin.
+ * Roletas de cupons e cupons de boas-vindas, como o lojista monta. O giro fica em WheelSpin.
  *
  * "draw" sorteia entre as fatias; "same" dá o mesmo cupom a todos, sem sorte envolvida. Os dois pedem o
  * e-mail antes. Cada prêmio vira um cupom de uso único, preso ao e-mail de quem ganhou.
  */
 final class Wheels
 {
-    public const MODES = ['draw' => 'Roleta com sorteio', 'same' => 'Presente igual para todos'];
-    public const KINDS = ['percent' => 'Desconto %', 'fixed' => 'Desconto R$', 'free_shipping' => 'Frete grátis', 'gift' => 'Brinde', 'none' => 'Sem prêmio'];
+    public const MODES = ['draw' => 'Roleta de cupons', 'same' => 'Cupom igual para todos'];
+    public const KINDS = ['percent' => 'Desconto %', 'fixed' => 'Desconto R$', 'free_shipping' => 'Frete grátis', 'gift' => 'Brinde', 'none' => 'Sem desconto'];
     public const TRIGGERS = ['time' => 'Depois de alguns segundos', 'scroll' => 'Depois de rolar metade da página', 'exit' => 'Ao levar o mouse para fora da página', 'button' => 'Só por um botão no canto'];
     public const PLACES = ['all' => 'Páginas de produtos e conteúdo', 'home' => 'Só na página inicial', 'shop' => 'Só em produtos e categorias'];
     public const REPEATS = [0 => 'Uma vez só', 7 => 'Uma vez a cada 7 dias', 30 => 'Uma vez a cada 30 dias', 90 => 'Uma vez a cada 90 dias'];
@@ -45,7 +45,27 @@ final class Wheels
     {
         $row->settings = (object)(array_intersect_key(json_decode((string)$row->settings, true) ?: [], self::DEFAULTS) + self::DEFAULTS);
         $row->state = Campaigns::state($row);
+        // Uma roleta de demonstração não entra no ar sozinha quando a loja passa a ser de verdade.
+        if (in_array($row->state, ['running', 'waiting'], true) && !self::cleared($row)) {
+            $row->state = 'off';
+        }
         return $row;
+    }
+
+    /** Instalação de desenvolvimento e demonstração. Uma loja publicada usa APP_ENV=production, que também é o que vale sem essa linha. */
+    public static function demo(?bool $pretend = null): bool
+    {
+        static $forced = null;
+        if (func_num_args()) {
+            $forced = $pretend;
+        }
+        return $forced ?? CONF_APP_ENV === 'local';
+    }
+
+    /** O valor que sai ao acaso foi conferido, ou não precisa ser. */
+    private static function cleared(object $wheel): bool
+    {
+        return $wheel->mode === 'same' || $wheel->settings->checked || $wheel->settings->permit !== '' || self::demo();
     }
 
     /** @return list<object> */
@@ -78,8 +98,8 @@ final class Wheels
         $theme = Store::profile('brand.theme', []);
         $colors = [$theme['primary'] ?? '#1f3a5f', $theme['accent'] ?? '#ffb020'];
         $start = $mode === 'same' ? [['10% de desconto', 'percent', '10.00', 10000]]
-            : [['5% de desconto', 'percent', '5.00', 3000], ['Não foi desta vez', 'none', '0.00', 2000], ['10% de desconto', 'percent', '10.00', 1500], ['Frete grátis', 'free_shipping', '0.00', 1000], ['Tente na próxima', 'none', '0.00', 2000], ['15% de desconto', 'percent', '15.00', 500]];
-        $texts = $mode === 'same' ? ['title' => 'Um presente para a sua compra', 'text' => 'Deixe seu e-mail e receba o cupom na hora.', 'button' => 'Quero meu cupom'] : ['title' => 'Gire e ganhe', 'text' => 'Deixe seu e-mail e descubra o seu prêmio.', 'button' => 'Girar'];
+            : [['5% de desconto', 'percent', '5.00', 3500], ['10% de desconto', 'percent', '10.00', 2000], ['7% de desconto', 'percent', '7.00', 1500], ['Frete grátis', 'free_shipping', '0.00', 1500], ['12% de desconto', 'percent', '12.00', 1000], ['15% de desconto', 'percent', '15.00', 500]];
+        $texts = $mode === 'same' ? ['title' => 'Um cupom para a sua compra', 'text' => 'Deixe seu e-mail e receba o cupom na hora.', 'button' => 'Quero meu cupom'] : ['title' => 'Gire e ganhe desconto', 'text' => 'Todo giro vale um cupom. Deixe seu e-mail e descubra o seu.', 'button' => 'Girar'];
         return Db::transaction(static function () use ($name, $mode, $start, $texts, $colors): int {
             $id = Db::insert('shop_wheels', ['name' => $name, 'mode' => $mode, 'settings' => self::encode($texts + self::DEFAULTS), 'updated_at' => date('Y-m-d H:i:s')]);
             foreach ($start as $n => [$label, $kind, $value, $chance]) {
@@ -184,7 +204,7 @@ final class Wheels
             $problems[] = 'escreva o título e o texto do botão.';
         }
         foreach ($prizes as $n => $prize) {
-            $which = $wheel->mode === 'same' ? 'o presente' : 'a fatia ' . ($n + 1);
+            $which = $wheel->mode === 'same' ? 'o cupom' : 'a fatia ' . ($n + 1);
             if ($prize->label === '') {
                 $problems[] = "escreva o texto d{$which}.";
             }
@@ -198,12 +218,12 @@ final class Wheels
                 $problems[] = "escolha o produto d{$which}.";
             }
             if ((int)$prize->chance < 1) {
-                $problems[] = "dê uma chance maior que zero para {$which}. Mostrar um prêmio que ninguém pode ganhar engana o cliente.";
+                $problems[] = "dê uma chance maior que zero para {$which}. Mostrar um desconto que nunca sai engana o cliente.";
             }
         }
         if ($wheel->mode === 'same') {
             if (!$prizes || in_array($prizes[0]->kind, ['none', 'gift'], true)) {
-                $problems[] = 'escolha um desconto ou frete grátis. O presente precisa valer para todos, sem depender de estoque.';
+                $problems[] = 'escolha um desconto ou frete grátis. O cupom precisa valer para todos, sem depender de estoque.';
             }
             return $problems;
         }
@@ -211,14 +231,14 @@ final class Wheels
             $problems[] = 'monte pelo menos duas fatias.';
         }
         if (!array_filter($prizes, static fn(object $p): bool => $p->kind !== 'none')) {
-            $problems[] = 'inclua pelo menos um prêmio.';
+            $problems[] = 'inclua pelo menos um cupom.';
         }
         $sum = array_sum(array_map(static fn(object $p): int => (int)$p->chance, $prizes));
         if ($sum !== 10000) {
             $problems[] = 'as chances somam ' . self::chance($sum) . '. Precisam somar 100%.';
         }
-        if ($wheel->settings->permit === '' && !$wheel->settings->checked) {
-            $problems[] = 'informe o número da autorização do Ministério da Fazenda ou marque que você já conferiu essa parte com um advogado.';
+        if (!self::cleared($wheel)) {
+            $problems[] = 'confirme em Regras que um advogado já conferiu a roleta. O valor do cupom sai ao acaso, e esse ponto precisa ser visto antes.';
         }
         return $problems;
     }
@@ -238,8 +258,14 @@ final class Wheels
                 $said[] = "{$name} pode cobrir metade da compra ou mais. Peça uma compra mínima maior.";
             }
             if ($prize->kind === 'gift' && $prize->variant_id && WheelSpin::giftsLeft((int)$prize->variant_id) < 1) {
-                $said[] = "{$name} está sem estoque livre e não vai ser sorteado.";
+                $said[] = "{$name} está sem estoque livre e não vai sair.";
             }
+        }
+        if ($wheel->mode === 'draw' && array_filter($prizes, static fn(object $p): bool => in_array($p->kind, ['gift', 'none'], true))) {
+            $said[] = 'Com brinde ou fatia sem desconto, a roleta fica mais parecida com um sorteio de prêmios, que pode exigir autorização do Ministério da Fazenda. Só com cupons, todo mundo ganha.';
+        }
+        if ($wheel->mode === 'draw' && !$wheel->settings->checked && $wheel->settings->permit === '' && self::demo()) {
+            $said[] = 'Nesta instalação de demonstração, a roleta liga sem a confirmação do advogado. Numa loja publicada, ela pede.';
         }
         $others = array_filter(self::otherDiscounts());
         if ($highest > 0 && $others) {
@@ -274,13 +300,13 @@ final class Wheels
         $draw = $wheel->mode === 'draw';
         $rules = [
             ($wheel->settings->repeat ? self::REPEATS[$wheel->settings->repeat] : 'Uma vez') . ' por pessoa. O mesmo e-mail e o mesmo CPF não valem duas vezes.',
-            'O prêmio é um cupom que só vale na compra feita com o e-mail informado aqui. Ele não vira dinheiro, e cada compra aceita um cupom.',
+            'O cupom só vale na compra feita com o e-mail informado aqui. Não vira dinheiro, e cada compra aceita um cupom.',
         ];
         if ($wheel->starts_at || $wheel->ends_at) {
             $rules[] = 'Vale' . ($wheel->starts_at ? ' de ' . $day($wheel->starts_at) : '') . ($wheel->ends_at ? ' até ' . $day($wheel->ends_at) : '') . '.';
         }
         if ($draw) {
-            $rules[] = 'O resultado é sorteado na hora pelo sistema da loja, com as chances abaixo. Prêmio que acaba sai da roleta.';
+            $rules[] = (in_array('none', array_column($odds, 'kind'), true) ? '' : 'Todo giro dá um cupom. ') . 'O desconto varia e sai ao acaso, com as chances abaixo. Cupom que acaba sai da roleta.';
         }
         if ($wheel->settings->permit !== '') {
             $rules[] = "Autorização do Ministério da Fazenda: {$wheel->settings->permit}.";
@@ -288,11 +314,11 @@ final class Wheels
         return $wheel->settings->rules === '' ? $rules : [...$rules, $wheel->settings->rules];
     }
 
-    /** O que o prêmio dá, com prazo e compra mínima. */
+    /** O que o cupom dá, com prazo e compra mínima. */
     public static function terms(object $prize): string
     {
         if ($prize->kind === 'none') {
-            return 'Sem prêmio.';
+            return 'Sem desconto.';
         }
         $what = match ($prize->kind) {
             'percent' => Promotions::percentLabel($prize->value) . ' de desconto nos produtos', 'fixed' => Money::format(Money::cents($prize->value)) . ' de desconto nos produtos',

@@ -12,9 +12,9 @@ namespace Source\Services\Shop;
  */
 final class Contacts
 {
-    public const ORIGINS = ['newsletter' => 'Cadastro de novidades', 'wheel' => 'Roleta ou presente', 'page' => 'Página de captação'];
+    public const ORIGINS = ['newsletter' => 'Cadastro de novidades', 'wheel' => 'Roleta ou cupom', 'page' => 'Página de captação'];
     public const SITUATIONS = ['autorizou' => 'Pode receber campanha', 'sem' => 'Não autorizou', 'saiu' => 'Pediu para sair'];
-    public const PRIZES = ['ganhou' => 'Ganhou prêmio', 'usou' => 'Usou o prêmio', 'nada' => 'Sem prêmio'];
+    public const PRIZES = ['ganhou' => 'Ganhou cupom', 'usou' => 'Usou o cupom', 'nada' => 'Sem cupom'];
 
     /** O texto da caixa de aceite. É o mesmo que fica no registro. */
     public static function notice(): string
@@ -112,7 +112,7 @@ final class Contacts
     public static function export(array $filters): \Generator
     {
         $day = static fn(?string $date): string => $date ? date('d/m/Y H:i', strtotime($date)) : '';
-        yield ['E-mail', 'Nome', 'Origem', 'Onde', 'Cadastro', 'Pode receber campanha', 'Autorizou em', 'Saiu em', 'Prêmio', 'Cupom', 'Usou o cupom'];
+        yield ['E-mail', 'Nome', 'Origem', 'Onde', 'Cadastro', 'Pode receber campanha', 'Autorizou em', 'Saiu em', 'Desconto', 'Cupom', 'Usou o cupom'];
         for ($offset = 0; $rows = self::rows($filters, 500, $offset); $offset += 500) {
             foreach ($rows as $c) {
                 yield [$c->email, $c->name, self::ORIGINS[$c->origin] ?? $c->origin, $c->origin_label, $day($c->created_at), $c->marketing ? 'Sim' : 'Não', $c->marketing ? $day($c->consent_at) : '', $day($c->left_at),

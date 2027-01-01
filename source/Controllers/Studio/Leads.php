@@ -12,7 +12,7 @@ use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Wheels;
 use Source\Support\Audit;
 
-/** Roletas, presentes e a lista de contatos no painel. */
+/** Roletas e a lista de contatos no painel. */
 class Leads extends Marketing
 {
     public function wheels(?array $data): void
@@ -22,7 +22,7 @@ class Leads extends Marketing
             $this->respond($data, fn(): array => $this->wheelAction($data));
             return;
         }
-        echo $this->view->render('components/loja/wheels', $this->viewData('Roleta e presentes', 'loja-roletas', $user, ['wheels' => Wheels::all()]));
+        echo $this->view->render('components/loja/wheels', $this->viewData('Roleta de descontos', 'loja-roletas', $user, ['wheels' => Wheels::all()]));
     }
 
     private function wheelAction(array $data): array
@@ -31,7 +31,7 @@ class Leads extends Marketing
         if ($data['action'] === 'create') {
             $id = Wheels::create($this->text($data, 'name', 80), $this->text($data, 'mode', 10));
             Audit::record('create', 'shop_wheels', $id);
-            $this->message->success('Criada e desligada. Ajuste os prêmios e ligue quando estiver pronta.')->flash();
+            $this->message->success('Criada e desligada. Ajuste os cupons e ligue quando estiver pronta.')->flash();
             return ['redirect' => url("/painel/loja/roleta/{$id}")];
         }
         $wheel = $this->wheelById($data);
