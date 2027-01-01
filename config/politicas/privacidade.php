@@ -4,11 +4,13 @@ use Source\Services\Shop\CartReminders;
 use Source\Services\Shop\Consents;
 use Source\Services\Shop\Policies;
 use Source\Services\Shop\Store;
+use Source\Services\Shop\WhatsApp\Contacts as WhatsAppContacts;
 use Source\Services\Shop\Wholesale;
 
 $services = array_unique(array_map(static fn(string $key): string => Consents::SERVICES[$key][0], Consents::services()));
 $partners = Policies::partners();
 $addresses = Policies::addresses();
+$whatsapp = WhatsAppContacts::questions();
 $who = $e($shop['company'] ?: $shop['name']);
 ?>
 <p>Esta página explica, sem rodeios, quais dados a loja usa, para quê, com quem divide e como você decide sobre eles. Segue a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).</p>
@@ -22,6 +24,7 @@ $who = $e($shop['company'] ?: $shop['name']);
 <li><strong>Para responder você:</strong> o que você escreve em solicitações, avaliações e avisos de chegada de produto. Base na lei: atender um pedido seu.</li>
 <li><strong>Para enviar ofertas:</strong> nome e e-mail de quem se cadastrou para receber. Todo e-mail de oferta tem um link para sair da lista. Base na lei: sua autorização.</li>
 <?php if (CartReminders::enabled()): ?><li><strong>Para lembrar do carrinho:</strong> se você deixar o e-mail no fechamento e não terminar a compra, podemos mandar um lembrete, com link para não receber mais. Base na lei: interesse legítimo da loja.</li>
+<?php endif; ?><?php if ($whatsapp): ?><li><strong>Para avisar pelo WhatsApp:</strong> <?= $e(implode(' e ', array_filter([isset($whatsapp['orders']) ? 'o andamento do pedido' : '', isset($whatsapp['marketing']) ? 'o lembrete do carrinho' : '']))) ?>, só se você marcar que quer no fechamento. Para parar, responda SAIR. Base na lei: sua autorização.</li>
 <?php endif; ?><?php if (Store::enabled('reviews.ask.enabled')): ?><li><strong>Para pedir sua opinião:</strong> depois da entrega, podemos mandar um e-mail pedindo uma avaliação, com link para não receber mais. Base na lei: interesse legítimo da loja.</li>
 <?php endif; ?><?php if (Wholesale::mode() !== 'off'): ?><li><strong>Para vender no atacado:</strong> nome, CNPJ e inscrição estadual da empresa de quem pede cadastro de revendedor. Base na lei: preparar o contrato.</li>
 <?php endif; ?><li><strong>Para segurança:</strong> endereço de IP e dados técnicos do acesso, para impedir fraude, excesso de tentativas e participação repetida em promoções, e para corrigir erros da loja. Base na lei: interesse legítimo da loja.</li>
@@ -37,14 +40,15 @@ $who = $e($shop['company'] ?: $shop['name']);
 <?php if ($services): ?><li><strong>Medição e anúncios:</strong> <?= $e(implode(', ', $services)) ?>, só se você aceitar.</li>
 <?php endif; ?><li><strong>Autoridades:</strong> quando a lei ou uma ordem judicial obriga.</li>
 </ul>
-<?php if ($services): ?><p>Algumas dessas empresas guardam dados fora do Brasil. Nesse caso, valem as regras da LGPD para envio de dados a outros países.</p>
+<?php if ($services || isset($partners['WhatsApp (Meta)'])): ?><p>Algumas dessas empresas guardam dados fora do Brasil. Nesse caso, valem as regras da LGPD para envio de dados a outros países.</p>
 <?php endif; ?><h2>Por quanto tempo guardamos</h2>
 <ul>
 <li><strong>Pedidos, notas e solicitações:</strong> pelo menos cinco anos, por causa das regras fiscais e do prazo de defesa do consumidor.</li>
 <li><strong>Conta:</strong> enquanto ela existir. Você pode pedir para apagar.</li>
 <li><strong>Carrinho não terminado:</strong> até 40 dias sem uso.</li>
 <li><strong>Cadastro de ofertas:</strong> até você sair da lista ou pedir para apagar.</li>
-<li><strong>Registros técnicos de erro, com IP:</strong> até 180 dias.</li>
+<?php if ($whatsapp): ?><li><strong>Avisos pelo WhatsApp:</strong> as mensagens, por seis meses. O registro da sua autorização, até você pedir para apagar.</li>
+<?php endif; ?><li><strong>Registros técnicos de erro, com IP:</strong> até 180 dias.</li>
 <?php if ($services): ?><li><strong>Sua escolha de cookies:</strong> dois anos, sem seu nome, como prova do que você escolheu.</li>
 <?php endif; ?></ul>
 <h2>Seus direitos</h2>

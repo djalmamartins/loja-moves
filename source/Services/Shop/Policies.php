@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Source\Services\Shop;
 
 use Source\Services\Shop\Erp\Sync as ErpSync;
+use Source\Services\Shop\WhatsApp\Contacts as WhatsAppContacts;
+use Source\Services\Shop\WhatsApp\Senders as WhatsAppSenders;
 
 /**
  * Privacidade, cookies, trocas e termos de compra. O texto nasce de um modelo preenchido com os dados da loja e com os serviços ligados nela,
@@ -100,6 +102,7 @@ final class Policies
             'Asaas' => Store::enabled('payment.asaas.enabled') ? 'processa o pagamento' : '',
             'Melhor Envio' => Store::enabled('shipping.melhorenvio.enabled') ? 'calcula o frete e gera a etiqueta da transportadora' : '',
             'Bling' => ErpSync::active() ? 'emite a nota fiscal e organiza pedidos e estoque' : '',
+            'WhatsApp (Meta)' => WhatsAppSenders::current()->real() && WhatsAppContacts::questions() ? 'entrega os avisos que você pediu para receber' : '',
         ]);
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Source\Services\Shop;
 
 use Source\Services\Shop\Shipping\Quote;
+use Source\Services\Shop\WhatsApp\Notices as WhatsAppNotices;
 
 /** Criação e ciclo de vida dos pedidos. Toda mudança de status passa por aqui, junto com o estoque. */
 final class Orders
@@ -219,7 +220,9 @@ final class Orders
             return true;
         });
         if ($changed) {
-            OrderMailer::send(self::find($orderId), $to);
+            $order = self::find($orderId);
+            OrderMailer::send($order, $to);
+            WhatsAppNotices::order($order, $to);
         }
         return $changed;
     }

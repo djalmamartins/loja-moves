@@ -15,13 +15,13 @@ $field = static function (string $name, string $label, string $value = '', strin
 ?>
 <?php if ($css = CheckoutLook::css($look)): ?><style><?= $css ?></style><?php endif; ?>
 <div class="wrap page checkout"><h1>Finalizar compra</h1>
-<form class="split" action="<?= url('/finalizar') ?>" method="post" data-ajax data-checkout data-subtotal="<?= $cart->total ?>" data-pix="<?= $cart->pix_offer ?>" <?= $reminder ? 'data-remember="' . url('/carrinho/contato') . '"' : '' ?> novalidate><?= csrf_input() ?><input type="hidden" name="checkout_key" value="<?= $checkoutKey ?>"><input type="hidden" name="expected_total" value="<?= $cart->total ?>"><input type="hidden" name="expected_gifts" value="<?= $e(Gifts::signature($cart->gifts)) ?>">
+<form class="split" action="<?= url('/finalizar') ?>" method="post" data-ajax data-checkout data-subtotal="<?= $cart->total ?>" data-pix="<?= $cart->pix_offer ?>" <?= $reminder || isset($whatsapp['marketing']) ? 'data-remember="' . url('/carrinho/contato') . '"' : '' ?> novalidate><?= csrf_input() ?><input type="hidden" name="checkout_key" value="<?= $checkoutKey ?>"><input type="hidden" name="expected_total" value="<?= $cart->total ?>"><input type="hidden" name="expected_gifts" value="<?= $e(Gifts::signature($cart->gifts)) ?>">
     <div class="steps">
         <section><h2>Seus dados</h2><?php if (!$customer): ?><p class="hint">Já tem conta? <a href="<?= url('/conta/entrar?ir=finalizar') ?>">Entre</a>. Não precisa de conta para comprar.</p><?php endif; ?><div class="fields">
             <?= $field('name', 'Nome e sobrenome', $customer ? $customer->fullName() : '', 'autocomplete="name" required') ?>
             <?= $field('email', 'E-mail', $customer->email ?? '', 'type="email" autocomplete="email" inputmode="email" required') ?>
             <?= $field('document', 'CPF ou CNPJ', $customer->document ?? '', 'inputmode="numeric" data-mask="document" required') ?>
-            <?= $field('phone', 'Celular com DDD', $customer->phone_cell ?? '', 'type="tel" autocomplete="tel-national" data-mask="phone" required') ?></div><?php if ($reminder): ?><p class="hint">Se você parar no meio, podemos mandar um lembrete do carrinho para este e-mail.</p><?php endif; ?></section>
+            <?= $field('phone', 'Celular com DDD', $customer->phone_cell ?? '', 'type="tel" autocomplete="tel-national" data-mask="phone" required') ?></div><?php if ($reminder): ?><p class="hint">Se você parar no meio, podemos mandar um lembrete do carrinho para este e-mail.</p><?php endif; ?><?php $this->insert('components/partials/whatsapp', ['questions' => $whatsapp ?? [], 'cart' => $whatsappCart ?? false]) ?></section>
         <section><h2>Entrega</h2><div class="fields fields--address">
             <?= $field('zipcode', 'CEP', (string)$zipcode, 'inputmode="numeric" autocomplete="postal-code" data-mask="cep" required') ?></div>
             <div class="options" data-quotes role="radiogroup" aria-label="Opções de entrega"><p class="hint">Informe o CEP para ver prazos e preços.</p></div><span class="field-error" id="erro-shipping"></span>

@@ -423,13 +423,19 @@
         $$("[name=payment]", checkout).forEach((input) => input.addEventListener("change", sum));
         sum();
         if (checkout.dataset.remember) {
-            field("email").addEventListener("change", () => {
-                if (!field("email").validity.valid || !field("email").value) return;
+            const remember = (values) => {
                 const body = new FormData();
-                body.set("csrf", field("csrf").value);
-                body.set("email", field("email").value);
+                Object.entries({ csrf: field("csrf").value, ...values }).forEach(([name, value]) => body.set(name, value));
                 fetch(checkout.dataset.remember, { method: "POST", body, keepalive: true }).catch(() => {});
+            };
+            field("email").addEventListener("change", () => {
+                if (field("email").validity.valid && field("email").value) remember({ email: field("email").value });
             });
+            // O celular só vai para quem marcou o lembrete pelo WhatsApp, ou acabou de desmarcar.
+            const accept = field("whatsapp_cart");
+            const phone = () => remember({ phone: field("phone").value, whatsapp_cart: accept.checked ? "1" : "0" });
+            accept?.addEventListener("change", phone);
+            field("phone").addEventListener("change", () => accept?.checked && phone());
         }
         const choose = (quote) => { total(quote.cents); address.hidden = quote.pickup; };
         const quotes = async () => {

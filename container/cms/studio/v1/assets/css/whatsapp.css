@@ -1,0 +1,21 @@
+/* Avisos no WhatsApp. Carregado só nesta tela. */
+.studio-v2 .wa-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.wa-list{display:grid}
+.wa-list>*{margin-block:0}
+.wa-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:16px 24px;align-items:start;padding:18px 0;border-bottom:1px solid var(--studio-divider)}
+.wa-item:first-of-type{padding-top:0}
+.wa-item .loja-help{margin:6px 0 0 26px}
+.wa-item strong{color:var(--studio-ink)}
+.wa-list>.loja-help{margin:16px 0}
+.studio-v2 .wa-flush{margin:0}
+.wa-bubble{overflow:hidden;border:1px solid var(--studio-border);border-radius:10px;background:var(--studio-field-bg);color:var(--studio-ink);font-size:.84rem;line-height:1.5}
+.wa-bubble p{margin:0;padding:12px 14px 0;overflow-wrap:anywhere}
+.wa-bubble small{display:block;padding:6px 14px 12px;color:var(--studio-muted);font-size:.76rem}
+.wa-bubble span{display:block;padding:9px 14px;border-top:1px solid var(--studio-border);color:var(--studio-primary);font-weight:600;text-align:center}
+.wa-filters{display:grid;grid-template-columns:repeat(2,minmax(0,220px)) auto;gap:16px;align-items:end;justify-content:start;margin-bottom:16px}
+.wa-filters .studio-field{margin:0}
+.studio-v2 .wa-table td{vertical-align:top}
+.studio-v2 .wa-table td:nth-child(3){max-width:520px;white-space:normal;line-height:1.5}
+.studio-v2 .wa-table td:last-child small{white-space:normal}
+@media(max-width:1300px){.studio-v2 .wa-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.wa-item{grid-template-columns:minmax(0,1fr)}.wa-item>div+div{margin-left:26px}}
+@media(max-width:600px){.studio-v2 .wa-kpis,.wa-filters{grid-template-columns:minmax(0,1fr)}.wa-item>div+div{margin-left:0}}

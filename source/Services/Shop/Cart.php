@@ -157,6 +157,20 @@ final class Cart
         }
     }
 
+    public function phone(): ?string
+    {
+        return $this->row->phone ?? null;
+    }
+
+    /** Só para quem aceitou o lembrete pelo WhatsApp. */
+    public function rememberPhone(?string $phone): void
+    {
+        if ($this->row && $this->row->phone !== $phone) {
+            Db::update('shop_carts', $this->id(), ['phone' => $phone]);
+            $this->row->phone = $phone;
+        }
+    }
+
     /** Traz para este navegador os itens de um carrinho lembrado por e-mail. O que esgotou fica de fora. */
     public function recover(int $fromId): void
     {
@@ -298,7 +312,7 @@ final class Cart
     {
         if ($this->row) {
             Db::run('DELETE FROM shop_cart_items WHERE cart_id=:c', ['c' => $this->id()]);
-            Db::update('shop_carts', $this->id(), ['coupon_code' => null, 'email' => null, 'recover_hash' => null, 'recovered' => 0, 'use_credit' => 0]);
+            Db::update('shop_carts', $this->id(), ['coupon_code' => null, 'email' => null, 'phone' => null, 'recover_hash' => null, 'recovered' => 0, 'use_credit' => 0]);
         }
     }
 

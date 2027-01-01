@@ -47,6 +47,7 @@ $route->post("/carrinho/adicionar", "Shopping:add");
 $route->post("/carrinho/kit", "Shopping:addKit");
 $route->post("/carrinho/contato", "Shopping:remember");
 $route->get("/carrinho/retomar/{token}", "Shopping:recover");
+$route->get("/carrinho/whatsapp/{token}", "Shopping:recoverWhatsapp");
 $route->get("/lembretes/{token}", "Shopping:optout");
 $route->post("/lembretes/{token}", "Shopping:optout");
 $route->post("/carrinho/atualizar", "Shopping:update");
@@ -66,6 +67,7 @@ $route->get("/pedido/{token}/nota/{kind}", "Purchases:invoice");
 $route->post("/pedido/{token}/pagar", "Purchases:pay");
 $route->post("/pedido/{token}/demonstracao", "Purchases:demo");
 $route->post("/pedido/{token}/avaliar", "Purchases:review");
+$route->post("/pedido/{token}/whatsapp", "Purchases:silence");
 $route->post("/pedido/{token}/conta", "Purchases:register");
 
 /** CONTA */
@@ -87,3 +89,5 @@ $route->post("/webhooks/mercadopago", "Webhooks:mercadoPago");
 $route->post("/webhooks/asaas", "Webhooks:asaas");
 $route->post("/webhooks/mercadolivre", "Webhooks:mercadoLivre");
 $route->post("/webhooks/bling", "Webhooks:bling");
+$route->get("/webhooks/whatsapp", "Webhooks:whatsappCheck");
+$route->post("/webhooks/whatsapp", "Webhooks:whatsapp");
