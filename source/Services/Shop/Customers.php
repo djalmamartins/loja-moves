@@ -66,6 +66,7 @@ final class Customers
             if ($contact) {
                 Contacts::erase((int)$contact);
             }
+            SaleLinks::forget((int)$user->id, $user->email);
             foreach (['shop_carts WHERE email=:e', 'shop_stock_alerts WHERE email=:e', 'mail_queue WHERE recipient_email=:e'] as $rest) {
                 Db::run("DELETE FROM {$rest}", ['e' => $user->email]);
             }

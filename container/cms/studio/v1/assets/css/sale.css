@@ -1,0 +1,74 @@
+/* Venda pela conversa. Fica fora do studio.min.css: só estas telas usam. */
+.sale-money{text-align:right}
+.studio-v2 .studio-table .sale-money{text-align:right;white-space:nowrap}
+.sale-filter label{display:flex;align-items:center;gap:10px;color:var(--studio-muted);font-size:.8rem;font-weight:600}
+.studio-v2 .sale-filter .studio-select{width:auto;min-width:190px;margin:0}
+.studio-v2 .sale-limit{margin-top:16px}
+.sale-limit .loja-help{max-width:85ch;margin-top:12px}
+.studio-v2 .sale-main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0}
+.studio-v2 .loja-cols .sale-main>.studio-panel,.studio-v2 .loja-cols .sale-side>.studio-panel{margin:0}
+.sale-side{position:sticky;top:84px;min-width:0}
+.sale-form .loja-gap{grid-template-columns:minmax(0,1fr)}
+.sale-form .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sale-form [hidden]{display:none!important}
+.studio-v2 .sale-main>.studio-panel:has(.sale-search){overflow:visible}
+.studio-v2 .sale-main>.studio-panel:has(.sale-search)>header{border-radius:10px 10px 0 0}
+.studio-v2 .sale-form .studio-select,.studio-v2 .sale-form textarea.studio-input,.studio-v2 .sale-filter .studio-select{background-color:var(--studio-field-bg)}
+.sale-items .studio-btn{font-size:1.1rem}
+.sale-search{position:relative}
+.sale-search ul{position:absolute;z-index:6;top:100%;right:0;left:0;max-height:340px;margin:4px 0 0;padding:4px;overflow:auto;border:1px solid var(--studio-border);border-radius:8px;background:var(--studio-surface);box-shadow:0 8px 24px rgb(16 24 40/.12);list-style:none}
+.sale-search li>button{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:8px 10px;border:0;border-radius:6px;background:none;color:var(--studio-ink);font:inherit;font-size:.84rem;text-align:left;cursor:pointer}
+.sale-search li>button.plain{grid-template-columns:minmax(0,1fr)}
+.sale-search li>button:hover:not(:disabled),.sale-search li>button:focus-visible{background:var(--studio-primary-soft);outline:0}
+.sale-search li>button:disabled{opacity:.55;cursor:not-allowed}
+.sale-search li>p{margin:0;padding:8px 10px;color:var(--studio-muted);font-size:.84rem}
+.sale-search strong,.sale-search small{display:block;overflow-wrap:anywhere}
+.sale-search small{color:var(--studio-muted);font-size:.76rem}
+.sale-search button>span:last-child:not(:first-child){text-align:right;white-space:nowrap}
+.sale-photo{display:block;width:40px;height:40px;border-radius:6px;background:var(--studio-field-bg);object-fit:cover}
+.sale-set{display:grid;gap:14px;margin-top:14px;padding:14px;border:1px solid var(--studio-primary-line);border-radius:8px;background:var(--studio-primary-soft)}
+.sale-set>strong{color:var(--studio-ink);font-size:.9rem}
+.sale-set__parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.studio-v2 .sale-set:not([hidden])~.studio-empty{margin-top:14px}
+.sale-items{margin:14px 0 0;padding:0;list-style:none}
+.sale-items:empty{display:none}
+.sale-items li{display:grid;grid-template-columns:46px minmax(0,1fr) 84px 104px 38px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--studio-divider)}
+.sale-items .sale-photo{width:46px;height:46px}
+.sale-items strong,.sale-items small{display:block;overflow-wrap:anywhere}
+.sale-items strong{color:var(--studio-ink);font-size:.86rem;font-weight:600}
+.sale-items small{margin-top:2px;color:var(--studio-muted);font-size:.76rem}
+.sale-items small.bad{color:var(--studio-danger,#b42a2a);font-weight:600}
+.sale-items output{color:var(--studio-ink);font-size:.86rem;font-weight:600;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.studio-v2 .sale-items .studio-input{width:100%;margin:0;text-align:center}
+.sale-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.studio-v2 .sale-choices .studio-check{align-items:flex-start;padding:12px 14px;border:1px solid var(--studio-border);border-radius:8px;color:var(--studio-ink);font-size:.86rem}
+.studio-v2 .sale-choices .studio-check:has(:checked){border-color:var(--studio-primary);box-shadow:inset 0 0 0 1px var(--studio-primary)}
+.studio-v2 .sale-side .studio-check{font-size:.86rem;color:var(--studio-ink)}
+.sale-form .studio-check small{display:block;margin-top:2px;color:var(--studio-muted);font-size:.76rem;font-weight:400}
+.sale-choices .studio-check>span{flex:1;min-width:0}
+.sale-choices .studio-check>b{white-space:nowrap}
+.sale-choices:empty{display:none}
+.sale-choices>p{grid-column:1/-1;margin:0}
+.sale-address{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+.sale-address>*{grid-column:span 2}
+.sale-address .sale-street{grid-column:span 3}
+.sale-address .sale-number{grid-column:span 1}
+.sale-account{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:0;padding:10px 12px;border:1px solid var(--studio-border);border-radius:8px;color:var(--studio-text);font-size:.84rem}
+.sale-mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:9px;background:var(--studio-field-bg)}
+.sale-mode label{position:relative;display:block;cursor:pointer}
+.sale-mode input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.sale-mode span{display:block;padding:9px 8px;border-radius:7px;color:var(--studio-text);font-size:.86rem;font-weight:600;text-align:center}
+.sale-mode :checked+span{background:var(--studio-surface);color:var(--studio-primary);box-shadow:0 1px 3px rgb(16 24 40/.16)}
+.sale-mode :focus-visible+span{outline:2px solid var(--studio-primary)}
+.sale-discount{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:10px;align-items:end}
+.sale-form .loja-totals{margin:0;padding-top:14px;border-top:1px solid var(--studio-divider)}
+.sale-form .loja-totals dt{overflow-wrap:anywhere}
+.sale-form .loja-totals .pix{color:#0a7a42}
+[data-theme=dark] .sale-form .loja-totals .pix{color:#4cc98a}
+.sale-form .loja-note{margin:0}
+.studio-v2 .sale-side .studio-btn.primary{justify-content:center;width:100%}
+.sale-copy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.sale-cancel,.loja-facts.sale-facts{margin-top:14px}
+@media(max-width:1024px){.sale-side{position:static}}
+@media(max-width:620px){.sale-choices{grid-template-columns:minmax(0,1fr)}.sale-address{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.sale-address .sale-zipcode,.sale-address .sale-number,.sale-address .sale-complement{grid-column:span 1}.sale-address .sale-zipcode,.sale-address .sale-street,.sale-address .sale-district,.sale-address .sale-city{grid-column:1/-1}.sale-items li{grid-template-columns:46px 84px minmax(0,1fr) 38px}.sale-items li>div{grid-column:2/-1}.sale-items li>.studio-input{grid-column:2}.sale-copy{grid-template-columns:minmax(0,1fr)}.studio-v2 .studio-panel-header:has(.sale-filter){flex-wrap:wrap}.sale-filter,.sale-filter label{width:100%}.studio-v2 .sale-filter .studio-select{flex:1}.studio-v2 .loja-cols .loja-lines td{height:auto}}
+@media(max-width:700px){.studio-v2 .loja-cols .studio-table.loja-lines:not(:has(.studio-empty)){min-width:0}}

@@ -26,6 +26,7 @@ use Source\Services\Shop\Payments;
 use Source\Services\Shop\Redirects;
 use Source\Services\Shop\Requests;
 use Source\Services\Shop\Reviews;
+use Source\Services\Shop\SaleLinks;
 use Source\Services\Shop\Searches;
 use Source\Services\Shop\Shipments;
 use Source\Services\Shop\StockAlerts;
@@ -58,6 +59,7 @@ do {
         if (time() - $lastSweep >= 60) {
             $lastSweep = time();
             $expired = Orders::expire();
+            SaleLinks::expire();
             Payments::tidy();
             Shipments::poll();
             ErpSync::sweep();

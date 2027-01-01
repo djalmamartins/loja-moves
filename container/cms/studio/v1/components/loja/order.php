@@ -3,6 +3,7 @@ use Source\Services\Shop\Channels;
 use Source\Services\Shop\Invoices;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Orders;
+use Source\Services\Shop\SaleLinks;
 use Source\Services\Shop\Shipments;
 
 $this->layout('layouts/studio');
@@ -16,7 +17,7 @@ $button = static function (string $action, string $label, string $confirm = '', 
     return '<form method="post" action="' . $post . '">' . csrf_input() . $hidden . '<button class="studio-btn ' . $class . '"' . ($confirm ? ' data-confirm-submit="' . $e($confirm) . '"' : '') . '>' . $label . '</button></form>';
 };
 ?>
-<section class="studio-page-header"><div><p class="studio-eyebrow">Pedidos · <?= Channels::LABELS[$order->channel] ?? $e($order->channel) ?><?= $order->wholesale ? ' · Atacado' : '' ?></p><h1 class="studio-page-title"><?= $order->number ?></h1><p class="studio-page-description"><span class="loja-status <?= $order->status ?>"><?= Orders::LABELS[$order->status] ?></span> · feito em <?= date_fmt($order->created_at, 'd/m/Y H:i') ?></p></div><a class="studio-btn" href="<?= url('/painel/loja/pedidos') ?>">Voltar</a></section>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Pedidos · <?= Channels::LABELS[$order->channel] ?? $e($order->channel) ?><?= $order->sale_origin ? ' · ' . (SaleLinks::ORIGINS[$order->sale_origin] ?? $e($order->sale_origin)) : '' ?><?= $order->wholesale ? ' · Atacado' : '' ?></p><h1 class="studio-page-title"><?= $order->number ?></h1><p class="studio-page-description"><span class="loja-status <?= $order->status ?>"><?= Orders::LABELS[$order->status] ?></span> · feito em <?= date_fmt($order->created_at, 'd/m/Y H:i') ?></p></div><a class="studio-btn" href="<?= url('/painel/loja/pedidos') ?>">Voltar</a></section>
 <div class="loja-cols">
     <div>
         <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Itens</h2></header>
@@ -60,7 +61,7 @@ $button = static function (string $action, string $label, string $confirm = '', 
             <form class="loja-actions" method="post" action="<?= $post ?>" style="margin-top:12px"><?= csrf_input() ?><input type="hidden" name="action" value="note"><label class="studio-field studio-label" style="flex:1">Anotação da equipe<input class="studio-input" name="note" maxlength="500"></label><button class="studio-btn">Anotar</button></form></section>
     </div>
     <div>
-        <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Cliente</h2></header><address class="loja-address"><strong><?= $e($order->customer_name) ?></strong><br><?= $e($order->customer_email) ?><br><?= $e($order->customer_phone) ?><br>CPF/CNPJ <?= $e($order->customer_document) ?></address><?php if ($order->customer_email && $user->can('users.manage')): ?><p class="loja-help"><a href="<?= url("/painel/loja/cliente/v{$order->id}") ?>">Ver todas as compras deste cliente</a></p><?php endif; ?><?php if ($order->customer_note): ?><p class="loja-note" style="margin:12px 0 0"><?= $e($order->customer_note) ?></p><?php endif; ?></section>
+        <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Cliente</h2></header><address class="loja-address"><strong><?= $e($order->customer_name) ?></strong><?php foreach (array_filter([$order->customer_email, $order->customer_phone, $order->customer_document ? "CPF/CNPJ {$order->customer_document}" : '']) as $line): ?><br><?= $e($line) ?><?php endforeach; ?></address><?php if ($order->customer_email && $user->can('users.manage')): ?><p class="loja-help"><a href="<?= url("/painel/loja/cliente/v{$order->id}") ?>">Ver todas as compras deste cliente</a></p><?php endif; ?><?php if ($order->customer_note): ?><p class="loja-note" style="margin:12px 0 0"><?= $e($order->customer_note) ?></p><?php endif; ?></section>
         <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Entrega</h2></header><address class="loja-address"><?php if ($order->ship_street): ?><?= $e("{$order->ship_street}, {$order->ship_number}") ?> <?= $e($order->ship_complement) ?><br><?= $e($order->ship_district) ?><br><?= $e("{$order->ship_city} - {$order->ship_state}") ?><br>CEP <?= $e(substr((string)$order->ship_zipcode, 0, 5) . '-' . substr((string)$order->ship_zipcode, 5)) ?><?php else: ?><?= $e($order->shipping_label ?: 'Pelo marketplace') ?><?php endif; ?></address></section>
         <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Pagamentos</h2></header><?php if (!$payments): ?><p class="loja-help">Nenhuma cobrança registrada aqui.</p><?php endif; ?><ul class="loja-list"><?php foreach ($payments as $payment): ?><li><span><?= $e(['mercadopago' => 'Mercado Pago', 'asaas' => 'Asaas', 'pix' => 'Pix na chave', 'manual' => 'Confirmação manual', 'demo' => 'Demonstração'][$payment->provider] ?? $payment->provider) ?><small><?= $e($payment->external_id ?: $payment->detail) ?></small></span><span class="loja-status <?= $payment->status ?>"><?= $paidStatuses[$payment->status] ?></span></li><?php endforeach; ?></ul></section>
     </div>
