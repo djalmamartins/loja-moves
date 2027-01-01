@@ -34,6 +34,7 @@ Uma loja da versão 1 vem para a versão 2 com um comando, sem perder produtos, 
 - **Sugestão de tamanho**: o cliente informa as medidas do corpo e a loja indica o tamanho pela tabela do produto, também nos conjuntos. A conta é feita no aparelho dele. Ver [como funciona](docs/TAMANHOS.md).
 - **Campanhas de e-mail**: montagem com prévia, público, agendamento, fila e relatório. O envio nasce simulado; ver [como funciona](docs/CAMPANHAS.md).
 - **Venda pela conversa**: a equipe monta o pedido fechado no WhatsApp, no Instagram ou no balcão e manda um link de pagamento com prazo e reserva, ou registra o que já recebeu, com limite de desconto por perfil. Ver [como funciona](docs/VENDA-PELA-CONVERSA.md).
+- **Avisos no WhatsApp**: Pix pendente, pagamento aprovado, envio com rastreio e carrinho esquecido, só para quem aceitou. O envio nasce simulado; ver [como funciona](docs/WHATSAPP.md).
 - **Criar produto com IA**: foto e texto curto viram nome, descrição e texto do Google, para a pessoa revisar. Nasce simulado; ver [como funciona](docs/IA.md).
 - **Atendente com IA**: responde no site com os produtos, o estoque, o frete e as regras da loja, e passa para uma pessoa quando não sabe. Nasce desligado e simulado; ver [como funciona](docs/IA.md#atendente-do-site).
 - **Visão geral**: vendas, pedidos, visitas e conversão no Início, contra o período anterior, com a data de início à escolha. Ver [como funciona](docs/VISAO-GERAL.md).

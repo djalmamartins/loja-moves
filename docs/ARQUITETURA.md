@@ -15,6 +15,7 @@
 | `source/Controllers/Studio/Operations.php` | Alteração em lote, relatórios e lista de pedidos no painel |
 | `source/Services/Shop/{Wheels,WheelSpin,Contacts}.php` e `source/Controllers/{Web,Studio}/Leads.php` | Roleta e lista de contatos |
 | `source/Services/Shop/MailCampaigns.php` e `source/Services/Shop/Mail/` | Campanhas de e-mail e o provedor que entrega |
+| `source/Services/Shop/WhatsApp/` | Avisos no WhatsApp: aceites, fila, textos e a conexão com a Meta |
 | `source/Controllers/Studio/Dispatching.php`, `source/Services/Shop/Dispatch.php`, `StockExits.php` e `Paper/` | Conferência e saída dos pedidos, saída avulsa e papéis em PDF |
 | `source/Services/Shop/{Returns,ReturnMath,ReturnRules}.php` e `source/Controllers/{Web,Studio}/Returns.php` | Trocas e devoluções |
 | `source/Services/Shop/Referrals.php` e `source/Controllers/{Web,Studio}/Referrals.php` | Indique e ganhe |

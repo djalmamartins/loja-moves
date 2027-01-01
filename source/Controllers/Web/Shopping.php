@@ -29,6 +29,8 @@ use Source\Services\Shop\StoreMailer;
 use Source\Services\Shop\Suggestions;
 use Source\Services\Shop\Tracking;
 use Source\Services\Shop\Wholesale;
+use Source\Services\Shop\WhatsApp\Contacts as WhatsAppContacts;
+use Source\Services\Shop\WhatsApp\Notices as WhatsAppNotices;
 use Source\Services\Shop\Zipcodes;
 
 /** Carrinho, frete e fechamento. */
@@ -126,13 +128,16 @@ class Shopping extends Base
         }
     }
 
-    /** O e-mail digitado no fechamento, para o lembrete. A tela avisa disso ao lado do campo. */
+    /** O e-mail digitado no fechamento, para o lembrete, e o celular de quem aceitou ser lembrado pelo WhatsApp. A tela avisa ao lado dos campos. */
     public function remember(?array $data): void
     {
         $this->submit($data, static function () use ($data): array {
             $email = mb_strtolower(trim(is_string($data['email'] ?? null) ? $data['email'] : ''));
             if (CartReminders::enabled() && is_email($email) && strlen($email) <= 190 && !RateLimit::exceeded('cart-email', 10, 3600)) {
                 Cart::current()->rememberEmail($email);
+            }
+            if (is_string($data['phone'] ?? null) && !RateLimit::exceeded('cart-phone', 20, 3600)) {
+                WhatsAppContacts::cart(Cart::current(), $data['phone'], ($data['whatsapp_cart'] ?? '') === '1');
             }
             return [];
         });
@@ -143,6 +148,16 @@ class Shopping extends Base
         $this->privatePage();
         $id = CartReminders::findByToken((string)$data['token']);
         if ($id) {
+            Cart::current()->recover($id);
+        }
+        redirect('/carrinho');
+    }
+
+    /** O botão do lembrete que foi pelo WhatsApp. */
+    public function recoverWhatsapp(array $data): void
+    {
+        $this->privatePage();
+        if ($id = WhatsAppNotices::cartOf((string)$data['token'])) {
             Cart::current()->recover($id);
         }
         redirect('/carrinho');
@@ -274,7 +289,7 @@ class Shopping extends Base
         $this->page('checkout', ['title' => 'Finalizar compra', 'index' => false], [
             'look' => $look, 'bare' => $look['header'] === 'simple',
             'cart' => $summary, 'payments' => CheckoutLook::sort(Payments::options($summary->total), $look), 'zipcode' => $zipcode, 'address' => $address, 'checkoutKey' => bin2hex(random_bytes(16)),
-            'reminder' => CartReminders::enabled(),
+            'reminder' => CartReminders::enabled(), 'whatsapp' => WhatsAppContacts::questions(), 'whatsappCart' => $cart->phone() !== null,
             'events' => [Tracking::event('begin_checkout', $summary->total, array_map(static fn(object $i): array => Tracking::item($i->sku, $i->name, $i->unit, (int)$i->quantity, $i->options_label), $summary->items))],
         ]);
     }
@@ -320,6 +335,10 @@ class Shopping extends Base
             if ($summary->total > 0 && !isset(Payments::options($summary->total)[$payment])) {
                 $form->errors['payment'] = 'Escolha a forma de pagamento.';
             }
+            $notices = ($data['whatsapp_orders'] ?? '') === '1';
+            if ($notices && empty($form->errors['phone']) && !WhatsAppContacts::phone($form->customer['customer_phone'])) {
+                $form->errors['phone'] = 'Para receber avisos no WhatsApp, informe um celular.';
+            }
             if ($form->errors) {
                 return ['errors' => $form->errors];
             }
@@ -335,6 +354,7 @@ class Shopping extends Base
                     throw new ShopException('O total mudou para ' . Money::format($total) . '. Atualize a página para conferir antes de fechar.');
                 }
                 $order = Orders::place($cart, $form->customer, $quote, $key, $this->customer()?->id ? (int)$this->customer()->id : null, $data['expected_gifts'] ?? null, $summary->total);
+                WhatsAppContacts::order($order, $notices);
                 unset($_SESSION['goals']);
                 $this->rememberAddress($form->customer);
                 if (ReelNumbers::on() && is_array($_SESSION['reel_path'] ?? null)) {

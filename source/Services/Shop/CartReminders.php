@@ -26,6 +26,7 @@ final class CartReminders
              AND c.updated_at BETWEEN DATE_SUB(NOW(), INTERVAL {$pause} DAY) AND DATE_SUB(NOW(), INTERVAL :hours HOUR)
              AND NOT EXISTS (SELECT 1 FROM shop_carts o WHERE o.email=c.email AND o.reminded_at>DATE_SUB(NOW(), INTERVAL {$pause} DAY))
              AND NOT EXISTS (SELECT 1 FROM shop_orders o WHERE o.customer_email=c.email AND o.created_at>=DATE_SUB(NOW(), INTERVAL {$pause} DAY))
+             AND NOT EXISTS (SELECT 1 FROM shop_whatsapp_notices n WHERE n.cart_id=c.id AND n.simulated=0 AND n.status IN ('queued','sending','sent','delivered','read') AND n.created_at>DATE_SUB(NOW(), INTERVAL {$pause} DAY))
              ORDER BY c.updated_at LIMIT " . $limit,
             ['hours' => self::hours()]
         );
