@@ -227,6 +227,18 @@
 @media(max-width:700px){.loja-rewards .loja-item{min-width:180px}.loja-rewards td:nth-child(2){min-width:190px}}
 .loja-used{display:block;width:100%;max-width:130px;height:6px;margin-top:6px;overflow:hidden;border-radius:3px;background:var(--studio-border)}
 .loja-used i{display:block;height:100%;background:var(--studio-primary)}
+.studio-app-loja-produtos .loja-ai>header{align-items:center}
+.loja-ai>header .loja-help{margin:0;white-space:nowrap}
+.loja-ai .loja-note{margin-bottom:14px}
+.loja-ai textarea{min-height:84px;resize:vertical}
+.loja-ai__actions{margin-top:14px;align-items:center}
+.loja-ai [data-ai-status]{margin-top:12px}
+.loja-ai [data-ai-status].is-bad{color:#b42323}
+[data-theme=dark] .loja-ai [data-ai-status].is-bad{color:#ff9c9c}
+.loja-ai__missing{margin-top:12px;color:var(--studio-text);font-size:.84rem}
+.loja-ai__missing ul{display:grid;gap:4px;margin:6px 0 0;padding:0 0 0 18px;list-style:disc}
+.studio-v2 .loja-product .is-ai{outline:2px solid var(--studio-primary)!important;outline-offset:-1px}
+.loja-product .studio-organic-editor.is-ai{border-radius:10px}
 
 /* Políticas e pedidos sobre dados pessoais */
 .loja-help a,.loja-policies a:not(.studio-btn){color:var(--studio-primary);font-weight:600}
