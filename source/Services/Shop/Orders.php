@@ -30,23 +30,23 @@ final class Orders
      * @param array<string,?string> $customer campos customer_* e ship_* já validados
      * @param string $checkoutKey chave do formulário; repetir o envio devolve o mesmo pedido
      * @param ?string $expectedGifts brindes que o cliente viu, como em Gifts::signature(); null não confere
+     * @param ?int $expectedTotal total dos produtos que o cliente aceitou, em centavos, como em Cart::summary(); null não confere
      */
-    public static function place(Cart $cart, array $customer, Quote $quote, string $checkoutKey, ?int $userId, ?string $expectedGifts = null): object
+    public static function place(Cart $cart, array $customer, Quote $quote, string $checkoutKey, ?int $userId, ?string $expectedGifts = null, ?int $expectedTotal = null): object
     {
         if ($existing = self::byCheckoutKey($checkoutKey)) {
             return $existing;
         }
         $key = hash('sha256', $checkoutKey);
-        $id = Db::transaction(static function () use ($cart, $customer, $quote, $key, $userId, $expectedGifts): int {
+        $repeated = false;
+        $id = Db::transaction(static function () use ($cart, $customer, $quote, $key, $userId, $expectedGifts, $expectedTotal, &$repeated): int {
             // A trava no carrinho faz o segundo clique esperar o primeiro terminar.
             Db::one('SELECT id FROM shop_carts WHERE id=:id FOR UPDATE', ['id' => $cart->id() ?? 0]);
             if ($placed = Db::value('SELECT id FROM shop_orders WHERE checkout_key=:k', ['k' => $key])) {
+                $repeated = true;
                 return (int)$placed;
             }
-            $quantities = [];
-            foreach ($cart->items() as $item) {
-                $quantities[(int)$item->variant_id] = (int)$item->quantity;
-            }
+            $chosen = $quantities = array_map('intval', array_column($cart->items(), 'quantity', 'variant_id'));
             if (!$quantities) {
                 throw new ShopException('Seu carrinho está vazio.');
             }
@@ -60,7 +60,12 @@ final class Orders
             }
             Stock::reserve($quantities);
 
-            $items = $cart->items();
+            // Com as peças presas, tudo sai desta única leitura: itens, preços e descontos do mesmo momento.
+            $summary = $cart->summary();
+            $items = $summary->items;
+            if (array_map('intval', array_column($items, 'quantity', 'variant_id')) != $chosen || ($expectedTotal !== null && $summary->total !== $expectedTotal)) {
+                throw new ShopException('O carrinho ou o total mudou agora. Atualize a página para conferir antes de fechar.');
+            }
             foreach ($items as $item) {
                 if (!$item->active || !in_array($item->status, ['active', 'set'], true)) {
                     throw new ShopException("{$item->name} não está mais à venda.");
@@ -69,7 +74,6 @@ final class Orders
                     throw new ShopException("{$item->name} só é vendido no conjunto. Volte ao carrinho e confira as peças.");
                 }
             }
-            $summary = $cart->summary();
             if ($summary->blocks) {
                 throw new ShopException($summary->blocks[0]);
             }
@@ -118,7 +122,9 @@ final class Orders
             return $id;
         });
         $order = self::find($id);
-        OrderMailer::send($order, 'created');
+        if (!$repeated) {
+            OrderMailer::send($order, 'created');
+        }
         return $order;
     }
 
