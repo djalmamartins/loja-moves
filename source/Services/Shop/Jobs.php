@@ -75,6 +75,7 @@ final class Jobs
             'erp.cancel' => Erp\Sync::cancel((int)$payload['order_id']),
             'erp.refresh' => Erp\Sync::refresh((int)$payload['order_id']),
             'erp.stock' => Erp\Sync::stockChanged((string)$payload['external_id']),
+            'erp.sale' => Erp\Sales::receive((string)$payload['external_id']),
             'erp.import' => Erp\Sync::import((int)$payload['page']),
             default => throw new \RuntimeException("Trabalho desconhecido: {$type}"),
         };

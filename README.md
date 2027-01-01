@@ -39,6 +39,7 @@ Uma loja da versão 1 vem para a versão 2 com um comando, sem perder produtos, 
 - **Pagamento**: Pix na chave da loja com QR Code, Mercado Pago (Pix, cartão e boleto) e um meio de demonstração que nunca aparece em produção.
 - **Entrega**: tabela própria por estado e peso, retirada no local e Melhor Envio (Correios, Jadlog e outras).
 - **Mercado Livre**: conexão da conta, publicação de anúncios, estoque único com a loja e entrada dos pedidos no mesmo painel.
+- **Shopee e TikTok Shop**: pelo Bling do lojista, com as vendas na lista de pedidos e estoque único. Começa desligado; ver [como funciona](docs/SHOPEE-E-TIKTOK.md).
 - **Moveshop** em `/painel`: produtos, pedidos, estoque, cupons, integrações, usuários, permissões e registro de atividades.
 - **Plataforma**: muitas lojas no mesmo código, cada uma com endereço, painel e banco próprios, um painel da Moves com todos os clientes, um site de vendas que a equipe edita e uma página em que o lojista cria a própria loja em teste e paga a mensalidade. Ver [como funciona](docs/PLATAFORMA.md).
 - **Site editável pelo Moveshop**: ordem, textos e imagens da página inicial, banners, menus do topo (com submenus) e do rodapé, páginas, blog, perguntas frequentes, logo e cores da loja.

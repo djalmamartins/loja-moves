@@ -145,6 +145,8 @@ foreach (["promocoes" => "promotions", "ofertas" => "campaigns", "avaliacoes" =>
 }
 $route->get("/canais/mercadolivre/conectar", "Shop:mercadoLivreConnect");
 $route->get("/canais/mercadolivre/retorno", "Shop:mercadoLivreReturn");
+$route->get("/canais/bling", "Erp:sales");
+$route->post("/canais/bling", "Erp:sales");
 $route->get("/integracoes/bling", "Erp:bling");
 $route->post("/integracoes/bling", "Erp:bling");
 $route->get("/integracoes/bling/conectar", "Erp:blingConnect");

@@ -28,8 +28,22 @@ interface Erp
     /** Cancela o pedido e, se a baixa foi feita, devolve o estoque. */
     public function cancelOrder(string $orderId, bool $restock): void;
 
-    /** @return object{invoice:?string,shipped:bool,tracking:?string} */
+    /** @return object{invoice:?string,shipped:bool,cancelled:bool,tracking:?string} */
     public function order(string $orderId): object;
+
+    /**
+     * Vendas de um canal que mudaram a partir do dia $from. waiting: ainda não paga. open: paga. done: atendida.
+     *
+     * @return object{items:list<object{id:string,number:string,day:string,state:'waiting'|'open'|'done'|'cancelled'}>,more:bool}
+     */
+    public function sales(string $channelId, string $from, int $page): object;
+
+    /**
+     * Venda inteira, com valores em centavos e o endereço nos campos customer_name e ship_* da loja.
+     *
+     * @return object{id:string,number:string,day:string,state:string,channel:string,items:list<array{id:?string,sku:string,name:string,quantity:int,unit:int}>,shipping:int,total:int,customer:array,invoice:?string,tracking:?string}
+     */
+    public function sale(string $orderId): object;
 
     /** Cria a nota a partir do pedido, ainda sem enviar à Sefaz. @return string id da nota */
     public function draftInvoice(string $orderId): string;
