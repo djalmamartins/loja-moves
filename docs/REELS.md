@@ -1,6 +1,6 @@
 # Reels
 
-Vídeos em pé que tocam na loja e levam ao produto. Ficam em **Loja virtual, Reels**. Depois de atualizar o código, aplique as migrações 017, 058 e 059.
+Vídeos em pé que tocam na loja e levam ao produto. Ficam em **Loja virtual, Reels**. Depois de atualizar o código, aplique as migrações 017, 058, 059 e 060.
 
 ## No painel
 
@@ -31,6 +31,7 @@ Começam desligadas. Liga-se no fim da tela Reels.
 
 - **Página do produto**: mostra os vídeos ligados àquele produto, depois da descrição. Produto sem vídeo não muda.
 - **Comprar dentro do vídeo**: na tela cheia, o cliente escolhe as opções e põe no carrinho sem sair. Preço e estoque vêm do servidor na hora. Não vale em layouts de orçamento nem quando o preço é só para revendedor.
+- **Bolinhas por tema**: escreva o mesmo tema (até 24 letras) nos vídeos que andam juntos. Acima da fileira aparece uma bolinha para cada tema, com a capa do primeiro vídeo, e o toque abre a tela cheia só com os vídeos dele. Entram todos os publicados, não só os dez da fileira.
 - **Números de cada vídeo**: a lista mostra os últimos 30 dias. **Vistos** conta quem abriu a tela cheia por mais de 2 segundos; tocar sozinho na página não conta. **Cliques** são toques num produto do vídeo. **Vendas** são pedidos pagos de quem clicou e comprou aquele produto na mesma visita, pelo valor dos produtos, sem frete nem desconto de cupom. Ficam só as somas por dia; o caminho do clique até a compra vive na sessão. Conta a partir de quando a opção é ligada.
 
 ## Por dentro

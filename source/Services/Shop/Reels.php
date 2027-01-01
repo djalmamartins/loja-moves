@@ -122,7 +122,7 @@ final class Reels
     /**
      * Os publicados, no formato da seção de vídeo da página.
      *
-     * @return list<array{id:int,player:string,clip:bool,image:string,title:string,product:?object,products:list<object>}>
+     * @return list<array{id:int,player:string,clip:bool,image:string,title:string,product:?object,products:list<object>,theme:string}>
      */
     public static function shown(int $limit): array
     {
@@ -130,10 +130,25 @@ final class Reels
         foreach (self::withPicture(Db::all("SELECT * FROM shop_reels WHERE status='post' ORDER BY sort_order, id")) as $reel) {
             // Sem capa e sem foto de produto não há o que mostrar enquanto o vídeo não carrega.
             if ($reel->picture !== '' && count($reels) < $limit) {
-                $reels[] = ['id' => (int)$reel->id, 'player' => self::address($reel->video), 'clip' => true, 'image' => $reel->picture, 'title' => $reel->title !== '' ? $reel->title : ($reel->products[0]->name ?? ''), 'product' => $reel->products[0] ?? null, 'products' => $reel->products];
+                $reels[] = ['id' => (int)$reel->id, 'player' => self::address($reel->video), 'clip' => true, 'image' => $reel->picture, 'title' => $reel->title !== '' ? $reel->title : ($reel->products[0]->name ?? ''), 'product' => $reel->products[0] ?? null, 'products' => $reel->products, 'theme' => $reel->theme];
             }
         }
         return $reels;
+    }
+
+    /** As bolinhas: os temas que o lojista escreveu, na ordem dos vídeos. @return list<array{name:string,items:list<array>}> */
+    public static function themes(): array
+    {
+        $themes = [];
+        foreach (Store::enabled('reels.themes') ? self::shown(self::LIMIT) : [] as $video) {
+            if ($video['theme'] !== '') {
+                // "Praia" e "praia" são o mesmo tema; vale a primeira grafia.
+                $key = mb_strtolower($video['theme']);
+                $themes[$key] ??= ['name' => $video['theme'], 'items' => []];
+                $themes[$key]['items'][] = $video;
+            }
+        }
+        return array_values($themes);
     }
 
     /** Os vídeos do próprio produto, para a página dele. O cartão do produto não entra: o cliente já está nela. */
@@ -200,7 +215,7 @@ final class Reels
             throw new ShopException('Escolha o vídeo e espere o envio terminar.');
         }
         $row = [
-            'title' => Site::text($data['title'] ?? '', 80), 'product_id' => $product?->id, 'cover' => $cover ?? $reel->cover ?? '',
+            'title' => Site::text($data['title'] ?? '', 80), 'theme' => Site::text($data['theme'] ?? '', 24), 'product_id' => $product?->id, 'cover' => $cover ?? $reel->cover ?? '',
             'status' => ($data['status'] ?? '') === 'post' ? 'post' : 'draft', 'updated_at' => date('Y-m-d H:i:s'),
         ];
         if ($row['status'] === 'post' && $row['cover'] === '' && !($product && Catalog::listing(['ids' => [(int)$product->id]], 'novidades', 1)['items'][0]->image ?? null)) {

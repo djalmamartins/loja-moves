@@ -129,6 +129,18 @@ final class ReelsTest extends ShopTestCase
         self::assertSame([], Reels::others($id));
     }
 
+    public function testThemesGroupPublishedVideosOnlyWhenOn(): void
+    {
+        $this->reel(['title' => 'A', 'theme' => 'Praia']);
+        $this->reel(['title' => 'B']);
+        $this->reel(['title' => 'C', 'theme' => 'Como usar']);
+        $this->reel(['title' => 'D', 'theme' => 'praia']);
+        $this->reel(['title' => 'E', 'theme' => 'Oculto', 'status' => 'draft']);
+        self::assertSame([], Reels::themes());
+        Store::set('reels.themes', '1');
+        self::assertSame(['Praia' => ['A', 'D'], 'Como usar' => ['C']], array_map(static fn(array $items): array => array_column($items, 'title'), array_column(Reels::themes(), 'items', 'name')));
+    }
+
     public function testNumbersCountViewsClicksAndPaidOrders(): void
     {
         $variant = $this->variant(5, '100.00');

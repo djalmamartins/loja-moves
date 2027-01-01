@@ -374,6 +374,7 @@ final class HomePage
                 case 'video':
                     if (($section['source'] ?? '') === 'reels') {
                         $section['items'] = Reels::shown(self::VIDEOS);
+                        $section['themes'] = Reels::themes();
                         break;
                     }
                     $videos = [];
