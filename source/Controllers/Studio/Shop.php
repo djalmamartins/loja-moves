@@ -29,6 +29,7 @@ use Source\Services\Shop\Store;
 use Source\Services\Shop\Suggestions;
 use Source\Support\Audit;
 use Source\Support\Pager;
+use Source\Support\SafeHtml;
 use Source\Support\Upload;
 
 /** Área da loja no painel. Reaproveita sessão, permissões, auditoria e layout do Organic Code. */
@@ -377,7 +378,7 @@ class Shop extends Studio
             }
         }
         $row = [
-            'name' => $name, 'subtitle' => $this->text($data, 'subtitle', 255) ?: null, 'description' => $this->html((string)($data['description'] ?? '')),
+            'name' => $name, 'subtitle' => $this->text($data, 'subtitle', 255) ?: null, 'description' => SafeHtml::clean((string)($data['description'] ?? '')),
             'brand' => $this->text($data, 'brand', 120) ?: null, 'ncm' => $ncm ?: null,
             'status' => in_array($data['status'] ?? '', ['draft', 'active', 'archived', 'set'], true) ? $data['status'] : 'draft', 'featured' => empty($data['featured']) ? 0 : 1,
             'attributes_json' => json_encode($attributes, JSON_UNESCAPED_UNICODE), 'size_chart_json' => json_encode($chart, JSON_UNESCAPED_UNICODE),
@@ -908,28 +909,6 @@ class Shop extends Studio
             }
         }
         redirect('/painel/loja/integracoes');
-    }
-
-    /** Mantém a formatação do editor e tira o que executa código. */
-    private function html(string $html): string
-    {
-        $html = strip_tags($html, '<p><br><strong><b><em><i><u><ul><ol><li><h2><h3><h4><a><table><thead><tbody><tr><th><td><blockquote>');
-        if (trim($html) === '') {
-            return '';
-        }
-        $document = new \DOMDocument();
-        @$document->loadHTML('<?xml encoding="utf-8"?><div>' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
-        foreach ((new \DOMXPath($document))->query('//@*') as $attribute) {
-            $safe = $attribute->nodeName === 'href' && preg_match('~^(https?://|/|mailto:)~i', trim($attribute->nodeValue));
-            if (!$safe) {
-                $attribute->ownerElement->removeAttribute($attribute->nodeName);
-            }
-        }
-        $clean = '';
-        foreach ($document->getElementsByTagName('div')->item(0)->childNodes as $node) {
-            $clean .= $document->saveHTML($node);
-        }
-        return $clean;
     }
 
     protected function pagination(string $path, int $total): Pager

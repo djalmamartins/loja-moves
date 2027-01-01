@@ -106,6 +106,14 @@ foreach (["pedidos" => "orders", "pedidos/planilha.csv" => "ordersFile", "relato
 }
 $route->get("/produtos/lote", "Operations:bulk");
 $route->post("/produtos/lote", "Operations:bulk");
+$route->post("/importar/envio", "Importing:upload");
+$route->get("/importar/modelo.xlsx", "Importing:templateSheet");
+$route->get("/importar/modelo.csv", "Importing:templateText");
+$route->get("/importar/{id}/avisos.csv", "Importing:report");
+foreach (["importar" => "index", "importar/{id}" => "review"] as $path => $action) {
+    $route->get("/{$path}", "Importing:{$action}");
+    $route->post("/{$path}", "Importing:{$action}");
+}
 $route->get("/pedido/{id}/etiqueta", "Shop:label");
 foreach (["saidas/separacao.pdf" => "pickList", "saidas/romaneio.pdf" => "manifest", "saidas/enderecos.pdf" => "addresses", "saidas/etiquetas" => "carrierLabels", "produtos/etiquetas.pdf" => "productLabels", "produtos/buscar.json" => "lookup"] as $path => $action) {
     $route->get("/{$path}", "Dispatching:{$action}");

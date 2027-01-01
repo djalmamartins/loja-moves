@@ -17,6 +17,7 @@ require dirname(__DIR__, 2) . '/vendor/autoload.php';
 use Source\Services\Shop\CartReminders;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Erp\Sync as ErpSync;
+use Source\Services\Shop\Import\Imports;
 use Source\Services\Shop\Instagram;
 use Source\Services\Shop\Jobs;
 use Source\Services\Shop\MailCampaigns;
@@ -71,6 +72,7 @@ do {
             Db::run('DELETE FROM shop_rate_limits WHERE resets_at<NOW()');
             Searches::prune();
             Redirects::prune();
+            Imports::prune();
         }
         if (!$loop || array_sum($jobs) || $expired) {
             fwrite(STDOUT, sprintf("[%s] filas: %d feitas, %d para repetir, %d falhas; pedidos vencidos: %d; e-mails: %d\n", date('H:i:s'), $jobs['done'], $jobs['retry'], $jobs['failed'], $expired, $mail['sent'] ?? 0));

@@ -8,6 +8,7 @@ use LojaTests\Integration\ShopTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\HomePage;
+use Source\Services\Shop\Import\Imports;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\MailCampaigns;
 
@@ -87,10 +88,13 @@ final class WidthTest extends ShopTestCase
         $product = $this->longStore();
         if ($area === 'painel') {
             $campaign = MailCampaigns::create(str_repeat('campanha', 9));
+            $sheet = tempnam(sys_get_temp_dir(), 'largura');
+            file_put_contents($sheet, 'Nome;Preço;' . self::LONG . ';Valor ' . self::LONG . "\n" . self::LONG . self::LONG . ';10;x;y');
+            $import = Imports::read($sheet, self::LONG . self::LONG . '.csv', 'products', null);
             $before = [['/painel/login', 'input[type=password]', ['email' => 'largura@example.com', 'password' => 'Senha-de-teste-123']]];
             $pages = array_map(static fn(string $page): string => "/painel/{$page}", ['dash', 'atendimento', 'blog/home', 'blog/post', 'pages', 'media', 'faqs', 'slides', 'users', 'user', 'settings', 'reports', 'notifications', 'seguranca', 'loja',
                 'loja/pedidos', 'loja/produtos', 'loja/produto', "loja/produto/{$product}", 'loja/categorias', 'loja/marcas', 'loja/clientes', 'loja/avaliacoes', 'loja/promocoes', 'loja/cupons', 'loja/ofertas', 'loja/carrinhos', 'loja/regras', 'loja/entregas',
-                'loja/pagamentos', 'loja/canais', 'loja/relatorios', 'loja/saidas', 'loja/produtos/etiquetas', 'loja/estoque/saida', 'loja/novidades', 'loja/roletas', 'loja/campanhas', "loja/campanha/{$campaign}", 'loja/redes', 'site/inicio', 'site/menus', 'site/aparencia', 'site/checkout', 'site/layouts', 'site/landing-pages']);
+                'loja/pagamentos', 'loja/canais', 'loja/relatorios', 'loja/saidas', 'loja/produtos/etiquetas', 'loja/estoque/saida', 'loja/novidades', 'loja/roletas', 'loja/campanhas', "loja/campanha/{$campaign}", 'loja/redes', 'loja/importar', "loja/importar/{$import}", 'site/inicio', 'site/menus', 'site/aparencia', 'site/checkout', 'site/layouts', 'site/landing-pages']);
         } else {
             $layout = array_key_first(array_filter(Layouts::all(), static fn(array $item): bool => $item['structure'] === $area && !in_array($item['sale'], ['quote', 'price'], true)));
             self::assertNotNull($layout, "Nenhum layout com carrinho usa a estrutura {$area}.");
