@@ -42,6 +42,7 @@ return [
         'medidas' => ['label' => 'Medidas', 'hint' => '24 x 16 x 8 cm'], 'cuidados' => ['label' => 'Cuidados', 'hint' => 'Lavar à mão'],
     ],
     'settings' => [
+        'returns.size_days' => '30',
         'shipping.table.enabled' => '1', 'shipping.free_over' => '', 'shipping.handling_days' => '2', 'payment.installments' => '6', 'payment.demo.enabled' => '1', 'order.pending_hours' => '48',
     ],
     'faq' => [
@@ -51,8 +52,5 @@ return [
     ],
     'pages' => [
         'sobre' => ['Sobre', '<p>Loja de exemplo do layout Moda e acessórios. A marca e os produtos são fictícios.</p>'],
-        'trocas-e-devolucoes' => ['Trocas e devoluções', '<p>Compras pela internet podem ser devolvidas em até 7 dias corridos depois do recebimento. A troca de tamanho vale por 30 dias.</p>'],
-        'privacidade' => ['Privacidade', '<p>Usamos seus dados para processar e entregar o pedido.</p>'],
-        'termos' => ['Termos de compra', '<p>O pedido é confirmado depois da aprovação do pagamento.</p>'],
     ],
 ];

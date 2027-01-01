@@ -90,12 +90,12 @@ final class WidthTest extends ShopTestCase
             $before = [['/painel/login', 'input[type=password]', ['email' => 'largura@example.com', 'password' => 'Senha-de-teste-123']]];
             $pages = array_map(static fn(string $page): string => "/painel/{$page}", ['dash', 'atendimento', 'blog/home', 'blog/post', 'pages', 'media', 'faqs', 'slides', 'users', 'user', 'settings', 'reports', 'notifications', 'seguranca', 'loja',
                 'loja/pedidos', 'loja/produtos', 'loja/produto', "loja/produto/{$product}", 'loja/categorias', 'loja/marcas', 'loja/clientes', 'loja/avaliacoes', 'loja/promocoes', 'loja/cupons', 'loja/ofertas', 'loja/metas', 'loja/carrinhos', 'loja/regras', 'loja/entregas',
-                'loja/pagamentos', 'loja/canais', 'loja/relatorios', 'loja/saidas', 'loja/produtos/etiquetas', 'loja/estoque/saida', 'loja/novidades', 'loja/roletas', 'loja/campanhas', "loja/campanha/{$campaign}", 'loja/redes', 'site/inicio', 'site/menus', 'site/aparencia', 'site/checkout', 'site/layouts', 'site/landing-pages']);
+                'loja/pagamentos', 'loja/canais', 'loja/relatorios', 'loja/saidas', 'loja/produtos/etiquetas', 'loja/estoque/saida', 'loja/novidades', 'loja/roletas', 'loja/campanhas', "loja/campanha/{$campaign}", 'loja/redes', 'loja/politicas', 'loja/dados-pessoais', 'site/inicio', 'site/menus', 'site/aparencia', 'site/checkout', 'site/layouts', 'site/landing-pages']);
         } else {
             $layout = array_key_first(array_filter(Layouts::all(), static fn(array $item): bool => $item['structure'] === $area && !in_array($item['sale'], ['quote', 'price'], true)));
             self::assertNotNull($layout, "Nenhum layout com carrinho usa a estrutura {$area}.");
             $before = [['/produto/longo', '[data-buy]', []]];
-            $pages = array_map(static fn(string $page): string => "{$page}?_layout={$layout}", ['/', '/loja', '/categoria/longa', '/produto/longo', '/kits', '/kit/longo', '/kit/monte', '/marcas', '/carrinho', '/finalizar', '/favoritos', '/diario', '/diario/noticia-longa', '/conta/entrar', '/ajuda', '/rastrear']);
+            $pages = array_map(static fn(string $page): string => "{$page}?_layout={$layout}", ['/', '/loja', '/categoria/longa', '/produto/longo', '/kits', '/kit/longo', '/kit/monte', '/marcas', '/carrinho', '/finalizar', '/favoritos', '/diario', '/diario/noticia-longa', '/conta/entrar', '/ajuda', '/rastrear', '/meus-dados', '/p/cookies']);
         }
         $result = $this->browse($chrome, ['widths' => self::WIDTHS, 'before' => $before, 'pages' => $pages]);
         self::assertSame([], $result['lost'], 'Alguma tela não abriu, então não foi medida.');

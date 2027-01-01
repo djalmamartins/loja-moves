@@ -224,6 +224,19 @@ final class WheelTest extends ShopTestCase
         self::assertSame(500, $cart->summary()->coupon_discount);
     }
 
+    public function testSliceTextFitsBetweenThePointerAndTheCenter(): void
+    {
+        self::assertLessThan(172, WheelSpin::TEXT, 'A ponta do ponteiro chega a 172 do centro.');
+        foreach ([2, 3, 6, 12] as $many) {
+            $odds = array_map(static fn(int $n): object => (object)['id' => $n, 'label' => ['5%', '15% de desconto em tudo', 'Extraordinariamente bom já'][$n % 3], 'color' => '#1f3a5f'], range(0, $many - 1));
+            foreach (WheelSpin::slices($odds) as $slice) {
+                $inner = WheelSpin::TEXT - max(array_map('mb_strlen', $slice['lines'])) * .56 * $slice['size'];
+                self::assertGreaterThan(30, $inner, 'O texto não entra no círculo do meio.');
+                self::assertLessThanOrEqual(2 * $inner * tan(deg2rad(min(80, 180 / $many))) + .1, count($slice['lines']) * $slice['size'] * 1.12);
+            }
+        }
+    }
+
     public function testConnectionHasALimit(): void
     {
         $wheel = self::wheel([self::prize('10%', 'percent', '10', '')], 'same');

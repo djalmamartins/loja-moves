@@ -247,3 +247,15 @@
 .loja-talk b{display:block;color:var(--studio-muted);font-size:.76rem;font-weight:600}
 .loja-talk .is-customer{padding:10px 12px;border-radius:8px;background:var(--studio-field-bg)}
 .studio-v2 .loja-chats__contact,.studio-v2 .loja-help+.loja-help{margin-top:10px}
+
+/* Políticas e pedidos sobre dados pessoais */
+.loja-help a,.loja-policies a:not(.studio-btn){color:var(--studio-primary);font-weight:600}
+.loja-policies td small{display:block}
+.studio-v2 .loja-policies .studio-table-action{text-align:right}
+.studio-v2 .loja-policies .studio-btn{color:var(--studio-ink)}
+.studio-panel:has(>.loja-missing){margin-bottom:16px}
+.loja-missing li{align-items:center}
+.loja-missing .studio-btn{flex:none}
+.loja-requests li>.loja-gap{flex:1;min-width:0}
+.loja-requests p{margin:0;overflow-wrap:anywhere}
+.loja-requests strong{color:var(--studio-ink);font-size:.9rem}
