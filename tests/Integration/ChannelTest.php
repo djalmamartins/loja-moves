@@ -111,7 +111,7 @@ final class ChannelTest extends ShopTestCase
         Store::set('shipping.table.enabled', '0');
         Store::set('shipping.origin_zipcode', '30130010');
         Secrets::put('melhorenvio', ['token' => 't']);
-        $summary = (object)['items' => [(object)['sku' => 'A', 'weight_g' => 300, 'length_cm' => 25, 'width_cm' => 20, 'height_cm' => 4, 'price' => '100.00', 'quantity' => 1]], 'total' => 10000, 'reached' => 10000, 'coupon' => null];
+        $summary = (object)['items' => [(object)['sku' => 'A', 'weight_g' => 300, 'length_cm' => 25, 'width_cm' => 20, 'height_cm' => 4, 'price' => '100.00', 'quantity' => 1]], 'total' => 10000, 'reached' => 10000, 'gifts' => [], 'coupon' => null];
         $this->answer(static fn(): array => [200, [['id' => 1, 'name' => 'PAC', 'price' => '21.50', 'delivery_time' => 6, 'company' => ['name' => 'Correios']], ['id' => 2, 'name' => 'SEDEX', 'error' => 'Trecho não atendido']]]);
         $quotes = Freight::quotes('01310100', $summary);
         self::assertSame(['Correios PAC'], array_map(static fn($q): string => $q->label, $quotes));
