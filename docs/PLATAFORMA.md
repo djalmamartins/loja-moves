@@ -83,7 +83,7 @@ Quem mede é `atender --loop`, uma vez por hora em cada loja; ele precisa conseg
 
 ## Site de vendas
 
-A página em que uma pessoa conhece a Moveshop e pede a loja: Início, Recursos, Layouts, Planos, Integrações, Parceiros e a entrada dos lojistas. Para ligar:
+A página em que uma pessoa conhece a Moveshop e pede a loja: Início, Recursos, Layouts, Portfólio, Planos, Integrações, Parceiros e a entrada dos lojistas. Para ligar:
 
 1. No `.env`, `PLATFORM_SITE_HOST=endereço do site`. Precisa ser diferente de `PLATFORM_HOST`, o do painel, e de `PLATFORM_SIGNUP_HOST`, o do cadastro.
 2. `php service/commands/moveshop.php preparar`, que cria as tabelas e o usuário de banco do site.
@@ -101,6 +101,8 @@ No painel da Moves:
 | Versões | Cada gravação fica guardada, e qualquer uma pode voltar |
 | Interessados | Quem deixou contato, com situação, anotação e um botão que abre Nova loja já preenchida. Apagar é definitivo |
 | Histórico | O que mudou em todas as lojas e no site, e quem mudou |
+
+Portfólio mostra lojas de verdade, com a tela do computador e a do celular. Enquanto a lista está vazia, a página, o link do menu e a parte do Início ficam fora do site. As imagens entram pelo painel e ficam em `storage/plataforma/site`, não no repositório.
 
 Preços e limites vêm de Planos. Desconto anual, loja montada e aparecer nos buscadores começam desligados.
 

@@ -68,6 +68,12 @@ return [
         'featured' => ['alimentacao', 'floricultura', 'pet-shop', 'calcados', 'games', 'livraria', 'automotivo', 'infantil', 'moveis-e-decoracao'],
         'hidden' => [],
     ],
+    'portfolio' => [
+        'title' => 'Lojas feitas com a Moveshop',
+        'text' => 'Cada uma com a sua marca, o seu catálogo e o seu jeito de vender.',
+        // As lojas entram pelo painel, com as imagens. Vazio, a página fica fora do site.
+        'items' => [],
+    ],
     'planos' => [
         'title' => 'Escolha pelo tamanho da sua loja',
         'text' => 'Todos os planos têm os mesmos recursos. O que muda é quantos produtos, quantas pessoas e quantas fotos e vídeos cabem.',

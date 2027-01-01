@@ -15,6 +15,13 @@ $card = static function (string $slug, array $model) use ($e, $file): string {
     $words = mb_strtolower("{$model['name']} {$model['uses']} {$model['words']} {$model['group']}");
     return '<li data-group="' . $e($model['group']) . '" data-words="' . $e($words) . '"><a class="look" href="/layouts/' . $e($slug) . '"><img src="' . $e($file($model['cover'])) . '" alt="" width="960" height="720" loading="lazy"><strong>' . $e($model['name']) . '</strong><span>' . $e($model['uses']) . '</span></a></li>';
 };
+/** Loja do portfólio, igual no Início e na página dela. */
+$work = static function (array $item) use ($e, $arrow): string {
+    [$wide, $small] = [\Source\Platform\Content::image($item['image'] ?? ''), \Source\Platform\Content::image($item['phone'] ?? '')];
+    $stage = ($wide ? '<img src="' . $e($wide) . '" alt="" width="1600" height="1200" loading="lazy">' : '') . ($small ? '<img class="hero__phone" src="' . $e($small) . '" alt="" width="780" height="1688" loading="lazy">' : '');
+    return '<li><a class="work" href="' . $e($item['url']) . '" target="_blank" rel="noopener">' . ($stage ? "<div class=\"work__stage\">{$stage}</div>" : '')
+        . '<p class="small">' . $e($item['kind']) . '</p><h3>' . $e($item['title']) . '</h3><p class="work__text">' . $e($item['text']) . '</p><span class="more">Visitar a loja ' . $arrow . '<span class="hide">, abre em outra aba</span></span></a></li>';
+};
 /** Dúvidas, iguais no Início e em Planos. */
 $questions = static function () use ($site, $e): void {
     if (!$site['duvidas']['items']) {
