@@ -52,11 +52,45 @@ final class Landings
         }
     }
 
-    public static function create(string $name, int $userId): int
+    /**
+     * As páginas de coleção que estão no ar, com a capa de cada uma: a mais nova primeiro.
+     *
+     * @return list<object> name, href, image e text
+     */
+    public static function collections(string $except = ''): array
+    {
+        $list = [];
+        foreach (Db::all("SELECT id, name, slug FROM shop_landings WHERE kind='collection' AND active=1 AND slug IS NOT NULL AND slug<>:s ORDER BY id DESC LIMIT 24", ['s' => $except]) as $landing) {
+            $cover = array_values(array_filter(HomePage::current((int)$landing->id)['sections'], static fn(array $s): bool => $s['type'] === 'cover'))[0] ?? [];
+            // A arte do celular é em pé, como o cartão.
+            $image = ($cover['image_mobile'] ?? '') ?: ($cover['image'] ?? '');
+            if ($image !== '') {
+                $list[] = (object)['name' => $landing->name, 'href' => self::PATH . $landing->slug, 'image' => $image, 'text' => $cover['text'] ?? ''];
+            }
+        }
+        return $list;
+    }
+
+    /** @param string $kind '' (campanha), capture (captação), collection (uma coleção) ou collections (a página que reúne todas) */
+    public static function create(string $name, int $userId, string $kind = ''): int
     {
         $name = Site::text($name, 80);
         if (self::slug($name) === '') {
             throw new ShopException('Dê um nome para a página, como Volta às aulas.');
+        }
+        if ($kind === 'capture') {
+            return self::start($name, HomePage::read(['meta' => ['title' => $name, 'bare' => '1'], 'sections' => ['cadastro' => ['type' => 'capture', 'show' => '1', 'title' => $name, 'text' => 'Deixe seu e-mail e receba as novidades antes de todo mundo.']]], true), $userId);
+        }
+        if ($kind === 'collection') {
+            return self::start($name, HomePage::read(['meta' => ['title' => $name], 'sections' => [
+                'capa' => ['type' => 'cover', 'show' => '1', 'title' => $name, 'show_text' => '1'],
+                'fotos' => ['type' => 'looks', 'show' => '1'],
+                'produtos' => ['type' => 'products', 'show' => '1', 'title' => 'Para levar agora', 'source' => 'picked', 'buy' => '1'],
+                'colecoes' => ['type' => 'collections', 'show' => '1', 'title' => 'Outras coleções'],
+            ]], true), $userId, 'collection');
+        }
+        if ($kind === 'collections') {
+            return self::start($name, HomePage::read(['meta' => ['title' => $name], 'sections' => ['colecoes' => ['type' => 'collections', 'show' => '1', 'title' => $name]]], true), $userId);
         }
         return self::start($name, HomePage::read(['meta' => ['title' => $name], 'sections' => [
             'capa' => ['type' => 'cover', 'show' => '1', 'title' => $name, 'show_text' => '1'],
@@ -69,16 +103,16 @@ final class Landings
     {
         $page = HomePage::draft((int)$landing->id)->page ?? HomePage::current((int)$landing->id);
         $name = mb_substr('Cópia de ' . $page['meta']['title'], 0, 80);
-        return self::start($name, ['meta' => ['title' => $name, 'slug' => self::slug($name)] + $page['meta']] + $page, $userId);
+        return self::start($name, ['meta' => ['title' => $name, 'slug' => self::slug($name)] + $page['meta']] + $page, $userId, (string)$landing->kind);
     }
 
-    private static function start(string $name, array $page, int $userId): int
+    private static function start(string $name, array $page, int $userId, string $kind = ''): int
     {
-        return Db::transaction(static function () use ($name, $page, $userId): int {
+        return Db::transaction(static function () use ($name, $page, $userId, $kind): int {
             for ($slug = $page['meta']['slug'], $n = 2; self::taken($page['meta']['slug'], 0); $n++) {
                 $page['meta']['slug'] = mb_substr($slug, 0, 74) . "-{$n}";
             }
-            $id = Db::insert('shop_landings', ['name' => $name, 'updated_at' => date('Y-m-d H:i:s')]);
+            $id = Db::insert('shop_landings', ['name' => $name, 'kind' => $kind, 'updated_at' => date('Y-m-d H:i:s')]);
             HomePage::saveDraft($page, 0, $userId, $id);
             return $id;
         });

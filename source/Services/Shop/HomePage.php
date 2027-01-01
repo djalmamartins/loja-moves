@@ -19,21 +19,28 @@ final class HomePage
     public const TYPES = [
         'cover' => ['Capa', 'Uma imagem grande com título e botão, no alto da página.', 'image-outline', 1],
         'hero' => ['Banners do topo', 'O carrossel grande, com os banners cadastrados.', 'albums-outline', 1],
-        'products' => ['Vitrine de produtos', 'Uma fileira de produtos: em destaque, novos, em oferta ou de uma categoria.', 'shirt-outline', 0],
+        'products' => ['Vitrine de produtos', 'Uma fileira de produtos: em destaque, novos, em oferta, de uma categoria ou escolhidos um a um.', 'shirt-outline', 0],
+        'looks' => ['Fotos para comprar', 'Fotos grandes, cada uma com a peça que aparece nela e o botão para comprar ali mesmo.', 'camera-outline', 0],
+        'collections' => ['Coleções', 'As páginas de coleção que estão no ar, com a capa de cada uma.', 'layers-outline', 1],
         'banners' => ['Chamadas com imagem', 'Imagens grandes que levam para uma categoria ou página.', 'image-outline', 0],
         'tiles' => ['Atalhos de categoria', 'As categorias da loja, com foto.', 'grid-outline', 0],
+        'finder' => ['Busca por opção', 'O cliente escolhe o aparelho, o carro ou outra opção e vê só o que serve.', 'search-outline', 0],
         'text' => ['Texto', 'Título, parágrafo e botão sobre a cor da loja.', 'document-text-outline', 0],
         'benefits' => ['Vantagens da loja', 'Até quatro frases curtas com ícone.', 'shield-checkmark-outline', 0],
         'video' => ['Reels e vídeos', 'Os vídeos em pé da tela Reels, ou vídeos do YouTube, do Vimeo e arquivos .mp4, cada um com o produto que aparece nele.', 'play-circle-outline', 0],
         'testimonials' => ['Depoimentos', 'O que os clientes disseram, das avaliações da loja ou escrito por você.', 'chatbubbles-outline', 0],
         'news' => ['Notícias', 'Os últimos textos publicados no blog.', 'newspaper-outline', 0],
+        'capture' => ['Cadastro de contatos', 'Pede o e-mail do cliente, com ou sem cupom na hora.', 'mail-outline', 1],
         'gallery' => ['Instagram e fotos', 'O arroba da loja com as últimas publicações, ou com até seis fotos escolhidas por você.', 'images-outline', 0],
     ];
     /** Só um dos dois abre cada página: os banners da loja são da inicial; a capa, de uma landing page. */
     private const ONLY = ['hero' => false, 'cover' => true];
     public const LIMIT = 20;
-    public const SOURCES = ['featured' => 'Em destaque', 'latest' => 'Mais novos, sem repetir os em destaque', 'offers' => 'Em oferta', 'sold' => 'Mais vendidos'];
+    public const SOURCES = ['featured' => 'Em destaque', 'latest' => 'Mais novos, sem repetir os em destaque', 'offers' => 'Em oferta', 'sold' => 'Mais vendidos', 'sets' => 'Conjuntos', 'picked' => 'Escolhidos por mim'];
     public const VIDEOS = 10;
+    /** Fotos da seção Fotos para comprar e produtos de uma vitrine escolhida à mão. */
+    public const PHOTOS = 24;
+    public const PICKS = 24;
     /** Quantas notícias cabem na seção. */
     public const NEWS = [3, 4, 6, 8];
 
@@ -189,9 +196,22 @@ final class HomePage
                 ];
             case 'products':
                 $source = (string)(is_string($row['source'] ?? null) ? $row['source'] : '');
-                return ['eyebrow' => Site::text($row['eyebrow'] ?? '', 40), 'title' => Site::text($row['title'] ?? '', 80), 'source' => isset(self::SOURCES[$source]) || preg_match('/^category:\d{1,9}$/', $source) ? $source : 'latest', 'count' => in_array((int)($row['count'] ?? 5), [10, 15], true) ? (int)$row['count'] : 5, 'carousel' => !empty($row['carousel'])];
+                return ['eyebrow' => Site::text($row['eyebrow'] ?? '', 40), 'title' => Site::text($row['title'] ?? '', 80), 'source' => isset(self::SOURCES[$source]) || preg_match('/^category:\d{1,9}$/', $source) ? $source : 'latest', 'count' => in_array((int)($row['count'] ?? 5), [10, 15], true) ? (int)$row['count'] : 5, 'carousel' => !empty($row['carousel']),
+                    'picks' => self::picks($row['picks'] ?? null), 'buy' => !empty($row['buy']), 'button' => Site::text($row['button'] ?? '', 40), 'link' => $link($row['link'] ?? '')];
+            case 'looks':
+                $items = [];
+                foreach ($rows(self::PHOTOS) as $item) {
+                    if ($image = Site::keepImage($item['image'] ?? '')) {
+                        $items[] = ['image' => $image, 'product' => $link($item['product'] ?? ''), 'alt' => Site::text($item['alt'] ?? '', 120)];
+                    }
+                }
+                return ['title' => Site::text($row['title'] ?? '', 80), 'text' => Site::text($row['text'] ?? '', 300), 'items' => $items];
+            case 'collections':
+                return ['title' => Site::text($row['title'] ?? '', 80), 'text' => Site::text($row['text'] ?? '', 300)];
             case 'tiles':
                 return ['title' => Site::text($row['title'] ?? '', 80), 'categories' => array_slice(array_values(array_unique(array_filter(array_map('intval', array_filter((array)($row['categories'] ?? []), 'is_scalar'))))), 0, Layouts::tiles())];
+            case 'finder':
+                return ['title' => Site::text($row['title'] ?? '', 80), 'text' => Site::text($row['text'] ?? '', 160), 'option' => Site::text($row['option'] ?? '', 60), 'button' => Site::text($row['button'] ?? '', 40)];
             case 'text':
                 return ['title' => Site::text($row['title'] ?? '', 80), 'text' => Site::text($row['text'] ?? '', 600), 'button' => Site::text($row['button'] ?? '', 40), 'link' => $link($row['link'] ?? '')];
             case 'benefits':
@@ -237,6 +257,11 @@ final class HomePage
                     }
                 }
                 return ['title' => Site::text($row['title'] ?? '', 80), 'items' => $items];
+            case 'capture':
+                return [
+                    'title' => Site::text($row['title'] ?? '', 80), 'text' => Site::text($row['text'] ?? '', 300), 'button' => Site::text($row['button'] ?? '', 30), 'done' => Site::text($row['done'] ?? '', 160),
+                    'image' => Site::keepImage($row['image'] ?? '') ?? '', 'ask_name' => !empty($row['ask_name']), 'wheel' => is_scalar($row['wheel'] ?? null) ? max(0, (int)$row['wheel']) : 0,
+                ];
             case 'news':
                 return ['title' => Site::text($row['title'] ?? '', 80), 'count' => in_array((int)($row['count'] ?? 3), self::NEWS, true) ? (int)$row['count'] : 3];
             case 'gallery':
@@ -249,6 +274,13 @@ final class HomePage
                 return ['profile' => Site::text($row['profile'] ?? '', 80), 'source' => ($row['source'] ?? '') === 'own' ? 'own' : 'instagram', 'title' => Site::text($row['title'] ?? '', 40), 'text' => Site::text($row['text'] ?? '', 120), 'items' => $items];
         }
         return [];
+    }
+
+    /** Endereços escolhidos à mão, um por linha ou em lista. @return list<string> */
+    private static function picks(mixed $list): array
+    {
+        $links = array_map(static fn(mixed $link): string => is_string($link) ? mb_substr(trim($link), 0, 255) : '', array_slice(array_values((array)$list), 0, self::PICKS));
+        return array_values(array_unique(array_filter($links, static fn(string $link): bool => $link !== '')));
     }
 
     /** @return list<string> o que impede de publicar, na ordem da página */
@@ -284,6 +316,14 @@ final class HomePage
                         $problems[] = "em {$name}, confira para onde leva {$which}. Use um endereço que começa com / ou https://.";
                     }
                 }
+            } elseif ($section['type'] === 'products' && ($bad($section['link'] ?? '') || (($section['button'] ?? '') !== '' && ($section['link'] ?? '') === ''))) {
+                $problems[] = "em {$name}, confira para onde leva o botão. Use um endereço que começa com / ou https://.";
+            } elseif ($section['type'] === 'products' && $section['source'] === 'picked' && !($section['picks'] ?? [])) {
+                $problems[] = "em {$name}, escolha os produtos ou troque a lista.";
+            } elseif (($wrong = self::unreadable($section)) !== null) {
+                $problems[] = "em {$name}, o endereço \"{$wrong}\" não é de um produto. Escreva o nome e escolha na lista.";
+            } elseif ($section['type'] === 'finder' && !isset(Store::profile('options', [])[$section['option']])) {
+                $problems[] = "em {$name}, escolha a opção que o cliente vai procurar.";
             } elseif ($section['type'] === 'text' && ($bad($section['link']) || ($section['button'] !== '' && $section['link'] === ''))) {
                 $problems[] = "em {$name}, confira para onde leva o botão. Use um endereço que começa com / ou https://.";
             } elseif ($section['type'] === 'video' && ($section['source'] ?? '') !== 'reels') {
@@ -305,6 +345,13 @@ final class HomePage
                         break;
                     }
                 }
+            } elseif ($section['type'] === 'capture' && $section['wheel']) {
+                $wheel = Wheels::find($section['wheel']);
+                if (!$wheel || $wheel->state === 'off' || $wheel->state === 'ended') {
+                    $problems[] = "em {$name}, " . ($wheel ? "ligue \"{$wheel->name}\" em Marketing, Roleta de descontos, ou escolha outra opção." : 'a roleta escolhida não existe mais.');
+                }
+            } elseif ($section['type'] === 'capture' && $section['title'] === '') {
+                $problems[] = "em {$name}, escreva o título.";
             } elseif ($section['type'] === 'gallery' && ($section['profile'] ?? '') !== '' && !Instagram::handle($section['profile'])) {
                 $problems[] = "em {$name}, confira o arroba. Use só o nome do perfil, como @sualoja.";
             } elseif ($section['type'] === 'gallery' && array_filter($section['items'], static fn(array $item): bool => $bad($item['link']))) {
@@ -315,6 +362,17 @@ final class HomePage
             $problems[] = 'deixe pelo menos uma seção visível.';
         }
         return $problems;
+    }
+
+    /** Um endereço escolhido à mão que não é de produto nem de conjunto. Peça em rascunho pode: ela aparece quando for publicada. */
+    private static function unreadable(array $section): ?string
+    {
+        $links = match (true) {
+            $section['type'] === 'looks' => array_filter(array_column($section['items'], 'product'), static fn(string $link): bool => $link !== ''),
+            $section['type'] === 'products' && $section['source'] === 'picked' => $section['picks'] ?? [],
+            default => [],
+        };
+        return array_values(array_filter($links, static fn(string $link): bool => Picks::read($link) === null))[0] ?? null;
     }
 
     /**
@@ -331,6 +389,7 @@ final class HomePage
                 $source === 'latest' => Catalog::listing($featured ? ['featured' => false] : [], 'novidades', $count)['items'],
                 $source === 'offers' => Catalog::listing(['offers' => true], 'novidades', $count)['items'],
                 $source === 'sold' => Catalog::bestsellers($count),
+                $source === 'sets' => Layouts::quotes() ? [] : array_map(Bundles::card(...), Bundles::available(null, $count, true)),
                 default => Catalog::listing(['category' => (int)substr($source, 9)], 'novidades', $count)['items'],
             };
         };
@@ -353,14 +412,31 @@ final class HomePage
                     break;
                 case 'products':
                     $category = str_starts_with($section['source'], 'category:') ? $categories[(int)substr($section['source'], 9)] ?? null : null;
+                    if ($section['source'] === 'picked') {
+                        // A ordem é a de quem escolheu, com os esgotados no fim. Repetidos ficam, porque foram escolhidos.
+                        $section['items'] = Picks::cards($section['picks'] ?? []);
+                        $seen += Layouts::varied() ? array_fill_keys(array_column(array_slice($section['items'], 0, 4), 'id'), true) : [];
+                        $section['more'] = '/loja';
+                        $section['title'] = $section['title'] !== '' ? $section['title'] : 'Escolhidos da loja';
+                        break;
+                    }
                     // Categoria apagada ou escondida: a seção fica vazia, em vez de mostrar outra coisa.
                     $section['items'] = $category || isset(self::SOURCES[$section['source']]) ? $products($section['source'], $section['count'] + count($seen)) : [];
                     // Num layout que pede variedade, o que já apareceu numa vitrine de cima vai para o fim da fileira. Nada some.
                     $section['items'] = array_slice([...array_filter($section['items'], static fn(object $p): bool => !isset($seen[$p->id])), ...array_filter($section['items'], static fn(object $p): bool => isset($seen[$p->id]))], 0, $section['count']);
                     // Só conta como visto o que cabe na tela sem passar a fileira.
                     $seen += Layouts::varied() ? array_fill_keys(array_column(array_slice($section['items'], 0, 4), 'id'), true) : [];
-                    $section['more'] = $category ? "/categoria/{$category->slug}" : ($section['source'] === 'offers' ? '/ofertas' : '/loja');
-                    $section['title'] = $section['title'] !== '' ? $section['title'] : ($category->name ?? ['featured' => 'Destaques', 'offers' => 'Ofertas', 'sold' => 'Mais vendidos'][$section['source']] ?? 'Novidades');
+                    $section['more'] = $category ? "/categoria/{$category->slug}" : (['offers' => '/ofertas', 'sets' => '/kits'][$section['source']] ?? '/loja');
+                    $section['title'] = $section['title'] !== '' ? $section['title'] : ($category->name ?? ['featured' => 'Destaques', 'offers' => 'Ofertas', 'sold' => 'Mais vendidos', 'sets' => 'Conjuntos'][$section['source']] ?? 'Novidades');
+                    break;
+                case 'looks':
+                    $section['rows'] = Picks::rows(array_map(static function (array $item): array {
+                        $card = $item['product'] === '' ? null : Picks::card($item['product']);
+                        return $item + ['card' => $card, 'soon' => !$card && $item['product'] !== '' && Picks::soon($item['product'])];
+                    }, $section['items']));
+                    break;
+                case 'collections':
+                    $section['items'] = Landings::collections($page['meta']['slug'] ?? '');
                     break;
                 case 'tiles':
                     $chosen = $section['categories']
@@ -368,12 +444,16 @@ final class HomePage
                         : array_filter($categories, static fn(object $c): bool => $c->parent_id === null);
                     $section['items'] = array_slice(array_values(array_filter($chosen, static fn(object $c): bool => (bool)$c->image)), 0, Layouts::tiles());
                     break;
+                case 'finder':
+                    $section['groups'] = $section['option'] === '' ? [] : Catalog::grouped($section['option']);
+                    break;
                 case 'banners':
                     $section['items'] = array_values(array_filter($section['items'], static fn(array $item): bool => $item['image'] !== '' && $item['title'] !== ''));
                     break;
                 case 'video':
                     if (($section['source'] ?? '') === 'reels') {
                         $section['items'] = Reels::shown(self::VIDEOS);
+                        $section['themes'] = Reels::themes();
                         break;
                     }
                     $videos = [];
@@ -397,6 +477,12 @@ final class HomePage
                 case 'news':
                     $section['items'] = Db::all("SELECT title, subtitle, uri, cover, post_at FROM posts WHERE status='post' AND deleted_at IS NULL AND post_at<=NOW() ORDER BY post_at DESC, id DESC LIMIT " . (int)$section['count']);
                     break;
+                case 'capture':
+                    $wheel = Wheels::find($section['wheel']);
+                    // Desligada, encerrada ou sem prêmios, a seção vira só o cadastro.
+                    $section['odds'] = $wheel && $wheel->state === 'running' ? WheelSpin::odds($wheel) : [];
+                    $section['wheel'] = $section['odds'] ? $wheel : null;
+                    break;
                 case 'gallery':
                     $section = self::gallery($section);
                     $section['photos'] = $section['items'] ? [] : array_slice(array_filter([...$products('latest', 5), ...$products('featured', 5)], static fn(object $item): bool => (bool)$item->image), 0, 6);
@@ -413,11 +499,12 @@ final class HomePage
     private static function gallery(array $section): array
     {
         $feed = ($section['source'] ?? '') === 'own' ? null : Instagram::feed();
-        $written = Instagram::handle((string)($section['profile'] ?? ''));
-        $handle = $feed['username'] ?? $written ?? Instagram::handle((string)CONF_SOCIAL_INSTAGRAM_PAGE);
+        // O arroba vem de Redes e anúncios. O escrito na página, de antes daquela tela, só vale enquanto ela estiver vazia.
+        $handle = $feed['username'] ?? Instagram::handle((string)CONF_SOCIAL_INSTAGRAM_PAGE) ?? Instagram::handle((string)($section['profile'] ?? ''));
         $section['handle'] = $handle ?? '';
         $section['profile_url'] = $handle ? Instagram::profileUrl($handle) : '';
-        if ($section['title'] === '' && ($feed || $written)) {
+        // Título vazio ou que é só um arroba acompanha o arroba da loja, para o texto e o endereço não discordarem.
+        if ($handle && preg_match('/^(?:@[a-z0-9._]+)?$/i', $section['title'])) {
             $section['title'] = "@{$handle}";
         }
         $names = $feed || !$section['items'] ? [] : Site::destinations();

@@ -39,8 +39,5 @@ return [
     ],
     'pages' => [
         'sobre' => ['Sobre a loja', '<p>Loja de exemplo do layout Moda praia. A marca e os produtos são fictícios.</p>'],
-        'trocas-e-devolucoes' => ['Trocas e devoluções', '<p>Compras pela internet podem ser devolvidas em até 7 dias corridos depois do recebimento.</p>'],
-        'privacidade' => ['Privacidade', '<p>Usamos seus dados para processar e entregar o pedido.</p>'],
-        'termos' => ['Termos de compra', '<p>O pedido é confirmado depois da aprovação do pagamento.</p>'],
     ],
 ];

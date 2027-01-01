@@ -20,6 +20,7 @@ use Source\Models\Settings\Settings;
 use Source\Models\User;
 use Source\Support\Pager;
 use Source\Support\TwoStep;
+use Source\Services\Shop\PlanLimits;
 use Source\Support\Upload;
 use Source\Support\Communication;
 use Source\Support\Access as AccessControl;
@@ -27,6 +28,7 @@ use Source\Support\Email;
 use Source\Core\Connect;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Overview;
+use Source\Services\Shop\Policies;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Site;
 use Source\Services\Shop\Store;
@@ -125,10 +127,11 @@ class Studio extends Controller
         if ($user->can("settings.manage") && $user->can("shop.integrations")) {
             $steps = [
                 [(bool)Db::value("SELECT 1 FROM shop_products WHERE status='active' LIMIT 1"), "Publicar produtos", "Cadastre o primeiro produto", "/painel/loja/produtos"],
-                [Store::enabled("payment.mercadopago.enabled") || Store::enabled("payment.pix.enabled"), "Receber pagamentos", "Ligue o Mercado Pago ou o Pix na sua chave", "/painel/loja/pagamentos"],
+                [Store::enabled("payment.mercadopago.enabled") || Store::enabled("payment.asaas.enabled") || Store::enabled("payment.pix.enabled"), "Receber pagamentos", "Ligue o Mercado Pago, o Asaas ou o Pix na sua chave", "/painel/loja/pagamentos"],
                 [(Store::enabled("shipping.table.enabled") && Db::value("SELECT 1 FROM shop_shipping_rates LIMIT 1")) || Store::enabled("shipping.melhorenvio.enabled") || Store::enabled("shipping.pickup.enabled"), "Calcular a entrega", "Ligue o Melhor Envio, a tabela própria ou a retirada", "/painel/loja/entregas"],
-                [CONF_SITE_WHATSAPP !== "" || CONF_MAIL_SUPPORT !== "", "Informar um contato", "WhatsApp ou e-mail de atendimento", "/painel/settings#contact"],
+                [CONF_SITE_WHATSAPP !== "" || CONF_MAIL_SUPPORT !== "", "Informar um contato", "WhatsApp ou e-mail de atendimento", "/painel/loja/redes"],
                 [CONF_MAIL_HOST !== "", "Enviar e-mails", "Sem servidor de e-mail o cliente não recebe avisos do pedido", "/painel/settings#mail"],
+                [Policies::missing() === [], "Completar as políticas", "Faltam dados da loja nas páginas de privacidade e de trocas", "/painel/loja/politicas"],
             ];
         }
         $overview = Overview::read(is_string($_GET["periodo"] ?? null) ? $_GET["periodo"] : "30");
@@ -645,6 +648,10 @@ class Studio extends Controller
         $user = $this->guard("pages.manage");
         $id = filter_var($data["id"] ?? null, FILTER_VALIDATE_INT);
         $page = $id ? (new Page())->findById($id) : null;
+        if ($page?->template && empty($data["action"])) {
+            Policies::refresh(Db::one("SELECT * FROM pages WHERE id=:id", ["id" => $id]));
+            $page = (new Page())->findById($id);
+        }
         if (!empty($data["action"])) {
             if (!csrf_verify($data)) {
                 $this->jsonMessage("Sessão expirada. Atualize a página.", "error");
@@ -672,15 +679,23 @@ class Studio extends Controller
                 return;
             }
             $page->description = mb_substr(trim(strip_tags((string)($data["description"] ?? ""))), 0, 160) ?: null;
-            $page->content = $data["content"] ?? "";
+            $typed = (string)($data["content"] ?? "");
+            // Mudou o texto do modelo, a página passa a ser da loja e para de se atualizar sozinha.
+            if ($page->template && !Policies::same($typed, (string)$page->content)) {
+                $page->template = null;
+                $page->own_content = null;
+            }
+            $page->content = $page->template ? $page->content : $typed;
             $page->author = $user->id;
             $page->status = in_array(($data["status"] ?? "draft"), ["post", "draft", "trash"], true) ? $data["status"] : "draft";
             $page->post_at = !empty($data["post_at"]) ? date("Y-m-d H:i:s", strtotime($data["post_at"])) : date("Y-m-d H:i:s");
             $libraryCover = $this->safeMediaSelection((string)($data["library_cover"] ?? ""));
             if ($libraryCover) $page->cover = $libraryCover;
             if (!empty($_FILES["cover"]["tmp_name"])) {
-                $cover = (new Upload())->image($_FILES["cover"], $page->uri, 1920);
-                if ($cover) $page->cover = $cover;
+                $upload = new Upload();
+                $cover = $upload->image($_FILES["cover"], $page->uri, 1920);
+                if (!$cover) { echo json_encode(["message" => $upload->message()->render()]); return; }
+                $page->cover = $cover;
             }
             if (!$page->save()) {
                 echo json_encode(["message" => $page->message()->render()]);
@@ -702,8 +717,9 @@ class Studio extends Controller
         if (($data["action"] ?? null) === "upload") {
             if (!csrf_verify($data)) { $this->jsonMessage("Sessão expirada. Atualize a página.", "error"); return; }
             if (empty($_FILES["image"]["tmp_name"])) { $this->jsonMessage("Selecione uma imagem para enviar.", "warning"); return; }
-            $uploaded = (new Upload())->image($_FILES["image"], "midia-" . time(), 2000);
-            if (!$uploaded) { $this->jsonMessage("Não foi possível enviar a imagem.", "error"); return; }
+            $upload = new Upload();
+            $uploaded = $upload->image($_FILES["image"], "midia-" . time(), 2000);
+            if (!$uploaded) { echo json_encode(["message" => $upload->message()->render()]); return; }
             \Source\Support\Audit::record("create", "media_file", null, [], ["path" => $uploaded]);
             echo json_encode(["reload" => true]);
             return;
@@ -881,7 +897,7 @@ class Studio extends Controller
         $stored = $upload->image($_FILES["image"], "editor-" . date("YmdHis") . "-" . bin2hex(random_bytes(3)), 2000);
         if (!$stored) {
             http_response_code(422);
-            echo json_encode(["error" => "Não foi possível enviar a imagem."]);
+            echo json_encode(["error" => $upload->full ?? "Não foi possível enviar a imagem."]);
             return;
         }
         \Source\Support\Audit::record("create", "media_file", null, [], ["path" => $stored, "source" => "organic_editor"]);
@@ -897,7 +913,7 @@ class Studio extends Controller
     {
         $locations = [
             "posts" => ["cover", "artigos"], "pages" => ["cover", "páginas"], "slides" => ["cover, cover_mobile", "banners"],
-            "categories" => ["cover", "categorias"], "shop_product_images" => ["path", "produtos"], "shop_categories" => ["image", "categorias da loja"],
+            "categories" => ["cover", "categorias"], "shop_product_images" => ["path", "produtos"], "shop_categories" => ["image", "categorias da loja"], "shop_bundle_images" => ["path", "modelos completos"],
             "users" => ["photo", "usuários"],
             "notifications" => ["image", "notificações"], "notifications_categories" => ["cover", "categorias de notificação"],
             "settings" => ["site_photo", "configurações"]
@@ -964,7 +980,9 @@ class Studio extends Controller
         if ($search !== "") {
             $terms[] = "(first_name LIKE :q1 OR last_name LIKE :q2 OR email LIKE :q3 OR document LIKE :q4)";
             $like = urlencode("%{$search}%");
-            $params[] = "q1={$like}&q2={$like}&q3={$like}&q4={$like}";
+            // O documento é guardado sem pontos.
+            $document = preg_match("/\d/", $search) ? urlencode("%" . clean_document($search) . "%") : $like;
+            $params[] = "q1={$like}&q2={$like}&q3={$like}&q4={$document}";
         }
         if ($status !== "") {
             $terms[] = "status=:status";
@@ -1040,7 +1058,7 @@ class Studio extends Controller
                 $targetUser->first_name = trim(strip_tags($data["first_name"] ?? ""));
                 $targetUser->last_name = trim(strip_tags($data["last_name"] ?? ""));
                 $targetUser->email = trim(strip_tags($data["email"] ?? ""));
-                $targetUser->document = preg_replace("/\D/", "", $data["document"] ?? "");
+                $targetUser->document = clean_document($data["document"] ?? "");
                 $phone = trim((string)($data["phone_cell"] ?? ""));
                 $digits = preg_replace("/\D/", "", $phone);
                 if ($phone !== "" && (strlen($digits) < 10 || strlen($digits) > 13)) { $this->jsonMessage("Confira o telefone: use o DDD e o número, ou deixe vazio.", "warning"); return; }
@@ -1108,7 +1126,7 @@ class Studio extends Controller
                 trim(strip_tags($data["first_name"] ?? "")),
                 trim(strip_tags($data["last_name"] ?? "")),
                 trim(strip_tags($data["email"] ?? "")),
-                preg_replace("/\D/", "", $data["document"] ?? ""),
+                clean_document($data["document"] ?? ""),
                 $data["password"] ?? ""
             );
             $newUser->level = (int)$role->level;
@@ -1137,12 +1155,21 @@ class Studio extends Controller
     private function teamIsFull(): bool
     {
         try {
-            \Source\Services\Shop\PlanLimits::team();
+            PlanLimits::team();
             return false;
         } catch (\Source\Services\Shop\ShopException $exception) {
             $this->jsonMessage($exception->getMessage(), "warning");
             return true;
         }
+    }
+
+    /** Quanto a loja ocupa, com o quê, e como liberar ou contratar mais. */
+    public function space(): void
+    {
+        $user = $this->guard("media.manage");
+        echo $this->view->render("components/space/home", $this->viewData("Espaço em disco", "space", $user, [
+            "disk" => PlanLimits::disk(), "limit" => PlanLimits::space(), "buy" => defined("CONF_TENANT_INFO") && \Source\Platform\Central::signupHost() !== "" && $user->can("settings.manage"),
+        ]));
     }
 
     /** Leva à página da mensalidade, com um endereço assinado que vale um dia. */
@@ -1421,6 +1448,7 @@ class Studio extends Controller
                 $settings->{$field} = $field === "mode" ? (in_array((int)$value, [1,2], true) ? (int)$value : 1) : $value;
             }
             if (!empty($_FILES["site_logo_svg_file"]["tmp_name"])) {
+                if ($full = PlanLimits::full((int)$_FILES["site_logo_svg_file"]["size"])) { $this->jsonMessage($full, "warning"); return; }
                 $svg = $this->safeSvgUpload($_FILES["site_logo_svg_file"]);
                 if (!$svg) { $this->jsonMessage("O SVG é inválido ou contém elementos não permitidos.", "error"); return; }
                 $settings->site_logo_svg = $svg;
@@ -1527,7 +1555,7 @@ class Studio extends Controller
             $roleSlugStmt = $pdo->prepare("SELECT slug FROM access_roles WHERE id=:id");
             $roleSlugStmt->execute(["id" => $roleId]);
             $roleSlug = (string)$roleSlugStmt->fetchColumn();
-            $level = in_array($roleSlug, ["developer", "super_admin"], true) ? 10 : ($roleSlug === "client_admin" ? 5 : (in_array($roleSlug, ["manager", "operator"], true) ? 2 : 1));
+            $level = in_array($roleSlug, ["developer", "super_admin"], true) ? 10 : ($roleSlug === "client_admin" ? 5 : (in_array($roleSlug, ["manager", "operator", "marketing"], true) ? 2 : 1));
             $stmt = $pdo->prepare("INSERT INTO access_user_roles (user_id,role_id,assigned_by) VALUES (:user,:role,:by) ON DUPLICATE KEY UPDATE role_id=VALUES(role_id),assigned_by=VALUES(assigned_by)");
             $stmt->execute(["user" => $userId, "role" => $roleId, "by" => $assignedBy]);
             $pdo->prepare("UPDATE users SET level=:level WHERE id=:user")->execute(["level" => $level, "user" => $userId]);
@@ -1669,8 +1697,9 @@ class Studio extends Controller
         if (!$file || empty($file["tmp_name"])) {
             return null;
         }
-        $path = (new Upload())->image($file, $name . "-" . bin2hex(random_bytes(4)), $width);
-        return $path ?: throw new ShopException("A imagem enviada não é válida. Use JPG, PNG ou WebP.");
+        $upload = new Upload();
+        $path = $upload->image($file, $name . "-" . bin2hex(random_bytes(4)), $width);
+        return $path ?: throw new ShopException($upload->full ?? "A imagem enviada não é válida. Use JPG, PNG ou WebP.");
     }
 
     protected function jsonMessage(string $text, string $type): void

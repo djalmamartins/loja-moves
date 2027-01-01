@@ -71,6 +71,13 @@ final class Jobs
             'channel.publish' => Channels::publish((int)$payload['listing_id']),
             'channel.sync' => Channels::syncVariant((int)$payload['variant_id']),
             'channel.order' => Channels::importOrder($payload['channel'], $payload['external_id']),
+            'erp.order' => Erp\Sync::send((int)$payload['order_id']),
+            'erp.cancel' => Erp\Sync::cancel((int)$payload['order_id']),
+            'erp.refresh' => Erp\Sync::refresh((int)$payload['order_id']),
+            'erp.stock' => Erp\Sync::stockChanged((string)$payload['external_id']),
+            'import.step' => Import\Imports::step((int)$payload['import_id']),
+            'erp.sale' => Erp\Sales::receive((string)$payload['external_id']),
+            'erp.import' => Erp\Sync::import((int)$payload['page']),
             default => throw new \RuntimeException("Trabalho desconhecido: {$type}"),
         };
     }

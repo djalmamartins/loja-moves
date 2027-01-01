@@ -134,7 +134,7 @@ class Operations extends Shop
             $tables[$name] = $report->table($name);
         }
         echo $this->view->render('components/loja/reports', $this->viewData('Relatórios', 'loja-relatorios', $user, [
-            'report' => $report, 'totals' => $report->totals(), 'before' => $report->previous()->totals(), 'projection' => $report->projection(), 'series' => $report->series(), 'tables' => $tables,
+            'report' => $report, 'totals' => $report->totals(), 'before' => $report->previous()->totals(), 'projection' => $report->projection(), 'returned' => $report->returned(), 'series' => $report->series(), 'tables' => $tables,
         ]));
     }
 

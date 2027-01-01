@@ -6,7 +6,7 @@ namespace Source\Platform;
 
 use PDO;
 
-/** O que as telas da plataforma têm em comum: o painel da Moves e a página de cadastro. Nenhuma abre loja. */
+/** O que as telas da plataforma têm em comum: o painel da Moves e as páginas públicas. Nenhuma abre loja. */
 abstract class Site
 {
     protected PDO $pdo;
@@ -20,7 +20,6 @@ abstract class Site
         $this->headers();
         try {
             Vendor::load();
-            date_default_timezone_set('America/Sao_Paulo');
             $this->pdo = $this->connect();
             $path = rtrim(rawurldecode((string)strtok((string)($_SERVER['REQUEST_URI'] ?? '/'), '?')), '/') ?: '/';
             $this->route($path, ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST');
@@ -40,6 +39,7 @@ abstract class Site
         (static function (string $folder, string $frame, string $name, array $data): void {
             extract($data);
             $e = static fn(mixed $value): string => htmlspecialchars((string)$value, ENT_QUOTES);
+            $soft = static fn(mixed $value): string => str_replace(['@', '.'], ['@<wbr>', '<wbr>.'], $e($value));
             $money = static fn(mixed $value): string => 'R$ ' . number_format((float)$value, 2, ',', '.');
             $date = static fn(string $value, string $format = 'd/m/Y'): string => date($format, strtotime($value));
             $file = static fn(string $path): string => "{$path}?v=" . filemtime(dirname($folder, 2) . $path);
@@ -77,6 +77,21 @@ abstract class Site
     protected function query(string $name): string
     {
         return is_string($_GET[$name] ?? null) ? $_GET[$name] : '';
+    }
+
+    /** Imagem enviada pela equipe para o site de vendas. Sai pelo PHP porque storage/plataforma é fechado. */
+    protected function picture(string $name): never
+    {
+        $file = Content::folder() . "/{$name}";
+        if (!is_file($file)) {
+            http_response_code(404);
+            exit;
+        }
+        header('Content-Type: image/webp');
+        header('Content-Length: ' . filesize($file));
+        header('Cache-Control: public, max-age=31536000, immutable');
+        readfile($file);
+        exit;
     }
 
     protected static function cpf(string $cpf): bool

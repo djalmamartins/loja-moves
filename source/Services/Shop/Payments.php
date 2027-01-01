@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Source\Services\Shop;
 
+use Source\Services\Shop\Payment\AsaasGateway;
 use Source\Services\Shop\Payment\DemoGateway;
 use Source\Services\Shop\Payment\Gateway;
 use Source\Services\Shop\Payment\MercadoPagoGateway;
@@ -20,6 +21,9 @@ final class Payments
         $gateways = [];
         if (Store::enabled('payment.mercadopago.enabled')) {
             $gateways['mercadopago'] = new MercadoPagoGateway();
+        }
+        if (Store::enabled('payment.asaas.enabled')) {
+            $gateways['asaas'] = new AsaasGateway();
         }
         if (Store::enabled('payment.pix.enabled') && Store::setting('payment.pix.key')) {
             $gateways['pix'] = new PixKeyGateway();
@@ -40,7 +44,7 @@ final class Payments
         foreach (self::gateways() as $provider => $gateway) {
             foreach ($gateway->methods() as $method => $info) {
                 // Pix com confirmação automática dispensa oferecer também o Pix manual.
-                if ($provider === 'pix' && isset($options['mercadopago:pix'])) {
+                if ($provider === 'pix' && (isset($options['mercadopago:pix']) || isset($options['asaas:pix']))) {
                     continue;
                 }
                 $options["{$provider}:{$method}"] = $info;
@@ -65,6 +69,11 @@ final class Payments
                 "SELECT * FROM shop_payments WHERE order_id=:o AND provider=:p AND method=:m AND status='pending' ORDER BY id DESC LIMIT 1",
                 ['o' => $order->id, 'p' => $provider, 'm' => $method]
             );
+            // A página de cartão do Asaas vale um dia. Depois disso, o cliente que volta precisa de outra.
+            if ($open && $option === 'asaas:card' && strtotime($open->created_at) < time() - 23 * 3600) {
+                Db::update('shop_payments', (int)$open->id, ['status' => 'expired']);
+                $open = null;
+            }
             if ($open) {
                 return $open;
             }
@@ -104,7 +113,8 @@ final class Payments
         // Cobrança e pedido mudam juntos: uma queda no meio não deixa pagamento aprovado com pedido pendente.
         Db::transaction(static function () use ($payment, $paymentId, $result, $userId): void {
             $orderId = (int)$payment->order_id;
-            $order = Orders::find($orderId);
+            // Duas cobranças do mesmo pedido aprovadas juntas: a segunda espera e é avisada como pagamento repetido.
+            $order = Db::one('SELECT * FROM shop_orders WHERE id=:id FOR UPDATE', ['id' => $orderId]);
             if ($result->status === 'approved' && $result->amount !== null && $result->amount < Money::cents($payment->amount)) {
                 self::flag($order, 'O valor pago (' . Money::format($result->amount) . ') é menor que o cobrado. Confira antes de enviar.');
                 return;
@@ -143,7 +153,8 @@ final class Payments
         if (!$result) {
             return;
         }
-        $payment = Db::one('SELECT id FROM shop_payments WHERE provider=:p AND external_id=:e', ['p' => $provider, 'e' => $externalId]);
+        // Uma parcela no cartão do Asaas leva à compra inteira, que tem outro código.
+        $payment = Db::one('SELECT id FROM shop_payments WHERE provider=:p AND external_id IN (:e, :r) LIMIT 1', ['p' => $provider, 'e' => $externalId, 'r' => $result->externalId ?? $externalId]);
         if ($payment) {
             self::apply((int)$payment->id, $result);
             return;
@@ -171,6 +182,37 @@ final class Payments
         return true;
     }
 
+    /**
+     * Cuida das cobranças do Asaas que o aviso não resolve. Chamado de minuto em minuto pelo processo de segundo plano.
+     * O boleto é pago longe da loja, e uma cobrança esquecida poderia ser paga depois do cancelamento ou em dobro.
+     */
+    public static function tidy(): void
+    {
+        $gateway = self::gateways()['asaas'] ?? null;
+        if (!$gateway instanceof AsaasGateway) {
+            return;
+        }
+        $open = "SELECT p.id, p.order_id, p.external_id FROM shop_payments p JOIN shop_orders o ON o.id=p.order_id WHERE p.provider='asaas' AND p.status='pending' AND p.external_id IS NOT NULL";
+        foreach (Db::all("{$open} AND o.status='pending' AND p.updated_at<DATE_SUB(NOW(), INTERVAL 30 MINUTE) ORDER BY p.updated_at LIMIT 10") as $row) {
+            // Marcado antes: uma cobrança com erro espera a próxima rodada em vez de travar as outras.
+            Db::run('UPDATE shop_payments SET updated_at=NOW() WHERE id=:id', ['id' => $row->id]);
+            self::refreshOrder((int)$row->order_id);
+        }
+        foreach (Db::all("{$open} AND o.status<>'pending' AND p.updated_at<DATE_SUB(NOW(), INTERVAL 5 MINUTE) ORDER BY p.updated_at LIMIT 10") as $row) {
+            Db::run('UPDATE shop_payments SET updated_at=NOW() WHERE id=:id', ['id' => $row->id]);
+            try {
+                $result = $gateway->fetch($row->external_id);
+                if ($result->status === 'pending') {
+                    $gateway->discard($row->external_id);
+                    $result = new PaymentResult('cancelled', $row->external_id);
+                }
+                self::apply((int)$row->id, $result);
+            } catch (\Throwable $exception) {
+                AppLogger::exception($exception, 'shop', ['event_type' => 'payment_discard_failed', 'payment_id' => (int)$row->id]);
+            }
+        }
+    }
+
     /** Confirmação feita por uma pessoa no painel, para Pix na chave ou dinheiro na retirada. */
     public static function confirmManually(int $orderId, int $userId): void
     {
@@ -183,9 +225,30 @@ final class Payments
         self::apply((int)$payment->id, new PaymentResult('approved', null, Money::cents($payment->amount), detail: 'Confirmado no painel'), $userId);
     }
 
+    /** Venda que o lojista já recebeu por fora. O Pix leva o mesmo desconto que teria na loja. */
+    public static function receive(object $order, string $method, string $detail, int $userId): void
+    {
+        $amount = Orders::due($order, "manual:{$method}");
+        $id = Db::insert('shop_payments', ['order_id' => $order->id, 'provider' => 'manual', 'method' => $method, 'idempotency_key' => self::uuid(), 'amount' => Money::decimal($amount)]);
+        self::apply($id, new PaymentResult('approved', null, $amount, detail: mb_substr($detail, 0, 255)), $userId);
+    }
+
     /** @return bool true quando o provedor devolveu o dinheiro; false quando o lojista precisa devolver por fora */
     public static function refund(int $orderId, int $userId): bool
     {
+        if (Orders::find($orderId)?->stock_elsewhere) {
+            throw new ShopException('Cancele esta venda no canal em que ela foi feita. O cancelamento chega aqui sozinho.');
+        }
+        if ($why = Returns::refundBlock($orderId)) {
+            throw new ShopException($why);
+        }
+        $order = Orders::find($orderId);
+        if ($order && $order->voucher) {
+            if ($why = Vouchers::refundBlock($order)) {
+                throw new ShopException($why);
+            }
+            Vouchers::hold($orderId);
+        }
         $payment = Db::one("SELECT * FROM shop_payments WHERE order_id=:o AND status='approved' ORDER BY id DESC LIMIT 1", ['o' => $orderId]);
         $automatic = false;
         if ($payment && isset(self::gateways()[$payment->provider])) {
@@ -193,6 +256,7 @@ final class Payments
                 $automatic = self::gateways()[$payment->provider]->refund($payment, self::uuid($payment->idempotency_key . '|refund'));
             } catch (\Throwable $exception) {
                 AppLogger::exception($exception, 'shop', ['event_type' => 'refund_failed', 'payment_id' => (int)$payment->id]);
+                Vouchers::release($orderId);
                 throw new ShopException('O provedor não aceitou o reembolso. Nada foi alterado: ' . $exception->getMessage());
             }
         }

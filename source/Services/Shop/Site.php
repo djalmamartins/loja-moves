@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Source\Services\Shop;
 
+use Source\Support\Photos;
+
 /**
  * Conteúdo do site que a pessoa edita no painel: menus e marca. A página inicial fica em HomePage; os visuais guardados, em Looks.
  *
@@ -54,7 +56,7 @@ final class Site
             return url('/' . CONF_UPLOAD_DIR . "/{$path}");
         }
         $file = moves_container_path('web', CONF_VIEW_THEMES) . "/assets/{$path}";
-        return theme("/assets/{$path}", CONF_VIEW_THEMES) . '?v=' . (is_file($file) ? filemtime($file) : 0);
+        return Photos::theme($file, theme("/assets/{$path}", CONF_VIEW_THEMES) . '?v=' . (is_file($file) ? filemtime($file) : 0));
     }
 
     /** O símbolo da marca, quando ele é um desenho de uma cor só e pode virar marca-d'água. Senão, vazio. */
@@ -90,7 +92,7 @@ final class Site
     }
 
     /** Imagem de fundo já no tamanho certo. As do tema saem como estão. */
-    public static function picture(string $path, int $width, int $height): string
+    public static function picture(string $path, int $width, ?int $height = null): string
     {
         return str_starts_with($path, CONF_UPLOAD_IMAGE_DIR . '/') ? (string)image($path, $width, $height) : self::asset($path);
     }
@@ -140,8 +142,7 @@ final class Site
             [$label, $link] = $item;
             $children = empty($item[2]) ? [] : self::links($item[2]);
             if ($link === self::WHATSAPP) {
-                $number = preg_replace('/\D/', '', CONF_SITE_WHATSAPP);
-                $link = $number === '' ? '' : 'https://wa.me/' . (strlen($number) > 11 ? $number : "55{$number}");
+                $link = Networks::whatsapp();
             } elseif (str_starts_with($link, '/p/') && !isset($published[strtok($link, '?#')])) {
                 $link = '';
             }
@@ -186,6 +187,15 @@ final class Site
     public static function destinations(): array
     {
         $list = ['/loja' => 'Todos os produtos', '/ofertas' => 'Ofertas', '/kits' => 'Kits', '/marcas' => 'Marcas', '/ajuda' => 'Central de ajuda', '/diario' => 'Blog', '/rastrear' => 'Acompanhar pedido', '/conta' => 'Minha conta', '/favoritos' => 'Favoritos', '/carrinho' => 'Carrinho', self::WHATSAPP => 'WhatsApp da loja'];
+        if (Vouchers::selling()) {
+            $list['/vale-presente'] = 'Vale-presente';
+        }
+        if (Reels::hasPage()) {
+            $list['/reels'] = 'Vídeos';
+        }
+        if (Referrals::active()) {
+            $list['/indique'] = 'Indique e ganhe';
+        }
         foreach (Catalog::categories() as $category) {
             $list["/categoria/{$category->slug}"] = "Categoria: {$category->name}";
         }
@@ -204,8 +214,7 @@ final class Site
     /** Conversa no WhatsApp da loja já com o assunto. Sem número cadastrado, a central de ajuda. */
     public static function contact(string $subject): string
     {
-        $number = preg_replace('/\D/', '', CONF_SITE_WHATSAPP);
-        return $number === '' ? url('/ajuda') : 'https://wa.me/' . (strlen($number) > 11 ? $number : "55{$number}") . '?text=' . rawurlencode($subject);
+        return Networks::whatsapp($subject) ?: url('/ajuda');
     }
 
     /** Endereço pronto para o href, ou null quando não é seguro ou está incompleto. */
@@ -224,10 +233,10 @@ final class Site
     {
         $value = trim($value);
         if (preg_match('~^(?:https?://)?(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|embed/|live/)|youtu\.be/)([\w-]{11})(?![\w-])~', $value, $id)) {
-            return "https://www.youtube-nocookie.com/embed/{$id[1]}?autoplay=1&playsinline=1&rel=0";
+            return "https://www.youtube-nocookie.com/embed/{$id[1]}?autoplay=1&mute=1&playsinline=1&rel=0";
         }
         if (preg_match('~^(?:https?://)?(?:www\.)?vimeo\.com/(?:video/)?(\d{6,12})(?:/([a-f0-9]{8,12}))?(?![\w])~', $value, $id)) {
-            return "https://player.vimeo.com/video/{$id[1]}?autoplay=1&dnt=1" . (isset($id[2]) ? "&h={$id[2]}" : '');
+            return "https://player.vimeo.com/video/{$id[1]}?autoplay=1&muted=1&dnt=1" . (isset($id[2]) ? "&h={$id[2]}" : '');
         }
         return self::clip($value) ? self::href($value) : null;
     }

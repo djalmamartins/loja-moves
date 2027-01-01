@@ -43,8 +43,8 @@ final class Shipments
     /** Põe o envio no carrinho da transportadora e guarda o preço. Não gasta nada. */
     public static function prepare(int $orderId, ?string $invoiceKey, int $userId): void
     {
-        $invoiceKey = preg_replace('/\D/', '', (string)$invoiceKey) ?: null;
-        if ($invoiceKey !== null && !self::validInvoiceKey($invoiceKey)) {
+        $invoiceKey = Invoices::cleanKey($invoiceKey);
+        if ($invoiceKey !== null && !Invoices::validKey($invoiceKey)) {
             throw new ShopException('A chave da nota fiscal tem 44 números. Confira se copiou inteira.');
         }
         self::locked($orderId, static function (object $order, LabelCarrier $carrier, ?object $shipment) use ($invoiceKey, $userId): void {
@@ -96,16 +96,52 @@ final class Shipments
 
     public static function printUrl(int $orderId): string
     {
-        return self::locked($orderId, static function (object $order, LabelCarrier $carrier, ?object $shipment): string {
-            if (!$shipment || !in_array($shipment->status, ['paid', 'generated', 'posted'], true)) {
-                throw new ShopException('Este pedido não tem etiqueta comprada.');
+        return self::locked($orderId, static fn(object $order, LabelCarrier $carrier, ?object $shipment): string => $carrier->printUrl(self::ready($carrier, $shipment)));
+    }
+
+    /**
+     * Um link só para as etiquetas de vários pedidos. Recusa a lista inteira se algum não tiver etiqueta comprada.
+     *
+     * @param list<object> $orders
+     */
+    public static function printMany(array $orders): string
+    {
+        $missing = $groups = [];
+        foreach ($orders as $order) {
+            if (in_array(self::current($order)?->status, ['paid', 'generated', 'posted'], true)) {
+                $groups[(string)$order->shipping_provider][] = (int)$order->id;
+            } else {
+                $missing[] = $order->number;
             }
-            if ($shipment->status === 'paid') {
-                $carrier->generate($shipment->external_id);
-                Db::update('shop_shipments', (int)$shipment->id, ['status' => 'generated']);
-            }
-            return $carrier->printUrl($shipment->external_id);
-        });
+        }
+        if ($missing) {
+            throw new ShopException('Sem etiqueta comprada: ' . implode(', ', $missing) . '. Desmarque ou compre a etiqueta no pedido.');
+        }
+        if (count($groups) !== 1) {
+            throw new ShopException($groups ? 'Imprima uma transportadora integrada por vez.' : 'Marque pelo menos um pedido.');
+        }
+        $ids = [];
+        foreach (reset($groups) as $orderId) {
+            $ids[] = self::locked($orderId, static fn(object $order, LabelCarrier $carrier, ?object $shipment): string => self::ready($carrier, $shipment));
+        }
+        try {
+            return self::carrier((string)array_key_first($groups))->printUrl(...$ids);
+        } catch (CarrierException $exception) {
+            throw new ShopException($exception->getMessage());
+        }
+    }
+
+    /** Termina de gerar a etiqueta comprada e devolve o código dela na transportadora. */
+    private static function ready(LabelCarrier $carrier, ?object $shipment): string
+    {
+        if (!$shipment || !in_array($shipment->status, ['paid', 'generated', 'posted'], true)) {
+            throw new ShopException('Este pedido não tem etiqueta comprada.');
+        }
+        if ($shipment->status === 'paid') {
+            $carrier->generate($shipment->external_id);
+            Db::update('shop_shipments', (int)$shipment->id, ['status' => 'generated']);
+        }
+        return $shipment->external_id;
     }
 
     public static function cancel(int $orderId, int $userId): void
@@ -255,19 +291,6 @@ final class Shipments
         if (!in_array($order->status, ['paid', 'processing'], true)) {
             throw new ShopException('A etiqueta só pode ser feita com o pedido pago e ainda não enviado.');
         }
-    }
-
-    private static function validInvoiceKey(string $key): bool
-    {
-        if (strlen($key) !== 44) {
-            return false;
-        }
-        $sum = 0;
-        for ($i = 42, $weight = 2; $i >= 0; $i--, $weight = $weight === 9 ? 2 : $weight + 1) {
-            $sum += (int)$key[$i] * $weight;
-        }
-        $digit = 11 - $sum % 11;
-        return (int)$key[43] === ($digit > 9 ? 0 : $digit);
     }
 
     private static function event(object $order, string $message, ?int $userId = null, string $type = 'label'): void

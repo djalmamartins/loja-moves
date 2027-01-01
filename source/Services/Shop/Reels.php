@@ -16,6 +16,8 @@ final class Reels
     public const PIECE = 1048576;
     /** Quantos a loja guarda. Quantos aparecem numa seção é HomePage::VIDEOS. */
     public const LIMIT = 30;
+    /** Produtos num vídeo, contando o principal. */
+    public const PRODUCTS = 5;
     private const RULES = 'Envie um vídeo em pé, MP4 ou MOV, de até 100 MB e 3 minutos.';
     /** Um envio parado some depois disto. */
     private const KEEP = 172800;
@@ -38,6 +40,9 @@ final class Reels
             if (filemtime($old) < time() - self::KEEP) {
                 @unlink($old);
             }
+        }
+        if ($full = PlanLimits::full($size)) {
+            throw new ShopException($full);
         }
         $token = sha1("{$userId}|{$name}|{$size}|{$modified}") . "-{$size}";
         $path = self::part($userId, $token);
@@ -120,7 +125,7 @@ final class Reels
     /**
      * Os publicados, no formato da seção de vídeo da página.
      *
-     * @return list<array{player:string,clip:bool,image:string,title:string,product:?object}>
+     * @return list<array{id:int,player:string,clip:bool,image:string,title:string,product:?object,products:list<object>,theme:string}>
      */
     public static function shown(int $limit): array
     {
@@ -128,10 +133,31 @@ final class Reels
         foreach (self::withPicture(Db::all("SELECT * FROM shop_reels WHERE status='post' ORDER BY sort_order, id")) as $reel) {
             // Sem capa e sem foto de produto não há o que mostrar enquanto o vídeo não carrega.
             if ($reel->picture !== '' && count($reels) < $limit) {
-                $reels[] = ['player' => self::address($reel->video), 'clip' => true, 'image' => $reel->picture, 'title' => $reel->title !== '' ? $reel->title : ($reel->product->name ?? ''), 'product' => $reel->product];
+                $reels[] = ['id' => (int)$reel->id, 'player' => self::address($reel->video), 'clip' => true, 'image' => $reel->picture, 'title' => $reel->title !== '' ? $reel->title : ($reel->products[0]->name ?? ''), 'product' => $reel->products[0] ?? null, 'products' => $reel->products, 'theme' => $reel->theme];
             }
         }
         return $reels;
+    }
+
+    /** A página só de vídeos existe? Ligada e com algum vídeo publicado. */
+    public static function hasPage(): bool
+    {
+        return Store::enabled('reels.page') && self::shown(1) !== [];
+    }
+
+    /** As bolinhas: os temas que o lojista escreveu, na ordem dos vídeos. @return list<array{name:string,items:list<array>}> */
+    public static function themes(): array
+    {
+        $themes = [];
+        foreach (Store::enabled('reels.themes') ? self::shown(self::LIMIT) : [] as $video) {
+            if ($video['theme'] !== '') {
+                // "Praia" e "praia" são o mesmo tema; vale a primeira grafia.
+                $key = mb_strtolower($video['theme']);
+                $themes[$key] ??= ['name' => $video['theme'], 'items' => []];
+                $themes[$key]['items'][] = $video;
+            }
+        }
+        return array_values($themes);
     }
 
     /** Os vídeos do próprio produto, para a página dele. O cartão do produto não entra: o cliente já está nela. */
@@ -141,9 +167,9 @@ final class Reels
             return [];
         }
         $reels = [];
-        foreach (self::withPicture(Db::all("SELECT * FROM shop_reels WHERE status='post' AND product_id=:p ORDER BY sort_order, id LIMIT " . HomePage::VIDEOS, ['p' => $productId])) as $reel) {
+        foreach (self::withPicture(Db::all("SELECT * FROM shop_reels WHERE status='post' AND (product_id=:p OR id IN (SELECT reel_id FROM shop_reel_products WHERE product_id=:q)) ORDER BY sort_order, id LIMIT " . HomePage::VIDEOS, ['p' => $productId, 'q' => $productId])) as $reel) {
             if ($reel->picture !== '') {
-                $reels[] = ['player' => self::address($reel->video), 'clip' => true, 'image' => $reel->picture, 'title' => $reel->title, 'product' => null];
+                $reels[] = ['id' => (int)$reel->id, 'player' => self::address($reel->video), 'clip' => true, 'image' => $reel->picture, 'title' => $reel->title, 'product' => null, 'products' => []];
             }
         }
         return $reels;
@@ -155,26 +181,68 @@ final class Reels
         return Store::enabled('reels.buy') && Layouts::sale() === 'cart' && !Wholesale::hidden();
     }
 
+    /** O que vai escrito com o nome do produto: o preço, o aviso de esgotado ou nada, onde o preço não aparece. */
+    public static function price(object $product): string
+    {
+        return match (true) {
+            !$product->available => 'Esgotado',
+            Wholesale::hidden() || Layouts::sale() === 'quote' => '',
+            default => ($product->price_max > $product->price_min ? 'a partir de ' : '') . Money::format(Money::cents($product->price_min)),
+        };
+    }
+
+    /** @return list<object> os outros produtos do vídeo, para o formulário */
+    public static function others(int $id): array
+    {
+        return Db::all('SELECT p.id, p.name, p.slug FROM shop_reel_products x JOIN shop_products p ON p.id=x.product_id WHERE x.reel_id=:i ORDER BY x.position', ['i' => $id]);
+    }
+
     public static function address(string $video): string
     {
         return url('/' . CONF_UPLOAD_DIR . "/{$video}");
     }
 
+    /** O vídeo tem áudio? null quando o arquivo não está nesta loja e não dá para saber. */
+    public static function sound(string $address): ?bool
+    {
+        $folder = '/' . CONF_UPLOAD_DIR . '/';
+        $path = str_starts_with($address, url($folder)) ? substr($address, strlen(url(''))) : $address;
+        $path = rawurldecode((string)strtok($path, '?'));
+        if (!str_starts_with($path, $folder) || str_contains($path, '..')) {
+            return null;
+        }
+        return Mp4::read(dirname(__DIR__, 3) . $path)['sound'] ?? null;
+    }
+
+    /** De quantos em quantos segundos, no máximo, o carrossel passa sozinho. 0 é só quando a pessoa mexe. */
+    public static function pace(): int
+    {
+        return Store::enabled('reels.auto') ? max(3, min(60, (int)Store::setting('reels.auto_seconds', '8'))) : 0;
+    }
+
     /** @param ?string $cover imagem nova, ou null para manter a que está */
     public static function save(?object $reel, array $data, ?string $cover, int $userId): int
     {
-        $link = is_string($data['product'] ?? null) ? trim($data['product']) : '';
-        $product = null;
-        if ($link !== '') {
-            $slug = preg_match('~^/produto/([a-z0-9-]+)$~', $link, $match) ? $match[1] : '';
-            $product = Db::one("SELECT id FROM shop_products WHERE slug=:s AND status='active'", ['s' => $slug]) ?? throw new ShopException('Escolha na lista um produto que está à venda, ou deixe o campo vazio.');
+        $products = [];
+        foreach ([$data['product'] ?? '', ...array_values(is_array($data['more'] ?? null) ? $data['more'] : [])] as $link) {
+            $link = is_string($link) ? trim($link) : '';
+            if ($link !== '') {
+                $slug = preg_match('~^/produto/([a-z0-9-]+)$~', $link, $match) ? $match[1] : '';
+                $found = Db::one("SELECT id FROM shop_products WHERE slug=:s AND status='active'", ['s' => $slug]) ?? throw new ShopException('Escolha na lista um produto que está à venda, ou deixe o campo vazio.');
+                $products[(int)$found->id] = $found;
+            }
         }
+        if (count($products) > self::PRODUCTS) {
+            throw new ShopException('Um vídeo leva até ' . self::PRODUCTS . ' produtos.');
+        }
+        // O primeiro preenchido é o principal.
+        $product = array_shift($products);
         $token = is_string($data['upload'] ?? null) ? $data['upload'] : '';
         if ($token === '' && !$reel) {
             throw new ShopException('Escolha o vídeo e espere o envio terminar.');
         }
         $row = [
-            'title' => Site::text($data['title'] ?? '', 80), 'product_id' => $product?->id, 'cover' => $cover ?? $reel->cover ?? '',
+            'title' => Site::text($data['title'] ?? '', 80), 'theme' => Site::text($data['theme'] ?? '', 24), 'product_id' => $product?->id, 'cover' => $cover ?? $reel->cover ?? '',
             'status' => ($data['status'] ?? '') === 'post' ? 'post' : 'draft', 'updated_at' => date('Y-m-d H:i:s'),
         ];
         if ($row['status'] === 'post' && $row['cover'] === '' && !($product && Catalog::listing(['ids' => [(int)$product->id]], 'novidades', 1)['items'][0]->image ?? null)) {
@@ -187,12 +255,19 @@ final class Reels
             $row += self::keep($userId, $token);
         }
         try {
-            if ($reel) {
-                Db::update('shop_reels', (int)$reel->id, $row);
-                $id = (int)$reel->id;
-            } else {
-                $id = Db::insert('shop_reels', $row + ['sort_order' => 1 + (int)Db::value('SELECT COALESCE(MAX(sort_order),0) FROM shop_reels')]);
-            }
+            $id = Db::transaction(static function () use ($reel, $row, $products): int {
+                if ($reel) {
+                    Db::update('shop_reels', (int)$reel->id, $row);
+                    $id = (int)$reel->id;
+                } else {
+                    $id = Db::insert('shop_reels', $row + ['sort_order' => 1 + (int)Db::value('SELECT COALESCE(MAX(sort_order),0) FROM shop_reels')]);
+                }
+                Db::run('DELETE FROM shop_reel_products WHERE reel_id=:i', ['i' => $id]);
+                foreach ($products as $place => $other) {
+                    Db::run('INSERT INTO shop_reel_products (reel_id, product_id, position) VALUES (:r, :p, :o)', ['r' => $id, 'p' => $other->id, 'o' => $place]);
+                }
+                return $id;
+            });
         } catch (\Throwable $error) {
             if (isset($row['video'])) {
                 self::erase($row['video']);
@@ -293,6 +368,10 @@ final class Reels
         if (!is_file($path) || filesize($path) !== (int)substr($token, 41)) {
             throw new ShopException('O envio do vídeo não terminou. Escolha o arquivo de novo para continuar.');
         }
+        // Dois envios ao mesmo tempo podem caber sozinhos e não caber juntos.
+        if ($full = PlanLimits::full((int)filesize($path))) {
+            throw new ShopException($full);
+        }
         $seconds = self::check($path);
         $video = CONF_UPLOAD_MEDIA_DIR . '/reels/' . date('Y/m') . '/reel-' . bin2hex(random_bytes(8)) . '.mp4';
         $target = self::root() . "/{$video}";
@@ -337,14 +416,24 @@ final class Reels
         return self::folder() . "/{$userId}-{$token}.part";
     }
 
-    /** Junta a cada vídeo o produto à venda e a imagem que o representa. */
+    /** Junta a cada vídeo os produtos à venda, o principal primeiro, e a imagem que o representa. */
     private static function withPicture(array $reels): array
     {
-        $ids = array_values(array_unique(array_filter(array_map(static fn(object $r): int => (int)$r->product_id, $reels))));
+        $wanted = [];
+        foreach ($reels as $reel) {
+            $wanted[(int)$reel->id] = array_filter([(int)$reel->product_id]);
+        }
+        if ($wanted) {
+            foreach (Db::all('SELECT reel_id, product_id FROM shop_reel_products WHERE reel_id IN (' . implode(',', array_keys($wanted)) . ') ORDER BY reel_id, position') as $other) {
+                $wanted[(int)$other->reel_id][] = (int)$other->product_id;
+            }
+        }
+        $ids = array_values(array_unique(array_merge([], ...array_values($wanted))));
         $products = $ids ? array_column(Catalog::listing(['ids' => $ids], 'novidades', count($ids))['items'], null, 'id') : [];
         foreach ($reels as $reel) {
             $reel->product = $products[(int)$reel->product_id] ?? null;
-            $reel->picture = $reel->cover !== '' ? $reel->cover : (string)($reel->product->image ?? '');
+            $reel->products = array_values(array_filter(array_map(static fn(int $id): ?object => $products[$id] ?? null, $wanted[(int)$reel->id])));
+            $reel->picture = $reel->cover !== '' ? $reel->cover : (string)($reel->products[0]->image ?? '');
         }
         return $reels;
     }

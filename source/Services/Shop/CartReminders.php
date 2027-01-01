@@ -26,6 +26,7 @@ final class CartReminders
              AND c.updated_at BETWEEN DATE_SUB(NOW(), INTERVAL {$pause} DAY) AND DATE_SUB(NOW(), INTERVAL :hours HOUR)
              AND NOT EXISTS (SELECT 1 FROM shop_carts o WHERE o.email=c.email AND o.reminded_at>DATE_SUB(NOW(), INTERVAL {$pause} DAY))
              AND NOT EXISTS (SELECT 1 FROM shop_orders o WHERE o.customer_email=c.email AND o.created_at>=DATE_SUB(NOW(), INTERVAL {$pause} DAY))
+             AND NOT EXISTS (SELECT 1 FROM shop_whatsapp_notices n WHERE n.cart_id=c.id AND n.simulated=0 AND n.status IN ('queued','sending','sent','delivered','read') AND n.created_at>DATE_SUB(NOW(), INTERVAL {$pause} DAY))
              ORDER BY c.updated_at LIMIT " . $limit,
             ['hours' => self::hours()]
         );
@@ -84,7 +85,7 @@ final class CartReminders
     {
         $rows = Db::all(
             "SELECT p.name, v.options_json, i.quantity FROM shop_cart_items i JOIN shop_variants v ON v.id=i.variant_id AND v.active=1 AND v.stock>v.reserved
-             JOIN shop_products p ON p.id=v.product_id AND p.status='active' WHERE i.cart_id=:c ORDER BY i.added_at",
+             JOIN shop_products p ON p.id=v.product_id AND p.status IN ('active','set') WHERE i.cart_id=:c ORDER BY i.added_at",
             ['c' => $cartId]
         );
         return array_map(static fn(object $r): object => (object)['name' => "{$r->quantity}x {$r->name}", 'detail' => Catalog::optionsLabel($r->options_json)], $rows);

@@ -14,6 +14,7 @@ use Source\Services\Shop\Landings;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Looks;
 use Source\Services\Shop\Payments;
+use Source\Services\Shop\PlanLimits;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Starter;
 use Source\Services\Shop\Site as Content;
@@ -116,8 +117,14 @@ class Site extends Studio
             return ['redirect' => url($path)];
         };
         if ($data['action'] === 'create') {
-            $id = Landings::create($this->text($data, 'name', 80), $userId);
-            return $done('Página criada em rascunho. Escolha a imagem da capa e publique quando estiver pronta.', "{$home}/{$id}", 'create', $id);
+            $kind = is_string($data['kind'] ?? null) ? $data['kind'] : '';
+            $id = Landings::create($this->text($data, 'name', 80), $userId, $kind);
+            return $done('Página criada em rascunho. ' . match ($kind) {
+                'capture' => 'Ajuste o cadastro e publique quando estiver pronta.',
+                'collection' => 'Ponha a capa, as fotos e os produtos, e publique quando estiver pronta.',
+                'collections' => 'Ela mostra sozinha as coleções que estão no ar.',
+                default => 'Escolha a imagem da capa e publique quando estiver pronta.',
+            }, "{$home}/{$id}", 'create', $id);
         }
         $landing = Landings::find((int)$this->text($data, 'page_id', 10)) ?? throw new ShopException('Esta página não existe mais. Atualize a tela.');
         switch ($data['action']) {
@@ -349,6 +356,9 @@ class Site extends Studio
     {
         if (strtolower(pathinfo((string)($_FILES[$field]['name'] ?? ''), PATHINFO_EXTENSION)) !== 'svg') {
             return $this->uploadedImage($field, 'marca', null, 800);
+        }
+        if ($full = PlanLimits::full((int)$_FILES[$field]['size'])) {
+            throw new ShopException($full);
         }
         return $this->safeSvgUpload($_FILES[$field]) ?? throw new ShopException('O arquivo SVG não é válido ou tem conteúdo que não é permitido.');
     }

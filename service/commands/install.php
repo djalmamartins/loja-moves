@@ -35,6 +35,7 @@ use Source\Services\Shop\Db;
 use Source\Services\Shop\HomePage;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Nameplate;
+use Source\Services\Shop\Policies;
 use Source\Services\Shop\Starter;
 use Source\Services\Shop\Store;
 
@@ -79,6 +80,8 @@ foreach (Store::profile('pages', []) as $uri => [$title, $html]) {
         Db::insert('pages', ['title' => $title, 'uri' => $uri, 'content' => $html, 'status' => 'post']);
     }
 }
+// Privacidade, cookies, trocas e termos nascem do modelo e acompanham os dados da loja.
+Policies::install();
 if (!Db::value('SELECT 1 FROM faq_channels LIMIT 1')) {
     $channel = Db::insert('faq_channels', ['channel' => 'Ajuda da loja', 'description' => 'Dúvidas frequentes']);
     foreach (Store::profile('faq', []) as $i => [$question, $answer]) {
@@ -154,7 +157,7 @@ function demoProduct(array $product, array $categories, callable $image): void
         'name' => $product['name'], 'slug' => Catalog::uniqueSlug('shop_products', $product['name']), 'subtitle' => $product['subtitle'] ?? null,
         'description' => $product['description'], 'brand' => $product['brand'] ?? null, 'ncm' => $product['ncm'] ?? null, 'status' => 'active',
         'featured' => empty($product['featured']) ? 0 : 1, 'attributes_json' => json_encode($product['attributes'] ?? [], JSON_UNESCAPED_UNICODE),
-        'size_chart_json' => json_encode($product['size_chart'] ?? [], JSON_UNESCAPED_UNICODE),
+        'size_chart_json' => json_encode($product['size_chart'] ?? [], JSON_UNESCAPED_UNICODE), 'size_guide' => $product['size_guide'] ?? 'auto',
     ]);
     foreach ((array)$product['categories'] as $name) {
         Db::run('INSERT INTO shop_product_categories (product_id, category_id) VALUES (:p, :c)', ['p' => $id, 'c' => $categories[$name]]);

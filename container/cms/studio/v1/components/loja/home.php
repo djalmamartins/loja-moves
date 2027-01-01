@@ -2,6 +2,7 @@
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Orders;
+use Source\Services\Shop\Returns;
 
 $this->layout('layouts/studio');
 $max = max(1, ...array_values($series));
@@ -17,12 +18,13 @@ $cents = Money::cents($month->total);
     <div><span>Valor médio por pedido</span><strong><?= Money::format($month->orders ? intdiv($cents, (int)$month->orders) : 0) ?></strong></div>
     <a href="<?= url('/painel/loja/pedidos?status=paid') ?>"><span>Para enviar</span><strong><?= $toShip ?></strong></a>
     <a href="<?= url('/painel/loja/pedidos?status=pending') ?>"><span>Aguardando pagamento</span><strong><?= $waiting ?></strong></a>
+    <?php if ($returns = Returns::waiting()): ?><a href="<?= url('/painel/loja/trocas') ?>"><span>Trocas para responder</span><strong><?= $returns ?></strong></a><?php endif; ?>
 </section>
 <div class="loja-cols">
     <div>
         <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Vendas pagas nos últimos 14 dias</h2></header>
             <?php if (array_sum($series)): ?>
-                <div class="loja-chart"><?php foreach ($series as $day => $value): ?><button type="button" class="<?= $day === $peak ? 'peak' : '' ?>" style="--v:<?= round($value / $max * 100, 1) ?>%" aria-label="<?= date_fmt($day, 'd/m') ?>: <?= Money::format($value) ?>"><i></i><b><?= date_fmt($day, 'd/m') ?> · <?= Money::format($value) ?></b></button><?php endforeach; ?></div>
+                <div class="loja-chart"><?php $at = 0; foreach ($series as $day => $value): ?><button type="button" class="<?= $day === $peak ? 'peak' : '' ?>" style="--v:<?= round($value / $max * 100, 1) ?>%;--x:<?= round(($at++ + .5) / count($series), 4) ?>" aria-label="<?= date_fmt($day, 'd/m') ?>: <?= Money::format($value) ?>"><i></i><b><?= date_fmt($day, 'd/m') ?> · <?= Money::format($value) ?></b></button><?php endforeach; ?></div>
                 <div class="loja-axis"><span><?= date_fmt(array_key_first($series), 'd/m') ?></span><span>hoje</span></div>
             <?php else: ?><div class="studio-empty">Nenhuma venda paga neste período.</div><?php endif; ?>
         </section>

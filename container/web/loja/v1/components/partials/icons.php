@@ -22,6 +22,11 @@
     'facebook' => '<path d="M14 21v-8h3l.500-3.500H14V7.500C14 6.300 14.600 6 15.600 6H17.500V3h-2.700C12 3 10.500 4.600 10.500 7.200v2.300H8V13h2.500v8z"/>',
     'youtube' => '<rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>',
     'whatsapp' => '<path d="M3 21l1.500-4.500A8.800 8.800 0 1 1 8 20z"/><path d="M8.500 8.500c0 4 3 7 7 7l.5-2-2.200-1-1 1c-1.300-.500-2.300-1.500-2.800-2.800l1-1-1-2.200z"/>',
+    'tiktok' => '<path d="M13 3v12.500a3.800 3.800 0 1 1-3.800-3.800M13 3c.3 3 2.200 5 5.500 5.200"/>',
+    'pinterest' => '<circle cx="12" cy="12" r="9"/><path d="M10 20.500 12.500 10M9 13.500c-1.800-3 .2-6.300 3.500-6.300 3 0 4.500 2.200 3.800 4.900-.7 2.600-3.800 3.700-5.300 1.700"/>',
+    'linkedin' => '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7.500 10.500V17M7.500 7v.01M11.500 17v-6.500M11.500 13.500c0-1.800 1-3 2.600-3s2.400 1.100 2.400 3V17"/>',
+    'gift' => '<path d="M4 11h16v10H4zM2.500 7h19v4h-19zM12 7v14"/><path d="M12 7C9 7 7 6 7 4.500S9.500 2 12 7c2.500-5 5-4 5-2.500S15 7 12 7z"/>',
+    'percent' => '<path d="M18.500 5.500l-13 13"/><circle cx="7.500" cy="7.500" r="2.800"/><circle cx="16.500" cy="16.500" r="2.800"/>',
     'trash' => '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',
 ] as $id => $paths): ?><symbol id="i-<?= $id ?>" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><?= $paths ?></symbol><?php endforeach; ?>
 </defs></svg>

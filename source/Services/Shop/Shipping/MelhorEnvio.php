@@ -171,7 +171,7 @@ final class MelhorEnvio implements LabelCarrier
 
     private function sender(bool $commercial): array
     {
-        $document = preg_replace('/\D/', '', (string)Store::setting('store.document'));
+        $document = clean_document(Store::setting('store.document'));
         $register = preg_replace('/[^\dA-Za-z]/', '', (string)Store::setting('store.state_register'));
         $from = [
             'name' => CONF_SITE_NAME, 'phone' => preg_replace('/\D/', '', CONF_SITE_PHONE), 'email' => CONF_MAIL_SUPPORT,
@@ -210,7 +210,7 @@ final class MelhorEnvio implements LabelCarrier
 
     private static function document(string $document): array
     {
-        $document = preg_replace('/\D/', '', $document);
+        $document = clean_document($document);
         return strlen($document) === 14 ? ['company_document' => $document] : ['document' => $document];
     }
 
@@ -249,9 +249,9 @@ final class MelhorEnvio implements LabelCarrier
     }
 
     /** O link é o privado: abre só para quem está conectado no Melhor Envio, porque a etiqueta traz dados do cliente. */
-    public function printUrl(string $id): string
+    public function printUrl(string ...$ids): string
     {
-        $url = (string)($this->call('POST', '/api/v2/me/shipment/print', ['mode' => 'private', 'orders' => [$id]])['url'] ?? '');
+        $url = (string)($this->call('POST', '/api/v2/me/shipment/print', ['mode' => 'private', 'orders' => array_values($ids)])['url'] ?? '');
         if (!preg_match('~^https://([a-z0-9-]+\.)*melhorenvio\.com\.br/~i', $url)) {
             throw new CarrierException('O Melhor Envio não devolveu o link de impressão.');
         }

@@ -15,8 +15,9 @@
 .hero--split .hero__text{padding-left:calc(max(24px,50vw - 680px))}
 .hero--split h1,.hero--split h2{font-size:clamp(2.4rem,4.6vw,4.4rem);line-height:1}
 .hero--split .hero__dots{left:calc(max(24px,50vw - 680px) - 4px)}
-.hero--split .hero__dots button::before{background:var(--on-primary)}
+.hero--split .hero__dots button::before{--dot-edge:var(--primary);background:var(--on-primary)}
 .hero--split .hero__dots [aria-current]::before{background:var(--accent)}
+.hero--split .hero__dots .hero__pause{--pause-edge:var(--primary);color:var(--on-primary)}
 .hero--split .button--accent:hover{background:var(--on-primary);border-color:var(--on-primary);color:var(--primary)}
 @media(min-width:901px){
     .hero--split .hero__slide:not(.hero__slide--whole)::after{position:absolute;top:0;bottom:0;left:calc(46.5% - 52px);width:104px;background:var(--accent);clip-path:polygon(78% 0,100% 0,22% 100%,0 100%);content:""}
@@ -32,7 +33,7 @@
 .shortcuts strong{font-size:.95rem}
 
 /* Produto em linha: foto, nome e código, preço, quantidade e compra */
-.section>.grid:not(.grid--row),.listing .grid{grid-template-columns:minmax(0,1fr);gap:0;border-top:1px solid var(--line)}
+.section>.grid:not(.grid--row),.listing .grid,.grid:not(.grid--row):has(>.part){grid-template-columns:minmax(0,1fr);gap:0;border-top:1px solid var(--line)}
 .part{align-items:center;gap:28px;padding:14px 0;border-bottom:1px solid var(--line);border-radius:0;background:none}
 .part>a{flex-direction:row;align-items:center;gap:24px;padding:0}
 .part .card__image{width:104px;flex:none;margin:0;border-radius:var(--radius);background:var(--wash)}
@@ -63,7 +64,7 @@
     .part,.part>a{gap:16px}
     .part .price{min-width:130px}
     .part .quick{width:176px}
-    .section>.grid:not(.grid--row) .part .tag,.listing .part .tag{position:absolute;top:20px;left:6px;padding:3px 7px;font-size:.72rem}
+    .grid:not(.grid--row) .part .tag{position:absolute;top:20px;left:6px;padding:3px 7px;font-size:.72rem}
 }
 @media(max-width:900px){
     .hero--split .hero__slide{min-height:0}

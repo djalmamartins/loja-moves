@@ -113,7 +113,7 @@
    Base
    -------------------------------------------------------------------------- */
 html { background: var(--studio-canvas); color-scheme: light }
-body.studio-v2 { min-width: 320px; margin: 0; overflow-x: hidden; background: var(--studio-canvas); color: var(--studio-text); font: 400 var(--studio-font-base)/1.5 var(--studio-font); -webkit-font-smoothing: antialiased }
+body.studio-v2 { margin: 0; overflow-x: hidden; background: var(--studio-canvas); color: var(--studio-text); font: 400 var(--studio-font-base)/1.5 var(--studio-font); -webkit-font-smoothing: antialiased }
 .studio-v2 *, .studio-v2 *::before, .studio-v2 *::after { box-sizing: border-box }
 .studio-v2 a { color: inherit; text-decoration: none }
 .studio-v2 button, .studio-v2 input, .studio-v2 select, .studio-v2 textarea { font: inherit }

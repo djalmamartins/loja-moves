@@ -51,14 +51,64 @@ Todas as lojas numa tela, num endereço só da Moves. Lista com busca e filtros,
 
 1. No `.env`, `PLATFORM_HOST=endereço do painel`. Opcional: `PLATFORM_STORES_DOMAIN`, o domínio em que as lojas novas nascem, usado só para sugerir o endereço.
 2. `php service/commands/moveshop.php preparar`
-3. `php service/commands/moveshop.php equipe --email=voce@exemplo.com --nome="Seu nome"`, que mostra a senha uma vez. Rodar de novo para a mesma pessoa troca a senha e pede o celular outra vez: é assim que se recupera o acesso.
+3. `php service/commands/moveshop.php equipe --email=voce@exemplo.com --nome="Seu nome" --link`, que mostra um link. A pessoa abre, escolhe a própria senha e liga o aplicativo autenticador do celular. O link vale uma vez, por 48 horas, e um novo cancela o anterior.
 4. Deixe rodando, com o usuário do servidor web: `php service/commands/moveshop.php atender --loop`. Ele se encerra a cada hora para reler a configuração, então precisa de um supervisor que o reinicie.
+
+Depois, cada um troca a senha em **Trocar senha**, no menu do painel. Para quem já tem acesso, o link troca só a senha, e a atual vale até a nova ser escolhida. Quem perdeu o celular precisa do comando sem `--link`: ele troca a senha por uma sorteada, que aparece uma vez no terminal, e pede o celular de novo.
 
 A entrada pede sempre senha e código do celular. O painel não cria nem fecha loja sozinho: ele anota o pedido, e `atender` executa, fora do servidor web. O usuário de banco do painel não lê senha nem chave de loja e não alcança banco de lojista.
 
 Loja criada pelo painel não tem senha inicial. A ficha mostra, uma vez, um link válido por sete dias em que o lojista escolhe a senha dele. O envio do link ainda é por sua conta.
 
-Os planos têm nome, preço, limite de produtos e limite de pessoas na equipe, e mudam em Planos. A instalação começa com três valores de partida, R$ 59, R$ 149 e R$ 349. Ao chegar no limite, a loja não acrescenta mais; o que já existe continua funcionando, mesmo depois de baixar de plano. Produto arquivado não conta. Layouts pagos ainda não têm liberação por loja.
+Os planos têm nome, preço, limite de produtos, limite de pessoas na equipe, espaço em disco e quantos textos a IA escreve e quantas conversas ela atende por mês, e mudam em Planos. A instalação começa com três valores de partida, R$ 59, R$ 149 e R$ 349. Ao chegar no limite, a loja não acrescenta mais; o que já existe continua funcionando, mesmo depois de baixar de plano. Produto arquivado não conta. Layouts pagos ainda não têm liberação por loja.
+
+## Espaço em disco
+
+Cada plano tem um espaço, em GB, para o que o lojista envia: fotos, banners, vídeos e outros arquivos. Os valores de partida são 2, 10 e 30 GB, com pacotes extras de 10 GB por R$ 19,90 por mês. Tudo muda em Planos. Plano com o campo vazio, ou loja sem plano, não tem limite.
+
+Não contam os tamanhos menores que o sistema desenha de cada foto (`images/cache`), sessões, registros, envios pela metade e o banco. O lojista não controla nada disso. A ficha da loja mostra os dois números: o que conta para o plano e o que a pasta ocupa de fato no servidor.
+
+| Situação | O que acontece |
+| --- | --- |
+| A partir de 80% | Aviso no topo do painel da loja e um e-mail |
+| Espaço cheio | Foto, banner e vídeo novos são recusados, com o motivo. A loja continua vendendo, e nada é apagado |
+| Lojista apaga arquivos | O espaço volta na hora |
+| Contrata espaço extra | Em Mensalidade. O valor soma à assinatura, a partir da próxima cobrança, e o espaço entra quando o Mercado Pago aceita |
+| Diminui o espaço ou o plano | Só se o que já está guardado couber |
+| A Moves libera espaço sem cobrar | Na ficha da loja |
+
+Mudar o preço do pacote não muda quem já contratou. Com a cobrança desligada, o lojista vê o contato da Moves no lugar da contratação. O vídeo dos Reels continua com o limite próprio de 100 MB por arquivo.
+
+Quem mede é `atender --loop`, uma vez por hora em cada loja; ele precisa conseguir ler `storage/lojas/`. No envio de um arquivo, a conta é feita na hora.
+
+## Site de vendas
+
+A página em que uma pessoa conhece a Moveshop e pede a loja: Início, Recursos, Layouts, Portfólio, Planos, Integrações, Parceiros e a entrada dos lojistas. Para ligar:
+
+1. No `.env`, `PLATFORM_SITE_HOST=endereço do site`. Precisa ser diferente de `PLATFORM_HOST`, o do painel, e de `PLATFORM_SIGNUP_HOST`, o do cadastro.
+2. `php service/commands/moveshop.php preparar`, que cria as tabelas e o usuário de banco do site.
+3. O servidor web precisa poder gravar em `storage/plataforma/`, onde ficam as imagens enviadas.
+
+Se o painel morava no endereço que passa a ser do site, ponha o painel em outro, por exemplo `painel.moveshop.com.br`. As páginas antigas, como `/painel` e `/loja/nome`, levam ao endereço novo.
+
+**Criar minha loja** abre o cadastro do lojista já com o layout e o plano escolhidos. Enquanto o cadastro está fechado, o botão abre um formulário curto, e o contato aparece em Interessados. O plano anual e a loja montada pela Moves também passam por ali, porque a assinatura automática é só mensal.
+
+No painel da Moves:
+
+| Tela | O que faz |
+| --- | --- |
+| Site de vendas | Textos, imagens, recursos, layouts mostrados, plano em destaque, situação de cada integração, dúvidas, contato e buscadores. Salvar já muda o site |
+| Versões | Cada gravação fica guardada, e qualquer uma pode voltar |
+| Interessados | Quem deixou contato, com situação, anotação e um botão que abre Nova loja já preenchida. Apagar é definitivo |
+| Histórico | O que mudou em todas as lojas e no site, e quem mudou |
+
+Portfólio mostra lojas de verdade, com a tela do computador e a do celular. Enquanto a lista está vazia, a página, o link do menu e a parte do Início ficam fora do site. As imagens entram pelo painel e ficam em `storage/plataforma/site`, não no repositório.
+
+Preços e limites vêm de Planos. Desconto anual, loja montada e aparecer nos buscadores começam desligados.
+
+O texto inicial está em `config/site.php`, e as integrações em `config/integracoes.php`. Os dois dizem só o que o sistema faz hoje. Uma integração testada só com respostas simuladas fica como Em testes; passe para Disponível depois de usar uma conta de verdade.
+
+O site não usa cookies nem sessão. O usuário de banco dele grava um contato e não consegue ler nenhum.
 
 ## Cadastro do lojista
 
@@ -158,6 +208,18 @@ O processo de segundo plano é um para todas: `php service/workers/plataforma.ph
 ## Servidor web
 
 Todos os domínios apontam para a mesma pasta. No Apache, um `VirtualHost` padrão com `AllowOverride All` basta; o `.htaccess` protege sessões, registros e as fotos das outras lojas. Com outro servidor, essas regras precisam ser refeitas nele.
+
+## Registros de acesso
+
+O [Marco Civil da Internet](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l12965.htm), art. 15, manda guardar por 6 meses a data, a hora e o IP de cada acesso, em sigilo e em ambiente seguro. Quem guarda é o servidor de publicação, não a loja. Antes de publicar:
+
+1. Ligue o registro de acesso em todos os endereços, com o IP real do visitante. Atrás de um proxy ou CDN, configure o servidor para ler o IP que ele repassa.
+2. Veja quantos arquivos a rotação mantém. No Linux costuma ficar em `/etc/logrotate.d/apache2`: com `daily`, use `rotate 190`. Um número como 14 guarda só duas semanas.
+3. No Docker deste projeto o registro sai pelo contêiner e some quando ele é recriado. Mande para um arquivo fora dele ou para um serviço de registros.
+4. Deixe só quem administra o servidor ler esses arquivos, e apague os antigos depois do prazo.
+5. Guarde uma cópia fora do servidor, e confira depois de alguns dias se os arquivos continuam lá.
+
+O registro traz IP, que é dado pessoal. Entregue a outra pessoa só com ordem judicial.
 
 ## Testes
 

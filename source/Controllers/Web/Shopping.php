@@ -14,33 +14,41 @@ use Source\Services\Shop\CheckoutForm;
 use Source\Services\Shop\CheckoutLook;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Freight;
+use Source\Services\Shop\Goals;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\Payments;
 use Source\Services\Shop\Pricing;
 use Source\Services\Shop\RateLimit;
+use Source\Services\Shop\ReelNumbers;
+use Source\Services\Shop\Referrals;
 use Source\Services\Shop\Shipping\Quote;
 use Source\Services\Shop\ShopException;
-use Source\Services\Shop\Store as Profile;
 use Source\Services\Shop\StoreMailer;
 use Source\Services\Shop\Suggestions;
 use Source\Services\Shop\Tracking;
+use Source\Services\Shop\Vouchers;
 use Source\Services\Shop\Wholesale;
+use Source\Services\Shop\WhatsApp\Contacts as WhatsAppContacts;
+use Source\Services\Shop\WhatsApp\Notices as WhatsAppNotices;
 use Source\Services\Shop\Zipcodes;
 
 /** Carrinho, frete e fechamento. */
 class Shopping extends Base
 {
-    private const MISSING_ZIPCODE = 'Não encontramos esse CEP. Confira os números.';
+    protected const MISSING_ZIPCODE = 'Não encontramos esse CEP. Confira os números.';
 
     public function cart(): void
     {
         $this->privatePage();
         $cart = Cart::current();
         $this->contact($cart);
+        Referrals::apply($cart);
         $summary = $cart->summary();
-        $this->page('cart', ['title' => 'Carrinho', 'index' => false], ['cart' => $summary, 'suggestions' => $this->suggest($summary->items, 5), 'zipcode' => $cart->zipcode(), 'freeOver' => Money::parse(Profile::setting('shipping.free_over'))]);
+        $before = $_SESSION['goals'] ?? [];
+        $won = $_SESSION['goals'] = Goals::won($summary->goals);
+        $this->page('cart', ['title' => 'Carrinho', 'index' => false], ['cart' => $summary, 'ready' => !$summary->items && $cart->hasVoucher(), 'lost' => $summary->items ? Goals::lost($before, $summary->goals) : [], 'fresh' => array_keys(array_diff_key($won, $before)), 'suggestions' => $this->suggest($summary->items, 5), 'zipcode' => $cart->zipcode()]);
     }
 
     public function add(?array $data): void
@@ -51,7 +59,7 @@ class Shopping extends Base
             $id = (int)($data['variant_id'] ?? 0);
             $quantity = max(1, min(Cart::limit(), (int)($data['quantity'] ?? 1)));
             $cart->add($id, $quantity);
-            return ['count' => $cart->count(), 'added' => true, 'event' => $this->added([$id], $quantity), 'suggestions' => array_map(static fn(object $card): array => [
+            return ['count' => $cart->count(), 'added' => true, 'goals' => $this->goals($cart), 'event' => $this->added([$id], $quantity), 'suggestions' => array_map(static fn(object $card): array => [
                 'name' => $card->name, 'price' => ($card->price_max > $card->price_min ? 'a partir de ' : '') . Money::format(Money::cents($card->price_min)),
                 'url' => url("/produto/{$card->slug}"), 'image' => $card->image ? image($card->image, 200, Layouts::height($card->image, 200)) : '',
             ], $this->suggest($cart->items(), 3))];
@@ -70,8 +78,13 @@ class Shopping extends Base
             if ($replace) {
                 return ['redirect' => url('/carrinho')];
             }
-            return ['count' => $cart->count(), 'added' => true, 'event' => $this->added(array_map('intval', array_values($chosen)), 1)];
+            return ['count' => $cart->count(), 'added' => true, 'goals' => $this->goals($cart), 'event' => $this->added(array_map('intval', array_values($chosen)), 1)];
         });
+    }
+
+    private function goals(Cart $cart): string
+    {
+        return $this->view->render('components/partials/goals', ['bar' => Goals::bar($cart->summary()->goals), 'short' => true]);
     }
 
     /** Nos modelos de serviço só com orçamento, nada entra no carrinho, nem por um endereço antigo. */
@@ -80,6 +93,14 @@ class Shopping extends Base
         if (Layouts::quotes()) {
             throw new ShopException('Este serviço é contratado direto com a gente. Peça um orçamento.');
         }
+    }
+
+    /** Página vazia, onde o pixel do TikTok roda sem ver a página do cliente. Só é aberta por medicao.js. */
+    public function measure(): void
+    {
+        header('X-Robots-Tag: noindex, nofollow');
+        header('Cache-Control: public, max-age=86400');
+        echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>Medição</title></head><body></body></html>';
     }
 
     private function suggest(array $items, int $limit): array
@@ -108,13 +129,16 @@ class Shopping extends Base
         }
     }
 
-    /** O e-mail digitado no fechamento, para o lembrete. A tela avisa disso ao lado do campo. */
+    /** O e-mail digitado no fechamento, para o lembrete, e o celular de quem aceitou ser lembrado pelo WhatsApp. A tela avisa ao lado dos campos. */
     public function remember(?array $data): void
     {
         $this->submit($data, static function () use ($data): array {
             $email = mb_strtolower(trim(is_string($data['email'] ?? null) ? $data['email'] : ''));
             if (CartReminders::enabled() && is_email($email) && strlen($email) <= 190 && !RateLimit::exceeded('cart-email', 10, 3600)) {
                 Cart::current()->rememberEmail($email);
+            }
+            if (is_string($data['phone'] ?? null) && !RateLimit::exceeded('cart-phone', 20, 3600)) {
+                WhatsAppContacts::cart(Cart::current(), $data['phone'], ($data['whatsapp_cart'] ?? '') === '1');
             }
             return [];
         });
@@ -125,6 +149,16 @@ class Shopping extends Base
         $this->privatePage();
         $id = CartReminders::findByToken((string)$data['token']);
         if ($id) {
+            Cart::current()->recover($id);
+        }
+        redirect('/carrinho');
+    }
+
+    /** O botão do lembrete que foi pelo WhatsApp. */
+    public function recoverWhatsapp(array $data): void
+    {
+        $this->privatePage();
+        if ($id = WhatsAppNotices::cartOf((string)$data['token'])) {
             Cart::current()->recover($id);
         }
         redirect('/carrinho');
@@ -166,7 +200,12 @@ class Shopping extends Base
                 throw new ShopException('Muitas tentativas de cupom. Aguarde alguns minutos.');
             }
             $code = is_string($data['code'] ?? null) ? trim($data['code']) : '';
+            if (Vouchers::normalize($code) !== null) {
+                Cart::current()->addVoucher($code); // digitou o vale no campo do cupom
+                return ['reload' => true];
+            }
             Cart::current()->applyCoupon($code === '' ? null : $code);
+            $_SESSION['referral_off'] = $code === ''; // quem tirou o desconto de indicação não o recebe de volta sozinho
             return ['reload' => true];
         });
     }
@@ -206,12 +245,18 @@ class Shopping extends Base
             }
             return [
                 'state' => Freight::state($zipcode),
-                'quotes' => array_map(static fn(Quote $quote): array => [
-                    'id' => $quote->id(), 'label' => $quote->label, 'deadline' => $quote->deadline(), 'cents' => $quote->price,
-                    'price' => $quote->price ? Money::format($quote->price) : 'Grátis', 'pickup' => $quote->pickup,
-                ], $quotes),
+                'quotes' => self::options($quotes),
             ];
         });
+    }
+
+    /** @param list<Quote> $quotes */
+    protected static function options(array $quotes): array
+    {
+        return array_map(static fn(Quote $quote): array => [
+            'id' => $quote->id(), 'label' => $quote->label, 'deadline' => $quote->deadline(), 'cents' => $quote->price,
+            'price' => $quote->price ? Money::format($quote->price) : 'Grátis', 'pickup' => $quote->pickup,
+        ], $quotes);
     }
 
     /** Endereço pelo CEP. Vazio quando o CEP não existe ou o serviço não responde: a pessoa preenche à mão. */
@@ -232,6 +277,7 @@ class Shopping extends Base
     {
         $this->privatePage();
         $cart = Cart::current();
+        Referrals::apply($cart);
         $summary = $cart->summary();
         if (!$summary->sellable) {
             redirect('/carrinho');
@@ -248,7 +294,7 @@ class Shopping extends Base
         $this->page('checkout', ['title' => 'Finalizar compra', 'index' => false], [
             'look' => $look, 'bare' => $look['header'] === 'simple',
             'cart' => $summary, 'payments' => CheckoutLook::sort(Payments::options($summary->total), $look), 'zipcode' => $zipcode, 'address' => $address, 'checkoutKey' => bin2hex(random_bytes(16)),
-            'reminder' => CartReminders::enabled(),
+            'reminder' => CartReminders::enabled(), 'whatsapp' => WhatsAppContacts::questions(), 'whatsappCart' => $cart->phone() !== null,
             'events' => [Tracking::event('begin_checkout', $summary->total, array_map(static fn(object $i): array => Tracking::item($i->sku, $i->name, $i->unit, (int)$i->quantity, $i->options_label), $summary->items))],
         ]);
     }
@@ -263,9 +309,9 @@ class Shopping extends Base
         $payments = Payments::options() ?: ['exemplo:pix' => ['label' => 'Pix', 'hint' => 'Exemplo: nenhuma forma de pagamento está ligada']];
         $this->page('checkout', ['title' => 'Finalizar compra', 'index' => false, 'quiet' => true], [
             'look' => $look, 'bare' => $look['header'] === 'simple', 'customer' => null, 'cartCount' => count($items),
-            'cart' => (object)['items' => $items, 'gift' => null, 'subtotal' => $total, 'promo' => (object)['discount' => 0, 'label' => null], 'coupon' => null, 'coupon_discount' => 0, 'credit' => 0, 'pix_offer' => Pricing::pixDiscount($total), 'total' => $total],
+            'cart' => (object)['items' => $items, 'gifts' => [], 'subtotal' => $total, 'promo' => (object)['discount' => 0, 'label' => null], 'coupon' => null, 'coupon_discount' => 0, 'credit' => 0, 'voucher' => 0, 'cover' => 0, 'pix_offer' => Pricing::pixDiscount($total), 'total' => $total],
             'payments' => CheckoutLook::sort($payments, $look), 'zipcode' => '', 'address' => null, 'checkoutKey' => '', 'reminder' => false,
-            'tracking' => ['ga4' => '', 'pixel' => '', 'path' => '/finalizar', 'secret' => false, 'private' => true],
+            'tracking' => self::SILENT,
         ]);
     }
 
@@ -291,8 +337,13 @@ class Shopping extends Base
             $payment = $data['payment'] ?? '';
             $cart = Cart::current();
             $summary = $cart->summary();
-            if ($summary->total > 0 && !isset(Payments::options($summary->total)[$payment])) {
+            // Com o vale cobrindo os produtos, ainda pode faltar a entrega.
+            if (($summary->total > 0 || (int)($data['expected_total'] ?? 0) > 0) && !isset(Payments::options($summary->total)[$payment])) {
                 $form->errors['payment'] = 'Escolha a forma de pagamento.';
+            }
+            $notices = ($data['whatsapp_orders'] ?? '') === '1';
+            if ($notices && empty($form->errors['phone']) && !WhatsAppContacts::phone($form->customer['customer_phone'])) {
+                $form->errors['phone'] = 'Para receber avisos no WhatsApp, informe um celular.';
             }
             if ($form->errors) {
                 return ['errors' => $form->errors];
@@ -304,19 +355,24 @@ class Shopping extends Base
                     throw new ShopException($summary->notice . ' Confira o novo total.');
                 }
                 $quote = Freight::pick($shipping, $form->zipcode, $summary);
-                $total = $summary->total + $quote->price - (Pricing::isPix($payment) ? $summary->pix_offer : 0);
+                $total = $summary->total + max(0, $quote->price - $summary->cover) - (Pricing::isPix($payment) ? $summary->pix_offer : 0);
                 if ((int)($data['expected_total'] ?? -1) !== $total) {
                     throw new ShopException('O total mudou para ' . Money::format($total) . '. Atualize a página para conferir antes de fechar.');
                 }
-                $order = Orders::place($cart, $form->customer, $quote, $key, $this->customer()?->id ? (int)$this->customer()->id : null);
+                $order = Orders::place($cart, $form->customer, $quote, $key, $this->customer()?->id ? (int)$this->customer()->id : null, $data['expected_gifts'] ?? null, $summary->total, null, $summary->cover);
+                WhatsAppContacts::order($order, $notices);
+                unset($_SESSION['goals']);
                 $this->rememberAddress($form->customer);
+                if (ReelNumbers::on() && is_array($_SESSION['reel_path'] ?? null)) {
+                    ReelNumbers::sold((int)$order->id, $_SESSION['reel_path']);
+                }
             }
             return ['redirect' => $this->charge($order, $payment)];
         });
     }
 
     /** Abre a cobrança e diz para onde o cliente vai. Falha do provedor não perde o pedido. */
-    private function charge(object $order, string $payment): string
+    protected function charge(object $order, string $payment): string
     {
         $page = url("/pedido/{$order->public_token}");
         if ($order->status !== 'pending') {

@@ -14,6 +14,19 @@ final class Wholesale
 
     /** @var array<int,bool> */
     private static array $approved = [];
+    /** Cliente da venda que a equipe está montando. Sem ele, vale quem está navegando. */
+    private static ?int $buyer = null;
+
+    /** Faz as contas de $work com o preço deste cliente, e não com o de quem está no painel. Zero é o varejo. */
+    public static function for(int $userId, callable $work): mixed
+    {
+        [$before, self::$buyer] = [self::$buyer, $userId];
+        try {
+            return $work();
+        } finally {
+            self::$buyer = $before;
+        }
+    }
 
     public static function mode(): string
     {
@@ -27,7 +40,7 @@ final class Wholesale
         if (self::mode() === 'off') {
             return false;
         }
-        $id = (int)(Auth::user()->id ?? 0);
+        $id = self::$buyer ?? (int)(Auth::user()->id ?? 0);
         return $id && (self::$approved[$id] ??= self::request($id)?->status === 'approved');
     }
 
@@ -52,7 +65,7 @@ final class Wholesale
         if (self::mode() === 'off') {
             throw new ShopException('O cadastro de revendedor está fechado.');
         }
-        $document = preg_replace('/\D/', '', $document);
+        $document = clean_document($document);
         if (mb_strlen($company) < 3) {
             throw new ShopException('Informe o nome da empresa.');
         }

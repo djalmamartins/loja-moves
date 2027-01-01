@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace LojaTests\Integration;
 
 use Source\Core\Session;
+use Source\Models\Auth;
+use Source\Services\Shop\CustomerList;
 use Source\Services\Shop\Bundles;
 use Source\Services\Shop\Cart;
 use Source\Services\Shop\Catalog;
@@ -86,7 +88,7 @@ final class RulesTest extends ShopTestCase
 
         $second = $this->buy($variant, $user, 1, true);
         self::assertSame(['90.00', '110.00', '10.00'], [Money::decimal(Money::cents($second->subtotal) - Money::cents($second->discount)), $second->total, $second->credit_used]);
-        self::assertSame(['Cashback usado' => 1000], Orders::discounts($second));
+        self::assertSame(['Saldo usado' => 1000], Orders::discounts($second));
         self::assertSame(0, Credits::balance($user));
         Orders::transition((int)$second->id, 'cancelled');
         self::assertSame(1000, Credits::balance($user), 'o cancelamento devolve');
@@ -150,7 +152,7 @@ final class RulesTest extends ShopTestCase
         self::assertSame(0, $cart->summary()->credit);
         $this->enter($user);
         $quote = Freight::quotes('30130010', $cart->summary())[0];
-        $this->refuses(static fn() => Orders::place($cart, self::customer(), $quote, bin2hex(random_bytes(16)), null), 'saldo de cashback mudou');
+        $this->refuses(static fn() => Orders::place($cart, self::customer(), $quote, bin2hex(random_bytes(16)), null), 'Seu saldo mudou');
         self::assertSame(1000, Credits::balance($user));
     }
 
@@ -200,6 +202,20 @@ final class RulesTest extends ShopTestCase
         $this->refuses(static fn() => Wholesale::ask($user, 'Loja Boa', '529.982.247-25', '', ''), 'CNPJ');
         Wholesale::ask($user, 'Loja Boa', '11.222.333/0001-81', '', '');
         $this->refuses(static fn() => Wholesale::ask($user, 'Loja Boa', '11.222.333/0001-81', '', ''), 'já está com a loja');
+    }
+
+    public function testCompanyNumberWithLettersIsKeptAndFound(): void
+    {
+        Store::set('wholesale.mode', 'both');
+        $id = $this->user();
+        Wholesale::ask(Db::one('SELECT * FROM users WHERE id=:u', ['u' => $id]), 'Loja Nova', '12.abc.345/01de-35', '', '');
+        self::assertSame('12ABC34501DE35', Wholesale::request($id)->document);
+        Db::update('users', $id, ['document' => '12ABC34501DE35', 'password' => password_hash('senha-de-teste-1', PASSWORD_DEFAULT)]);
+        foreach (['12.ABC.345', '12abc34501de35'] as $typed) {
+            self::assertSame([$id], array_map(static fn(object $c): int => (int)$c->account, CustomerList::rows(CustomerList::clean(['q' => $typed]), 10, 0)), $typed);
+        }
+        $auth = new Auth();
+        self::assertSame($id, (int)$auth->attempt('12.ABC.345/01DE-35', 'senha-de-teste-1')?->id);
     }
 
     public function testCartLimitsBlockTheOrder(): void

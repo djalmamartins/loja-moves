@@ -25,12 +25,54 @@ final class IsolationTest extends PlatformCase
         self::assertStringNotContainsString('Loja de beto', $ana);
     }
 
+    public function testEachStoreDrawsAndKeepsItsOwnPhotoSizes(): void
+    {
+        $ana = self::tenant('ana')->db_name;
+        self::$pdo->exec("INSERT INTO `{$ana}`.shop_products (id, name, slug, status) VALUES (900, 'Com foto', 'com-foto', 'active')");
+        self::$pdo->exec("INSERT INTO `{$ana}`.shop_variants (product_id, sku, price, stock) VALUES (900, 'FOTO-1', 10, 5)");
+        self::$pdo->exec("INSERT INTO `{$ana}`.shop_product_images (product_id, path) VALUES (900, 'images/foto.jpg')");
+        imagejpeg(imagecreatetruecolor(1200, 1200), self::$root . '/storage/lojas/' . self::slug('ana') . '/images/foto.jpg');
+
+        self::assertSame(1, preg_match('~/foto/\d+x\d+/[a-f0-9]{24}/[\w-]+\.webp~', self::get('ana', '/produto/com-foto')[2], $found), 'A página oferece tamanhos a desenhar.');
+        $made = static fn (string $who): int => count(glob(self::$root . '/storage/lojas/' . self::slug($who) . '/images/cache/*.webp') ?: []);
+        [$ana, $beto] = [$made('ana'), $made('beto')];
+
+        [$status, , $photo] = self::get('ana', $found[0]);
+        self::assertSame(200, $status);
+        self::assertSame('image/webp', getimagesizefromstring($photo)['mime'] ?? '');
+        self::assertSame($ana + 1, $made('ana'));
+
+        // A assinatura é da chave de cada loja: o endereço de uma não serve na outra.
+        self::assertSame(404, self::get('beto', $found[0])[0]);
+        self::assertSame($beto, $made('beto'));
+    }
+
     public function testAnUnknownAddressOpensNoStore(): void
     {
         foreach (['ninguem.lab', '127.0.0.1', 'localhost', self::domain('ana') . '.evil.lab', '../' . self::domain('ana')] as $host) {
             [$status, , $body] = self::http($host, '/');
             self::assertSame(404, $status, $host);
             self::assertStringNotContainsString('Loja de', $body, $host);
+        }
+    }
+
+    public function testStoresStayOpenBetweenTheNewCodeAndTheDatabaseUpdate(): void
+    {
+        // As colunas da última migração da plataforma ainda não existem nesse intervalo.
+        self::central('SELECT 1');
+        $extra = ['extra_space', 'gift_space', 'space_used'];
+        try {
+            self::$pdo->exec('ALTER TABLE plans RENAME COLUMN max_space TO later_max_space');
+            foreach ($extra as $column) {
+                self::$pdo->exec("ALTER TABLE tenants RENAME COLUMN {$column} TO later_{$column}");
+            }
+            self::assertStringContainsString('<title>Loja de ana', self::get('ana', '/')[2]);
+            self::assertSame(200, self::get('beto', '/painel/login')[0]);
+        } finally {
+            self::$pdo->exec('ALTER TABLE plans RENAME COLUMN later_max_space TO max_space');
+            foreach ($extra as $column) {
+                self::$pdo->exec("ALTER TABLE tenants RENAME COLUMN later_{$column} TO {$column}");
+            }
         }
     }
 
@@ -46,6 +88,32 @@ final class IsolationTest extends PlatformCase
         [$status, $headers] = self::get('beto', '/painel/dash', $cookie);
         self::assertSame(302, $status);
         self::assertStringContainsString('/painel/login', implode("\n", $headers));
+    }
+
+    public function testARequestAlreadyOnItsWayDoesNotUndoTheLogin(): void
+    {
+        [, $headers, $page] = self::get('ana', '/painel/login');
+        $old = self::cookie($headers);
+        [, $headers] = self::http(self::domain('ana'), '/painel/login', ["Cookie: {$old}", 'X-Requested-With: XMLHttpRequest'], self::fields($page) + ['email' => 'ana@example.com', 'password' => 'senha-de-ana-1']);
+        $new = self::cookie($headers);
+        self::assertNotSame('', $new);
+        self::assertNotSame($old, $new);
+
+        // Saiu antes do login e chegou depois, ainda com o número antigo.
+        [$status, $headers] = self::get('ana', '/painel/dash', $old);
+        self::assertSame(302, $status, 'O número antigo não dá acesso.');
+        self::assertSame('', self::cookie($headers), 'Um número novo aqui apagaria o do login no navegador.');
+        self::assertSame(200, self::get('ana', '/painel/dash', $new)[0]);
+    }
+
+    public function testAMissingFileDoesNotOpenASession(): void
+    {
+        foreach (['/favicon.ico', '/storage/images/nao-existe.webp'] as $path) {
+            [$status, $headers] = self::get('ana', $path);
+            self::assertSame(404, $status, $path);
+            self::assertStringNotContainsString('Set-Cookie', implode("\n", $headers), $path);
+        }
+        self::assertNotSame('', self::cookie(self::get('ana', '/nao-existe')[1]), 'A página de erro continua com sessão.');
     }
 
     public function testTheDatabaseUserOfOneStoreCannotReachAnother(): void

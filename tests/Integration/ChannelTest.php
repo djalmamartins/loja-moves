@@ -70,6 +70,22 @@ final class ChannelTest extends ShopTestCase
         self::assertStringContainsString('SIZE_GRID_ID', $row->error);
     }
 
+    public function testPecaVendidaSoNoConjuntoNaoFicaNoMercadoLivre(): void
+    {
+        [$waiting, $live, $gone] = [$this->variant(), $this->variant(5), $this->variant()];
+        $listings = [$this->listing($waiting, null), $this->listing($live)];
+        $draft = $this->listing($gone, null);
+        Db::run("UPDATE shop_products p JOIN shop_variants v ON v.product_id=p.id SET p.status=IF(v.id=:v, 'draft', 'set')", ['v' => $gone]);
+        $this->answer(static fn(): array => [200, []]);
+        Channels::publish($listings[0]);
+        Channels::publish($draft);
+        self::assertSame([], $this->requests, 'O anúncio que esperava na fila não sai.');
+        self::assertStringContainsString('só é vendida no conjunto', Db::value('SELECT error FROM shop_channel_listings WHERE id=:i', ['i' => $listings[0]]));
+        Channels::syncVariant($live);
+        self::assertSame(0, end($this->requests)['body']['available_quantity'], 'O anúncio que já existia fica sem estoque.');
+        self::assertSame('paused', Db::value('SELECT status FROM shop_channel_listings WHERE id=:i', ['i' => $listings[1]]));
+    }
+
     public function testRenewsAnExpiredToken(): void
     {
         Secrets::put('mercadolivre', ['expires_at' => time() - 10] + Secrets::get('mercadolivre'));
@@ -95,7 +111,7 @@ final class ChannelTest extends ShopTestCase
         Store::set('shipping.table.enabled', '0');
         Store::set('shipping.origin_zipcode', '30130010');
         Secrets::put('melhorenvio', ['token' => 't']);
-        $summary = (object)['items' => [(object)['sku' => 'A', 'weight_g' => 300, 'length_cm' => 25, 'width_cm' => 20, 'height_cm' => 4, 'price' => '100.00', 'quantity' => 1]], 'total' => 10000, 'coupon' => null];
+        $summary = (object)['items' => [(object)['sku' => 'A', 'weight_g' => 300, 'length_cm' => 25, 'width_cm' => 20, 'height_cm' => 4, 'price' => '100.00', 'quantity' => 1]], 'total' => 10000, 'reached' => 10000, 'gifts' => [], 'coupon' => null];
         $this->answer(static fn(): array => [200, [['id' => 1, 'name' => 'PAC', 'price' => '21.50', 'delivery_time' => 6, 'company' => ['name' => 'Correios']], ['id' => 2, 'name' => 'SEDEX', 'error' => 'Trecho não atendido']]]);
         $quotes = Freight::quotes('01310100', $summary);
         self::assertSame(['Correios PAC'], array_map(static fn($q): string => $q->label, $quotes));

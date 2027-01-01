@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Source\Controllers\Web;
 
+use Source\Support\Photos;
 use Source\Core\Controller;
 use Source\Models\Auth;
 use Source\Models\Report\Online;
@@ -23,7 +24,7 @@ use Source\Services\Shop\Wholesale;
 abstract class Base extends Controller
 {
     /** Medição desligada, para as prévias do painel. */
-    protected const SILENT = ['ga4' => '', 'pixel' => '', 'path' => '/', 'secret' => false, 'private' => true];
+    protected const SILENT = Tracking::NONE + ['path' => '/', 'secret' => false, 'private' => true];
 
     private bool $private = false;
 
@@ -51,7 +52,7 @@ abstract class Base extends Controller
         $image = $page['image'] ?? null;
         $address = (string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
         $address = '/' . ltrim(substr($address, strlen(rtrim((string)parse_url(url(), PHP_URL_PATH), '/'))), '/');
-        echo $this->view->render("components/{$template}", $data + [
+        $data += [
             'head' => $this->seo->render($title, $page['description'] ?? CONF_SITE_DESC, url($path), $image ?: Site::asset(Profile::profile('brand.symbol')), $page['index'] ?? true),
             'categories' => array_values(array_filter(Catalog::categories(), static fn(object $c): bool => $c->parent_id === null)),
             'brands' => Catalog::brands(),
@@ -64,7 +65,8 @@ abstract class Base extends Controller
             'cartCount' => Cart::current()->count(),
             'customer' => Auth::user(),
             'search' => '',
-        ]);
+        ];
+        echo Photos::dressed(fn(): string => $this->view->render("components/{$template}", $data));
     }
 
     protected function customer(): ?User

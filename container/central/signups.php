@@ -15,8 +15,8 @@
         <?php if ($missing): ?><section class="card"><header class="card__head"><h2>Falta para abrir</h2></header><ul class="bullets"><?php foreach ($missing as $item): ?><li><?= $e(mb_strtoupper(mb_substr($item, 0, 1)) . mb_substr($item, 1)) ?></li><?php endforeach; ?></ul></section><?php endif; ?>
         <section class="card"><header class="card__head"><h2>Ainda sem loja</h2></header>
             <?php if (!$signups): ?><p class="empty">Ninguém no meio do cadastro.</p><?php else: ?>
-            <table class="table"><thead><tr><th>Loja</th><th>Situação</th><th>Quando</th></tr></thead><tbody>
-            <?php foreach ($signups as $item): [$label, $tone] = $states[$item->status]; ?><tr><td><strong><?= $e($item->name) ?></strong><small><?= $e($item->email) ?></small><?php if ($item->status === 'failed'): ?><small><?= $e($item->message) ?></small><?php endif; ?></td><td data-label="Situação"><span class="status <?= $tone ?>"><?= $label ?></span></td><td data-label="Quando"><?= $date($item->created_at, 'd/m H:i') ?></td></tr><?php endforeach; ?>
+            <table class="table table--slim"><thead><tr><th>Loja</th><th>Situação</th><th>Quando</th></tr></thead><tbody>
+            <?php foreach ($signups as $item): [$label, $tone] = $states[$item->status]; ?><tr><td><strong><?= $e($item->name) ?></strong><small><?= $soft($item->email) ?></small><?php if ($item->status === 'failed'): ?><small><?= $e($item->message) ?></small><?php endif; ?></td><td data-label="Situação"><span class="status <?= $tone ?>"><?= $label ?></span></td><td class="nowrap" data-label="Quando"><?= $date($item->created_at, 'd/m H:i') ?></td></tr><?php endforeach; ?>
             </tbody></table><?php endif; ?>
         </section>
     </div>

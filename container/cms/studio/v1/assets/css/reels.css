@@ -8,7 +8,12 @@
 .reels-item strong,.reels-item small{display:block;overflow-wrap:anywhere}
 html .studio-v2 .reels-list .studio-table td{vertical-align:middle}
 .studio-v2 .reels-list th:nth-child(2){width:110px}
-.studio-v2 .reels-list th:nth-child(4){width:180px}
+.studio-v2 .reels-list th.studio-table-action{width:180px}
+.studio-v2 .reels-list th.reels-numbers-col{width:230px}
+.reels-numbers{display:grid;gap:4px;margin:0;font-size:.84rem}
+.reels-numbers div{display:grid;grid-template-columns:64px minmax(0,1fr)}
+.reels-numbers dt{color:var(--studio-muted)}
+.reels-numbers dd{margin:0;font-variant-numeric:tabular-nums}
 .reels-list+.cms-hint{margin-top:12px}
 .reels-empty{display:grid;justify-items:center;gap:10px;padding:48px 20px;text-align:center}
 .reels-empty p{max-width:46ch;margin:0}
@@ -37,6 +42,10 @@ html .studio-v2 .reels-list .studio-table td{vertical-align:middle}
 .reels-cover>.studio-btn{justify-self:start}
 .home-section:has(.video-source option[value=reels]:checked) .video-links,.home-section:has(.video-source option[value=links]:checked) .video-reels{display:none}
 .video-links{display:grid;gap:14px}
+.home-section:has(option[value=picked]):not(:has(option[value=picked]:checked)) .home-picked{display:none}
+.home-section:has(option[value=picked]:checked) .home-count{display:none}
+.home-picked{display:grid;gap:10px}
+.home-section[data-type=looks] .cms-picture img{aspect-ratio:4/3;object-fit:contain}
 @media(max-width:700px){
     .reels-note{flex-direction:column;align-items:flex-start}
     .reels-video{grid-template-columns:minmax(0,1fr)}
@@ -45,3 +54,10 @@ html .studio-v2 .reels-list .studio-table td{vertical-align:middle}
 html .studio-v2 .reels-places{margin-top:20px}
 .reels-places form{display:grid;justify-items:start;gap:16px;margin:0;padding:16px 0 4px}
 .reels-places .studio-check small{display:block;margin-top:2px;color:var(--studio-muted);font-weight:400}
+.reels-more summary{color:var(--studio-ink);font-size:.88rem;font-weight:600;cursor:pointer}
+.reels-more>div{display:grid;gap:10px;margin-top:12px}
+.reels-more .cms-hint{margin:0}
+
+html .studio-v2 .reels-pace{display:flex;align-items:center;gap:10px;margin:-6px 0 0 25px;white-space:nowrap;color:var(--studio-ink);font-size:.88rem}
+html .studio-v2 .reels-pace .studio-input{flex:none;width:84px;min-width:0;max-width:84px}
+html .studio-v2 .reels-places form:has([name=auto]:not(:checked)) .reels-pace{display:none}

@@ -1,0 +1,32 @@
+<?php
+use Source\Services\Shop\Money;
+use Source\Services\Shop\Orders;
+use Source\Services\Shop\Returns;
+use Source\Services\Shop\Vouchers;
+
+$this->layout('layouts/studio');
+$e = static fn(mixed $value): string => htmlspecialchars((string)$value);
+$post = url("/painel/loja/vale/{$voucher->id}");
+$start = static fn(string $action): string => '<form class="loja-gap" method="post" action="' . $post . '">' . csrf_input() . '<input type="hidden" name="action" value="' . $action . '">';
+$forever = $voucher->expires_at >= '2099';
+?>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Vales-presente</p><h1 class="studio-page-title"><?= $voucher->code_end ? 'Vale final ' . $e($voucher->code_end) : 'Vale do pedido ' . $e($voucher->number) ?></h1><p class="studio-page-description"><span class="loja-status <?= ['open' => 'active', 'used' => 'delivered', 'closed' => 'cancelled'][$status] ?? $status ?>"><?= Vouchers::LABELS[$status] ?></span> · comprado em <?= date_fmt($voucher->created_at, 'd/m/Y H:i') ?></p></div><div class="loja-actions"><a class="studio-btn" href="<?= url("/painel/loja/pedido/{$voucher->order_id}") ?>">Ver pedido</a><a class="studio-btn" href="<?= url('/painel/loja/vales') ?>">Voltar</a></div></section>
+<div class="loja-cols">
+    <div>
+        <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Saldo</h2></header>
+            <dl class="loja-totals"><dt>Valor comprado</dt><dd><?= Money::format(Money::cents($voucher->amount)) ?></dd><dt>Usado em compras</dt><dd><?= Money::format(Money::cents($voucher->used)) ?></dd><?php if ((float)$voucher->closed_amount): ?><dt>Cancelado pela loja</dt><dd><?= Money::format(Money::cents($voucher->closed_amount)) ?></dd><?php endif; ?><dt class="total">Resta</dt><dd class="total"><?= Money::format($left) ?></dd></dl>
+            <?php if ($voucher->closed_note): ?><p class="loja-note" style="margin:14px 0 0"><?= $e($voucher->closed_note) ?><?= $voucher->closed_paid ? ' Valor devolvido por ' . mb_strtolower(Returns::PAID_BY[$voucher->closed_paid]) . '.' : '' ?></p><?php endif; ?></section>
+        <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Compras pagas com ele</h2></header><?php if (!$uses): ?><p class="loja-help" style="margin:0">Nenhuma ainda.</p><?php else: ?><ul class="loja-list"><?php foreach ($uses as $use): ?><li><span><a href="<?= url("/painel/loja/pedido/{$use->id}") ?>"><?= $e($use->number) ?></a><small><?= $e($use->customer_name) ?>, <?= date_fmt($use->created_at, 'd/m/Y') ?><?= (float)$use->returned ? '. Voltaram ' . Money::format(Money::cents($use->returned)) : '' ?></small></span><strong><?= Money::format(Money::cents($use->amount)) ?></strong></li><?php endforeach; ?></ul><?php endif; ?></section>
+        <?php if (in_array($status, ['open', 'expired'], true)): ?><section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Ações</h2></header><div class="loja-gap">
+            <?php if ($status === 'open'): ?><?= $start('send') ?><label class="studio-field studio-label">Mandar o vale por e-mail<input class="studio-input" type="email" name="email" maxlength="190" required value="<?= $e($voucher->to_email ?: $voucher->customer_email) ?>"></label><p class="loja-help" style="margin:0">Trocar o endereço cria um código novo, e o antigo deixa de valer. Use quando o e-mail saiu errado ou o código se perdeu.</p><div><button class="studio-btn primary">Mandar</button></div></form><?php endif; ?>
+            <?php if (!$forever): ?><details class="loja-details" <?= $status === 'expired' ? 'open' : '' ?>><summary>Dar mais prazo</summary><?= $start('extend') ?><label class="studio-field studio-label">Nova validade<input class="studio-input" type="date" name="until" required min="<?= max(date('Y-m-d'), substr($voucher->expires_at, 0, 10)) ?>"></label><div><button class="studio-btn">Mudar validade</button></div></form></details><?php endif; ?>
+            <details class="loja-details"><summary>Cancelar o que resta</summary><?= $start('close') ?><p class="loja-help" style="margin:0"><?= Money::format($left) ?> deixam de valer. As compras já feitas não mudam. Esta tela não envia dinheiro: devolva antes e marque como foi.</p><div class="studio-fields-two"><label class="studio-field studio-label">Motivo<input class="studio-input" name="note" maxlength="255" required></label><label class="studio-field studio-label">Devolveu o valor?<select class="studio-select" name="paid"><option value="">Não devolvi</option><?php foreach (Returns::PAID_BY as $key => $label): ?><option value="<?= $key ?>">Sim, por <?= $key === 'pix' ? 'Pix' : mb_strtolower($label) ?></option><?php endforeach; ?></select></label></div><div><button class="studio-btn danger" data-confirm-submit="Cancelar <?= Money::format($left) ?> deste vale? Não dá para desfazer.">Cancelar saldo</button></div></form></details>
+        </div></section><?php endif; ?>
+    </div>
+    <div>
+        <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">O presente</h2></header><dl class="loja-facts"><dt>Para</dt><dd><?= $e($voucher->to_name) ?></dd><dt>De</dt><dd><?= $e($voucher->from_name) ?></dd><dt>E-mail</dt><dd><?= $e($voucher->to_email ?: 'Foi para quem comprou') ?></dd><dt>Enviado</dt><dd><?= $voucher->sent_at ? date_fmt($voucher->sent_at, 'd/m/Y H:i') : 'Ainda não' ?></dd><dt>Validade</dt><dd><?= $voucher->expires_at ? Vouchers::until($voucher->expires_at) : Vouchers::term((int)$voucher->months) ?></dd><?php if ($voucher->user_id): ?><dt>Conta</dt><dd>Guardado na conta de um cliente</dd><?php endif; ?></dl>
+            <?php if ($voucher->message): ?><p class="loja-note" style="margin:14px 0 0"><?= nl2br($e($voucher->message)) ?></p><?php endif; ?></section>
+        <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Quem comprou</h2></header><address class="loja-address"><strong><?= $e($voucher->customer_name) ?></strong><br><?= $e($voucher->customer_email) ?></address></section>
+        <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Histórico</h2></header><ul class="loja-list"><?php foreach ($events as $event): ?><li><span><?= $e($event->message) ?><small><?= date_fmt($event->created_at, 'd/m/Y H:i') ?></small></span></li><?php endforeach; ?></ul></section>
+    </div>
+</div>

@@ -16,75 +16,47 @@ function is_email(string $email): bool
     return filter_var($email, FILTER_VALIDATE_EMAIL);
 }
 
+/** CPF ou CNPJ como fica guardado: sem pontos e com letras maiúsculas. Desde julho de 2026 o CNPJ novo pode ter letras. */
+function clean_document(?string $document): string
+{
+    return preg_replace('/[^0-9A-Z]/', '', strtoupper((string)$document));
+}
+
+/** CPF ou CNPJ com os pontos. O que não tem o tamanho de nenhum dos dois volta como veio. */
+function format_document(?string $document): string
+{
+    $clean = clean_document($document);
+    return match (strlen($clean)) {
+        11 => preg_replace('/(.{3})(.{3})(.{3})(.{2})/', '$1.$2.$3-$4', $clean),
+        14 => preg_replace('/(.{2})(.{3})(.{3})(.{4})(.{2})/', '$1.$2.$3/$4-$5', $clean),
+        default => (string)$document,
+    };
+}
+
 /**
- * @param string $document
- * @return bool
+ * Confere os dois dígitos finais do CPF ou do CNPJ.
+ *
+ * No CNPJ cada letra vale o código ASCII menos 48 (A = 17, Z = 42) e os dois dígitos finais são sempre números:
+ * https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/cnpj/cnpj-alfanumerico.pdf
  */
 function is_document(string $document): bool
 {
-    // Extrai somente os números
-    $document = preg_replace('/[^0-9]/is', '', $document);
-
-    // Verifica se é cpf ou cnpj
-    if (strlen($document) <= 11){
-
-        // Verifica se foi informado todos os digitos corretamente
-        if (strlen($document) != 11) {
-            return false;
-        }
-        // Verifica se foi informada uma sequência de digitos repetidos. Ex: 111.111.111-11
-        if (preg_match('/(\d)\1{10}/', $document)) {
-            return false;
-        }
-
-        // Faz o calculo para validar o CPF
-        for ($t = 9; $t < 11; $t++) {
-            for ($d = 0, $c = 0; $c < $t; $c++) {
-                $d += $document[$c] * (($t + 1) - $c);
-            }
-            $d = ((10 * $d) % 11) % 10;
-            if ($document[$c] != $d) {
-                return false;
-            }
-        }
-        return true;
-    }else{
-
-        // Verificar se o CNPJ possui 14 dígitos
-        if (strlen($document) != 14) {
-            return false;
-        }
-
-        // Verificar se todos os dígitos são iguais (CNPJ inválido)
-        if (preg_match('/(\d)\1{13}/', $document)) {
-            return false;
-        }
-
-        // Calcular os dígitos verificadores
-        for ($i = 0, $j = 5, $soma = 0; $i < 12; $i++) {
-            $soma += $document[$i] * $j;
-            $j = ($j == 2) ? 9 : $j - 1;
-        }
-
-        $resto = $soma % 11;
-        $digito1 = ($resto < 2) ? 0 : 11 - $resto;
-
-        for ($i = 0, $j = 6, $soma = 0; $i < 13; $i++) {
-            $soma += $document[$i] * $j;
-            $j = ($j == 2) ? 9 : $j - 1;
-        }
-
-        $resto = $soma % 11;
-        $digito2 = ($resto < 2) ? 0 : 11 - $resto;
-
-        // Verificar se os dígitos calculados são iguais aos dígitos originais do CNPJ
-        if ($document[12] != $digito1 || $document[13] != $digito2){
-            return false;
-        }
-        return true;
+    $document = clean_document($document);
+    $size = strlen($document);
+    if (!preg_match('/^(?:\d{11}|[0-9A-Z]{12}\d{2})$/', $document) || preg_match('/^(.)\1+$/', $document)) {
+        return false;
     }
-
-
+    for ($length = $size - 2; $length < $size; $length++) {
+        $sum = 0;
+        for ($i = $length - 1, $weight = 2; $i >= 0; $i--, $weight++) {
+            // O peso do CNPJ volta a 2 depois do 9; o do CPF segue subindo.
+            $sum += (ord($document[$i]) - 48) * ($size === 14 ? ($weight - 2) % 8 + 2 : $weight);
+        }
+        if ((int)$document[$length] !== ($sum % 11 < 2 ? 0 : 11 - $sum % 11)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 /**
@@ -449,6 +421,9 @@ function themeStudio(?string $path = null, string $theme = 'moves_studio'): stri
 function image(?string $image, int $width, ?int $height = null): ?string
 {
     if ($image) {
+        if ($photo = \Source\Support\Photos::upload($image, $width, $height)) {
+            return $photo;
+        }
         $thumb = (new \Source\Support\Thumb())->make($image, $width, $height);
         if ($thumb === null) {
             return url("/container/shared/assets/images/sem-foto.svg");

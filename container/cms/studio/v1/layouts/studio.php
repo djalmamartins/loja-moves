@@ -6,7 +6,7 @@
     <?= $head ?>
     <?php $studioCss=dirname(__DIR__).'/assets/studio.min.css'; $studioJs=dirname(__DIR__).'/assets/studio.min.js'; ?>
     <link rel="stylesheet" href="<?= themeStudio('/assets/studio.min.css', 'default') . '?v=' . filemtime($studioCss) ?>">
-    <link rel="icon" href="<?= themeStudio('/assets/images/' . cms('symbol'), 'default') ?>">
+    <link rel="icon" href="<?= cms('icon') ?>">
 </head>
 <body class="studio-body studio-v2 studio-app-<?= htmlspecialchars($app) ?>" data-environment="studio" data-editor-upload="<?= url('/painel/media/editor') ?>">
 <a class="studio-skip-link" href="#main-content">Ir para o conteúdo</a>
@@ -15,7 +15,7 @@
 <div class="studio-shell">
     <aside class="studio-sidebar">
         <a class="studio-brand-v2" href="<?= url('/painel/dash') ?>">
-            <img src="<?= themeStudio('/assets/images/' . cms('symbol'), 'default') ?>" alt="" width="34" height="34">
+            <img src="<?= cms('icon') ?>" alt="" width="34" height="34">
             <span class="cms-wordmark"><?= cms_wordmark() ?></span>
         </a>
         <a class="studio-store-card" href="<?= url('/') ?>" target="_blank" title="Ver a loja"><img src="<?= htmlspecialchars(\Source\Services\Shop\Site::asset((string)\Source\Services\Shop\Store::profile('brand.symbol'))) ?>" alt="" width="26" height="26"><span><?= htmlspecialchars(CONF_SITE_NAME) ?><small>Ver a loja</small></span><ion-icon name="open-outline"></ion-icon></a>
@@ -60,7 +60,7 @@
                 </div>
             </nav>
         </header>
-        <div class="studio-content"><?php if ($tenant && ($tenant->trialEndsOn || $tenant->lateSince)): ?><p class="studio-trial" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:0 0 16px;padding:10px 16px;border:1px solid var(<?= $tenant->lateSince ? '--studio-danger,#b42a2a' : '--cms-accent' ?>);border-radius:8px"><span><?= $tenant->lateSince ? 'A mensalidade está em atraso. Pague para a loja continuar no ar.' : 'Sua loja está em teste até <strong>' . date('d/m/Y', strtotime($tenant->trialEndsOn)) . '</strong>. Depois dessa data ela sai do ar, e nada é apagado.' ?></span><?php if ($user->can('settings.manage') && \Source\Platform\Central::signupHost() !== ''): ?><a href="<?= url('/painel/mensalidade') ?>"><strong>Ver mensalidade</strong></a><?php endif; ?></p><?php endif; ?><?= $this->section('content') ?></div>
+        <div class="studio-content"><?php if ($tenant && ($tenant->trialEndsOn || $tenant->lateSince)): ?><p class="studio-trial" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:0 0 16px;padding:10px 16px;border:1px solid var(<?= $tenant->lateSince ? '--studio-danger,#b42a2a' : '--cms-accent' ?>);border-radius:8px"><span><?= $tenant->lateSince ? 'A mensalidade está em atraso. Pague para a loja continuar no ar.' : 'Sua loja está em teste até <strong>' . date('d/m/Y', strtotime($tenant->trialEndsOn)) . '</strong>. Depois dessa data ela sai do ar, e nada é apagado.' ?></span><?php if ($user->can('settings.manage') && \Source\Platform\Central::signupHost() !== ''): ?><a href="<?= url('/painel/mensalidade') ?>"><strong>Ver mensalidade</strong></a><?php endif; ?></p><?php endif; ?><?php if ($app !== 'space' && $user->can('media.manage') && ($full = \Source\Services\Shop\PlanLimits::warning())): ?><p class="space-note"><span><?= htmlspecialchars($full) ?></span><a href="<?= url('/painel/espaco') ?>"><strong>Ver o espaço</strong></a></p><?php endif; ?><?= $this->section('content') ?></div>
         <footer class="studio-footer"><a href="<?= url('/painel/versions') ?>"><?= htmlspecialchars(cms('name')) ?> <?= htmlspecialchars($currentVersion ?? VERSION_STUDIO) ?></a><a class="cms-maker" href="<?= htmlspecialchars(cms('maker_url')) ?>" target="_blank" rel="noopener"><span>Feito pela</span><img class="light" src="<?= themeStudio('/assets/images/' . cms('maker_logo'), 'default') ?>" alt="<?= htmlspecialchars(cms('maker')) ?>" width="82" height="10"><img class="dark" src="<?= themeStudio('/assets/images/' . cms('maker_logo_dark'), 'default') ?>" alt="" width="82" height="10"></a></footer>
     </main>
 </div>

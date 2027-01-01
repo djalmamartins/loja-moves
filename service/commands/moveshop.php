@@ -15,7 +15,7 @@ declare(strict_types=1);
  *   php service/commands/moveshop.php trazer --loja=pet-da-ana --origem=/pasta/da/outra/instalacao --endereco=petdaana.com.br,www.petdaana.com.br [--nome=] [--email=] [--servidor=127.0.0.1:3306] [--aplicar]
  *   php service/commands/moveshop.php retirar --loja=pet-da-ana [--aplicar]
  *   php service/commands/moveshop.php atualizar
- *   php service/commands/moveshop.php equipe --email=voce@moves.com.br --nome="Seu nome"
+ *   php service/commands/moveshop.php equipe --email=voce@moves.com.br --nome="Seu nome" [--link]
  *   php service/commands/moveshop.php atender [--loop]
  */
 
@@ -27,6 +27,8 @@ require $root . '/source/Platform/load.php';
 
 use Source\Platform\Billing;
 use Source\Platform\Central;
+use Source\Platform\Disk;
+use Source\Platform\Env;
 use Source\Platform\Importer;
 use Source\Platform\PlatformException;
 use Source\Platform\Provisioner;
@@ -122,6 +124,12 @@ try {
         case 'equipe':
             $pdo = Central::admin();
             $pdo->exec('USE `' . Central::name() . '`');
+            if (isset($options['link'])) {
+                $code = (new Team($pdo))->link($options['nome'] ?? '', $need('email'));
+                $say('Link para escolher a senha do painel da Moves. Vale uma vez, por ' . Team::LINK_HOURS . ' horas:');
+                $say(Env::get('PLATFORM_SCHEME', 'https') . '://' . (Central::consoleHost() ?: throw new PlatformException('Preencha PLATFORM_HOST no .env, o endereço do painel.')) . "/acesso/{$code}");
+                break;
+            }
             $password = (new Team($pdo))->invite($options['nome'] ?? '', $need('email'));
             $say("Senha para o painel da Moves (anote agora, ela não aparece de novo): {$password}");
             $say('Na primeira entrada, o painel pede para ligar o aplicativo autenticador do celular.');
@@ -138,7 +146,7 @@ try {
             $pdo->exec("UPDATE signups s JOIN tenant_requests r ON r.slug=s.reserved AND r.kind='create' AND r.status='failed' SET s.status='failed' WHERE s.status='creating'");
             $started = time();
             do {
-                while (Signups::serve($pdo, $shops) || Billing::serve($pdo, $shops) || Requests::serve($pdo, $shops)) {
+                while (Signups::serve($pdo, $shops) || Billing::serve($pdo, $shops) || Requests::serve($pdo, $shops) || Disk::serve($pdo)) {
                 }
                 if (isset($options['loop'])) {
                     sleep(2);

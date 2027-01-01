@@ -13,7 +13,7 @@ final class Mp4
     /** O índice de um vídeo curto tem poucos KB. Acima disto, o arquivo não é um vídeo comum. */
     private const INDEX_MAX = 16777216;
 
-    /** @return ?array{codec:string,profile:int,width:int,height:int,seconds:float} null quando não é um vídeo inteiro */
+    /** @return ?array{codec:string,profile:int,width:int,height:int,seconds:float,sound:bool} null quando não é um vídeo inteiro */
     public static function read(string $path): ?array
     {
         $file = @fopen($path, 'rb');
@@ -67,7 +67,9 @@ final class Mp4
         }
         $scale = self::int($head, $long ? 20 : 12);
         $length = $long ? (int)unpack('J', $head, 24)[1] : self::int($head, 16);
-        foreach (self::boxes($index)['trak'] ?? [] as $track) {
+        $tracks = self::boxes($index)['trak'] ?? [];
+        $sound = (bool)array_filter($tracks, static fn(string $track): bool => substr(self::boxes(self::boxes($track)['mdia'][0] ?? '')['hdlr'][0] ?? '', 8, 4) === 'soun');
+        foreach ($tracks as $track) {
             $parts = self::boxes($track);
             $media = self::boxes($parts['mdia'][0] ?? '');
             if (substr($media['hdlr'][0] ?? '', 8, 4) !== 'vide') {
@@ -87,7 +89,7 @@ final class Mp4
                 [$width, $height] = [$height, $width];
             }
             $config = self::boxes(substr($entry, 86, max(0, self::int($entry, 0) - 86)))['avcC'][0] ?? '';
-            return ['codec' => substr($entry, 4, 4), 'profile' => ord($config[1] ?? "\0"), 'width' => $width, 'height' => $height, 'seconds' => $scale ? $length / $scale : 0.0];
+            return ['codec' => substr($entry, 4, 4), 'profile' => ord($config[1] ?? "\0"), 'width' => $width, 'height' => $height, 'seconds' => $scale ? $length / $scale : 0.0, 'sound' => $sound];
         }
         return null;
     }

@@ -11,7 +11,9 @@ use Source\Support\AppLogger;
 /** Marketplaces ligados à loja, todos sobre o mesmo estoque. */
 final class Channels
 {
-    public const LABELS = ['site' => 'Loja', 'mercadolivre' => 'Mercado Livre'];
+    public const LABELS = ['site' => 'Loja', 'conversa' => 'Venda pela conversa', 'mercadolivre' => 'Mercado Livre', 'shopee' => 'Shopee', 'tiktokshop' => 'TikTok Shop'];
+    /** Vendas da própria loja, sem marketplace no meio. */
+    public const OWN = ['site', 'conversa'];
 
     public static function get(string $name): Channel
     {
@@ -36,6 +38,11 @@ final class Channels
             return;
         }
         [$product, $variant] = self::target((int)$listing->variant_id);
+        // O pedido de anúncio espera na fila: nesse meio tempo o produto pode ter saído de venda ou passado a ser só do conjunto.
+        if ($product->status !== 'active') {
+            Db::update('shop_channel_listings', $listingId, ['status' => 'error', 'error' => $product->status === 'set' ? 'Esta peça só é vendida no conjunto, por isso não foi anunciada.' : 'O produto não está à venda na loja, por isso não foi anunciado.']);
+            return;
+        }
         try {
             $result = self::get($listing->channel)->publish($listing, $product, $variant);
         } catch (\Throwable $exception) {

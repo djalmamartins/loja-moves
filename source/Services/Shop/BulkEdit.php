@@ -16,7 +16,7 @@ final class BulkEdit
         'price' => 'Mudar preço', 'sale' => 'Colocar em promoção', 'sale_end' => 'Encerrar promoção', 'stock' => 'Mudar estoque',
         'status' => 'Mudar situação', 'category_add' => 'Colocar numa categoria', 'category_remove' => 'Tirar de uma categoria',
     ];
-    public const STATUS = ['active' => 'À venda', 'draft' => 'Rascunho', 'archived' => 'Arquivado'];
+    public const STATUS = ['active' => 'À venda', 'draft' => 'Rascunho', 'archived' => 'Arquivado', 'set' => 'À venda só no conjunto'];
     public const ROUNDING = ['' => 'Não arredondar', '90' => 'Terminar em ,90', '99' => 'Terminar em ,99', '00' => 'Terminar em ,00'];
     public const LIMIT = 3000;
 
@@ -165,7 +165,7 @@ final class BulkEdit
         }
         if ($action['action'] === 'status') {
             $status = (string)($action['status_to'] ?? '');
-            if (!isset(self::STATUS[$status])) {
+            if (!isset(self::STATUS[$status]) || $status === 'set') { // a peça entra num conjunto pelo cadastro dele
                 throw new ShopException('Escolha a nova situação.');
             }
             $products = array_filter($products, static fn(object $p): bool => $p->status !== $status);

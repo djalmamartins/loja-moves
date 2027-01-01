@@ -2,23 +2,24 @@
 use Source\Services\Shop\Money;
 use Source\Services\Shop\ProductPage;
 use Source\Services\Shop\Promotions;
-use Source\Services\Shop\Store;
+use Source\Services\Shop\SizeGuide;
 
 $this->layout('layouts/loja');
 $e = static fn($v): string => htmlspecialchars((string)$v);
 ['chosen' => $chosen, 'offer' => $offer, 'variants' => $variants, 'total' => $total] = ProductPage::options($product, $_GET['sku'] ?? null);
 $specs = ProductPage::specs($product);
+$guide = SizeGuide::of($product);
 $trail = $product->categories[0] ?? null;
 ?>
 <nav class="wrap trail" aria-label="Você está em"><a href="<?= url('/') ?>">Início</a><?php if ($trail): ?><a href="<?= url("/categoria/{$trail->slug}") ?>"><?= $e($trail->name) ?></a><?php endif; ?></nav>
 <article class="wrap product">
     <div class="gallery"><?php if ($product->images): ?><div class="gallery__main"><img data-gallery-main src="<?= image($product->images[0]->path, 1200, 1200) ?>" alt="<?= $e($product->images[0]->alt ?: $product->name) ?>" width="1200" height="1200" fetchpriority="high"></div>
         <?php if (count($product->images) > 1): ?><div class="gallery__thumbs"><?php foreach ($product->images as $i => $image): ?><button type="button" data-value="<?= $e($image->option_value) ?>" data-full="<?= image($image->path, 1200, 1200) ?>" aria-label="Foto <?= $i + 1 ?>" <?= $i ? '' : 'aria-current="true"' ?>><img src="<?= image($image->path, 200, 200) ?>" alt="" width="200" height="200"></button><?php endforeach; ?></div><?php endif; ?><?php else: ?><div class="gallery__main"></div><?php endif; ?></div>
-    <form class="tech-form" action="<?= url('/carrinho/adicionar') ?>" method="post" data-ajax data-product><?= csrf_input() ?><input type="hidden" name="variant_id" value="<?= $chosen->id ?>">
+    <form class="tech-form" action="<?= url('/carrinho/adicionar') ?>" method="post" data-ajax<?= $guide ? ' data-fit="' . $e(json_encode($guide, JSON_UNESCAPED_UNICODE)) . '"' : '' ?> data-product><?= csrf_input() ?><input type="hidden" name="variant_id" value="<?= $chosen->id ?>">
         <div class="product__info">
             <h1><?= $e($product->name) ?></h1><?php if ($product->subtitle): ?><p class="product__subtitle"><?= $e($product->subtitle) ?></p><?php endif; ?><?php if ($reviews['count']): ?><a class="product__rating" href="#avaliacoes"><?php $this->insert('components/partials/stars', $reviews) ?></a><?php endif; ?>
             <?php if ($specs): ?><ul class="tech-points"><?php foreach (array_slice($specs, 0, 5) as [$label, $value]): ?><li><span><?= $e($label) ?></span><?= $e($value) ?></li><?php endforeach; ?></ul><?php if (count($specs) > 5): ?><a class="tech-more" href="#ficha">Ver a ficha técnica</a><?php endif; ?><?php endif; ?>
-            <?php foreach ($choices as $name => $values): $swatches = Store::profile("options.{$name}.swatches", []); ?><fieldset class="picker"><legend><?= $e($name) ?></legend><div class="choices"><?php foreach ($values as $value): ?><label class="choice"><input type="radio" name="op[<?= $e($name) ?>]" data-option="<?= $e($name) ?>" value="<?= $e($value) ?>" <?= ($chosen->options[$name] ?? '') === $value ? 'checked' : '' ?>><?php if (isset($swatches[$value])): ?><i style="background:<?= $swatches[$value] ?>"></i><?php endif; ?><?= $e($value) ?></label><?php endforeach; ?></div></fieldset><?php endforeach; ?>
+            <?php foreach ($choices as $name => $values): $this->insert('components/partials/picker', ['name' => $name, 'values' => $values, 'field' => "op[{$name}]", 'open' => $chosen->options[$name] ?? null, 'variants' => $product->variants, 'more' => true]); if ($name === ($guide['option'] ?? null)) $this->insert('components/partials/size-button'); ?><?php endforeach; ?>
         </div>
         <div class="tech-buy">
             <?php if ($priceHidden): ?><p class="notice">Os preços e a compra são para revendedores. <a href="<?= url('/atacado') ?>">Entre ou peça seu cadastro</a>.</p><?php endif; ?>
@@ -32,6 +33,7 @@ $trail = $product->categories[0] ?? null;
         </div>
     </form>
     <div class="tech-after">
+        <?php $this->insert('components/partials/whole-invite', ['chosen' => $chosen]) ?>
         <form class="alert-me" action="<?= url('/avise-me') ?>" method="post" data-ajax data-reset data-alert hidden><?= csrf_input() ?><input type="hidden" name="variant_id" value="<?= $chosen->id ?>"><label for="avise">Avise-me quando chegar</label><div><input id="avise" type="email" name="email" autocomplete="email" placeholder="Seu e-mail" value="<?= $e($customer->email ?? '') ?>" required><button class="button button--line">Avisar</button></div><p class="hint">Usamos o e-mail só para este aviso.</p><p class="field-error" data-form-error role="alert"></p></form>
         <form class="freight" <?= $priceHidden ? 'hidden' : '' ?> action="<?= url('/frete') ?>" method="post" data-freight><?= csrf_input() ?><input type="hidden" name="variant_id" value="<?= $chosen->id ?>"><label for="cep">Calcular entrega</label><div><input id="cep" name="zipcode" inputmode="numeric" autocomplete="postal-code" data-mask="cep" placeholder="00000-000" value="<?= $e($zipcode) ?>" required><button class="button button--line">Calcular</button></div><ul class="freight__quotes" aria-live="polite"></ul></form>
     </div>
@@ -41,5 +43,6 @@ $trail = $product->categories[0] ?? null;
     <?php if ($specs): ?><div id="ficha"><h2>Ficha técnica</h2><table><?php foreach ($specs as [$label, $value]): ?><tr><th scope="row"><?= $e($label) ?></th><td><?= $e($value) ?></td></tr><?php endforeach; ?></table></div><?php endif; ?>
     <?php if ($product->size_chart): ?><div><h2>Tabela de medidas</h2><div class="scroll"><table><?php foreach ($product->size_chart as $i => $row): ?><tr><?php foreach ($row as $cell): ?><<?= $i ? 'td' : 'th' ?>><?= $e($cell) ?></<?= $i ? 'td' : 'th' ?>><?php endforeach; ?></tr><?php endforeach; ?></table></div></div><?php endif; ?>
 </section><?php endif; ?>
+<?php if ($guide) $this->insert('components/partials/size-assets') ?>
 <?php $this->insert('components/partials/product-more') ?>
 <?php $this->insert('components/partials/product-data', ['variants' => $variants]) ?>

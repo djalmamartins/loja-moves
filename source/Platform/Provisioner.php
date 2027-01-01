@@ -10,7 +10,7 @@ use PDO;
 final class Provisioner
 {
     /** Endereços que a Moves pode querer para si. */
-    private const RESERVED = ['admin', 'ajuda', 'api', 'app', 'assinar', 'blog', 'central', 'cdn', 'conta', 'email', 'ftp', 'imap', 'loja', 'mail', 'moves', 'moveshop', 'painel', 'pop', 'smtp', 'status', 'suporte', 'teste', 'www'];
+    private const RESERVED = ['admin', 'ajuda', 'api', 'app', 'assinar', 'blog', 'central', 'cdn', 'conta', 'criar', 'email', 'ftp', 'imap', 'loja', 'mail', 'moves', 'moveshop', 'painel', 'pop', 'site', 'smtp', 'status', 'suporte', 'teste', 'www'];
 
     private PDO $pdo;
     /** Quem pediu, para o histórico da loja. */
@@ -44,14 +44,17 @@ final class Provisioner
         }
         $attempts = 'SELECT, INSERT, UPDATE, DELETE ON `platform_attempts`';
         foreach (['painel' => [
-            'SELECT (id, slug, name, status, profile, model, owner_email, plan_id, trial_ends_on, paid_until, late_since, closed_by, created_at), UPDATE (plan_id, trial_ends_on, trial_notice, paid_until, late_since) ON `tenants`', 'SELECT ON `tenant_domains`', 'SELECT, INSERT ON `tenant_events`',
+            'SELECT (id, slug, name, status, profile, model, owner_email, plan_id, trial_ends_on, paid_until, late_since, closed_by, created_at, extra_space, gift_space, space_used, space_total, space_at), UPDATE (plan_id, trial_ends_on, trial_notice, paid_until, late_since, extra_space, gift_space) ON `tenants`', 'SELECT ON `tenant_domains`', 'SELECT, INSERT ON `tenant_events`',
             'SELECT, INSERT, UPDATE, DELETE ON `tenant_requests`', 'SELECT, INSERT, UPDATE ON `plans`', 'SELECT, UPDATE ON `platform_admins`', 'SELECT, UPDATE ON `platform_settings`',
             'SELECT (id, status, name, email, slug, reserved, message, created_at), UPDATE (status, reserved, payload) ON `signups`', $attempts,
             'SELECT (name), INSERT, UPDATE ON `platform_secrets`', 'SELECT, UPDATE (status, next_plan_id, tries, next_at) ON `subscriptions`', 'SELECT, INSERT ON `invoices`',
+            'SELECT, INSERT ON `site_versions`', 'SELECT, UPDATE (status, note, actor, updated_at), DELETE ON `leads`',
+        ], 'site' => [
+            'SELECT ON `plans`', 'SELECT ON `platform_settings`', 'SELECT ON `site_versions`', 'INSERT ON `leads`', 'SELECT (host, tenant_id) ON `tenant_domains`', $attempts,
         ], 'cadastro' => [
             'SELECT (id, slug) ON `tenants`', 'SELECT ON `tenant_domains`', 'SELECT ON `plans`', 'SELECT ON `platform_settings`', 'SELECT, INSERT, UPDATE ON `signups`', $attempts,
         ], 'conta' => [
-            'SELECT (id, slug, name, owner_email, status, plan_id, trial_ends_on, paid_until, late_since, closed_by) ON `tenants`', 'SELECT ON `plans`', 'SELECT ON `platform_settings`', 'SELECT ON `platform_secrets`',
+            'SELECT (id, slug, name, owner_email, status, plan_id, trial_ends_on, paid_until, late_since, closed_by, extra_space, gift_space) ON `tenants`', 'SELECT ON `plans`', 'SELECT ON `platform_settings`', 'SELECT ON `platform_secrets`',
             'SELECT, INSERT, UPDATE ON `subscriptions`', 'SELECT ON `invoices`', 'INSERT ON `billing_notices`', $attempts,
         ]] as $role => $grants) {
             $screen = Central::roleUser($role);
@@ -301,6 +304,12 @@ final class Provisioner
         $this->pdo->prepare('UPDATE tenants SET plan_id=? WHERE id=?')->execute([$plan, $this->tenant($slug)->id]);
     }
 
+    /** Espaço em disco contratado além do plano, em MB. */
+    public function space(string $slug, int $extra): void
+    {
+        $this->pdo->prepare('UPDATE tenants SET extra_space=? WHERE id=?')->execute([$extra, $this->tenant($slug)->id]);
+    }
+
     /** Acrescenta um endereço à loja. O principal é o que os clientes veem; os outros levam a ele. */
     public function domain(string $slug, string $domain, bool $primary): void
     {
@@ -359,7 +368,7 @@ final class Provisioner
     public static function validHost(string $domain): string
     {
         $host = Tenants::host($domain) ?: throw new PlatformException('Informe o endereço da loja sem http, por exemplo: minhaloja.com.br');
-        if ($host === Central::consoleHost() || $host === Central::signupHost()) {
+        if ($host === Central::consoleHost() || $host === Central::signupHost() || $host === Central::siteHost()) {
             throw new PlatformException('Este endereço é da própria Moveshop.');
         }
         return $host;

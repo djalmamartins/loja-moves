@@ -10,6 +10,7 @@ use chillerlan\QRCode\QROptions;
 use Source\Services\Shop\Credits;
 use Source\Services\Shop\Customers;
 use Source\Services\Shop\Db;
+use Source\Services\Shop\Invoices;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\Payment\PaymentResult;
@@ -19,6 +20,8 @@ use Source\Services\Shop\RateLimit;
 use Source\Services\Shop\Reviews;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Tracking;
+use Source\Services\Shop\Vouchers;
+use Source\Services\Shop\WhatsApp\Contacts as WhatsAppContacts;
 
 /** Página do pedido. O endereço tem uma chave aleatória, então funciona sem conta. */
 class Purchases extends Base
@@ -33,13 +36,35 @@ class Purchases extends Base
         }
         $payment = Db::one('SELECT * FROM shop_payments WHERE order_id=:o ORDER BY id DESC LIMIT 1', ['o' => $order->id]);
         $items = Orders::items((int)$order->id);
+        $voucher = $order->voucher ? Vouchers::ofOrder((int)$order->id) : null;
         $this->page('order', ['title' => "Pedido {$order->number}", 'index' => false], [
             'reviews' => Reviews::forOrder($order), 'events' => array_filter([Tracking::purchase($order, $items)]),
+            'voucher' => $voucher, 'seesCode' => $voucher && Gifts::sees($order, $this->customer()), 'sentTo' => $voucher ? Gifts::masked($voucher->to_email ?: $order->customer_email) : '',
             'order' => $order, 'items' => $items, 'history' => Orders::events((int)$order->id), 'payment' => $payment,
-            'payments' => $order->status === 'pending' ? Payments::options(PurchaseRules::products($order)) : [], 'cashback' => Money::percent(PurchaseRules::products($order), (string)$order->cashback_percent), 'failed' => ($_GET['pagamento'] ?? '') === 'falhou',
+            'payments' => $order->status === 'pending' ? Payments::options(PurchaseRules::products($order)) : [], 'cashback' => Credits::promised($order, PurchaseRules::products($order)), 'failed' => ($_GET['pagamento'] ?? '') === 'falhou',
             'qrcode' => $order->status === 'pending' && $payment?->status === 'pending' && $payment->pix_code ? self::qrcode($payment->pix_code) : null,
-            'canRegister' => !$this->customer() && !$order->user_id && !Db::value('SELECT 1 FROM users WHERE email=:e OR document=:d', ['e' => $order->customer_email, 'd' => $order->customer_document]),
+            'canRegister' => $order->customer_email && $order->customer_document && !$this->customer() && !$order->user_id && !Db::value('SELECT 1 FROM users WHERE email=:e OR document=:d', ['e' => $order->customer_email, 'd' => $order->customer_document]),
         ]);
+    }
+
+    /** Quem tem o endereço do pedido pode parar os avisos dele. */
+    public function silence(array $data): void
+    {
+        $this->submit($data, static function () use ($data): array {
+            $order = Orders::byToken((string)$data['token']) ?? throw new ShopException('Pedido não encontrado.');
+            WhatsAppContacts::leaveOrder($order);
+            return ['reload' => true];
+        });
+    }
+
+    /** Arquivo da nota fiscal, para quem tem o endereço do pedido. */
+    public function invoice(array $data): void
+    {
+        $this->privatePage();
+        $order = Orders::byToken((string)$data['token']);
+        if (!$order || !Invoices::send($order, (string)$data['kind'])) {
+            $this->error(['errcode' => '404']);
+        }
     }
 
     /** A página do Pix pergunta aqui se o pagamento caiu. */

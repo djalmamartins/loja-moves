@@ -25,6 +25,10 @@ h2{font-size:clamp(1.6rem,2.5vw,2.2rem)}
 .menu__sub{border-top:1px solid var(--primary)}
 .menu__sub a{padding:9px 20px;font-weight:400}
 @media(min-width:901px){
+    /* Itens demais para uma linha: o botão de menu entra antes da busca. */
+    .is-folded .menu-button{grid-column:1;grid-row:1;justify-self:start}
+    .is-folded .search{margin-left:46px;width:min(214px,100% - 46px)}
+    .site-header.is-folded .wrap{padding-bottom:18px}
     .mega{border-bottom:1px solid var(--line);background:var(--paper);color:var(--ink)}
     .mega>.wrap{justify-content:center}
     .mega .menu{flex:0 1 auto}
@@ -40,7 +44,7 @@ h2{font-size:clamp(1.6rem,2.5vw,2.2rem)}
 .hero p{max-width:32ch;margin:20px 0 26px;font-size:1.16rem;line-height:1.45}
 .hero__dots{right:auto;bottom:32px;left:calc(max(32px,50% - 680px) - 4px)}
 .hero__dots button{width:40px}
-.hero__dots button::before,.hero__dots [aria-current]::before{width:32px;height:2px;border-radius:0;background:var(--ink);opacity:.35}
+.hero__dots button::before,.hero__dots [aria-current]::before{width:32px;height:2px;border-radius:0;background:var(--ink);opacity:.5}
 .hero__dots [aria-current]::before{opacity:1}
 
 /* Seções da página inicial */
@@ -179,6 +183,11 @@ legend,.freight>label,.fold summary,.quantity{font-weight:500}
     .hero .hero__slide img,.hero .hero__slide--tall img{position:static;display:block;height:auto;aspect-ratio:1;object-position:100% 50%}
     .hero .hero__slide--tall img{aspect-ratio:1080/1350;object-position:50%}
     .hero__slide>.wrap{padding:26px 0 60px}
+    /* Altura escolhida no painel: a foto fica com o que sobra do texto. */
+    .hero[data-stage] .hero__slide:not([hidden]){display:flex;flex-direction:column;align-items:stretch}
+    .hero[data-stage] .hero__slide>.wrap{margin-inline:auto}
+    .hero.hero[data-stage] .hero__slide picture{position:relative;flex:1 1 200px;min-height:200px;height:auto}
+    .hero.hero[data-stage] .hero__slide img{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
     .hero h1,.hero h2{font-size:2.7rem}
     .hero p{margin:12px 0 20px;font-size:1.08rem}
     .hero__dots{right:auto;bottom:14px;left:12px}

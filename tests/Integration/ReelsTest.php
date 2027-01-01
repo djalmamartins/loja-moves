@@ -6,8 +6,11 @@ namespace LojaTests\Integration;
 
 use Source\Services\Shop\Db;
 use Source\Services\Shop\HomePage;
+use Source\Services\Shop\Orders;
+use Source\Services\Shop\ReelNumbers;
 use Source\Services\Shop\Reels;
 use Source\Services\Shop\ShopException;
+use Source\Services\Shop\Site;
 use Source\Services\Shop\Store;
 
 final class ReelsTest extends ShopTestCase
@@ -105,6 +108,96 @@ final class ReelsTest extends ShopTestCase
         self::assertNull(Reels::ofProduct((int)$mine->id)[0]['product'], 'O cliente já está na página do produto.');
     }
 
+    public function testAVideoCarriesSeveralProducts(): void
+    {
+        [$one, $two, $three] = array_map(function (int $n): object {
+            $id = (int)Db::value('SELECT product_id FROM shop_variants WHERE id=:i', ['i' => $this->variant()]);
+            return Db::one('SELECT id, name, slug FROM shop_products WHERE id=:i', ['i' => $id]);
+        }, [1, 2, 3]);
+        $link = static fn(object $p): string => "/produto/{$p->slug}";
+        $id = $this->reel(['product' => $link($one), 'more' => ['', $link($two), $link($one), $link($three)]]);
+        $slugs = static fn(): array => array_column(Reels::shown(10)[0]['products'], 'slug');
+        self::assertSame([$one->slug, $two->slug, $three->slug], $slugs(), 'Vazio e repetido não contam.');
+        self::assertSame([$two->slug, $three->slug], array_column(Reels::others($id), 'slug'));
+
+        Store::set('reels.product', '1');
+        self::assertCount(1, Reels::ofProduct((int)$three->id), 'Vale para todos os produtos do vídeo.');
+        Db::update('shop_products', (int)$one->id, ['status' => 'archived']);
+        self::assertSame($two->slug, Reels::shown(10)[0]['product']->slug, 'Sem o principal, o próximo assume.');
+
+        Reels::save(Reels::find($id), ['status' => 'post', 'product' => '', 'more' => [$link($three)]], null, self::USER);
+        self::assertSame([$three->slug], $slugs(), 'O primeiro preenchido é o principal.');
+        self::assertSame([], Reels::others($id));
+    }
+
+    public function testThemesGroupPublishedVideosOnlyWhenOn(): void
+    {
+        $this->reel(['title' => 'A', 'theme' => 'Praia']);
+        $this->reel(['title' => 'B']);
+        $this->reel(['title' => 'C', 'theme' => 'Como usar']);
+        $this->reel(['title' => 'D', 'theme' => 'praia']);
+        $this->reel(['title' => 'E', 'theme' => 'Oculto', 'status' => 'draft']);
+        self::assertSame([], Reels::themes());
+        Store::set('reels.themes', '1');
+        self::assertSame(['Praia' => ['A', 'D'], 'Como usar' => ['C']], array_map(static fn(array $items): array => array_column($items, 'title'), array_column(Reels::themes(), 'items', 'name')));
+    }
+
+    public function testThePageExistsOnlyWhenOnAndWithVideos(): void
+    {
+        Store::set('reels.page', '1');
+        self::assertFalse(Reels::hasPage());
+        $this->reel(['title' => 'A']);
+        self::assertTrue(Reels::hasPage());
+        self::assertSame('Vídeos', Site::destinations()['/reels']);
+        Store::set('reels.page', '0');
+        self::assertArrayNotHasKey('/reels', Site::destinations());
+    }
+
+    public function testTheShopKnowsWhichVideosHaveSound(): void
+    {
+        $address = static fn(int $id): string => Reels::address(Reels::find($id)->video);
+        self::assertFalse(Reels::sound($address($this->reel())));
+        $loud = $this->reel([], self::video(['sound' => true]));
+        self::assertTrue(Reels::sound($address($loud)));
+        self::assertTrue(Reels::sound('/' . CONF_UPLOAD_DIR . '/' . Reels::find($loud)->video), 'Vale também para o endereço curto.');
+        foreach (['https://exemplo.com/a.mp4', '/' . CONF_UPLOAD_DIR . '/../.env', '/outra/a.mp4'] as $other) {
+            self::assertNull(Reels::sound($other));
+        }
+    }
+
+    public function testTheCarouselOnlyMovesAloneWhenOn(): void
+    {
+        self::assertSame(0, Reels::pace());
+        Store::set('reels.auto', '1');
+        self::assertSame(8, Reels::pace());
+        Store::set('reels.auto_seconds', '900');
+        self::assertSame(60, Reels::pace());
+    }
+
+    public function testNumbersCountViewsClicksAndPaidOrders(): void
+    {
+        $variant = $this->variant(5, '100.00');
+        $product = Db::one('SELECT p.id, p.slug FROM shop_products p JOIN shop_variants v ON v.product_id=p.id WHERE v.id=:i', ['i' => $variant]);
+        $id = $this->reel(['product' => "/produto/{$product->slug}"]);
+        $draft = $this->reel(['status' => 'draft']);
+        ReelNumbers::view($id);
+        ReelNumbers::view($id);
+        ReelNumbers::view($draft);
+        ReelNumbers::view(999999);
+        self::assertSame([], ReelNumbers::click($id, 999999, []), 'Produto que não está no vídeo não conta.');
+        $path = ReelNumbers::click($id, (int)$product->id, []);
+        self::assertSame([(int)$product->id => $id], $path);
+
+        $order = $this->order($variant, 2);
+        ReelNumbers::sold((int)$order->id, $path);
+        ReelNumbers::sold((int)$order->id, $path);
+        self::assertEquals([$id => (object)['views' => 2, 'clicks' => 1, 'orders' => 0, 'total' => 0]], ReelNumbers::read(), 'Pedido sem pagamento não é venda.');
+        Orders::transition((int)$order->id, 'paid');
+        self::assertEquals((object)['views' => 2, 'clicks' => 1, 'orders' => 1, 'total' => 20000], ReelNumbers::read()[$id]);
+        Reels::remove(Reels::find($id));
+        self::assertSame([], ReelNumbers::read());
+    }
+
     public function testBuyingInsideTheVideoNeedsTheSwitchAndACart(): void
     {
         self::assertFalse(Reels::sells());
@@ -180,13 +273,13 @@ final class ReelsTest extends ShopTestCase
     /** Um MP4 com o índice certo e sem imagem: basta para a conferência do servidor. */
     private static function video(array $change = []): string
     {
-        $v = $change + ['codec' => 'avc1', 'profile' => 100, 'width' => 1080, 'height' => 1920, 'seconds' => 20, 'turned' => false];
+        $v = $change + ['codec' => 'avc1', 'profile' => 100, 'width' => 1080, 'height' => 1920, 'seconds' => 20, 'turned' => false, 'sound' => false];
         $box = static fn(string $name, string ...$parts): string => pack('N', 8 + strlen(implode('', $parts))) . $name . implode('', $parts);
         $one = pack('N', 0x10000);
         $matrix = $v['turned'] ? pack('N9', 0, 0x10000, 0, 0xFFFF0000, 0, 0, 0, 0, 0x40000000) : $one . str_repeat("\0", 12) . $one . str_repeat("\0", 12) . pack('N', 0x40000000);
         $entry = $box($v['codec'], str_repeat("\0", 78), $box('avcC', "\1" . chr($v['profile']) . "\0\x28"));
         $track = $box('trak', $box('tkhd', str_repeat("\0", 40), $matrix, pack('N2', $v['width'] << 16, $v['height'] << 16)),
             $box('mdia', $box('hdlr', str_repeat("\0", 8), 'vide', str_repeat("\0", 13)), $box('minf', $box('stbl', $box('stsd', pack('N2', 0, 1), $entry)))));
-        return $box('ftyp', 'isom', pack('N', 512)) . $box('mdat', str_repeat('v', 400)) . $box('moov', $box('mvhd', str_repeat("\0", 12), pack('N2', 1000, $v['seconds'] * 1000), str_repeat("\0", 80)), $track);
+        return $box('ftyp', 'isom', pack('N', 512)) . $box('mdat', str_repeat('v', 400)) . $box('moov', $box('mvhd', str_repeat("\0", 12), pack('N2', 1000, $v['seconds'] * 1000), str_repeat("\0", 80)), $track, $v['sound'] ? $box('trak', $box('mdia', $box('hdlr', str_repeat("\0", 8), 'soun', str_repeat("\0", 13)))) : '');
     }
 }

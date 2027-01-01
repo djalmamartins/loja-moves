@@ -2,6 +2,8 @@
 
 Um layout troca as telas, as cores e as fontes da vitrine. Produtos, textos, menus, banners e página inicial continuam os mesmos.
 
+No computador, o menu do topo fica sempre em uma linha, em qualquer layout. Se os itens não cabem, os espaços apertam até 12 px, depois a letra diminui até 13 px. Se ainda não couber, os mesmos itens, na mesma ordem, ficam num painel aberto pelo botão de menu. Quem mede é `menu.js`. Com poucos itens, nada muda. Com o [menu grande](MENU-GRANDE.md), os links ao lado de Todas as categorias só apertam: se não couberem, continuam quebrando a linha.
+
 ## Usar
 
 1. Abra **Loja virtual, Layouts**.
@@ -113,7 +115,7 @@ Para trazer imagens e banners novos a uma loja que já carregou o exemplo, use `
 
 ## Moda praia
 
-O aviso do topo se repete correndo numa faixa preta e para quando o mouse passa por cima ou quando o aparelho pede menos movimento. Quando a página abre com o banner, o cabeçalho fica transparente sobre ele e vira branco ao rolar. O texto do banner é branco e ocupa um terço da largura, na posição escolhida. Três fotos lado a lado são uma imagem só, com 640 px para cada uma. A busca abre pela lupa.
+O aviso do topo se repete correndo numa faixa preta e para quando o mouse passa por cima ou quando o aparelho pede menos movimento. Quando a página abre com o banner, o cabeçalho fica transparente sobre ele, com o logo no centro. Ao rolar, vira uma barra de uma linha na cor do rodapé em Visual da loja: o fundo aparece aos poucos, e o logo e o menu deslizam para a esquerda. De volta ao topo, faz o caminho inverso. Para quem pediu menos movimento no aparelho, só o fundo muda aos poucos. As outras páginas já abrem com a barra. Com o menu grande, o cabeçalho continua branco. Sem logo para fundo escuro, o logo normal aparece todo em branco. O texto do banner é branco e ocupa um terço da largura, na posição escolhida. Três fotos lado a lado são uma imagem só, com 640 px para cada uma. A busca abre pela lupa.
 
 O preço em destaque no cartão é o do Pix, quando há desconto; o cheio vai embaixo, com as parcelas. Em Depoimentos, a nota geral e o selo de compra verificada só aparecem com as avaliações da loja. Texto escrito à mão não ganha nenhum dos dois. O cadastro de e-mail fica no rodapé.
 
@@ -189,3 +191,14 @@ Um modelo é uma entrada em `modelos.php` da estrutura, sem tela nova:
 | `sale` | Só em Serviços: `quote`, `price` ou `buy` |
 
 A capa vai em `assets/capas/{nome}.webp`, 960 x 720. O teste `ModelsTest` confere contraste, fontes e capa de todos. As fontes são de licença aberta e as imagens das capas são modelos 3D feitos para a Moveshop.
+
+## Fotos e tela de carregamento
+
+Vale para todos os layouts, sem nada a fazer no template: basta escrever a foto com `image()` ou `Site::picture()` numa tag `<img>`. Ao montar a página, `Source\Support\Photos` completa a tag com versões em WebP para cada tela, a medida que reserva o lugar, o carregamento ao chegar perto e a marca `data-photo`. Imagens do tema com mais de 320 px de largura entram também.
+
+- Enquanto a foto não chega, o lugar dela mostra um fundo suave. A cor vem de `--wash`; troque com `--photo` e `--shine` na seção, como nos banners e no rodapé.
+- A primeira foto do topo leva `fetchpriority="high"` e não espera.
+- Foto recortada numa caixa bem mais alta que ela precisa dizer a largura em `sizes`, senão sai sem nitidez.
+- `data-plain` na tag deixa a foto como foi escrita.
+- O tamanho que ainda não existe é desenhado no primeiro pedido e guardado junto das miniaturas. Por isso a primeira visita depois de instalar, ou de trocar uma foto, demora um pouco mais.
+- O endereço de um tamanho novo é assinado com a `APP_KEY`: ninguém de fora pede tamanhos à vontade.

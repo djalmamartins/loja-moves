@@ -67,3 +67,20 @@ document.querySelector("[data-sure]")?.addEventListener("click", (event) => {
         button.textContent = "Confirmar cancelamento";
     }
 });
+
+// O total acompanha o plano e o espaço escolhidos. Quem cobra é o servidor, que refaz a conta.
+const buy = document.querySelector("[data-total]");
+if (buy) {
+    const line = buy.querySelector(".total");
+    const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+    const sum = () => {
+        const plan = buy.querySelector("[name=plan]:checked");
+        const extra = buy.elements.extra;
+        // Plano sem limite não precisa de espaço extra.
+        extra.disabled = plan?.hasAttribute("data-free") ?? false;
+        line.hidden = !plan;
+        if (plan) line.lastElementChild.textContent = money.format(Number(plan.dataset.price) + (extra.disabled ? 0 : Number(extra.selectedOptions[0].dataset.price)));
+    };
+    buy.addEventListener("change", sum);
+    sum();
+}
