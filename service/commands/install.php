@@ -35,6 +35,7 @@ use Source\Services\Shop\Db;
 use Source\Services\Shop\HomePage;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Nameplate;
+use Source\Services\Shop\Policies;
 use Source\Services\Shop\Starter;
 use Source\Services\Shop\Store;
 
@@ -79,6 +80,8 @@ foreach (Store::profile('pages', []) as $uri => [$title, $html]) {
         Db::insert('pages', ['title' => $title, 'uri' => $uri, 'content' => $html, 'status' => 'post']);
     }
 }
+// Privacidade, cookies, trocas e termos nascem do modelo e acompanham os dados da loja.
+Policies::install();
 if (!Db::value('SELECT 1 FROM faq_channels LIMIT 1')) {
     $channel = Db::insert('faq_channels', ['channel' => 'Ajuda da loja', 'description' => 'Dúvidas frequentes']);
     foreach (Store::profile('faq', []) as $i => [$question, $answer]) {

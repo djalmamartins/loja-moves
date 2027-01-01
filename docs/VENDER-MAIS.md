@@ -9,7 +9,9 @@ Tudo começa desligado, menos as avaliações e o avise-me, que só aparecem qua
 | Kits e compre junto | Promoções | De 2 a 6 produtos. Página própria em `/kits` e bloco na página de cada produto. Some quando uma peça esgota |
 | Conjunto pronto | Produtos ou Promoções | Top e calcinha vendidos juntos, com a foto do biquíni inteiro e um tamanho para cada peça. Ver [abaixo](#conjunto-pronto) |
 | Conjunto que o cliente monta | Promoções | De 2 a 4 partes, cada uma ligada a uma categoria. Ver [abaixo](#conjunto-que-o-cliente-monta) |
-| Desconto progressivo | Promoções | Por quantidade ou valor, na loja toda ou numa categoria. O carrinho diz quanto falta para o próximo desconto |
+| Desconto progressivo | Metas e brindes | Em % ou em R$, por quantidade ou valor, na loja toda ou numa categoria. O carrinho diz quanto falta para o próximo desconto |
+| Frete grátis por valor | Metas e brindes ou Entregas | Vale na entrega mais barata. Ver [abaixo](#metas-e-brindes) |
+| Brinde | Metas e brindes | Por valor, para os primeiros pedidos ou os dois. Ver [abaixo](#metas-e-brindes) |
 | Avaliações | Avaliações | Só quem recebeu o pedido avalia, uma vez por produto. Aparece depois de aprovada. O e-mail pedindo avaliação é opcional |
 | Avise-me quando chegar | Sempre ligado | Formulário na opção esgotada. O e-mail sai quando o estoque volta |
 | Lembrete de carrinho | Carrinhos e avisos | Um e-mail por pessoa a cada sete dias, para quem deixou o e-mail no fechamento. Cupom opcional |
@@ -17,7 +19,20 @@ Tudo começa desligado, menos as avaliações e o avise-me, que só aparecem qua
 
 ## Contas
 
-Kit e desconto progressivo não somam: vale o maior. O cupom incide sobre o que sobra e o Pix sobre o que sobra do cupom. O frete não entra em nenhum. O frete grátis olha o total antes do desconto do Pix.
+Kit e desconto progressivo não somam: vale o maior. O cupom incide sobre o que sobra e o Pix sobre o que sobra do cupom. O frete não entra em nenhum. A conta do frete grátis e do brinde está em [Metas e brindes](#metas-e-brindes).
+
+## Fora das promoções
+
+Marque "Não participa de promoções" numa categoria (Produtos, Categorias) ou num produto só. Vale para ofertas com data, desconto progressivo, conjuntos, cupons (também os da roleta), brindes, frete grátis por valor e cashback.
+
+- Basta uma das categorias do produto estar marcada. A marca vale para as categorias que ficam dentro dela.
+- No carrinho com outros itens, só os outros recebem a vantagem e só eles contam para atingir um valor mínimo. O item de fora aparece com o aviso "Não participa de promoções".
+- Cupom num carrinho só com itens de fora é recusado, com a explicação.
+- Kit pronto com uma peça de fora continua à venda, sem desconto. No conjunto que o cliente monta, com desconto, as peças de fora não são oferecidas.
+- O preço promocional do cadastro do produto continua valendo.
+- O desconto no Pix é do meio de pagamento e continua. Para tirar também, marque a opção em Integrações, Pagamento.
+
+Para quem programa: a regra mora em `Source\Services\Shop\Exclusions`. `products()` devolve o que está fora, `has($id)` responde por um produto, e `open($itens)` deixa só os itens do carrinho que participam. Cupom novo não precisa de nada: `Cart` já entrega ao `Coupons::check()` só o valor que participa.
 
 ## Conjunto pronto
 
@@ -66,7 +81,7 @@ Em loja já instalada, rode as migrações 018, 070, 071 e 072 (`moveshop.php at
 
 ## Ofertas com data e hora
 
-Em **Ofertas e brindes**. Cada promoção tem começo, fim, porcentagem e alcance: loja toda, uma categoria (com as que ficam dentro dela) ou produtos escolhidos.
+Em **Ofertas com data**. Cada promoção tem começo, fim, porcentagem e alcance: loja toda, uma categoria (com as que ficam dentro dela) ou produtos escolhidos.
 
 - O preço cadastrado não muda. A vitrine, o carrinho e o XML de produtos calculam o preço na hora, então a oferta começa e termina no minuto certo mesmo com o worker parado.
 - O desconto parte do preço cheio, e o cliente paga o menor entre o cadastrado e o da oferta. Duas ofertas no mesmo produto não somam: vale a maior.
@@ -75,9 +90,26 @@ Em **Ofertas e brindes**. Cada promoção tem começo, fim, porcentagem e alcanc
 
 O desconto progressivo também aceita começo e fim.
 
-## Brinde por valor
+## Metas e brindes
 
-Conta o valor dos produtos com os descontos, sem frete. Vai um brinde por pedido, o de maior valor atingido que tenha estoque. Ele entra no pedido por R$ 0,00, reserva e baixa estoque como os outros itens, pesa no frete e volta ao estoque no cancelamento. Um produto em rascunho pode ser brinde sem aparecer na loja.
+Em **Promoções > Metas e brindes** ficam o frete grátis por valor, o desconto progressivo e os brindes. O carrinho e o aviso de item adicionado mostram numa barra só o que já foi ganho e quanto falta para a próxima vantagem. A tela do painel tem a mesma barra, para testar com qualquer valor. Regra nova nasce desligada.
+
+**A conta**
+
+- Frete grátis e brinde olham os produtos que participam de promoções, depois do desconto de conjunto e do cupom. Frete, Pix e saldo de cashback não mudam a meta.
+- O desconto por valor olha os produtos antes do cupom. Como conjunto e desconto progressivo não somam, vale o maior.
+- O desconto progressivo não conta contra as outras metas. Quem chega em R$ 500 leva os 10% e mantém o frete grátis de R$ 500.
+- Se o cliente tira um item e cai abaixo do valor, a vantagem sai e o carrinho diz quanto falta para voltar.
+
+**Brindes**
+
+- Dá para cadastrar o brinde ali mesmo, com foto, valor e estoque, ou usar um produto da loja. O brinde novo fica como rascunho e não aparece à venda.
+- Sem valor mínimo, vale para qualquer compra. Com "só para os primeiros", vale até completar o número de pedidos.
+- O limite conta pedidos, não pessoas. A vaga é tomada quando o pedido é feito, com trava no banco, então nunca passa do número. Ela volta se o pedido for cancelado, vencer sem pagamento ou for reembolsado antes do envio.
+- Se o pagamento chega depois do cancelamento e não há mais vaga, o pedido segue sem o brinde e o painel registra um aviso.
+- Se o brinde acaba enquanto o cliente fecha a compra, ele é avisado antes de pagar.
+- Vai um brinde por pedido, o de maior valor atingido. O marcado "vai junto com outro brinde" entra além dele. O brinde ganho na roleta tem preferência sobre o de valor.
+- O brinde entra no pedido por R$ 0,00, sai do estoque, pesa no frete e aparece no e-mail, na separação e na etiqueta.
 
 ## Sugestões
 

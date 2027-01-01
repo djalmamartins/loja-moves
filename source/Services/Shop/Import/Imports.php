@@ -711,6 +711,7 @@ final class Imports
             (bool)Db::value('SELECT 1 FROM shop_order_items WHERE product_id=:p LIMIT 1', ['p' => $id]) => 'já teve pedido',
             (bool)Db::value('SELECT 1 FROM shop_channel_listings l JOIN shop_variants v ON v.id=l.variant_id WHERE v.product_id=:p AND l.external_id IS NOT NULL LIMIT 1', ['p' => $id]) => 'está anunciado em um marketplace',
             (bool)Db::value('SELECT 1 FROM shop_bundle_items WHERE product_id=:p LIMIT 1', ['p' => $id]) => 'faz parte de um conjunto ou kit',
+            (bool)Db::value('SELECT 1 FROM shop_variants v WHERE v.product_id=:p AND (EXISTS(SELECT 1 FROM shop_gifts g WHERE g.variant_id=v.id) OR EXISTS(SELECT 1 FROM shop_wheel_prizes w WHERE w.variant_id=v.id)) LIMIT 1', ['p' => $id]) => 'é usado como brinde ou prêmio',
             self::print($id) !== ($undo['print'] ?? '') => 'foi mudado depois da importação',
             default => null,
         };

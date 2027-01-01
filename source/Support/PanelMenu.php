@@ -35,10 +35,12 @@ final class PanelMenu
         'clientes' => ['label' => 'Clientes', 'icon' => 'people-outline', 'section' => 'Gestão', 'items' => [
             ['loja-clientes', '/painel/loja/clientes', 'Clientes', 'users.manage'],
             ['loja-atacado', '/painel/loja/atacado', 'Atacado', 'shop.marketing'],
+            ['loja-dados', '/painel/loja/dados-pessoais', 'Dados pessoais', 'users.manage'],
         ]],
         'promocoes' => ['label' => 'Promoções', 'icon' => 'pricetags-outline', 'section' => 'Gestão', 'items' => [
             ['loja-promocoes', '/painel/loja/promocoes', 'Promoções', 'shop.marketing'],
-            ['loja-ofertas', '/painel/loja/ofertas', 'Ofertas e brindes', 'shop.marketing'],
+            ['loja-ofertas', '/painel/loja/ofertas', 'Ofertas com data', 'shop.marketing'],
+            ['loja-metas', '/painel/loja/metas', 'Metas e brindes', 'shop.marketing'],
             ['loja-cupons', '/painel/loja/cupons', 'Cupons', 'shop.marketing'],
             ['loja-regras', '/painel/loja/regras', 'Regras de venda', 'shop.marketing'],
         ]],
@@ -60,6 +62,7 @@ final class PanelMenu
             ['site-landings', '/painel/site/landing-pages', 'Landing pages', 'slides.manage'],
             ['site-menus', '/painel/site/menus', 'Menus', 'pages.manage'],
             ['pages', '/painel/pages', 'Páginas internas', 'pages.manage'],
+            ['loja-politicas', '/painel/loja/politicas', 'Políticas', 'pages.manage'],
             ['blog', '/painel/blog/home', 'Notícias', 'articles.manage'],
             ['faqs', '/painel/faqs', 'Perguntas frequentes', 'faqs.manage'],
             ['media', '/painel/media', 'Imagens', 'media.manage'],

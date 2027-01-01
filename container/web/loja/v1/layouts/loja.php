@@ -53,9 +53,8 @@ $shared = compact('e', 'lines', 'link', 'menus', 'current', 'whatsapp', 'social'
 <main id="conteudo" tabindex="-1"><?= $this->section('content') ?></main>
 <?php $this->insert('components/partials/footer', $shared) ?>
 <div class="toast" role="status" aria-live="polite" hidden></div>
-<?php if ($measures): ?><section class="consent" aria-label="Aviso de cookies" hidden><p>Usamos cookies para medir visitas e anúncios, só se você aceitar. A loja funciona igual nos dois casos. <a href="<?= url('/p/privacidade') ?>">Saiba mais</a></p><div><button class="button button--line" type="button" data-consent="nao">Recusar</button><button class="button" type="button" data-consent="sim">Aceitar</button></div></section>
-<script type="application/json" id="medicao"><?= json_encode($tracking + ['events' => array_values($events)], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
-<script src="<?= $asset('js/medicao.js') ?>" defer></script><?php endif; ?>
+<?php if ($measures) $this->insert('components/partials/consent', ['e' => $e, 'tracking' => $tracking, 'events' => $events]) ?>
+<?php if ($measures): ?><script src="<?= $asset('js/medicao.js') ?>" defer></script><?php endif; ?>
 <script src="<?= $asset('js/loja.js') ?>" defer></script>
 <?php if (!$bare && !$tracking['private'] && ($wheel = Wheels::popup($tracking['path']))) $this->insert('components/wheel/popup', ['wheel' => $wheel, 'e' => $e]) ?>
 <?= $this->section('scripts') ?>

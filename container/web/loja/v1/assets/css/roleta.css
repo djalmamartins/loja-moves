@@ -1,8 +1,14 @@
 /* Roleta, presente e cadastro de contatos. Só carrega na página ou no momento em que aparecem. */
 .wheel-dialog{width:min(860px,100% - 24px);max-height:calc(100dvh - 24px);padding:0;overflow:auto;border:0;border-radius:var(--radius);background:var(--paper);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.3)}
-.wheel-dialog::backdrop{background:rgb(0 0 0/.55)}
+.wheel-dialog::backdrop{background:var(--wheel-veil,#000);opacity:.55}
 .wheel-dialog__close{position:sticky;top:0;z-index:2;display:block;width:48px;height:48px;margin:0 0 -48px auto;padding:0;border:0;background:none;color:inherit;font-size:1.8rem;line-height:1;cursor:pointer}
-.wheel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:center;padding:36px}
+.wheel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:center;padding:36px;color:var(--ink)}
+.wheel__stage{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;min-width:0}
+.wheel--right .wheel__stage{order:2}
+.wheel--top{grid-template-columns:minmax(0,1fr);gap:24px;max-width:560px;margin-inline:auto}
+.wheel--photo{gap:0;padding:0;align-items:stretch}
+.wheel--photo .wheel__stage{min-height:300px;padding:36px;background-position:center;background-size:cover}
+.wheel--photo .wheel__side{align-self:center;padding:36px}
 .wheel--gift{grid-template-columns:minmax(0,440px);justify-content:center}
 .wheel h2{font-size:clamp(1.5rem,2.6vw,2.1rem)}
 .wheel__side h2+p{margin:10px 0 0}
@@ -12,6 +18,13 @@
 .wheel__consent input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--primary)}
 .wheel__consent small{color:var(--muted)}
 .wheel .field-error,.capture .field-error{margin:0}
+.wheel .field-error{color:var(--wheel-error,#b3261e)}
+:is(.wheel,.wheel-tab)[style*="--wheel-button"] .button{border-color:var(--wheel-button);background:var(--wheel-button);color:var(--wheel-button-ink)}
+:is(.wheel,.wheel-tab)[style*="--wheel-button"] .button:hover{filter:brightness(.92)}
+.wheel[style*="--wheel-button"] .wheel__consent input{accent-color:var(--wheel-button)}
+.wheel[style*="--wheel-button"] .wheel__code{border-color:var(--wheel-button)}
+.wheel[style*="--paper"] a:not(.button){color:inherit}
+.wheel[style*="--paper"] .button--line,.wheel[style*="--wheel-button"] .button--line{border-color:currentColor;background:none;color:var(--ink)}
 .wheel__small{margin:12px 0 0;color:var(--muted);font-size:.84rem}
 .wheel__rules{margin-top:4px;font-size:.88rem}
 .wheel__rules summary{padding:10px 0;font-weight:600;cursor:pointer}
@@ -24,11 +37,12 @@
 .wheel__disc{position:relative;width:100%;max-width:400px;margin:auto;aspect-ratio:1}
 .wheel__disc svg{width:100%;height:100%;transform:rotate(var(--turn,0deg))}
 .wheel__disc.is-turning svg{transition:transform 4.2s cubic-bezier(.12,.75,.1,1)}
-.wheel__disc path{stroke:var(--paper);stroke-width:2}
+.wheel__disc path{stroke:var(--wheel-seam,var(--paper));stroke-width:2}
 .wheel__disc text{font-family:var(--body,Archivo,system-ui,sans-serif);font-weight:700}
-.wheel__rim{fill:none;stroke:var(--ink);stroke-width:8}
-.wheel__hub{position:absolute;top:50%;left:50%;width:13%;height:13%;border:4px solid var(--ink);border-radius:50%;background:var(--paper);transform:translate(-50%,-50%)}
-.wheel__pin{position:absolute;top:-6px;left:50%;width:30px;height:36px;background:var(--ink);clip-path:polygon(0 0,100% 0,50% 100%);transform:translateX(-50%)}
+.wheel__rim{fill:none;stroke:var(--wheel-rim,var(--ink));stroke-width:8}
+.wheel__hub{position:absolute;top:50%;left:50%;width:13%;height:13%;border:4px solid var(--wheel-rim,var(--ink));border-radius:50%;background:var(--wheel-hub,var(--paper));transform:translate(-50%,-50%)}
+.wheel__pin{position:absolute;top:-2%;left:50%;width:8%;height:9%;filter:drop-shadow(0 0 1px rgb(0 0 0/.7)) drop-shadow(0 1px 2px rgb(0 0 0/.35));transform:translateX(-50%)}
+.wheel__pin::before{content:"";position:absolute;inset:0;background:var(--wheel-rim,var(--ink));clip-path:polygon(0 0,100% 0,50% 100%)}
 .wheel-dialog:focus{outline:0}
 .wheel__result[tabindex]:focus,[data-capture-done][tabindex]:focus{outline:0;box-shadow:none}
 .wheel__said{margin:0 0 6px;color:var(--muted);font-weight:600}
@@ -51,6 +65,10 @@
 .capture__text .button:not(.button--big){margin-top:20px}
 @media(max-width:760px){
 .wheel{grid-template-columns:minmax(0,1fr);gap:20px;padding:28px 20px 20px}
+.wheel--right .wheel__stage{order:0}
+.wheel--photo{gap:0;padding:0}
+.wheel--photo .wheel__stage{min-height:200px;padding:28px 20px}
+.wheel--photo .wheel__side{padding:24px 20px 20px}
 .wheel__disc{max-width:260px}
 .capture{padding-block:32px}
 .capture>.wrap{grid-template-columns:minmax(0,1fr);gap:24px}

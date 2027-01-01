@@ -15,6 +15,7 @@ declare(strict_types=1);
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 use Source\Services\Shop\CartReminders;
+use Source\Services\Shop\Consents;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Erp\Sync as ErpSync;
 use Source\Services\Shop\Import\Imports;
@@ -24,6 +25,7 @@ use Source\Services\Shop\MailCampaigns;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\Payments;
 use Source\Services\Shop\Redirects;
+use Source\Services\Shop\Requests;
 use Source\Services\Shop\Reviews;
 use Source\Services\Shop\Searches;
 use Source\Services\Shop\Shipments;
@@ -71,6 +73,8 @@ do {
             Db::run('DELETE FROM shop_carts WHERE updated_at<DATE_SUB(NOW(), INTERVAL 40 DAY)');
             Db::run('DELETE FROM shop_rate_limits WHERE resets_at<NOW()');
             Searches::prune();
+            Consents::prune();
+            Requests::prune();
             Redirects::prune();
             Imports::prune();
         }

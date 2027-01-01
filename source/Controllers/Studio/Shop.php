@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Source\Controllers\Studio;
 
 use Source\Core\Session;
+use Source\Services\Shop\Ai\Providers;
+use Source\Services\Shop\Ai\Usage;
 use Source\Services\Shop\Brands;
 use Source\Services\Shop\Bundles;
 use Source\Services\Shop\Catalog;
@@ -46,7 +48,7 @@ class Shop extends Studio
     ];
 
     private const SETTING_FIELDS = [
-        'pagamento' => ['payment.pix.key', 'payment.pix.name', 'payment.pix.city', 'payment.pix.discount', 'payment.installments', 'payment.installments_free', 'payment.installment_min', 'payment.pix.enabled', 'payment.mercadopago.enabled', 'payment.asaas.enabled', 'payment.demo.enabled', 'order.pending_hours'],
+        'pagamento' => ['payment.pix.key', 'payment.pix.name', 'payment.pix.city', 'payment.pix.discount', 'payment.pix.promo_only.enabled', 'payment.installments', 'payment.installments_free', 'payment.installment_min', 'payment.pix.enabled', 'payment.mercadopago.enabled', 'payment.asaas.enabled', 'payment.demo.enabled', 'order.pending_hours'],
         'entrega' => ['shipping.origin_zipcode', 'shipping.free_over', 'shipping.handling_days', 'shipping.pickup.label', 'store.document', 'store.state_register', 'shipping.table.enabled', 'shipping.pickup.enabled', 'shipping.melhorenvio.enabled', 'shipping.melhorenvio.sandbox'],
         'mercadolivre' => ['channel.mercadolivre.fee_percent', 'channel.mercadolivre.fee_fixed'],
     ];
@@ -159,6 +161,7 @@ class Shop extends Studio
         echo $this->view->render('components/loja/product', $this->viewData($set ? 'Editar conjunto' : ($product ? 'Editar produto' : 'Novo produto'), 'loja-produtos', $user, [
             'sets' => $sets, 'set' => $set, 'parts' => $parts, 'starting' => $asked === 'novo' && !$set, 'setPhotos' => $set ? Db::all('SELECT * FROM shop_bundle_images WHERE bundle_id=:b ORDER BY position, id', ['b' => $set->id]) : [], 'shown' => $set ? Bundles::find($set->slug) : null, 'shortage' => $set ? Bundles::shortageLabel(Bundles::shortage((int)$set->id)) : '',
             'product' => $product, 'categories' => Catalog::categories(false), 'options' => Store::profile('options', []), 'attributes' => Store::profile('attributes', []),
+            'ai' => Providers::on() ? (object)['real' => Providers::current()->real(), 'limit' => Usage::limit(Usage::PRODUCT), 'left' => Usage::left(Usage::PRODUCT)] : null,
             'suggested' => $product ? Suggestions::chosen($id) : [], 'others' => Db::all("SELECT id, name FROM shop_products WHERE status<>'archived' AND id<>:id ORDER BY name", ['id' => $id]),
             'moves' => $product ? Db::all('SELECT m.*, v.sku FROM shop_stock_moves m JOIN shop_variants v ON v.id=m.variant_id WHERE v.product_id=:p ORDER BY m.id DESC LIMIT 10', ['p' => $product->id]) : [],
         ]));
@@ -235,8 +238,8 @@ class Shop extends Studio
     {
         $keep = $part ? [
             'subtitle' => $part->subtitle, 'description' => $part->description, 'brand' => $part->brand, 'ncm' => $part->ncm, 'featured' => $part->featured,
-            'min_quantity' => $part->min_quantity, 'max_quantity' => $part->max_quantity, 'attributes' => $part->attributes, 'suggestions' => Suggestions::chosen((int)$part->id),
-        ] : array_intersect_key($main, array_flip(['brand', 'ncm', 'attributes', 'min_quantity', 'max_quantity']));
+            'min_quantity' => $part->min_quantity, 'max_quantity' => $part->max_quantity, 'attributes' => $part->attributes, 'suggestions' => Suggestions::chosen((int)$part->id), 'no_promo' => $part->no_promo,
+        ] : array_intersect_key($main, array_flip(['brand', 'ncm', 'attributes', 'min_quantity', 'max_quantity', 'no_promo']));
         return ['name' => $name, 'status' => $main['status']] + array_intersect_key($row, array_flip(['categories', 'size_chart', 'variants', 'image_position', 'image_option', 'remove_images'])) + $keep;
     }
 
@@ -355,7 +358,7 @@ class Shop extends Studio
         return ['redirect' => url('/painel/loja/produtos')];
     }
 
-    private function saveProduct(array $data, ?object $product, int $userId): int
+    protected function saveProduct(array $data, ?object $product, int $userId): int
     {
         $name = $this->text($data, 'name', 180);
         if (mb_strlen($name) < 3) {
@@ -380,9 +383,15 @@ class Shop extends Studio
         $row = [
             'name' => $name, 'subtitle' => $this->text($data, 'subtitle', 255) ?: null, 'description' => SafeHtml::clean((string)($data['description'] ?? '')),
             'brand' => $this->text($data, 'brand', 120) ?: null, 'ncm' => $ncm ?: null,
-            'status' => in_array($data['status'] ?? '', ['draft', 'active', 'archived', 'set'], true) ? $data['status'] : 'draft', 'featured' => empty($data['featured']) ? 0 : 1,
+            'status' => in_array($data['status'] ?? '', ['draft', 'active', 'archived', 'set'], true) ? $data['status'] : 'draft', 'featured' => empty($data['featured']) ? 0 : 1, 'no_promo' => empty($data['no_promo']) ? 0 : 1,
             'attributes_json' => json_encode($attributes, JSON_UNESCAPED_UNICODE), 'size_chart_json' => json_encode($chart, JSON_UNESCAPED_UNICODE),
         ];
+        // As outras partes de um conjunto não trazem estes campos, e o que já têm fica.
+        foreach (['seo_title' => 70, 'seo_description' => 160] as $field => $length) {
+            if (isset($data[$field])) {
+                $row[$field] = $this->text($data, $field, $length) ?: null;
+            }
+        }
         foreach (['min_quantity', 'max_quantity'] as $limit) {
             $row[$limit] = min(999, max(0, (int)$this->text($data, $limit, 5))) ?: null;
         }
@@ -544,7 +553,7 @@ class Shop extends Studio
                         throw new ShopException('Uma categoria não pode ficar dentro dela mesma.');
                     }
                 }
-                $row = ['name' => $name, 'parent_id' => $parent ?: null, 'description' => $this->text($data, 'description', 500) ?: null, 'position' => (int)($data['position'] ?? 0), 'active' => empty($data['active']) ? 0 : 1];
+                $row = ['name' => $name, 'parent_id' => $parent ?: null, 'description' => $this->text($data, 'description', 500) ?: null, 'position' => (int)($data['position'] ?? 0), 'active' => empty($data['active']) ? 0 : 1, 'no_promo' => empty($data['no_promo']) ? 0 : 1];
                 $image = $this->uploadedImage('image', 'categoria', null, 1200) ?? $this->safeMediaSelection((string)($data['library_image'] ?? ''));
                 if ($image || !empty($data['remove_image'])) {
                     $row['image'] = $image;
