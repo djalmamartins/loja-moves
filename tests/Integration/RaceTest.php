@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Source\Services\Shop\Cart;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Orders;
+use Source\Services\Shop\SaleLinks;
 use Source\Services\Shop\Store;
 
 /**
@@ -94,6 +95,20 @@ final class RaceTest extends ShopTestCase
         self::assertSame(['feito' => 6], $tally);
         self::assertSame([50, 1], $this->stock($variant));
         self::assertSame([1, 1], [(int)Db::value('SELECT COUNT(*) FROM shop_orders'), (int)Db::value('SELECT COUNT(*) FROM mail_queue')]);
+    }
+
+    /** Duas pessoas abrem o mesmo link e confirmam juntas, enquanto outras disputam a peça que sobrou na loja. */
+    #[DataProvider('snapshots')]
+    public function testASaleLinkBecomesOneOrderAndKeepsItsPieces(int $snapshot): void
+    {
+        $variant = $this->variant(3);
+        $link = SaleLinks::create(['form_key' => bin2hex(random_bytes(16)), 'items' => [$variant => 2], 'origin' => 'whatsapp', 'delivery' => 'choose', 'hours' => '24', 'hold' => '1', 'discount' => '10'], 0, 'Bia', true);
+        $tally = $this->race($snapshot, 6, 'if ((int)$argv[3] < 3) { $link = \Source\Services\Shop\SaleLinks::find((int)$argv[4]); $cart = \Source\Services\Shop\SaleLinks::cart($link); $sum = $cart->summary();
+            $quote = Freight::quotes("30130010", $sum)[0]; $wait(); Orders::place($cart, $customer, $quote, $link->form_key, null, Gifts::signature($sum->gifts), $sum->total, $link); echo "link "; }
+            else { $argv[3] = ""; ' . self::BUY . ' }', $variant, '#', (int)$link->id);
+        self::assertSame(['O estoque de um dos itens acabou de mudar. Revise o carrinho.' => 2, 'feito' => 1, 'link feito' => 3], $tally);
+        self::assertSame([3, 3], $this->stock($variant));
+        self::assertSame(2, (int)Db::value('SELECT COUNT(*) FROM shop_orders'));
     }
 
     #[DataProvider('snapshots')]

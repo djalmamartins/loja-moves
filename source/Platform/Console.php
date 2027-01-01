@@ -326,16 +326,19 @@ final class Console extends Site
                         throw new PlatformException('Os limites são números a partir de 1. Deixe vazio para não limitar.');
                     }
                 }
-                $ai = str_replace('.', '', trim($this->input('ai_products'))) ?: '0';
-                if (!preg_match('/^\d{1,6}$/', $ai)) {
-                    throw new PlatformException('Os textos com IA por mês são um número. Zero deixa o plano sem a IA.');
+                $ai = [];
+                foreach (['ai_products', 'ai_chats'] as $field) {
+                    $ai[] = $limit = str_replace('.', '', trim($this->input($field))) ?: '0';
+                    if (!preg_match('/^\d{1,6}$/', $limit)) {
+                        throw new PlatformException('Os usos da IA por mês são números. Zero deixa o plano sem o recurso.');
+                    }
                 }
-                $values = [$name, $price, ...$limits, (int)$ai, mb_substr(trim($this->input('description')), 0, 255) ?: null, $this->input('active') === '1' ? 1 : 0];
+                $values = [$name, $price, ...$limits, ...array_map('intval', $ai), mb_substr(trim($this->input('description')), 0, 255) ?: null, $this->input('active') === '1' ? 1 : 0];
                 $id = (int)$this->input('plan');
                 if ($this->rows('SELECT id FROM plans WHERE name=? AND id<>?', [$name, $id])) {
                     throw new PlatformException('Já existe um plano com esse nome.');
                 }
-                $id ? $this->write('UPDATE plans SET name=?, price=?, max_products=?, max_team=?, ai_products=?, description=?, active=? WHERE id=?', [...$values, $id]) : $this->write('INSERT INTO plans (name, price, max_products, max_team, ai_products, description, active) VALUES (?, ?, ?, ?, ?, ?, ?)', $values);
+                $id ? $this->write('UPDATE plans SET name=?, price=?, max_products=?, max_team=?, ai_products=?, ai_chats=?, description=?, active=? WHERE id=?', [...$values, $id]) : $this->write('INSERT INTO plans (name, price, max_products, max_team, ai_products, ai_chats, description, active) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', $values);
             });
             $this->back('/planos', 'Plano salvo.', 'success');
         }

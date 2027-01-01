@@ -77,7 +77,7 @@ final class Reviews
         $sent = 0;
         // Entregas antigas ficam de fora: ligar o recurso não dispara e-mail para todo o histórico.
         $orders = Db::all(
-            "SELECT * FROM shop_orders WHERE status='delivered' AND channel='site' AND voucher=0 AND customer_email<>'' AND review_asked_at IS NULL
+            "SELECT * FROM shop_orders WHERE status='delivered' AND channel IN ('site','conversa') AND voucher=0 AND customer_email<>'' AND review_asked_at IS NULL
              AND delivered_at BETWEEN DATE_SUB(NOW(), INTERVAL :until DAY) AND DATE_SUB(NOW(), INTERVAL :days DAY) ORDER BY id LIMIT " . $limit,
             ['days' => $days, 'until' => $days + 14]
         );

@@ -32,20 +32,24 @@ final class Orders
      * @param ?string $expectedGifts brindes que o cliente viu, como em Gifts::signature(); null não confere
      * @param ?int $expectedCover vale que sobrava para a entrega, como em Cart::summary(); null não confere
      * @param ?int $expectedTotal total dos produtos que o cliente aceitou, em centavos, como em Cart::summary(); null não confere
+     * @param ?object $sale linha de shop_sale_links, quando a venda foi montada pela equipe
      */
-    public static function place(Cart $cart, array $customer, Quote $quote, string $checkoutKey, ?int $userId, ?string $expectedGifts = null, ?int $expectedTotal = null, ?int $expectedCover = null): object
+    public static function place(Cart $cart, array $customer, Quote $quote, string $checkoutKey, ?int $userId, ?string $expectedGifts = null, ?int $expectedTotal = null, ?object $sale = null, ?int $expectedCover = null): object
     {
         if ($existing = self::byCheckoutKey($checkoutKey)) {
             return $existing;
         }
         $key = hash('sha256', $checkoutKey);
         $repeated = false;
-        $id = Db::transaction(static function () use ($cart, $customer, $quote, $key, $userId, $expectedGifts, $expectedTotal, $expectedCover, &$repeated): int {
+        $id = Db::transaction(static function () use ($cart, $customer, $quote, $key, $userId, $expectedGifts, $expectedTotal, $sale, $expectedCover, &$repeated): int {
             // A trava no carrinho faz o segundo clique esperar o primeiro terminar.
             Db::one('SELECT id FROM shop_carts WHERE id=:id FOR UPDATE', ['id' => $cart->id() ?? 0]);
             if ($placed = Db::value('SELECT id FROM shop_orders WHERE checkout_key=:k', ['k' => $key])) {
                 $repeated = true;
                 return (int)$placed;
+            }
+            if ($sale) {
+                SaleLinks::claim($sale, $cart);
             }
             $chosen = $quantities = array_map('intval', array_column($cart->items(), 'quantity', 'variant_id'));
             if (!$quantities) {
@@ -93,7 +97,8 @@ final class Orders
                 Db::run('UPDATE shop_coupons SET used=used+1 WHERE id=:id', ['id' => $coupon->id]);
             }
             $hours = max(1, (int)Store::setting('order.pending_hours', '48'));
-            $id = Db::insert('shop_orders', $customer + [
+            $id = Db::insert('shop_orders', $customer + ($sale ? ['channel' => 'conversa', 'sale_origin' => $sale->origin, 'created_by' => $sale->created_by] : []) + [
+                'manual_discount' => Money::decimal($summary->manual),
                 'public_token' => bin2hex(random_bytes(20)), 'checkout_key' => $key, 'user_id' => $userId,
                 'subtotal' => Money::decimal($subtotal), 'discount' => Money::decimal($discount),
                 'promo_discount' => Money::decimal($summary->promo->discount), 'promo_label' => $summary->promo->label, 'sets_json' => $summary->promo->sets ? json_encode($summary->promo->sets, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) : null, 'pix_offer' => Money::decimal($summary->pix_offer),
@@ -125,11 +130,15 @@ final class Orders
                 ]);
             }
             self::event($id, 'created', 'Pedido recebido.');
+            if ($sale) {
+                SaleLinks::ordered($sale, $id);
+            }
             $cart->clear();
             return $id;
         });
         $order = self::find($id);
-        if (!$repeated) {
+        // Na venda já recebida, o aviso que interessa é o de pagamento confirmado.
+        if (!$repeated && empty($sale->received)) {
             OrderMailer::send($order, 'created');
         }
         return $order;
@@ -293,9 +302,11 @@ final class Orders
         $promo = Money::cents($order->promo_discount);
         $pix = Money::cents($order->pix_discount);
         $credit = Money::cents($order->credit_used);
+        $manual = Money::cents($order->manual_discount);
         return array_filter([
             (string)($order->promo_label ?: 'Promoção') => $promo,
-            trim('Cupom ' . $order->coupon_code) => Money::cents($order->discount) - $promo - $pix - $credit,
+            trim('Cupom ' . $order->coupon_code) => Money::cents($order->discount) - $promo - $pix - $credit - $manual,
+            'Desconto combinado' => $manual,
             'Cashback usado' => $credit - Money::cents($order->voucher_products),
             'Vale usado' => Money::cents($order->voucher_products) + Money::cents($order->voucher_shipping),
             'Desconto no Pix' => $pix,

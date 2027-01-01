@@ -402,7 +402,9 @@
     if (checkout) {
         const field = (name) => checkout.elements[name], box = $("[data-quotes]"), address = $("[data-address]");
         const subtotal = Number(checkout.dataset.subtotal);
-        const places = ["street", "district", "city"];
+        const places = ["street", "district", "city"].filter((name) => field(name));
+        // Na venda pela conversa, a loja pode já ter definido a entrega.
+        const fixed = "shipping" in checkout.dataset;
         // "typed" guarda o que a pessoa escreveu para o CEP atual, que a busca não pode apagar.
         const typed = new Set(places.filter((name) => field(name).value));
         places.forEach((name) => field(name).addEventListener("input", () => typed.add(name)));
@@ -431,6 +433,7 @@
                 fetch(checkout.dataset.remember, { method: "POST", body, keepalive: true }).catch(() => {});
             });
         }
+        if (fixed) total(Number(checkout.dataset.shipping));
         const choose = (quote) => { total(quote.cents); address.hidden = quote.pickup; };
         const quotes = async () => {
             const zipcode = field("zipcode").value.replace(/\D/g, "");
@@ -441,9 +444,11 @@
                 typed.clear();
             }
             current = zipcode;
-            total(null);
             $("#erro-zipcode").textContent = "";
-            box.textContent = "Consultando prazos e preços...";
+            if (!fixed) {
+                total(null);
+                box.textContent = "Consultando prazos e preços...";
+            }
             const body = new FormData();
             body.set("csrf", field("csrf").value);
             body.set("zipcode", zipcode);
@@ -451,8 +456,9 @@
                 if (current !== zipcode || !found.city) return;
                 places.forEach((name) => { if (!typed.has(name) || !field(name).value) field(name).value = found[name]; });
             }).catch(() => {});
+            if (fixed) return;
             try {
-                const data = await (await fetch(`${base}/frete`, { method: "POST", body })).json();
+                const data = await (await fetch(checkout.dataset.quotesUrl || `${base}/frete`, { method: "POST", body })).json();
                 if (asked !== zipcode) return;
                 if (!data.quotes) {
                     $("#erro-zipcode").textContent = data.message;
@@ -478,8 +484,10 @@
                 asked = "";
             }
         };
-        field("zipcode").addEventListener("input", quotes);
-        quotes();
+        if (field("zipcode")) {
+            field("zipcode").addEventListener("input", quotes);
+            quotes();
+        }
     }
 
     /* Página do pedido: pergunta pelo pagamento, cada vez com mais intervalo. */

@@ -11,6 +11,9 @@ use Source\Services\Shop\Db;
 final class Usage
 {
     public const PRODUCT = 'product';
+    /** Uma conversa inteira conta uma vez. */
+    public const CHAT = 'chat';
+    private const DEFAULTS = [self::PRODUCT => ['AI_PRODUCTS_MONTHLY', '30'], self::CHAT => ['AI_CHATS_MONTHLY', '30']];
 
     /** @var array<string,int>|null */
     private static ?array $fake = null;
@@ -25,7 +28,7 @@ final class Usage
     public static function limit(string $kind): int
     {
         $plan = defined('CONF_TENANT_INFO') ? CONF_TENANT_INFO->ai[$kind] ?? null : null;
-        return max(0, self::$fake[$kind] ?? $plan ?? (int)Env::get('AI_PRODUCTS_MONTHLY', '30'));
+        return max(0, self::$fake[$kind] ?? $plan ?? (int)Env::get(...self::DEFAULTS[$kind]));
     }
 
     public static function used(string $kind): int
@@ -51,7 +54,7 @@ final class Usage
 
     public static function done(int $id, Answer $answer): void
     {
-        Db::update('shop_ai_usage', $id, ['model' => mb_substr($answer->model, 0, 80), 'input_tokens' => $answer->input, 'output_tokens' => $answer->output]);
+        Db::run('UPDATE shop_ai_usage SET model=:m, input_tokens=input_tokens+:i, output_tokens=output_tokens+:o WHERE id=:id', ['m' => mb_substr($answer->model, 0, 80), 'i' => $answer->input, 'o' => $answer->output, 'id' => $id]);
     }
 
     /** Sem resposta, o uso não conta. */
