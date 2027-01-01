@@ -18,6 +18,7 @@ final class Sheet
     private const MAX_COLUMNS = 400;
     /** O XLSX é compactado: um arquivo pequeno pode esconder gigabytes. */
     private const MAX_OPEN = 150 * 1024 * 1024;
+    private const MAX_LINE = 16 * 1024 * 1024;
     private const MAX_TEXTS = 60 * 1024 * 1024;
     private const MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
     private const LINKS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -111,17 +112,59 @@ final class Sheet
             throw new ShopException('O arquivo parece estragado. Baixe de novo e envie.');
         }
         $sheet = self::firstSheet($zip);
-        $open = 0;
-        foreach ([$sheet, 'xl/sharedStrings.xml'] as $entry) {
-            $open += (int)($zip->statName($entry)['size'] ?? 0);
+        $open = [];
+        try {
+            foreach ([$sheet, 'xl/sharedStrings.xml'] as $entry) {
+                if ($zip->locateName($entry) !== false) {
+                    $open[$entry] = self::unpack($zip, $entry, self::MAX_OPEN - array_sum(array_map(filesize(...), $open)));
+                }
+            }
+            $zip->close();
+            if (!isset($open[$sheet])) {
+                throw new ShopException('Não achei nenhuma aba nesta planilha.');
+            }
+            yield from self::cells($open[$sheet], isset($open['xl/sharedStrings.xml']) ? self::texts($open['xl/sharedStrings.xml']) : []);
+        } finally {
+            array_map(unlink(...), $open);
         }
-        $texts = $open <= self::MAX_OPEN && $zip->locateName($sheet) !== false ? ($zip->locateName('xl/sharedStrings.xml') !== false ? self::texts($file) : []) : null;
-        $zip->close();
-        if ($texts === null) {
-            throw new ShopException($open > self::MAX_OPEN ? 'A planilha é grande demais. Divida em partes.' : 'Não achei nenhuma aba nesta planilha.');
+    }
+
+    /** Abre uma parte do XLSX num arquivo temporário, contando o que sai de verdade: o tamanho escrito no arquivo pode mentir. */
+    private static function unpack(\ZipArchive $zip, string $entry, int $room): string
+    {
+        $from = $zip->getStream($entry) ?: throw new ShopException('O arquivo parece estragado. Baixe de novo e envie.');
+        $path = (string)tempnam(sys_get_temp_dir(), 'aba');
+        $to = fopen($path, 'wb');
+        $size = $end = 0;
+        $tail = '';
+        try {
+            while (!feof($from)) {
+                $piece = (string)fread($from, 65536);
+                $size += strlen($piece);
+                // Cada linha é montada inteira na memória, então uma linha só também tem limite.
+                $tail = substr($tail, -24) . $piece;
+                if (preg_match('~</(?:\w{1,10}:)?(?:row|si)\s*>~', $tail)) {
+                    $end = $size;
+                }
+                if ($size > $room || $size - $end > self::MAX_LINE) {
+                    throw new ShopException('A planilha é grande demais. Divida em partes.');
+                }
+                fwrite($to, $piece);
+            }
+        } catch (ShopException $exception) {
+            unlink($path);
+            throw $exception;
+        } finally {
+            fclose($to);
+            fclose($from);
         }
+        return $path;
+    }
+
+    private static function cells(string $file, array $texts): \Generator
+    {
         $line = 0;
-        foreach (self::elements($file, $sheet, 'row') as $xml) {
+        foreach (self::elements($file, 'row') as $xml) {
             $row = simplexml_load_string($xml, \SimpleXMLElement::class, LIBXML_NONET);
             if ($row === false) {
                 throw new ShopException('O arquivo parece estragado. Salve a planilha de novo no Excel e envie.');
@@ -186,7 +229,7 @@ final class Sheet
     {
         $texts = [];
         $total = 0;
-        foreach (self::elements($file, 'xl/sharedStrings.xml', 'si') as $xml) {
+        foreach (self::elements($file, 'si') as $xml) {
             $texts[] = $text = self::joined(simplexml_load_string($xml, \SimpleXMLElement::class, LIBXML_NONET) ?: new \SimpleXMLElement('<si/>'));
             if (($total += strlen($text)) > self::MAX_TEXTS) {
                 throw new ShopException('A planilha é grande demais. Divida em partes.');
@@ -196,12 +239,12 @@ final class Sheet
     }
 
     /** @return \Generator<string> o XML de cada elemento com este nome, sem carregar o arquivo inteiro */
-    private static function elements(string $file, string $entry, string $name): \Generator
+    private static function elements(string $file, string $name): \Generator
     {
         $quiet = libxml_use_internal_errors(true);
         $reader = new \XMLReader();
         try {
-            if (!$reader->open('zip://' . $file . '#' . $entry, null, LIBXML_NONET | LIBXML_COMPACT)) {
+            if (!$reader->open($file, null, LIBXML_NONET | LIBXML_COMPACT)) {
                 throw new ShopException('O arquivo parece estragado. Baixe de novo e envie.');
             }
             $more = $reader->read();

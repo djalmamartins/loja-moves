@@ -214,6 +214,25 @@ final class ImportTest extends ShopTestCase
         self::assertStringContainsString("'=HYPERLINK", (string)stream_get_contents($out));
     }
 
+    public function testAnExcelFileThatHidesItsSizeIsRefused(): void
+    {
+        $file = (string)tempnam(sys_get_temp_dir(), 'bomba');
+        $zip = new \ZipArchive();
+        $zip->open($file, \ZipArchive::OVERWRITE);
+        $xml = '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row>' . str_repeat('<c t="inlineStr"><is><t>' . str_repeat('A', 1000000) . '</t></is></c>', 20) . '</row></sheetData></worksheet>';
+        $zip->addFromString('xl/worksheets/sheet1.xml', $xml);
+        $zip->close();
+        // O tamanho declarado vira 1000 bytes nos dois lugares em que aparece.
+        file_put_contents($file, str_replace(pack('V', strlen($xml)), pack('V', 1000), (string)file_get_contents($file), $times));
+        self::assertSame(2, $times);
+        try {
+            $this->expectExceptionMessage('grande demais');
+            iterator_to_array(Sheet::rows($file));
+        } finally {
+            unlink($file);
+        }
+    }
+
     public function testUnknownColumnsAreChosenByHand(): void
     {
         $id = $this->load("Artigo;Quanto custa;Código\nCopo;9,90;COPO\n");
