@@ -206,7 +206,8 @@
         const dots = $$(".hero__dots button", hero), calm = matchMedia("(prefers-reduced-motion: reduce)"), seconds = Number(hero.dataset.auto) || 0;
         const FADE = 1100, words = (slide) => $$(".hero__text", slide), photos = (slide) => $$("img", slide);
         // Empilhados do mais antigo para o mais novo. Parado, só o que está à vista.
-        let current = 0, stack = [slides[0]], turn = 0, moves = [], timer, paused = false, held = false, seen = true;
+        // current é o escolhido; shown, o que já está na tela: diferem enquanto a foto do escolhido não chega.
+        let current = 0, shown = slides[0], stack = [shown], turn = 0, moves = [], timer, paused = false, held = false, seen = true;
         slides[0].classList.add("is-current");
         hero.classList.add("is-carousel");
         // A página abre só com a primeira foto; a seguinte vem antes da vez dela.
@@ -219,12 +220,13 @@
         const settle = () => {
             moves.forEach((made) => made.cancel());
             moves = [];
-            stack = [slides[current]];
-            slides.forEach((slide, i) => { slide.hidden = i !== current; slide.inert = false; slide.classList.remove("is-under"); slide.style.removeProperty("z-index"); slide.style.removeProperty("height"); });
+            stack = [shown];
+            slides.forEach((slide) => { slide.hidden = slide !== shown; slide.inert = false; slide.classList.remove("is-under"); slide.style.removeProperty("z-index"); slide.style.removeProperty("height"); });
             hero.classList.remove("is-changing");
         };
         const swap = (next) => {
             const mine = ++turn, known = stack.includes(next), before = hero.offsetHeight;
+            shown = next;
             slides.forEach((slide) => slide.classList.toggle("is-current", slide === next));
             if (calm.matches || !hero.animate) return settle();
             // Quem troca de novo no meio do caminho parte do ponto em que a imagem está, sem salto.
