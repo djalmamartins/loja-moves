@@ -163,9 +163,10 @@ a.card>span:last-child{font-size:.9rem;line-height:20px}
 
 /* Vídeos de ponta a ponta, o do meio maior */
 .praia-reels{position:relative;padding-top:52px}
-.praia-reels__row{position:relative;display:flex;min-height:565px;align-items:flex-start;gap:16px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding-inline:calc(50% - 144px)}
+.praia-reels__row{--reel:248px;position:relative;display:flex;min-height:565px;align-items:flex-start;gap:16px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding-inline:calc(50% - 144px)}
 .praia-reels__row::-webkit-scrollbar{display:none}
-.praia-reel{flex:0 0 248px;min-width:0;margin-top:51px;transition:flex-basis .25s,margin .25s}
+.praia-reels .praia-reels__row.is-few{justify-content:center;padding-inline:0}
+.praia-reel{flex:0 0 var(--reel);min-width:0;margin-top:51px;transition:flex-basis .25s,margin .25s}
 .praia-reel.is-center{flex-basis:288px;margin-top:0}
 .praia-reel__frame{position:relative;overflow:hidden;aspect-ratio:248/424;border-radius:16px;background:var(--wash)}
 .praia-reel__frame :is(video,img,iframe){display:block;width:100%;height:100%;border:0;object-fit:cover}
@@ -218,8 +219,8 @@ a.card>span:last-child{font-size:.9rem;line-height:20px}
 .praia-voices figcaption small{color:var(--muted);font-size:.8rem}
 
 /* Vitrine de ofertas: a única com fundo, para o desconto se destacar das outras */
-.praia-sale{margin-top:var(--air);padding-block:64px;text-align:center}
-.praia-sale::before{position:absolute;z-index:-1;inset:0 calc(50% - 50vw);background:var(--wash);content:""}
+/* O fundo vai de ponta a ponta com sombra, que não conta na largura da página. Com 100vw, a barra vertical do navegador entraria na conta e apareceria outra embaixo. */
+.praia-sale{margin-top:var(--air);padding-block:64px;background:var(--wash);box-shadow:0 0 0 100vmax var(--wash);clip-path:inset(0 -100vmax);text-align:center}
 .praia-sale .grid{text-align:left}
 .praia-sale>.button{min-width:240px;margin-top:40px}
 
@@ -407,8 +408,7 @@ legend,.freight>label,.fold summary,.quantity,.field{font-weight:400}
     .praia-voices blockquote{margin-block:10px 16px;font-size:1.3rem}
     .praia-sale{padding-block:40px 44px}
     .praia-sale>.button{margin-top:28px}
-    .praia-reels__row{min-height:0;gap:12px;padding-inline:calc(50% - 126px)}
-    .praia-reel{flex-basis:216px}
+    .praia-reels__row{--reel:216px;min-height:0;gap:12px;padding-inline:calc(50% - 126px)}
     .praia-reel.is-center{flex-basis:252px}
     .praia-reels__arrow{display:none}
     .praia-banners{gap:32px}

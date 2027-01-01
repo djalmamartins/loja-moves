@@ -65,6 +65,13 @@ $route->get("/slide", "Banners:edit");
 $route->post("/slide", "Banners:edit");
 $route->get("/slide/{id}", "Banners:edit");
 $route->post("/slide/{id}", "Banners:edit");
+$route->get("/reels", "Reels:index");
+$route->post("/reels", "Reels:index");
+$route->post("/reels/envio", "Reels:upload");
+$route->get("/reel", "Reels:edit");
+$route->post("/reel", "Reels:edit");
+$route->get("/reel/{id}", "Reels:edit");
+$route->post("/reel/{id}", "Reels:edit");
 $route->get("/reports", "Studio:reports");
 $route->get("/versions", "Studio:versions");
 $route->post("/versions", "Studio:versions");
@@ -100,8 +107,19 @@ foreach (["pedidos" => "orders", "pedidos/planilha.csv" => "ordersFile", "relato
 $route->get("/produtos/lote", "Operations:bulk");
 $route->post("/produtos/lote", "Operations:bulk");
 $route->get("/pedido/{id}/etiqueta", "Shop:label");
-$route->get("/novidades/lista.csv", "Shop:subscribersFile");
-foreach (["novidades" => "subscribers", "produto" => "product", "produto/{id}" => "product", "categorias" => "shopCategories", "marcas" => "shopBrands", "pedido/{id}" => "order", "cupons" => "coupons", "integracoes" => "integrations", "pagamentos" => "payments", "entregas" => "deliveries", "canais" => "channels"] as $path => $action) {
+foreach (["saidas/separacao.pdf" => "pickList", "saidas/romaneio.pdf" => "manifest", "saidas/enderecos.pdf" => "addresses", "saidas/etiquetas" => "carrierLabels", "produtos/etiquetas.pdf" => "productLabels", "produtos/buscar.json" => "lookup"] as $path => $action) {
+    $route->get("/{$path}", "Dispatching:{$action}");
+}
+foreach (["saidas" => "queue", "pedido/{id}/conferir" => "check", "produtos/etiquetas" => "labels", "estoque/saida" => "exits"] as $path => $action) {
+    $route->get("/{$path}", "Dispatching:{$action}");
+    $route->post("/{$path}", "Dispatching:{$action}");
+}
+$route->get("/novidades/lista.csv", "Leads:contactsFile");
+foreach (["novidades" => "contacts", "roletas" => "wheels", "roleta/{id}" => "wheel"] as $path => $action) {
+    $route->get("/{$path}", "Leads:{$action}");
+    $route->post("/{$path}", "Leads:{$action}");
+}
+foreach (["produto" => "product", "produto/{id}" => "product", "categorias" => "shopCategories", "marcas" => "shopBrands", "pedido/{id}" => "order", "cupons" => "coupons", "integracoes" => "integrations", "pagamentos" => "payments", "entregas" => "deliveries", "canais" => "channels"] as $path => $action) {
     $route->get("/{$path}", "Shop:{$action}");
     $route->post("/{$path}", "Shop:{$action}");
 }
@@ -129,6 +147,8 @@ $route->get("/integracoes/bling/conectar", "Erp:blingConnect");
 $route->get("/integracoes/bling/retorno", "Erp:blingReturn");
 $route->post("/pedido/{id}/nota", "Erp:invoice");
 $route->get("/pedido/{id}/nota/{kind}", "Erp:invoiceFile");
+$route->get("/redes", "Networks:screen");
+$route->post("/redes", "Networks:screen");
 $route->get("/instagram/conectar", "Instagram:connect");
 $route->get("/instagram/retorno", "Instagram:back");
 $route->post("/instagram", "Instagram:save");

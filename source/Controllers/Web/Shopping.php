@@ -82,6 +82,14 @@ class Shopping extends Base
         }
     }
 
+    /** Página vazia, onde o pixel do TikTok roda sem ver a página do cliente. Só é aberta por medicao.js. */
+    public function measure(): void
+    {
+        header('X-Robots-Tag: noindex, nofollow');
+        header('Cache-Control: public, max-age=86400');
+        echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>Medição</title></head><body></body></html>';
+    }
+
     private function suggest(array $items, int $limit): array
     {
         return Suggestions::for(array_map(static fn(object $item): int => (int)$item->product_id, $items), $limit);
@@ -265,7 +273,7 @@ class Shopping extends Base
             'look' => $look, 'bare' => $look['header'] === 'simple', 'customer' => null, 'cartCount' => count($items),
             'cart' => (object)['items' => $items, 'gift' => null, 'subtotal' => $total, 'promo' => (object)['discount' => 0, 'label' => null], 'coupon' => null, 'coupon_discount' => 0, 'credit' => 0, 'pix_offer' => Pricing::pixDiscount($total), 'total' => $total],
             'payments' => CheckoutLook::sort($payments, $look), 'zipcode' => '', 'address' => null, 'checkoutKey' => '', 'reminder' => false,
-            'tracking' => ['ga4' => '', 'pixel' => '', 'path' => '/finalizar', 'secret' => false, 'private' => true],
+            'tracking' => self::SILENT,
         ]);
     }
 

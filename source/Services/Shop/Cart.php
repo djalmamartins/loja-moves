@@ -227,7 +227,10 @@ final class Cart
         $promo = $wholesale ? ['discount' => 0, 'label' => null, 'sets' => []] : Promotions::best($items);
         $byCoupon = $coupon ? Coupons::discount($coupon, $subtotal - $promo['discount']) : 0;
         $total = $subtotal - $promo['discount'] - $byCoupon;
-        $gifts = $wholesale ? ['gift' => null, 'hint' => null] : Gifts::match($items, $total);
+        $gifts = $wholesale ? ['gift' => null, 'hint' => null] : Gifts::match($items, $total, ($coupon->type ?? '') === 'gift' ? (int)$coupon->gift_variant_id : null);
+        if (($coupon->type ?? '') === 'gift' && $items && (int)($gifts['gift']->variant_id ?? 0) !== (int)$coupon->gift_variant_id) {
+            $notice = 'O brinde do seu cupom está sem estoque agora. Fale com a gente antes de fechar a compra para não perder o prêmio.';
+        }
         $blocks = PurchaseRules::blocks($items, $total);
         $balance = $items ? Credits::balance((int)(Auth::user()->id ?? 0)) : 0;
         $credit = empty($this->row->use_credit) ? 0 : min($balance, $total);

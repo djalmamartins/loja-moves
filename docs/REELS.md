@@ -1,0 +1,36 @@
+# Reels
+
+Vídeos em pé que tocam na loja e levam ao produto. Ficam em **Loja virtual, Reels**. Depois de atualizar o código, aplique a migração 017.
+
+## No painel
+
+- **Novo vídeo**: em pé (9:16, de preferência 1080 × 1920), MP4 ou MOV em H.264, até 100 MB e 3 minutos. A loja guarda até 30.
+- **Envio**: o arquivo vai em pedaços de 1 MB, então não depende do limite de envio do PHP. Se a conexão cair, tenta de novo sozinho e depois mostra **Continuar o envio**. Ao fechar a página, basta escolher o mesmo arquivo em até dois dias.
+- **Capa**: sai de um dos primeiros quadros. Dá para parar o vídeo em outro ponto e usar aquele quadro, ou enviar uma imagem. Sem capa, vale a foto do produto.
+- **Produto, título, ordem e situação**: tudo opcional, menos a capa ou o produto para publicar.
+- **Mostrar na página inicial**: aparece enquanto a página não mostra os Reels. Usa a seção de vídeos em pé que já existe ou cria uma depois da primeira vitrine. Se houver um rascunho aberto, entra nele e espera a publicação.
+
+Vídeo do iPhone em HEVC é recusado, porque muitos navegadores não o tocam: em Ajustes, Câmera, Formatos, escolha **Mais compatível**.
+
+## Na loja
+
+A seção **Reels e vídeos** da página inicial e das landing pages mostra os dez primeiros publicados. Sem nenhum, ela não aparece.
+
+- É um carrossel que só anda quando a pessoa mexe: setas no computador, arraste no celular. O próximo aparece cortado na borda. Poucos vídeos ficam no centro, sem setas.
+- Nenhum vídeo é pedido antes de a seção chegar à tela. Tocam, sem som, o mais perto do meio no celular e os três mais perto no computador.
+- O toque abre a tela cheia com som. O vídeo se repete até a pessoa passar ao próximo, arrastando, pela roda do mouse, pelas setas ou pelos botões.
+- Quem pediu menos movimento ou economia de dados vê só as capas e toca se quiser. Um botão em cada vídeo pausa todos.
+- Vídeo que não carrega deixa a capa no lugar.
+
+A mesma seção ainda aceita endereços do YouTube, do Vimeo e de arquivos `.mp4`: escolha **De endereços que eu escrevo**.
+
+## Mais opções
+
+Começam desligadas. Liga-se no fim da tela Reels.
+
+- **Página do produto**: mostra os vídeos ligados àquele produto, depois da descrição. Produto sem vídeo não muda.
+- **Comprar dentro do vídeo**: na tela cheia, o cliente escolhe as opções e põe no carrinho sem sair. Preço e estoque vêm do servidor na hora. Não vale em layouts de orçamento nem quando o preço é só para revendedor.
+
+## Por dentro
+
+`Reels` guarda e confere, `Mp4` lê o índice do arquivo sem depender de programa no servidor, e a tabela é `shop_reels`. O envio pela metade fica em `temp/reels`, fora do alcance do navegador; o pronto vai para `medias/reels`, na pasta da própria loja, e só sai no endereço dela. O servidor web precisa poder criar essas pastas.

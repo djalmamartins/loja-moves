@@ -24,9 +24,10 @@ final class HomePage
         'tiles' => ['Atalhos de categoria', 'As categorias da loja, com foto.', 'grid-outline', 0],
         'text' => ['Texto', 'Título, parágrafo e botão sobre a cor da loja.', 'document-text-outline', 0],
         'benefits' => ['Vantagens da loja', 'Até quatro frases curtas com ícone.', 'shield-checkmark-outline', 0],
-        'video' => ['Vídeo com produto', 'Vídeos do YouTube, do Vimeo ou um arquivo .mp4, cada um com o produto que aparece nele.', 'play-circle-outline', 0],
+        'video' => ['Reels e vídeos', 'Os vídeos em pé da tela Reels, ou vídeos do YouTube, do Vimeo e arquivos .mp4, cada um com o produto que aparece nele.', 'play-circle-outline', 0],
         'testimonials' => ['Depoimentos', 'O que os clientes disseram, das avaliações da loja ou escrito por você.', 'chatbubbles-outline', 0],
         'news' => ['Notícias', 'Os últimos textos publicados no blog.', 'newspaper-outline', 0],
+        'capture' => ['Cadastro de contatos', 'Pede o e-mail do cliente, com ou sem roleta de prêmios.', 'mail-outline', 1],
         'gallery' => ['Instagram e fotos', 'O arroba da loja com as últimas publicações, ou com até seis fotos escolhidas por você.', 'images-outline', 0],
     ];
     /** Só um dos dois abre cada página: os banners da loja são da inicial; a capa, de uma landing page. */
@@ -224,7 +225,9 @@ final class HomePage
                         $items[] = $video;
                     }
                 }
-                return ['title' => Site::text($row['title'] ?? '', 80), 'shape' => ($row['shape'] ?? '') === 'tall' ? 'tall' : 'wide', 'items' => $items];
+                // Quem não diz de onde vêm os vídeos escreveu os endereços, ou ainda não tem nenhum e começa pela tela Reels.
+                $source = in_array($row['source'] ?? '', ['reels', 'links'], true) ? $row['source'] : ($items || ($row['shape'] ?? '') === 'wide' ? 'links' : 'reels');
+                return ['title' => Site::text($row['title'] ?? '', 80), 'source' => $source, 'shape' => $source === 'reels' || ($row['shape'] ?? '') === 'tall' ? 'tall' : 'wide', 'items' => $items];
             case 'testimonials':
                 $items = [];
                 foreach ($rows(6) as $item) {
@@ -235,6 +238,11 @@ final class HomePage
                     }
                 }
                 return ['title' => Site::text($row['title'] ?? '', 80), 'items' => $items];
+            case 'capture':
+                return [
+                    'title' => Site::text($row['title'] ?? '', 80), 'text' => Site::text($row['text'] ?? '', 300), 'button' => Site::text($row['button'] ?? '', 30), 'done' => Site::text($row['done'] ?? '', 160),
+                    'image' => Site::keepImage($row['image'] ?? '') ?? '', 'ask_name' => !empty($row['ask_name']), 'wheel' => is_scalar($row['wheel'] ?? null) ? max(0, (int)$row['wheel']) : 0,
+                ];
             case 'news':
                 return ['title' => Site::text($row['title'] ?? '', 80), 'count' => in_array((int)($row['count'] ?? 3), self::NEWS, true) ? (int)$row['count'] : 3];
             case 'gallery':
@@ -284,7 +292,7 @@ final class HomePage
                 }
             } elseif ($section['type'] === 'text' && ($bad($section['link']) || ($section['button'] !== '' && $section['link'] === ''))) {
                 $problems[] = "em {$name}, confira para onde leva o botão. Use um endereço que começa com / ou https://.";
-            } elseif ($section['type'] === 'video') {
+            } elseif ($section['type'] === 'video' && ($section['source'] ?? '') !== 'reels') {
                 foreach ($section['items'] as $n => $item) {
                     $which = 'do vídeo ' . ($n + 1);
                     if (Site::video($item['video']) === null) {
@@ -303,6 +311,13 @@ final class HomePage
                         break;
                     }
                 }
+            } elseif ($section['type'] === 'capture' && $section['wheel']) {
+                $wheel = Wheels::find($section['wheel']);
+                if (!$wheel || $wheel->state === 'off' || $wheel->state === 'ended') {
+                    $problems[] = "em {$name}, " . ($wheel ? "ligue \"{$wheel->name}\" em Marketing, Roleta e presentes, ou escolha outra opção." : 'a roleta escolhida não existe mais.');
+                }
+            } elseif ($section['type'] === 'capture' && $section['title'] === '') {
+                $problems[] = "em {$name}, escreva o título.";
             } elseif ($section['type'] === 'gallery' && ($section['profile'] ?? '') !== '' && !Instagram::handle($section['profile'])) {
                 $problems[] = "em {$name}, confira o arroba. Use só o nome do perfil, como @sualoja.";
             } elseif ($section['type'] === 'gallery' && array_filter($section['items'], static fn(array $item): bool => $bad($item['link']))) {
@@ -370,12 +385,16 @@ final class HomePage
                     $section['items'] = array_values(array_filter($section['items'], static fn(array $item): bool => $item['image'] !== '' && $item['title'] !== ''));
                     break;
                 case 'video':
+                    if (($section['source'] ?? '') === 'reels') {
+                        $section['items'] = Reels::shown(self::VIDEOS);
+                        break;
+                    }
                     $videos = [];
                     foreach ($section['items'] as $item) {
                         $product = self::product($item['product']);
                         $picture = $item['image'] !== '' ? $item['image'] : (string)($product->image ?? '');
                         if (($player = Site::video($item['video'])) && $picture !== '') {
-                            $videos[] = ['player' => $player, 'image' => $picture, 'title' => $item['title'] !== '' ? $item['title'] : ($product->name ?? ''), 'product' => $product];
+                            $videos[] = ['player' => $player, 'clip' => Site::clip($item['video']), 'image' => $picture, 'title' => $item['title'] !== '' ? $item['title'] : ($product->name ?? ''), 'product' => $product];
                         }
                     }
                     $section['items'] = $videos;
@@ -390,6 +409,12 @@ final class HomePage
                     break;
                 case 'news':
                     $section['items'] = Db::all("SELECT title, subtitle, uri, cover, post_at FROM posts WHERE status='post' AND deleted_at IS NULL AND post_at<=NOW() ORDER BY post_at DESC, id DESC LIMIT " . (int)$section['count']);
+                    break;
+                case 'capture':
+                    $wheel = Wheels::find($section['wheel']);
+                    // Desligada, encerrada ou sem prêmios, a seção vira só o cadastro.
+                    $section['odds'] = $wheel && $wheel->state === 'running' ? WheelSpin::odds($wheel) : [];
+                    $section['wheel'] = $section['odds'] ? $wheel : null;
                     break;
                 case 'gallery':
                     $section = self::gallery($section);
@@ -407,11 +432,12 @@ final class HomePage
     private static function gallery(array $section): array
     {
         $feed = ($section['source'] ?? '') === 'own' ? null : Instagram::feed();
-        $written = Instagram::handle((string)($section['profile'] ?? ''));
-        $handle = $feed['username'] ?? $written ?? Instagram::handle((string)CONF_SOCIAL_INSTAGRAM_PAGE);
+        // O arroba vem de Redes e anúncios. O escrito na página, de antes daquela tela, só vale enquanto ela estiver vazia.
+        $handle = $feed['username'] ?? Instagram::handle((string)CONF_SOCIAL_INSTAGRAM_PAGE) ?? Instagram::handle((string)($section['profile'] ?? ''));
         $section['handle'] = $handle ?? '';
         $section['profile_url'] = $handle ? Instagram::profileUrl($handle) : '';
-        if ($section['title'] === '' && ($feed || $written)) {
+        // Título vazio ou que é só um arroba acompanha o arroba da loja, para o texto e o endereço não discordarem.
+        if ($handle && preg_match('/^(?:@[a-z0-9._]+)?$/i', $section['title'])) {
             $section['title'] = "@{$handle}";
         }
         $names = $feed || !$section['items'] ? [] : Site::destinations();

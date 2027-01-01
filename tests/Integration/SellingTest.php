@@ -342,7 +342,7 @@ final class SellingTest extends ShopTestCase
 
     public function testTrackingHidesSecretAddressesAndCountsOnlyPaidOrders(): void
     {
-        self::assertSame(['/pedido', '/conta/nova-senha', '/produto/tenis'], array_map(Tracking::publicPath(...), ['/pedido/' . str_repeat('a', 40), '/conta/nova-senha/abc', '/produto/tenis']));
+        self::assertSame(['/pedido', '/conta/nova-senha', '/contato', '/produto/tenis'], array_map(Tracking::publicPath(...), ['/pedido/' . str_repeat('a', 40), '/conta/nova-senha/abc', '/contato/sair/abc', '/produto/tenis']));
         Store::set('analytics.ga4', 'x"><script>');
         self::assertFalse(Tracking::active());
 

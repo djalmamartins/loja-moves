@@ -140,8 +140,7 @@ final class Site
             [$label, $link] = $item;
             $children = empty($item[2]) ? [] : self::links($item[2]);
             if ($link === self::WHATSAPP) {
-                $number = preg_replace('/\D/', '', CONF_SITE_WHATSAPP);
-                $link = $number === '' ? '' : 'https://wa.me/' . (strlen($number) > 11 ? $number : "55{$number}");
+                $link = Networks::whatsapp();
             } elseif (str_starts_with($link, '/p/') && !isset($published[strtok($link, '?#')])) {
                 $link = '';
             }
@@ -204,8 +203,7 @@ final class Site
     /** Conversa no WhatsApp da loja já com o assunto. Sem número cadastrado, a central de ajuda. */
     public static function contact(string $subject): string
     {
-        $number = preg_replace('/\D/', '', CONF_SITE_WHATSAPP);
-        return $number === '' ? url('/ajuda') : 'https://wa.me/' . (strlen($number) > 11 ? $number : "55{$number}") . '?text=' . rawurlencode($subject);
+        return Networks::whatsapp($subject) ?: url('/ajuda');
     }
 
     /** Endereço pronto para o href, ou null quando não é seguro ou está incompleto. */

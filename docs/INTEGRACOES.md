@@ -1,6 +1,6 @@
 # Integrações
 
-No painel: **Pagamentos** para o Mercado Pago e o Pix, **Entregas** para o Melhor Envio e o frete, **Integrações** para o Bling, o Instagram, a medição e o Mercado Livre. As credenciais são guardadas cifradas.
+No painel: **Pagamentos** para o Mercado Pago e o Pix, **Entregas** para o Melhor Envio e o frete, **Integrações** para o Bling e o Mercado Livre e **Marketing > Redes e anúncios** para o Instagram e os pixels. As credenciais são guardadas cifradas.
 
 ## Situação de cada uma
 
@@ -27,7 +27,7 @@ As **parcelas sem juros** do painel vão no pagamento por cartão (`interest_fre
 
 ## Medição
 
-Em **Integrações > Medição**, informe o código do Google Analytics 4 (`G-...`) e o número do pixel da Meta. O aviso de cookies aparece sozinho. Eventos: ver o produto, colocar no carrinho, começar o fechamento e comprar. A compra conta uma vez, quando o pagamento está confirmado e o cliente vê a página do pedido. Quem recusa os cookies ou não volta à página não é contado, então o total do Google fica abaixo do painel.
+Em **Marketing > Redes e anúncios**, informe os códigos do Google, da Meta, do TikTok e do Pinterest. Ver [REDES-E-ANUNCIOS.md](REDES-E-ANUNCIOS.md). O aviso de cookies aparece sozinho. Eventos: ver o produto, colocar no carrinho, começar o fechamento e comprar. A compra conta uma vez, quando o pagamento está confirmado e o cliente vê a página do pedido. Quem recusa os cookies ou não volta à página não é contado, então o total do Google fica abaixo do painel.
 
 ## Melhor Envio
 

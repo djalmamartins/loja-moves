@@ -4,6 +4,7 @@ use Source\Services\Shop\HomePage;
 use Source\Services\Shop\Instagram;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Site;
+use Source\Services\Shop\Wheels;
 
 $e = static fn(mixed $v): string => htmlspecialchars((string)$v);
 [$label, $hint, $icon, $limit] = HomePage::TYPES[$s['type']];
@@ -46,19 +47,28 @@ $items = function (string $partial, string $add, int $max, string $class = '') u
         <?php break; case 'banners': ?>
             <p class="cms-hint">Nos títulos, uma barra entre espaços quebra a linha: <code>Do asfalto / para a pista</code>.</p><?php $items('banner', 'Adicionar chamada', 6); ?>
         <?php break; case 'video': ?>
-            <?= $input('title', 'Título', 80, 'Vazio não mostra', ' data-summary') ?><label class="studio-field studio-label">Formato<select class="studio-select" name="<?= $base ?>[shape]"><option value="wide">Deitado, como no YouTube</option><option value="tall" <?= ($s['shape'] ?? '') === 'tall' ? 'selected' : '' ?>>Em pé, como nos vídeos curtos</option></select></label>
-            <p class="cms-hint">O vídeo só carrega quando o cliente toca nele. Sem capa, entra a foto do produto.</p><?php $items('video', 'Adicionar vídeo', HomePage::VIDEOS); ?>
+            <?= $input('title', 'Título', 80, 'Vazio não mostra', ' data-summary') ?><label class="studio-field studio-label">De onde vêm os vídeos<select class="studio-select video-source" name="<?= $base ?>[source]"><option value="reels">Da tela Reels</option><option value="links" <?= ($s['source'] ?? 'links') === 'links' ? 'selected' : '' ?>>De endereços que eu escrevo</option></select></label>
+            <p class="cms-hint video-reels">Entram os <?= HomePage::VIDEOS ?> primeiros publicados. Sem nenhum, a seção não aparece na loja. <a href="<?= url('/painel/reels') ?>">Enviar e ordenar os Reels</a></p>
+            <div class="video-links"><label class="studio-field studio-label">Formato<select class="studio-select" name="<?= $base ?>[shape]"><option value="wide">Deitado, como no YouTube</option><option value="tall" <?= ($s['shape'] ?? '') === 'tall' ? 'selected' : '' ?>>Em pé, como nos vídeos curtos</option></select></label>
+            <p class="cms-hint">Do YouTube e do Vimeo, o vídeo só carrega quando o cliente toca nele. Sem capa, entra a foto do produto.</p><?php $items('video', 'Adicionar vídeo', HomePage::VIDEOS); ?></div>
         <?php break; case 'testimonials': ?>
             <?= $input('title', 'Título', 80, 'Quem comprou conta', ' data-summary') ?>
             <p class="cms-hint">Sem nada escrito aqui, entram as avaliações aprovadas com texto e nota 4 ou 5. <a href="<?= url('/painel/loja/avaliacoes') ?>">Ver as avaliações</a></p><p class="cms-hint">Escreva só o que um cliente disse de verdade, com a autorização dele.</p><?php $items('testimonial', 'Adicionar depoimento', 6); ?>
+        <?php break; case 'capture': ?>
+            <label class="studio-field studio-label">O que oferece<select class="studio-select" name="<?= $base ?>[wheel]"><option value="0">Só o cadastro, sem prêmio</option><?php foreach (Wheels::all() as $wheel): ?><option value="<?= $wheel->id ?>" <?= (int)$s['wheel'] === (int)$wheel->id ? 'selected' : '' ?>><?= $e($wheel->name) ?><?= $wheel->state === 'running' ? '' : ' (' . ['waiting' => 'agendada', 'ended' => 'encerrada', 'off' => 'desligada'][$wheel->state] . ')' ?></option><?php endforeach; ?></select></label>
+            <p class="cms-hint">Com uma roleta ou presente, valem os textos e regras de lá. Os campos abaixo entram quando ela acaba. <a href="<?= url('/painel/loja/roletas') ?>">Roleta e presentes</a></p>
+            <?= $input('title', 'Título', 80, 'Entre para a lista', ' data-summary') ?><label class="studio-field studio-label">Texto<textarea class="studio-input" name="<?= $base ?>[text]" rows="3" maxlength="300"><?= $e($s['text']) ?></textarea></label><?= $input('button', 'Botão', 30, 'Quero participar') ?><?= $input('done', 'Depois de cadastrar', 160, 'Obrigado! As novidades chegam no seu e-mail.') ?>
+            <label class="studio-check"><input type="checkbox" name="<?= $base ?>[ask_name]" value="1" <?= empty($s['ask_name']) ? '' : 'checked' ?>><span>Pedir também o nome</span></label>
+            <div><p class="cms-label">Imagem, 900 × 900 pixels (opcional)</p><?php $this->insert('components/site/partials/picture', ['id' => "imagem-{$s['id']}-image", 'name' => "{$base}[image]", 'file' => '', 'value' => $s['image'], 'src' => $s['image'] === '' ? '' : Site::picture($s['image'], 450, 450)]) ?><button class="studio-btn sm" type="button" data-picture-clear="#imagem-<?= $e($s['id']) ?>-image" style="margin-top:8px">Sem imagem</button></div>
+            <p class="cms-hint">Quem se cadastra aparece em <a href="<?= url('/painel/loja/novidades') ?>">Contatos</a>. O aceite para receber campanhas fica sempre desmarcado.</p>
         <?php break; case 'news': ?>
             <?= $input('title', 'Título', 80, 'Notícias', ' data-summary') ?><label class="studio-field studio-label">Quantidade<select class="studio-select" name="<?= $base ?>[count]"><?php foreach (HomePage::NEWS as $many): ?><option value="<?= $many ?>" <?= $s['count'] === $many ? 'selected' : '' ?>>Até <?= $many ?> textos</option><?php endforeach; ?></select></label>
             <p class="cms-hint">Os textos vêm de <a href="<?= url('/painel/blog/home') ?>">Notícias</a>.</p>
         <?php break; case 'gallery': ?>
-            <?php $account = Instagram::status(); $saved = Instagram::handle((string)CONF_SOCIAL_INSTAGRAM_PAGE); ?>
-            <?= $input('profile', 'Arroba do Instagram', 80, $saved ? "@{$saved}" : '@sualoja', ' autocapitalize="none" spellcheck="false"') ?><?= $input('title', 'Título', 40, 'Vazio mostra o arroba', ' data-summary') ?><?= $input('text', 'Texto', 120) ?>
+            <?php $account = Instagram::status(); $saved = Instagram::handle((string)CONF_SOCIAL_INSTAGRAM_PAGE) ?? Instagram::handle((string)($s['profile'] ?? '')); ?>
+            <input type="hidden" name="<?= $base ?>[profile]" value="<?= $e($s['profile'] ?? '') ?>"><?= $input('title', 'Título', 40, 'Vazio mostra o arroba', ' data-summary') ?><?= $input('text', 'Texto', 120) ?>
             <label class="studio-field studio-label">Fotos<select class="studio-select" name="<?= $base ?>[source]"><option value="instagram">Últimas publicações do Instagram</option><option value="own" <?= ($s['source'] ?? '') === 'own' ? 'selected' : '' ?>>Só as escolhidas abaixo</option></select></label>
-            <p class="cms-hint"><?php if ($account['connected']): ?>Conta conectada: @<?= $e($account['username']) ?>. As fotos abaixo entram se o Instagram falhar.<?php else: ?>Para trazer as publicações sozinhas, conecte a conta. Até lá, valem as fotos abaixo.<?php endif; ?> <a href="<?= url('/painel/loja/integracoes#instagram') ?>"><?= $account['connected'] ? 'Ver a conexão' : 'Conectar Instagram' ?></a></p>
+            <p class="cms-hint"><?php if ($account['connected']): ?>Conta conectada: @<?= $e($account['username']) ?>. As fotos abaixo entram se o Instagram falhar.<?php else: ?><?= $saved ? 'O arroba é @' . $e($saved) . '.' : 'Falta preencher o arroba da loja.' ?> Para trazer as publicações sozinhas, conecte a conta. Até lá, valem as fotos abaixo.<?php endif; ?> <a href="<?= url('/painel/loja/redes') ?>">Abrir Redes e anúncios</a></p>
             <p class="cms-hint">Fotos quadradas, até seis. Sem nenhuma, a maioria dos layouts mostra as fotos dos produtos.</p><?php $items('photo', 'Adicionar foto', 6); ?>
         <?php endswitch; ?>
         <div class="home-section__tools"><button type="button" data-row-move="up"><ion-icon name="chevron-up-outline"></ion-icon>Subir</button><button type="button" data-row-move="down"><ion-icon name="chevron-down-outline"></ion-icon>Descer</button><?php if ($limit !== 1): ?><button type="button" data-section-copy><ion-icon name="copy-outline"></ion-icon>Repetir</button><?php endif; ?><button type="button" class="danger" data-row-remove><ion-icon name="trash-outline"></ion-icon>Remover</button></div>
