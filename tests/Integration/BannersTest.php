@@ -37,6 +37,14 @@ final class BannersTest extends ShopTestCase
         self::assertSame(['Ainda vem', 'Sempre'], $this->titles('home'));
     }
 
+    public function testTopShowsUpToTwelve(): void
+    {
+        foreach (range(1, 13) as $n) {
+            $this->banner(['title' => "Banner {$n}"]);
+        }
+        self::assertSame(array_map(static fn(int $n): string => "Banner {$n}", range(1, 12)), $this->titles('home'));
+    }
+
     public function testCategoryUsesTheNearestBanner(): void
     {
         $parent = Db::insert('shop_categories', ['name' => 'Mãe', 'slug' => 'mae']);

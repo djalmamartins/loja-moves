@@ -9,7 +9,7 @@ final class Banners
 {
     /** Nome, onde aparece, quantos cabem, medida no computador e medida no celular. */
     public const PLACES = [
-        'home' => ['Topo da página inicial', 'O carrossel grande, na ordem da lista.', 6, [1920, 850], [1080, 1350]],
+        'home' => ['Topo da página inicial', 'O carrossel grande, na ordem da lista.', 12, [1920, 850], [1080, 1350]],
         'strip' => ['Faixa em todas as páginas', 'Uma faixa fina acima do menu. Vale a primeira da lista que estiver no ar.', 1, [1920, 90], [1080, 160]],
         'category' => ['Topo da categoria', 'Acima dos produtos. O da própria categoria passa na frente do geral.', 1, [1920, 400], [1080, 600]],
         'menu' => ['Menu grande', 'Ao lado das subcategorias, só no computador. Aparece quando o menu grande está ligado em Menus.', 1, [600, 720], [600, 720]],
