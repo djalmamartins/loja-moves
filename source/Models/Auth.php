@@ -53,12 +53,13 @@ class Auth extends Model
     public function attempt(string $email, string $password, int $level = 1): ?User
     {
         if(!str_contains($email, '@')){
-            $email = str_replace(array('.','-','/'), "", $email);
+            $email = clean_document($email);
         }
+        $byDocument = !str_contains($email, '@') && preg_match('/\d/', $email);
 
-        if (is_numeric ($email)){
+        if ($byDocument){
             if (!is_document($email)) {
-                $this->message->warning("O CPF informado não é válido");
+                $this->message->warning("O CPF ou CNPJ informado não é válido");
                 return null;
             }
         }elseif (!is_email($email)) {
@@ -71,10 +72,10 @@ class Auth extends Model
             return null;
         }
 
-        if (is_numeric ($email)){
+        if ($byDocument){
             $user = (new User())->findByDocument($email);
             if (!$user) {
-                $this->message->error("O CPF informado não está cadastrado");
+                $this->message->error("O CPF ou CNPJ informado não está cadastrado");
                 return null;
             }
         }else{

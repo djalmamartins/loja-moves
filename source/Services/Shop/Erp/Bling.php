@@ -94,10 +94,10 @@ final class Bling implements Erp
 
     public function customer(object $order): string
     {
-        $document = preg_replace('/[^0-9A-Z]/', '', strtoupper((string)$order->customer_document));
+        $document = clean_document($order->customer_document);
         if ($document !== '') {
             foreach ($this->call('GET', '/contatos?' . http_build_query(['numeroDocumento' => $document, 'limite' => 10]))['data'] ?? [] as $row) {
-                if (preg_replace('/[^0-9A-Z]/', '', strtoupper((string)($row['numeroDocumento'] ?? ''))) === $document && ($row['situacao'] ?? 'A') !== 'E') {
+                if (clean_document((string)($row['numeroDocumento'] ?? '')) === $document && ($row['situacao'] ?? 'A') !== 'E') {
                     return (string)$row['id'];
                 }
             }

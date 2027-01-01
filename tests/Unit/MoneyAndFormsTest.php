@@ -61,6 +61,22 @@ final class MoneyAndFormsTest extends TestCase
         self::assertFalse(is_document('52998224724'));
     }
 
+    /** O exemplo 12.ABC.345/01DE-35 é o da Receita Federal. */
+    public function testCompanyNumberMayHaveLetters(): void
+    {
+        foreach (['12ABC34501DE35', '12.ABC.345/01DE-35', '12.abc.345/01de-35', '11.222.333/0001-81', '529.982.247-25'] as $valid) {
+            self::assertTrue(is_document($valid), $valid);
+        }
+        foreach (['12ABC34501DE53', '12ABD34501DE35', '12ABC34501DE3A', '12ABC34501DE3', '5299822472A', '00000000000000', '11111111111', ''] as $invalid) {
+            self::assertFalse(is_document($invalid), $invalid);
+        }
+        self::assertSame('12ABC34501DE35', clean_document(' 12.abc.345/01de-35 '));
+        self::assertSame(['12.ABC.345/01DE-35', '11.222.333/0001-81', '529.982.247-25', '123'], array_map('format_document', ['12abc34501de35', '11222333000181', '52998224725', '123']));
+        $form = new CheckoutForm(['name' => 'Ana Souza', 'email' => 'ana@example.com', 'document' => '12.abc.345/01de-35', 'phone' => '(31) 98765-4321'], true);
+        self::assertSame('12ABC34501DE35', $form->customer['customer_document']);
+        self::assertArrayNotHasKey('document', $form->errors);
+    }
+
     public function testMissingPhotoShowsAPlaceholderInsteadOfBreakingThePage(): void
     {
         self::assertStringEndsWith('/sem-foto.svg', (string)image('images/nao-existe.jpg', 100, 100));

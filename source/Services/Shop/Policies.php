@@ -78,15 +78,15 @@ final class Policies
     /** @return array{name:string,company:string,document:string,address:string} vazio quando a loja não preencheu */
     public static function shop(): array
     {
-        $document = preg_replace('/\D/', '', (string)Store::setting('store.document'));
+        $document = clean_document(Store::setting('store.document'));
         $address = CONF_SITE_ADDR_STREET && CONF_SITE_ADDR_CITY
             ? implode(', ', array_filter([CONF_SITE_ADDR_STREET, CONF_SITE_ADDR_NUMBER, CONF_SITE_ADDR_COMPLEMENT, CONF_SITE_ADDR_DISTRICT])) . ' - ' . CONF_SITE_ADDR_CITY . '/' . CONF_SITE_ADDR_STATE . (CONF_SITE_ADDR_ZIPCODE ? ', CEP ' . CONF_SITE_ADDR_ZIPCODE : '')
             : '';
         return [
             'name' => (string)CONF_SITE_NAME, 'company' => Site::company()['store_legal_name'], 'address' => $address,
             'document' => match (strlen($document)) {
-                14 => 'CNPJ ' . preg_replace('/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/', '$1.$2.$3/$4-$5', $document),
-                11 => 'CPF ' . preg_replace('/(\d{3})(\d{3})(\d{3})(\d{2})/', '$1.$2.$3-$4', $document),
+                14 => 'CNPJ ' . format_document($document),
+                11 => 'CPF ' . format_document($document),
                 default => '',
             },
         ];

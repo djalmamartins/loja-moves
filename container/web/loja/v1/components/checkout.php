@@ -20,7 +20,7 @@ $field = static function (string $name, string $label, string $value = '', strin
         <section><h2>Seus dados</h2><?php if (!$customer): ?><p class="hint">Já tem conta? <a href="<?= url('/conta/entrar?ir=finalizar') ?>">Entre</a>. Não precisa de conta para comprar.</p><?php endif; ?><div class="fields">
             <?= $field('name', 'Nome e sobrenome', $customer ? $customer->fullName() : '', 'autocomplete="name" required') ?>
             <?= $field('email', 'E-mail', $customer->email ?? '', 'type="email" autocomplete="email" inputmode="email" required') ?>
-            <?= $field('document', 'CPF ou CNPJ', $customer->document ?? '', 'inputmode="numeric" data-mask="document" required') ?>
+            <?= $field('document', 'CPF ou CNPJ', $customer->document ?? '', 'autocapitalize="characters" autocomplete="off" spellcheck="false" data-mask="document" required') ?>
             <?= $field('phone', 'Celular com DDD', $customer->phone_cell ?? '', 'type="tel" autocomplete="tel-national" data-mask="phone" required') ?></div><?php if ($reminder): ?><p class="hint">Se você parar no meio, podemos mandar um lembrete do carrinho para este e-mail.</p><?php endif; ?></section>
         <section><h2>Entrega</h2><div class="fields fields--address">
             <?= $field('zipcode', 'CEP', (string)$zipcode, 'inputmode="numeric" autocomplete="postal-code" data-mask="cep" required') ?></div>

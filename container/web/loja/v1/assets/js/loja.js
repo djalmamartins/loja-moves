@@ -18,10 +18,11 @@
     const masks = {
         cep: (d) => cut(d, [5, 3], ["-"]),
         phone: (d) => { const n = d.slice(0, 11); return n.length < 3 ? n : `(${n.slice(0, 2)}) ` + cut(n.slice(2), [n.length > 10 ? 5 : 4, 4], ["-"]); },
-        document: (d) => (d.length > 11 ? cut(d, [2, 3, 3, 4, 2], [".", ".", "/", "-"]) : cut(d, [3, 3, 3, 2], [".", ".", "-"])),
+        // O CNPJ novo pode ter letras, menos nos dois últimos.
+        document: (d) => (d.length > 11 || /[A-Z]/.test(d) ? cut(d, [2, 3, 3, 4, 2], [".", ".", "/", "-"]) : cut(d, [3, 3, 3, 2], [".", ".", "-"])),
     };
     $$("[data-mask]").forEach((input) => {
-        const apply = () => { input.value = masks[input.dataset.mask](input.value.replace(/\D/g, "")); };
+        const apply = () => { const kind = input.dataset.mask; input.value = masks[kind](kind === "document" ? input.value.toUpperCase().replace(/[^0-9A-Z]/g, "") : input.value.replace(/\D/g, "")); };
         input.addEventListener("input", apply);
         apply();
     });

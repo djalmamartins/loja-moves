@@ -11,7 +11,7 @@ $theme = Store::profile('brand.theme');
 $asset = static fn(string $path): string => Layouts::asset($path);
 $e = static fn($value): string => htmlspecialchars((string)$value);
 $address = trim(CONF_SITE_ADDR_STREET . (CONF_SITE_ADDR_NUMBER ? ', ' . CONF_SITE_ADDR_NUMBER : '') . (CONF_SITE_ADDR_CITY ? ' - ' . CONF_SITE_ADDR_CITY . '/' . CONF_SITE_ADDR_STATE : ''));
-$document = preg_replace('/\D/', '', (string)Store::setting('store.document'));
+$document = format_document(Store::setting('store.document'));
 ['store_legal_name' => $company, 'store_hours' => $hours] = Site::company();
 $social = Networks::links();
 $whatsapp = $social['whatsapp'] ?? '';
