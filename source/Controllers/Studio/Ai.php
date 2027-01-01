@@ -4,16 +4,21 @@ declare(strict_types=1);
 
 namespace Source\Controllers\Studio;
 
+use Source\Services\Shop\Ai\Attendant;
 use Source\Services\Shop\Ai\Photo;
 use Source\Services\Shop\Ai\ProductWriter;
 use Source\Services\Shop\Ai\Providers;
 use Source\Services\Shop\Ai\Usage;
 use Source\Services\Shop\Catalog;
+use Source\Services\Shop\Db;
 use Source\Services\Shop\RateLimit;
 use Source\Services\Shop\ShopException;
+use Source\Services\Shop\Store;
+use Source\Support\Access as AccessControl;
+use Source\Support\Audit;
 
 /** IA no painel. Devolve sugestões para a tela; quem salva é a pessoa. */
-class Ai extends Studio
+class Ai extends Shop
 {
     /** Escreve o cadastro do produto com as fotos e o texto do formulário. */
     public function product(?array $data): void
@@ -39,6 +44,52 @@ class Ai extends Studio
             ], $userId);
             return ['fields' => $fields, 'left' => Usage::left(Usage::PRODUCT)];
         });
+    }
+
+    /** As conversas do atendente do site, com quem espera resposta primeiro. */
+    public function chats(?array $data): void
+    {
+        $user = $this->guard('shop.orders');
+        $page = '/painel/loja/conversas';
+        $settings = AccessControl::can('settings.manage', $user);
+        if (!empty($data['action'])) {
+            $this->respond($data, function () use ($data, $page, $settings): array {
+                $id = (int)$this->text($data, 'chat', 10);
+                switch ($data['action']) {
+                    case 'switch':
+                        if (!$settings) {
+                            throw new ShopException('Quem liga o atendente é quem cuida das configurações da loja.');
+                        }
+                        $on = empty($data['on']) ? '0' : '1';
+                        if ($on === '1' && (!Providers::on() || !Usage::limit(Usage::CHAT))) {
+                            throw new ShopException('O seu plano não tem o atendente com IA.');
+                        }
+                        Audit::record('update', 'shop_settings', null, [Attendant::SETTING => Store::setting(Attendant::SETTING)], [Attendant::SETTING => $on]);
+                        Store::set(Attendant::SETTING, $on);
+                        $this->message->success($on === '1' ? 'Atendente ligado. Ele já aparece na loja.' : 'Atendente desligado.')->flash();
+                        return ['redirect' => url($page)];
+                    case 'done':
+                        Db::run("UPDATE shop_ai_chats SET status='done' WHERE id=:i AND status='waiting'", ['i' => $id]);
+                        return ['redirect' => url($page)];
+                    case 'delete':
+                        Db::run('DELETE FROM shop_ai_chats WHERE id=:i', ['i' => $id]);
+                        Audit::record('delete', 'shop_ai_chats', $id);
+                        return ['redirect' => url($page)];
+                }
+                throw new ShopException('Ação desconhecida.');
+            });
+            return;
+        }
+        $waiting = ($_GET['ver'] ?? '') === 'espera';
+        $where = $waiting ? " WHERE status='waiting'" : '';
+        $pager = $this->pagination($page, (int)Db::value("SELECT COUNT(*) FROM shop_ai_chats{$where}"));
+        $chats = Db::all("SELECT c.*, (SELECT m.body FROM shop_ai_messages m WHERE m.chat_id=c.id AND m.author='customer' ORDER BY m.id LIMIT 1) question, (SELECT COUNT(*) FROM shop_ai_messages m WHERE m.chat_id=c.id AND m.author='customer') messages
+            FROM (SELECT * FROM shop_ai_chats{$where} ORDER BY (status='waiting') DESC, updated_at DESC, id DESC LIMIT {$pager->limit()} OFFSET {$pager->offset()}) c ORDER BY (c.status='waiting') DESC, c.updated_at DESC, c.id DESC");
+        $chosen = Db::one('SELECT * FROM shop_ai_chats WHERE id=:i', ['i' => (int)($_GET['conversa'] ?? 0)]);
+        echo $this->view->render('components/loja/chats', $this->viewData('Conversas do site', 'loja-conversas', $user, [
+            'chats' => $chats, 'pager' => $pager, 'waiting' => $waiting, 'chosen' => $chosen, 'messages' => $chosen ? Attendant::messages((int)$chosen->id) : [], 'canSwitch' => $settings,
+            'on' => Attendant::on(), 'real' => Providers::current()->real(), 'limit' => Providers::on() ? Usage::limit(Usage::CHAT) : 0, 'left' => Usage::left(Usage::CHAT), 'queue' => (int)Db::value("SELECT COUNT(*) FROM shop_ai_chats WHERE status='waiting'"),
+        ]));
     }
 
     /** As fotos recém-escolhidas ou, sem elas, a da biblioteca e as que o produto já tem. @return list<string> */

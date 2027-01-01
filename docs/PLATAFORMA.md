@@ -60,7 +60,7 @@ A entrada pede sempre senha e código do celular. O painel não cria nem fecha l
 
 Loja criada pelo painel não tem senha inicial. A ficha mostra, uma vez, um link válido por sete dias em que o lojista escolhe a senha dele. O envio do link ainda é por sua conta.
 
-Os planos têm nome, preço, limite de produtos, limite de pessoas na equipe e quantos textos a IA escreve por mês, e mudam em Planos. A instalação começa com três valores de partida, R$ 59, R$ 149 e R$ 349. Ao chegar no limite, a loja não acrescenta mais; o que já existe continua funcionando, mesmo depois de baixar de plano. Produto arquivado não conta. Layouts pagos ainda não têm liberação por loja.
+Os planos têm nome, preço, limite de produtos, limite de pessoas na equipe e quantos textos a IA escreve e quantas conversas ela atende por mês, e mudam em Planos. A instalação começa com três valores de partida, R$ 59, R$ 149 e R$ 349. Ao chegar no limite, a loja não acrescenta mais; o que já existe continua funcionando, mesmo depois de baixar de plano. Produto arquivado não conta. Layouts pagos ainda não têm liberação por loja.
 
 ## Site de vendas
 

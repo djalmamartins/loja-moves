@@ -253,3 +253,11 @@
 .loja-requests li>.loja-gap{flex:1;min-width:0}
 .loja-requests p{margin:0;overflow-wrap:anywhere}
 .loja-requests strong{color:var(--studio-ink);font-size:.9rem}
+.loja-chats li{align-items:center}
+.loja-chats li.is-open a{color:var(--studio-primary)}
+.loja-chats+nav{margin-top:14px}
+.loja-talk{display:grid;gap:14px;max-height:460px;overflow-y:auto}
+.loja-talk p{margin:0;color:var(--studio-text);font-size:.86rem;line-height:1.5;overflow-wrap:anywhere}
+.loja-talk b{display:block;color:var(--studio-muted);font-size:.76rem;font-weight:600}
+.loja-talk .is-customer{padding:10px 12px;border-radius:8px;background:var(--studio-field-bg)}
+.studio-v2 .loja-chats__contact,.studio-v2 .loja-help+.loja-help{margin-top:10px}

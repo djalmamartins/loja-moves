@@ -49,7 +49,7 @@ final class PanelTest extends ShopTestCase
         $menu = PanelMenu::visible(static fn(): bool => true, 'loja-cupons');
         self::assertSame(['', 'Gestão', 'Canais de venda', 'Geral'], array_values(array_unique(array_column($menu, 'section'))));
         $keys = array_merge(...array_map(static fn(array $group): array => array_column($group['items'], 0), array_values($menu)));
-        self::assertCount(51, $keys);
+        self::assertCount(53, $keys);
         self::assertSame($keys, array_unique($keys));
         self::assertSame(['promocoes'], array_keys(array_filter($menu, static fn(array $group): bool => $group['open'])));
     }
@@ -57,8 +57,12 @@ final class PanelTest extends ShopTestCase
     public function testMenuShowsOnlyWhatThePersonCanOpen(): void
     {
         $menu = PanelMenu::visible(static fn(string $permission): bool => $permission === 'shop.orders', 'loja-pedidos');
-        self::assertSame(['analises', 'vendas'], array_keys($menu));
+        self::assertSame(['analises', 'vendas', 'clientes'], array_keys($menu));
         self::assertSame(['loja', 'loja-pedidos', 'loja-saidas'], array_column($menu['vendas']['items'], 0));
+        $role = array_column(Db::all("SELECT p.slug FROM access_permissions p JOIN access_role_permissions rp ON rp.permission_id=p.id JOIN access_roles r ON r.id=rp.role_id WHERE r.slug='sales' ORDER BY p.slug"), 'slug');
+        self::assertSame(['dashboard.view', 'shop.sales', 'studio.access'], $role);
+        $sales = PanelMenu::visible(static fn(string $permission): bool => in_array($permission, $role, true), 'loja-vendas');
+        self::assertSame(['loja-vendas'], array_column($sales['vendas']['items'], 0));
     }
 
     public function testSupportShowsOnlyFilledContacts(): void

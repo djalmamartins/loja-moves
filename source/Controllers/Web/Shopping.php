@@ -33,7 +33,7 @@ use Source\Services\Shop\Zipcodes;
 /** Carrinho, frete e fechamento. */
 class Shopping extends Base
 {
-    private const MISSING_ZIPCODE = 'Não encontramos esse CEP. Confira os números.';
+    protected const MISSING_ZIPCODE = 'Não encontramos esse CEP. Confira os números.';
 
     public function cart(): void
     {
@@ -222,12 +222,18 @@ class Shopping extends Base
             }
             return [
                 'state' => Freight::state($zipcode),
-                'quotes' => array_map(static fn(Quote $quote): array => [
-                    'id' => $quote->id(), 'label' => $quote->label, 'deadline' => $quote->deadline(), 'cents' => $quote->price,
-                    'price' => $quote->price ? Money::format($quote->price) : 'Grátis', 'pickup' => $quote->pickup,
-                ], $quotes),
+                'quotes' => self::options($quotes),
             ];
         });
+    }
+
+    /** @param list<Quote> $quotes */
+    protected static function options(array $quotes): array
+    {
+        return array_map(static fn(Quote $quote): array => [
+            'id' => $quote->id(), 'label' => $quote->label, 'deadline' => $quote->deadline(), 'cents' => $quote->price,
+            'price' => $quote->price ? Money::format($quote->price) : 'Grátis', 'pickup' => $quote->pickup,
+        ], $quotes);
     }
 
     /** Endereço pelo CEP. Vazio quando o CEP não existe ou o serviço não responde: a pessoa preenche à mão. */
@@ -324,7 +330,7 @@ class Shopping extends Base
                 if ((int)($data['expected_total'] ?? -1) !== $total) {
                     throw new ShopException('O total mudou para ' . Money::format($total) . '. Atualize a página para conferir antes de fechar.');
                 }
-                $order = Orders::place($cart, $form->customer, $quote, $key, $this->customer()?->id ? (int)$this->customer()->id : null, $data['expected_gifts'] ?? null);
+                $order = Orders::place($cart, $form->customer, $quote, $key, $this->customer()?->id ? (int)$this->customer()->id : null, $data['expected_gifts'] ?? null, $summary->total);
                 unset($_SESSION['goals']);
                 $this->rememberAddress($form->customer);
                 if (ReelNumbers::on() && is_array($_SESSION['reel_path'] ?? null)) {
@@ -336,7 +342,7 @@ class Shopping extends Base
     }
 
     /** Abre a cobrança e diz para onde o cliente vai. Falha do provedor não perde o pedido. */
-    private function charge(object $order, string $payment): string
+    protected function charge(object $order, string $payment): string
     {
         $page = url("/pedido/{$order->public_token}");
         if ($order->status !== 'pending') {

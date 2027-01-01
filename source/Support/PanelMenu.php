@@ -21,6 +21,7 @@ final class PanelMenu
         'vendas' => ['label' => 'Vendas', 'icon' => 'receipt-outline', 'section' => 'Gestão', 'items' => [
             ['loja', '/painel/loja', 'Resumo de vendas', 'shop.orders'],
             ['loja-pedidos', '/painel/loja/pedidos', 'Pedidos', 'shop.orders'],
+            ['loja-vendas', '/painel/loja/vendas', 'Vender pela conversa', 'shop.sales'],
             ['loja-saidas', '/painel/loja/saidas', 'Separação e saída', 'shop.orders'],
         ]],
         'produtos' => ['label' => 'Produtos', 'icon' => 'shirt-outline', 'section' => 'Gestão', 'items' => [
@@ -33,6 +34,7 @@ final class PanelMenu
         ]],
         'clientes' => ['label' => 'Clientes', 'icon' => 'people-outline', 'section' => 'Gestão', 'items' => [
             ['loja-clientes', '/painel/loja/clientes', 'Clientes', 'users.manage'],
+            ['loja-conversas', '/painel/loja/conversas', 'Conversas do site', 'shop.orders'],
             ['loja-atacado', '/painel/loja/atacado', 'Atacado', 'shop.marketing'],
             ['loja-dados', '/painel/loja/dados-pessoais', 'Dados pessoais', 'users.manage'],
         ]],
