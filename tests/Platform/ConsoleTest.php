@@ -57,6 +57,7 @@ final class ConsoleTest extends PlatformCase
         $plans = self::visit('/planos')[2];
         self::assertStringContainsString('R$ 1.099,90', $plans);
         self::assertStringContainsString('1.500 produtos<br>Equipe sem limite<br>1.200 textos com IA por mês<br>80 conversas com IA por mês', $plans);
+        self::assertStringContainsString('<small>Nenhuma loja</small>', $plans);
         $form = ['name' => 'Loja <b>nova</b>', 'slug' => self::slug('tela'), 'host' => self::domain('tela'), 'email' => 'dona@example.com', 'cpf' => '529.982.247-25', 'model' => 'pet-shop', 'plan' => (string)self::central("SELECT id FROM plans WHERE name='Teste'")];
         foreach (['cpf' => '11111111111', 'slug' => 'painel', 'host' => self::host(), 'model' => 'nao-existe'] as $field => $wrong) {
             self::send('/nova', [$field => $wrong] + $form);
