@@ -6,17 +6,20 @@
 .loja-kpis a:hover{border-color:var(--studio-primary-line)}
 .loja-cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:16px;align-items:start;margin-bottom:16px}
 .loja-cols>:not(.studio-panel) .studio-panel+.studio-panel{margin-top:16px}
-.loja-chart{position:relative;display:flex;align-items:flex-end;gap:2px;height:170px;margin-top:26px;border-bottom:1px solid var(--studio-border-strong)}
+.loja-chart{position:relative;container-type:inline-size;display:flex;align-items:flex-end;gap:2px;height:170px;margin-top:26px;border-bottom:1px solid var(--studio-border-strong)}
 .loja-chart button{position:relative;flex:1;height:100%;padding:0;border:0;background:none;cursor:default}
 .loja-chart button i{position:absolute;right:12%;bottom:0;left:12%;height:var(--v);min-height:0;border-radius:4px 4px 0 0;background:var(--studio-primary)}
 .loja-chart button:hover,.loja-chart button:focus-visible{background:var(--studio-primary-soft);outline:0}
-.loja-chart button b{position:absolute;bottom:calc(var(--v) + 6px);left:50%;z-index:2;display:none;padding:5px 8px;border-radius:6px;background:var(--studio-ink);color:var(--studio-surface);font-size:.74rem;font-weight:600;white-space:nowrap;transform:translateX(-50%)}
+/* O valor fica no centro da barra e para na borda do gráfico. --x é a posição da barra, de 0 a 1. */
+.loja-chart button b{position:absolute;bottom:calc(var(--v) + 6px);left:50%;z-index:2;display:none;padding:5px 8px;border-radius:6px;background:var(--studio-ink);color:var(--studio-surface);font-size:.74rem;font-weight:600;white-space:nowrap;transform:translateX(max(1px - 100cqw*var(--x),min(-50%,100cqw*(1 - var(--x)) - 100% - 1px)))}
 .loja-chart button.peak b{display:block;padding:0;background:none;color:var(--studio-text)}
 .loja-chart:hover button.peak:not(:hover) b{display:none}
 .loja-chart button:hover b,.loja-chart button:focus-visible b{display:block;padding:5px 8px;background:var(--studio-ink);color:var(--studio-surface)}
-.loja-chart button:last-child b{right:0;left:auto;transform:none}
-.loja-chart button:first-child b{left:0;transform:none}
 .loja-axis{display:flex;justify-content:space-between;margin-top:6px;color:var(--studio-muted);font-size:.74rem}
+.studio-report-plot{padding:14px 0 20px}
+.studio-panel-header+.loja-chart{margin-top:40px}
+.studio-report-plot .loja-chart{height:270px}
+.studio-v2 .studio-report-traffic>header>span{flex:none;white-space:nowrap}
 .studio-app-security .studio-panel>header,.studio-app-loja .studio-panel>header,[class*=studio-app-loja-] .studio-panel>header{padding-inline:0}
 .loja-list{margin:0;padding:0;list-style:none}
 .loja-list li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--studio-divider);color:var(--studio-text);font-size:.84rem}
@@ -166,6 +169,12 @@
 .studio-v2 .wheel-new{grid-template-columns:minmax(0,320px) minmax(0,260px) auto}
 .wheel-total{color:var(--studio-ink);font-size:.86rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .wheel-total.is-bad{color:var(--studio-danger)}
+.wheel-colors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px;margin-bottom:16px}
+.wheel-colors+.studio-fields-two{margin-bottom:16px}
+.wheel-colors .cms-color{grid-template-columns:46px minmax(0,1fr) 108px}
+.wheel-picture-note{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+.wheel-picture-note .loja-help{margin:0}
+.studio-v2 .wheel-picture-note [hidden]{display:none}
 .wheel-prizes+template+.studio-btn{margin-top:12px}
 .wheel-prize{display:grid;grid-template-columns:46px repeat(10,minmax(0,1fr)) 104px;gap:12px 10px;align-items:end;padding:14px;border-radius:9px;background:var(--studio-surface-soft)}
 .wheel-prize__color{grid-column:1}
@@ -206,4 +215,27 @@
 .mail-editor .loja-actions .studio-btn{justify-self:start}
 @media(max-width:1180px){.wheel-editor{grid-template-columns:minmax(0,1fr)}.wheel-editor__side{position:static}}
 @media(max-width:1000px){.studio-v2 .contact-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.studio-v2 .wheel-new,.studio-v2 .mail-new,.studio-v2 .mail-kpis,.studio-v2 .contact-filters{grid-template-columns:minmax(0,1fr)}.wheel-prize,.wheel-prizes--one .wheel-prize{grid-template-columns:repeat(2,minmax(0,1fr))}.wheel-prize>*,.wheel-prizes--one .wheel-prize>*{grid-column:auto;grid-row:auto}.wheel-prize .wheel-prize__label,.wheel-prize .wheel-prize__color,.wheel-prize .cms-row__controls,.wheel-prize .wheel-prize__won{grid-column:1/-1}}
+@media(max-width:760px){.wheel-colors{grid-template-columns:minmax(0,1fr)}.wheel-colors .cms-color .studio-input{grid-column:auto}.studio-v2 .wheel-new,.studio-v2 .mail-new,.studio-v2 .mail-kpis,.studio-v2 .contact-filters{grid-template-columns:minmax(0,1fr)}.wheel-prize,.wheel-prizes--one .wheel-prize{grid-template-columns:repeat(2,minmax(0,1fr))}.wheel-prize>*,.wheel-prizes--one .wheel-prize>*{grid-column:auto;grid-row:auto}.wheel-prize .wheel-prize__label,.wheel-prize .wheel-prize__color,.wheel-prize .cms-row__controls,.wheel-prize .wheel-prize__won{grid-column:1/-1}}
+.loja-gift:has([name=source][value=new]:checked) .for-product,.loja-gift:has([name=source][value=product]:checked) .for-new{display:none}
+.loja-goals{color:var(--ink)}
+.loja-goals .goals{margin:0}
+.loja-goals .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.loja-goals svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.loja-try{display:flex;gap:10px;align-items:flex-end;margin-bottom:16px}
+.loja-try .studio-field{flex:0 1 220px;margin:0}
+.loja-rewards strong span{white-space:nowrap}
+@media(max-width:700px){.loja-rewards .loja-item{min-width:180px}.loja-rewards td:nth-child(2){min-width:190px}}
+.loja-used{display:block;width:100%;max-width:130px;height:6px;margin-top:6px;overflow:hidden;border-radius:3px;background:var(--studio-border)}
+.loja-used i{display:block;height:100%;background:var(--studio-primary)}
+.studio-app-loja-produtos .loja-ai>header{align-items:center}
+.loja-ai>header .loja-help{margin:0;white-space:nowrap}
+.loja-ai .loja-note{margin-bottom:14px}
+.loja-ai textarea{min-height:84px;resize:vertical}
+.loja-ai__actions{margin-top:14px;align-items:center}
+.loja-ai [data-ai-status]{margin-top:12px}
+.loja-ai [data-ai-status].is-bad{color:#b42323}
+[data-theme=dark] .loja-ai [data-ai-status].is-bad{color:#ff9c9c}
+.loja-ai__missing{margin-top:12px;color:var(--studio-text);font-size:.84rem}
+.loja-ai__missing ul{display:grid;gap:4px;margin:6px 0 0;padding:0 0 0 18px;list-style:disc}
+.studio-v2 .loja-product .is-ai{outline:2px solid var(--studio-primary)!important;outline-offset:-1px}
+.loja-product .studio-organic-editor.is-ai{border-radius:10px}

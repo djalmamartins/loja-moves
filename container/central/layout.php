@@ -1,6 +1,5 @@
 <?php
 /** Moldura do painel da Moves. $content vem da tela; sem $admin é a entrada. */
-$images = '/container/cms/studio/v1/assets/images/';
 [$before, $after] = array_pad(explode($cms['name_accent'], $cms['name'], 2), 2, '');
 $wordmark = $e($before) . '<b>' . $e($cms['name_accent']) . '</b>' . $e($after);
 $icons = [
@@ -18,14 +17,14 @@ $icon = static fn(string $name): string => '<svg viewBox="0 0 24 24" fill="none"
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $e($title) ?> | Painel da Moves</title>
-    <link rel="icon" href="<?= $images . $e($cms['symbol']) ?>">
+    <link rel="icon" href="<?= $e($cms['icon']) ?>">
     <link rel="stylesheet" href="<?= $file('/container/central/assets/central.css') ?>">
     <script src="<?= $file('/container/central/assets/central.js') ?>" defer></script>
 </head>
 <?php if (!$admin): ?>
 <body class="door">
 <main class="card door__card">
-    <p class="brand"><img src="<?= $images . $e($cms['symbol']) ?>" alt="" width="40" height="40"><span><strong><?= $wordmark ?></strong><small>Painel da Moves</small></span></p>
+    <p class="brand"><img src="<?= $e($cms['icon']) ?>" alt="" width="40" height="40"><span><strong><?= $wordmark ?></strong><small>Painel da Moves</small></span></p>
     <?php if ($flash): ?><p class="notice <?= $e($flash[0]) ?>" role="alert"><?= $e($flash[1]) ?></p><?php endif; ?>
     <?= $content ?>
 </main>
@@ -34,7 +33,7 @@ $icon = static fn(string $name): string => '<svg viewBox="0 0 24 24" fill="none"
 <body>
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
 <header class="side">
-    <a class="brand" href="/"><img src="<?= $images . $e($cms['symbol']) ?>" alt="" width="34" height="34"><span><strong><?= $wordmark ?></strong><small>Painel da Moves</small></span></a>
+    <a class="brand" href="/"><img src="<?= $e($cms['icon']) ?>" alt="" width="34" height="34"><span><strong><?= $wordmark ?></strong><small>Painel da Moves</small></span></a>
     <button class="side__toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu" data-menu><?= $icon('menu') ?></button>
     <div class="side__menu" id="menu">
         <nav aria-label="Menu do painel">

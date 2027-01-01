@@ -35,6 +35,14 @@ ob_start(); ?>
     <h2 class="loja-part-title set-only">Primeira parte</h2>
     <div class="loja-cols">
         <div>
+            <?php if ($ai && $ai->limit): ?><section class="studio-panel loja-ai" data-ai="<?= url('/painel/loja/produtos/texto') ?>" data-product-id="<?= (int)($product->id ?? 0) ?>"><header class="studio-panel-header"><h2 class="studio-panel-title">Criar com IA</h2><span class="loja-help" data-ai-left>Restam <b><?= $ai->left ?></b> de <?= $ai->limit ?> neste mês</span></header>
+                <?php if (!$ai->real): ?><p class="loja-note">Demonstração: a IA ainda não está ligada. O exemplo usa só o que você escrever e não olha a foto.</p><?php endif; ?>
+                <label class="studio-field studio-label">O que você sabe do produto<textarea class="studio-input" name="ai_notes" rows="3" maxlength="<?= \Source\Services\Shop\Ai\ProductWriter::NOTES ?>" placeholder="Camiseta preta, algodão, estampa nas costas, modelagem larga"></textarea></label>
+                <div class="loja-actions loja-ai__actions"><button class="studio-btn" type="button" data-ai-photos><ion-icon name="camera-outline"></ion-icon>Escolher fotos</button><button class="studio-btn primary" type="button" data-ai-write><ion-icon name="create-outline"></ion-icon>Criar com IA</button><button class="studio-btn" type="button" data-ai-undo hidden><ion-icon name="arrow-undo-outline"></ion-icon>Voltar ao que estava</button></div>
+                <p class="loja-help" data-ai-status role="status">Escreve o nome, o resumo, a descrição e o texto do Google. Você revisa, e nada muda na loja até salvar.</p>
+                <div class="loja-ai__missing" data-ai-missing hidden><strong>Falta você completar</strong><ul></ul></div>
+                <?php if ($ai->real): ?><p class="loja-help">As fotos do produto e o que está escrito aqui vão para a IA da Anthropic.</p><?php endif; ?>
+            </section><?php endif; ?>
             <section class="studio-panel"><div class="loja-gap">
                 <label class="studio-field studio-label">Nome<input class="studio-input" name="name" value="<?= $e($product->name ?? '') ?>" maxlength="180" required data-first-name></label>
                 <label class="studio-field studio-label">Resumo<input class="studio-input" name="subtitle" value="<?= $e($product->subtitle ?? '') ?>" maxlength="255" placeholder="Uma linha que aparece abaixo do nome"></label>
@@ -46,11 +54,17 @@ ob_start(); ?>
                 <input type="hidden" id="product-library" name="library_cover"><button class="studio-btn" type="button" data-media-picker data-media-target="#product-library" data-media-preview=".product-library-preview"><ion-icon name="images-outline"></ion-icon>Escolher da biblioteca</button><img class="studio-preview product-library-preview is-empty loja-thumb" src="" alt=""></div>
                 <p class="loja-help">Fotos quadradas funcionam melhor. A de menor ordem é a capa. Preencha a variação para a foto aparecer quando o cliente escolher aquela cor.</p>
             </section>
+            <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">No Google</h2></header><div class="loja-gap">
+                <label class="studio-field studio-label">Título<input class="studio-input" name="seo_title" value="<?= $e($product->seo_title ?? '') ?>" maxlength="70" placeholder="Vazio, usa o nome do produto"></label>
+                <label class="studio-field studio-label">Descrição<textarea class="studio-input" name="seo_description" rows="2" maxlength="160" placeholder="Vazia, usa o resumo"><?= $e($product->seo_description ?? '') ?></textarea></label>
+                <p class="loja-help">O Google pode mostrar outro trecho da página quando achar que responde melhor à busca.</p>
+            </div></section>
         </div>
         <div>
             <section class="studio-panel"><div class="loja-gap">
                 <label class="studio-field studio-label">Situação<select class="studio-select" name="status"><?php foreach (['draft' => 'Rascunho', 'active' => 'À venda', 'archived' => 'Arquivado'] + ($sets && !$set ? ['set' => 'À venda só no conjunto'] : []) as $key => $label): ?><option value="<?= $key ?>" <?= ($set && $product->status === 'set' ? 'active' : $product->status ?? 'draft') === $key ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></label><p class="loja-help set-only">Vale para todas as partes do conjunto.</p>
                 <label class="studio-check"><input type="checkbox" name="featured" value="1" <?= !empty($product->featured) ? 'checked' : '' ?>>Mostrar nos destaques da página inicial</label>
+                <div><label class="studio-check"><input type="checkbox" name="no_promo" value="1" <?= !empty($product->no_promo) ? 'checked' : '' ?>>Não participa de promoções</label><p class="loja-help">Fica fora de descontos, conjuntos, cupons, brindes, frete grátis por valor e cashback. Para tirar uma categoria inteira, marque em <a href="<?= url('/painel/loja/categorias') ?>">Categorias</a>.</p></div>
                 <fieldset><legend class="studio-label">Categorias</legend><?php if (!$categories): ?><p class="loja-help">Crie categorias em Produtos, Categorias.</p><?php endif; ?><?php foreach ($categories as $category): ?><label class="studio-check" style="display:flex;margin-top:8px"><input type="checkbox" name="categories[]" value="<?= $category->id ?>" <?= in_array((int)$category->id, $chosen, true) ? 'checked' : '' ?>><?= $e($category->name) ?></label><?php endforeach; ?></fieldset>
                 <div class="studio-fields-two"><label class="studio-field studio-label">Mínimo por pedido<input class="studio-input" type="number" min="1" max="999" name="min_quantity" value="<?= $e($product->min_quantity ?? '') ?>" placeholder="Livre"></label><label class="studio-field studio-label">Máximo por pedido<input class="studio-input" type="number" min="1" max="999" name="max_quantity" value="<?= $e($product->max_quantity ?? '') ?>" placeholder="Livre"></label></div>
                 <button class="studio-btn primary"><span class="set-hide">Salvar produto</span><span class="set-only">Salvar conjunto</span></button>
@@ -86,4 +100,4 @@ ob_start(); ?>
         <?php else: ?><p class="loja-help" style="margin-top:0">Produtos que já foram vendidos ou anunciados não podem ser excluídos. Nesses casos, mude a situação para Arquivado.</p><form action="<?= url("/painel/loja/produto/{$product->id}") ?>" method="post"><?= csrf_input() ?><input type="hidden" name="action" value="delete"><button class="studio-btn danger" data-confirm-submit="Excluir este produto?">Excluir produto</button></form><?php endif; ?></section>
 </div>
 <?php endif; ?>
-<?php $this->start('scripts') ?><script src="<?= themeStudio('/assets/js/product.js', 'default') . '?v=' . filemtime(dirname(__DIR__, 2) . '/assets/js/product.js') ?>" defer></script><?php $this->stop() ?>
+<?php $this->start('scripts') ?><script src="<?= themeStudio('/assets/js/product.js', 'default') . '?v=' . filemtime(dirname(__DIR__, 2) . '/assets/js/product.js') ?>" defer></script><?php if ($ai && $ai->limit): ?><script src="<?= themeStudio('/assets/js/product-ai.js', 'default') . '?v=' . filemtime(dirname(__DIR__, 2) . '/assets/js/product-ai.js') ?>" defer></script><?php endif; ?><?php $this->stop() ?>

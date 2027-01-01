@@ -1,5 +1,6 @@
 <?php
 use Source\Services\Shop\CheckoutLook;
+use Source\Services\Shop\Gifts;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Pricing;
@@ -18,9 +19,9 @@ $first = explode(' ', $known['name'])[0];
 <div class="wrap page checkout"><h1><?= $first !== '' ? $e($first) . ', seu pedido está pronto' : 'Seu pedido está pronto' ?></h1>
 <p class="notice">Confira os produtos, complete seus dados e escolha como pagar. Este link vale até <strong><?= date_fmt($link->expires_at, 'd/m \à\s H:i') ?></strong>.<?= $cart->held ? ' Até lá, as peças estão reservadas para você.' : '' ?></p>
 <?php if ($link->message): ?><p class="notice sale-message"><strong>Recado da loja:</strong> <?= nl2br($e($link->message)) ?></p><?php endif; ?>
-<form class="split" action="<?= $page ?>" method="post" data-ajax data-checkout data-subtotal="<?= $cart->total ?>" data-pix="<?= $cart->pix_offer ?>" data-quotes-url="<?= $page ?>/frete" <?= $quote ? 'data-shipping="' . $quote->price . '"' : '' ?> novalidate><?= csrf_input() ?><input type="hidden" name="expected_total" value="<?= $cart->total + (int)$quote?->price ?>">
+<form class="split" action="<?= $page ?>" method="post" data-ajax data-checkout data-subtotal="<?= $cart->total ?>" data-pix="<?= $cart->pix_offer ?>" data-quotes-url="<?= $page ?>/frete" <?= $quote ? 'data-shipping="' . $quote->price . '"' : '' ?> novalidate><?= csrf_input() ?><input type="hidden" name="expected_gifts" value="<?= $e(Gifts::signature($cart->gifts)) ?>"><input type="hidden" name="expected_total" value="<?= $cart->total + (int)$quote?->price ?>">
     <div class="steps">
-        <section><h2>Produtos</h2><ul class="lines sale-lines"><?php foreach ($cart->items as $item): ?><li><?php if ($item->image): ?><img src="<?= image($item->image, 200, $high = Layouts::height($item->image, 200)) ?>" alt="" width="200" height="<?= $high ?>"><?php endif; ?><span><strong><?= $e($item->name) ?></strong><small><?= $e($item->options_label) ?></small><small><?= (int)$item->quantity ?> × <?= Money::format($item->unit) ?></small></span><b><?= Money::format($item->total) ?></b></li><?php endforeach; ?><?php if ($cart->gift): ?><li><?php if ($cart->gift->image): ?><img src="<?= image($cart->gift->image, 200, $high = Layouts::height($cart->gift->image, 200)) ?>" alt="" width="200" height="<?= $high ?>"><?php endif; ?><span><strong><?= $e($cart->gift->name) ?></strong><small>Brinde</small></span><b>Grátis</b></li><?php endif; ?></ul></section>
+        <section><h2>Produtos</h2><ul class="lines sale-lines"><?php foreach ($cart->items as $item): ?><li><?php if ($item->image): ?><img src="<?= image($item->image, 200, $high = Layouts::height($item->image, 200)) ?>" alt="" width="200" height="<?= $high ?>"><?php endif; ?><span><strong><?= $e($item->name) ?></strong><small><?= $e($item->options_label) ?></small><small><?= (int)$item->quantity ?> × <?= Money::format($item->unit) ?></small></span><b><?= Money::format($item->total) ?></b></li><?php endforeach; ?><?php foreach ($cart->gifts as $gift): ?><li><?php if ($gift->image): ?><img src="<?= image($gift->image, 200, $high = Layouts::height($gift->image, 200)) ?>" alt="" width="200" height="<?= $high ?>"><?php endif; ?><span><strong><?= $e($gift->name) ?></strong><small>Brinde</small></span><b>Grátis</b></li><?php endforeach; ?></ul></section>
         <section><h2>Seus dados</h2><div class="fields">
             <?= $field('name', 'Nome e sobrenome', $known['name'], 'autocomplete="name" required') ?>
             <?= $field('email', 'E-mail', $known['email'], 'type="email" autocomplete="email" inputmode="email" required') ?>

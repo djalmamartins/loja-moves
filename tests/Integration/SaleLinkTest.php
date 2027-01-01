@@ -44,7 +44,7 @@ final class SaleLinkTest extends ShopTestCase
     {
         $cart = SaleLinks::cart($link);
         $quote = SaleLinks::quoteOf($link) ?? Freight::quotes('30130010', $cart->summary())[0];
-        return Orders::place($cart, self::customer($email), $quote, $link->form_key, null, $link);
+        return Orders::place($cart, self::customer($email), $quote, $link->form_key, null, null, $link);
     }
 
     private static function fails(callable $work, string $message): void
@@ -105,6 +105,16 @@ final class SaleLinkTest extends ShopTestCase
         self::assertSame(['Conjunto' => 1600, 'Desconto combinado' => 400], Orders::discounts($order));
         $found = SaleLinks::search('Conjunto', 0);
         self::assertSame(['Conjunto', 2], [$found[0]['name'], count($found[0]['parts'])]);
+    }
+
+    public function testTheGiftCountsWhatIsLeftAfterTheAgreedDiscount(): void
+    {
+        [$variant, $gift] = [$this->variant(5), $this->variant(5, '20.00')];
+        Db::insert('shop_gifts', ['variant_id' => $gift, 'minimum' => '90.00', 'active' => 1, 'max_orders' => 1]);
+        self::assertSame([], SaleLinks::cart(self::make([$variant => 1], ['discount' => '15']))->summary()->gifts);
+        $order = self::buy(self::make([$variant => 1], ['discount' => '5']));
+        self::assertSame(1, (int)Db::value('SELECT COUNT(*) FROM shop_order_items WHERE order_id=:o AND gift=1', ['o' => $order->id]));
+        self::assertSame(['5', '1'], [(string)Db::value('SELECT stock FROM shop_variants WHERE id=:v', ['v' => $gift]), (string)Db::value('SELECT reserved FROM shop_variants WHERE id=:v', ['v' => $gift])]);
     }
 
     public function testCancelAndExpiryGiveThePiecesBackOnce(): void

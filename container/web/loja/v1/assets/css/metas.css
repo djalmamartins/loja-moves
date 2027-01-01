@@ -1,0 +1,37 @@
+/* Barra de metas da compra, no carrinho, no aviso de item colocado e na prévia do painel. As cores vêm do tema da loja. */
+.goals{--goal:var(--primary);--on-goal:var(--on-primary);margin:0 0 28px;padding:20px 22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--paper);color:var(--ink)}
+.goals p{margin:0}
+.goals__text{font-size:1.05rem;line-height:1.4}
+.goals ol{display:grid;grid-template-columns:repeat(var(--parts),minmax(0,1fr));gap:0 6px;margin:16px 0 0;padding:0;list-style:none}
+.goals li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;align-content:start;min-width:0}
+.goals__track{grid-column:1/-1;height:10px;overflow:hidden;background:color-mix(in srgb,currentColor 12%,transparent)}
+.goals li:first-child .goals__track{border-radius:5px 0 0 5px}
+.goals li:last-child .goals__track{border-radius:0 5px 5px 0}
+.goals li:only-child .goals__track{border-radius:5px}
+.goals__track i{display:block;height:100%;background:var(--goal);transition:width .4s}
+.goals__icon{display:grid;width:34px;height:34px;place-items:center;border:1px solid color-mix(in srgb,currentColor 28%,transparent);border-radius:50%}
+.goals__icon svg{width:18px;height:18px}
+.goals .is-won .goals__icon{border-color:var(--goal);background:var(--goal);color:var(--on-goal)}
+.goals__name{min-width:0;line-height:1.25}
+.goals__name strong{display:-webkit-box;overflow:hidden;font-size:.94rem;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.goals__name small{display:block;margin-top:2px;font-size:.84rem;opacity:.75}
+.goals .goals__note{margin-top:12px;color:var(--muted);font-size:.88rem;line-height:1.45}
+.goals__note+.goals__note{margin-top:4px}
+.goals .is-fresh .goals__icon{animation:meta-ganha .5s ease-out}
+@keyframes meta-ganha{0%{transform:scale(.4)}60%{transform:scale(1.18)}}
+.toast .goals{--goal:var(--accent);--on-goal:var(--on-accent);flex:1 0 100%;margin:0;padding:0;border:0;background:none;color:inherit;font-weight:400}
+.goals--short .goals__text{font-size:.9rem}
+.goals--short ol{margin-top:10px}
+.goals--short .goals__icon{display:none}
+.goals--short .goals__name{grid-column:1/-1}
+.goals--short .goals__name strong{font-size:.8rem}
+.goals--short .goals__name small{font-size:.76rem}
+@media(max-width:600px){
+    .goals{margin-bottom:20px;padding:16px}
+    .goals__text{font-size:1rem}
+    .goals li{grid-template-columns:minmax(0,1fr);gap:8px;justify-items:start}
+    .goals__track{width:100%}
+    .goals__name strong{font-size:.86rem}
+    .goals__name small{font-size:.8rem}
+}
+@media(prefers-reduced-motion:reduce){.goals *{animation:none!important;transition:none!important}}

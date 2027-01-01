@@ -21,7 +21,7 @@ class Leads extends Base
     {
         $this->privatePage();
         $wheel = Wheels::find((int)$data['id']);
-        $odds = $wheel && $wheel->state === 'running' && !WheelSpin::mine((int)$wheel->id) ? WheelSpin::odds($wheel) : [];
+        $odds = $wheel && $wheel->state === 'running' && !WheelSpin::mine((int)$wheel->id) && !WheelSpin::played($wheel, $this->customer()?->email) ? WheelSpin::odds($wheel) : [];
         if (!$odds) {
             http_response_code(204);
             return;

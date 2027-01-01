@@ -118,7 +118,7 @@ class SaleLink extends Shopping
         }
         // Quem abre o link pode estar na conta de outra pessoa: o pedido só entra nela quando o e-mail é o mesmo.
         $account = $link->user_id ?? ($this->customer() && mb_strtolower($this->customer()->email) === $form->customer['customer_email'] ? $this->customer()->id : null);
-        $order = Orders::place($cart, $form->customer, $quote, $link->form_key, $account ? (int)$account : null, $link);
+        $order = Orders::place($cart, $form->customer, $quote, $link->form_key, $account ? (int)$account : null, $data['expected_gifts'] ?? null, $link);
         return ['redirect' => $this->charge($order, $payment)];
     }
 

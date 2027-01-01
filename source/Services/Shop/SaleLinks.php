@@ -90,7 +90,7 @@ final class SaleLinks
                     'lines' => array_map(static fn(object $i): array => ['id' => (int)$i->variant_id, 'total' => Money::format($i->total), 'free' => max(0, (int)$i->available), 'problem' => self::problem($i)], $sum->items),
                     'subtotal' => Money::format($sum->subtotal), 'discounts' => array_map(static fn(string $label, int $cents): array => [$label, '-' . Money::format($cents)], array_keys($rows), $rows),
                     'freight' => $freight === null ? 'a calcular' : ($freight ? Money::format($freight) : 'Grátis'), 'total' => Money::format($sum->total - $pix + (int)$freight),
-                    'pix' => !$pix && $sum->pix_offer ? Money::format($sum->total - $sum->pix_offer + (int)$freight) : '', 'gift' => $sum->gift->name ?? '',
+                    'pix' => !$pix && $sum->pix_offer ? Money::format($sum->total - $sum->pix_offer + (int)$freight) : '', 'gift' => implode(', ', array_column($sum->gifts, 'name')),
                     'problem' => $problem ?: ($sum->blocks[0] ?? ''), 'quotes' => $quotes,
                 ];
             } finally {
@@ -171,7 +171,7 @@ final class SaleLinks
                 $fields["ship_{$field}"] = $customer[$field] ?: null;
             }
         }
-        $order = Orders::place($cart, $fields, $quote, $link->form_key, $link->user_id ? (int)$link->user_id : null, $link);
+        $order = Orders::place($cart, $fields, $quote, $link->form_key, $link->user_id ? (int)$link->user_id : null, null, $link);
         Payments::receive($order, $method, self::METHODS[$method] . ', recebido por fora. Registrado por ' . $seller, $userId);
         if ($link->delivery === 'handed') {
             Orders::transition((int)$order->id, 'delivered', $userId, [], 'Entregue na hora.');

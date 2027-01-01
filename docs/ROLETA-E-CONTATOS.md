@@ -4,7 +4,7 @@ O cliente deixa o e-mail, recebe um cupom na hora e entra na lista de contatos d
 
 ![Editor da roleta](imagens/roleta-editor.jpg)
 
-Antes de usar numa loja já instalada: `php service/commands/database-migrate.php apply` (migrações 026 e 027).
+Antes de usar numa loja já instalada: `php service/commands/database-migrate.php apply` (migrações 026 e 027). As cores e a frequência não pedem migração nova.
 
 ## Dois jeitos de dar o cupom
 
@@ -19,9 +19,13 @@ Em **Marketing, Roleta de descontos**, dê um nome, escolha o tipo e edite ao la
 
 - **Fatias** (2 a 12): cor, texto, desconto, chance, quantidade, validade e compra mínima. A soma das chances precisa dar 100%.
 - **Cupons**: desconto em %, desconto em R$ ou frete grátis. A roleta nasce só com cupons, e todo mundo ganha algum. Dá para incluir brinde ou fatia sem desconto; o painel avisa que isso aproxima a roleta de um sorteio de prêmios.
+- **Cores e visual**: fundo, textos, botão, texto do botão, borda e ponteiro, centro, linhas e o que fica atrás da janela. Campo vazio combina sozinho: fundo escuro puxa texto claro. Também dá para escolher cantos, posição da roleta e uma imagem. O painel avisa quando o texto fica difícil de ler.
+- **Textos**: título, texto, botões, aviso de quem ganhou e para onde vai o botão depois do giro.
+- **Girar de teste**, na prévia, mostra o giro e o resultado com as mesmas chances. Não cria cupom nem conta como participação.
 - **Onde aparece**: pop-up, em todas as páginas de produtos e conteúdo só no início ou só em produtos e categorias; e a seção **Cadastro de contatos**, em qualquer página do editor. Nunca aparece no carrinho, no fechamento, nos pedidos nem na conta.
-- **Quando abre**: depois de alguns segundos, no meio da página, ao sair (no computador) ou por um botão no canto. Quem fecha só vê de novo depois do prazo escolhido.
-- **Período** e **quantas vezes cada pessoa participa**.
+- **Quando abre**: depois de alguns segundos, no meio da página, ao sair (no computador) ou por um botão no canto.
+- **Quantas vezes aparece**: para quem ainda não participou, em toda visita, uma vez por dia, a cada 3, 7 ou 30 dias, ou uma vez só. Conta a partir de quando ela abre. **Depois que a pessoa participa**, não aparece mais ou volta depois de um prazo.
+- **Período** para começar e acabar.
 - **Antes de ligar** lista o que impede e avisa de desconto alto e de soma com promoções, desconto progressivo, Pix e cashback.
 
 ## O que o sistema garante
@@ -31,6 +35,9 @@ Em **Marketing, Roleta de descontos**, dê um nome, escolha o tipo e edite ao la
 - Fatia com chance zero não pode ir ao ar.
 - O cupom é único, vale uma compra e só com o e-mail que ganhou. O mesmo CPF não usa dois cupons da mesma roleta no período.
 - A mesma pessoa não joga de novo trocando `+algo` ou pontos do Gmail, nem no mesmo navegador. Há limite por conexão. Isso dificulta o abuso; não o elimina.
+- Quem já participou não vê de novo: a loja reconhece o navegador e, para quem entrou na conta, o e-mail, mesmo em outro aparelho. Quem apaga os dados do navegador e não entra na conta pode ver a roleta outra vez, mas não ganha outro cupom com o mesmo e-mail.
+- Essa lembrança não depende do aviso de cookies. Ela usa o cookie `roleta_{número}`, que guarda só um código, e a memória do navegador, e serve apenas para a promoção funcionar. Não mede visitas nem vai para terceiros.
+- Categoria ou produto marcado como fora das promoções não ganha o desconto do cupom. As regras dizem isso ao cliente, e o editor mostra quais categorias estão de fora.
 - O brinde entra no pedido e sai do estoque quando a compra é fechada. Sem estoque, o cliente é avisado e o cupom continua valendo.
 - O e-mail digitado não é confirmado. O cupom aparece na tela, não vai por e-mail.
 

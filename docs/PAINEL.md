@@ -13,7 +13,7 @@ O menu lateral é separado em **Gestão**, **Canais de venda** e **Geral**, e s�
 | Vendas | Resumo de vendas, Pedidos, Vender pela conversa, Separação e saída |
 | Produtos | Produtos, Categorias, Marcas, Avaliações |
 | Clientes | Clientes, Atacado |
-| Promoções | Promoções, Ofertas e brindes, Cupons, Regras de venda |
+| Promoções | Promoções, Ofertas com data, Metas e brindes, Cupons, Regras de venda |
 | Marketing | Redes e anúncios, Carrinhos e avisos, Roleta de descontos, Contatos, Campanhas de e-mail, Textos dos e-mails |
 | Loja virtual | Visual da loja, Visual do checkout, Banners, Página inicial, Menus, Páginas internas, Notícias, Perguntas frequentes, Imagens |
 | Marketplaces | Mercado Livre |
@@ -30,7 +30,7 @@ Para incluir uma tela, acrescente uma linha em `source/Support/PanelMenu.php`.
 
 ## Cores
 
-O painel tem fundo cinza-claro, cartões brancos e uma cor de destaque. As três cores ficam em `config/cms.php`: `panel_accent`, `panel_canvas` e `panel_menu`. Os outros tons são calculados a partir delas, no claro e no escuro. Verde, amarelo e vermelho ficam reservados para situação. As cores da loja não entram aqui.
+O painel tem fundo cinza-claro, cartões brancos e uma cor de destaque. Elas ficam em `config/cms.php`. O destaque é a cor da marca, `$color` no começo do arquivo: pinta também o ícone, o painel da Moves, o site de vendas e os e-mails da Moveshop. Trocar essa linha basta; as fotos do painel no site de vendas, em `container/central/assets/site/painel/`, são imagens e precisam ser refeitas. O fundo é `panel_canvas` e o menu, `panel_menu`. Os outros tons são calculados a partir delas, no claro e no escuro. Verde, amarelo e vermelho ficam reservados para situação. As cores da loja não entram aqui.
 
 ## Atendimento
 

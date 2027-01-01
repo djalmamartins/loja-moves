@@ -106,6 +106,7 @@ foreach (["pedidos" => "orders", "pedidos/planilha.csv" => "ordersFile", "relato
 }
 $route->get("/produtos/lote", "Operations:bulk");
 $route->post("/produtos/lote", "Operations:bulk");
+$route->post("/produtos/texto", "Ai:product");
 $route->get("/pedido/{id}/etiqueta", "Shop:label");
 foreach (["saidas/separacao.pdf" => "pickList", "saidas/romaneio.pdf" => "manifest", "saidas/enderecos.pdf" => "addresses", "saidas/etiquetas" => "carrierLabels", "produtos/etiquetas.pdf" => "productLabels", "produtos/buscar.json" => "lookup"] as $path => $action) {
     $route->get("/{$path}", "Dispatching:{$action}");
@@ -135,6 +136,8 @@ foreach (["clientes" => "customers", "clientes/planilha.csv" => "customersFile",
     $route->get("/{$path}", "Customers:{$action}");
 }
 $route->get("/emails/previa/{type}", "Care:mailPreview");
+$route->get("/metas", "Rewards:screen");
+$route->post("/metas", "Rewards:screen");
 foreach (["regras" => "rules", "atacado" => "wholesale"] as $path => $action) {
     $route->get("/{$path}", "Rules:{$action}");
     $route->post("/{$path}", "Rules:{$action}");

@@ -37,7 +37,7 @@ class Purchases extends Base
         $this->page('order', ['title' => "Pedido {$order->number}", 'index' => false], [
             'reviews' => Reviews::forOrder($order), 'events' => array_filter([Tracking::purchase($order, $items)]),
             'order' => $order, 'items' => $items, 'history' => Orders::events((int)$order->id), 'payment' => $payment,
-            'payments' => $order->status === 'pending' ? Payments::options(PurchaseRules::products($order)) : [], 'cashback' => Money::percent(PurchaseRules::products($order), (string)$order->cashback_percent), 'failed' => ($_GET['pagamento'] ?? '') === 'falhou',
+            'payments' => $order->status === 'pending' ? Payments::options(PurchaseRules::products($order)) : [], 'cashback' => Credits::promised($order, PurchaseRules::products($order)), 'failed' => ($_GET['pagamento'] ?? '') === 'falhou',
             'qrcode' => $order->status === 'pending' && $payment?->status === 'pending' && $payment->pix_code ? self::qrcode($payment->pix_code) : null,
             'canRegister' => $order->customer_email && $order->customer_document && !$this->customer() && !$order->user_id && !Db::value('SELECT 1 FROM users WHERE email=:e OR document=:d', ['e' => $order->customer_email, 'd' => $order->customer_document]),
         ]);
