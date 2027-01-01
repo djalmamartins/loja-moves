@@ -19,8 +19,8 @@ b,strong{font-weight:500}
 @keyframes praia-notice{to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.praia-notice__track{animation:none}}
 
-/* Topo: logo no centro, ícones à direita e menu embaixo. Sobre a foto quando a página abre com ela. */
-.praia-bar{background:var(--paper);transition:background .2s,color .2s}
+/* Topo: logo no centro, ícones à direita e menu embaixo. Com o menu simples, ver .is-over, .is-solid e .is-slim logo abaixo. */
+.praia-bar{background:var(--paper)}
 .site-header .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:44px auto;gap:0 24px;min-height:0;padding:26px 0 5px}
 .site-logo{position:relative;grid-column:2;grid-row:1;align-self:center}
 .site-logo img{display:block;height:44px}
@@ -53,14 +53,23 @@ b,strong{font-weight:500}
     .mega__toggle{padding-top:3px;font-weight:400;text-transform:uppercase}
     .mega__tabs{width:min(1330px,100% - 48px)}
 }
-/* Sem altura própria, o cabeçalho flutua sobre a foto. praia.js marca .is-solid ao rolar ou ao abrir menu e busca. */
-body:not(.is-bare):not(:has(.mega)):has(main>.hero:first-child,main>[data-section]:first-child>.hero:first-child) .site-header{height:0;border:0}
-body:not(.is-bare):not(:has(.mega)):has(main>.hero:first-child,main>[data-section]:first-child>.hero:first-child) .site-header:not(.is-live){position:relative}
-.site-header.is-solid .praia-bar{border-bottom:1px solid var(--line)}
-body:not(.is-bare):not(:has(.mega)):has(main>.hero:first-child,main>[data-section]:first-child>.hero:first-child) .site-header:not(.is-solid) .praia-bar{background:none;color:#fff}
-body:not(.is-bare):not(:has(.mega)):has(main>.hero:first-child,main>[data-section]:first-child>.hero:first-child) .site-header:not(.is-solid) .site-logo img{opacity:0}
-body:not(.is-bare):not(:has(.mega)):has(main>.hero:first-child,main>[data-section]:first-child>.hero:first-child) .site-header:not(.is-solid) .site-logo .site-logo__light{opacity:1}
-body:not(.is-bare):not(:has(.mega)):has(main>.hero:first-child,main>[data-section]:first-child>.hero:first-child) .site-header:not(.is-solid) .site-header__actions b{background:#fff;color:#111}
+/* .is-over: sobre a foto do topo, sem ocupar altura. .is-solid: fundo na cor do rodapé da loja. .is-slim: uma linha só, com o logo à esquerda.
+   praia.js troca os dois últimos ao rolar e faz logo, menu e ícones deslizarem; aqui ficam só as posições. */
+.site-header.is-over,.site-header.is-slim{border:0}
+.site-header.is-over{height:0}
+.site-header.is-over:not(.is-live){position:relative}
+:is(.is-over,.is-slim) .praia-bar{position:relative;isolation:isolate;background:none;color:#fff}
+:is(.is-over,.is-slim) .praia-bar::before{position:absolute;inset:0;z-index:-1;background:var(--footer);opacity:0;transform-origin:50% 0;transition:opacity .45s ease;content:""}
+.is-solid .praia-bar::before{opacity:1}
+:is(.is-over,.is-slim) .site-logo img{opacity:0}
+:is(.is-over,.is-slim) .site-logo .site-logo__light{opacity:1}
+:is(.is-over,.is-slim) .site-header__actions b{background:#fff;color:#111}
+.is-slim .site-logo{grid-column:1}
+.is-slim .site-logo img{height:30px}
+@media(min-width:901px){
+    .site-header.is-slim .wrap{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(64px,auto);gap:0 clamp(24px,3vw,56px);align-items:center;padding:0}
+    .site-header.is-slim .menu{grid-column:2;grid-row:1;justify-content:flex-start;margin:0;gap:0 clamp(14px,1.6vw,30px)}
+}
 
 /* Destaque de ponta a ponta: o texto ocupa um terço da foto, na posição escolhida */
 .hero{color:var(--hero-ink,#fff)}
@@ -186,8 +195,8 @@ a.card>span:last-child{font-size:.9rem;line-height:20px}
 .praia-reels__arrow svg{width:22px;height:22px}
 
 /* Chamada larga com caixa de texto */
-.praia-banners{display:grid;gap:24px;padding-bottom:0}
-.praia-banner{position:relative;display:flex;aspect-ratio:1890/693;align-items:center;justify-content:flex-end;padding:0 7.5%;background:var(--wash)}
+.praia-banners{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;padding-bottom:0}
+.praia-banner{position:relative;display:flex;width:100%;aspect-ratio:1890/693;align-items:center;justify-content:flex-end;padding:0 7.5%;background:var(--wash)}
 .praia-banner>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .praia-banner--dark{justify-content:flex-start}
 .praia-banner>div{position:relative;display:flex;width:45%;min-height:69%;flex-direction:column;justify-content:center;padding:28px 6.45%;background:var(--paper);color:var(--ink);text-align:center}
@@ -367,6 +376,15 @@ legend,.freight>label,.fold summary,.quantity,.field{font-weight:400}
     .site-header:not(:has(.menu)) .wrap{padding-bottom:8px}
     .menu a,.menu__item>.menu__label{padding:10px 0;border-top:1px solid var(--line);border-bottom:0;font-size:1rem}
     .menu .praia-menu__more{display:block}
+    :is(.is-over,.is-slim) .menu a,:is(.is-over,.is-slim) .menu__item>.menu__label{border-color:rgb(255 255 255/.24)}
+    :is(.is-over,.is-slim) .menu__sub{border-color:rgb(255 255 255/.5);background:none;color:inherit}
+    :is(.is-over,.is-slim) .menu__sub a:is(:hover,[aria-current]){background:rgb(255 255 255/.12);color:inherit}
+    .site-header.is-slim .wrap{grid-template-columns:40px minmax(0,1fr) 40px 40px 40px;padding:3px 0}
+    .is-slim .site-logo{grid-column:2;justify-self:start;padding:0 0 0 4px}
+    .is-slim .site-logo img{height:24px;margin:0;object-position:0 50%}
+    .is-slim .site-logo .site-logo__light{inset:0 auto auto 4px;width:calc(100% - 4px)}
+    .site-header.is-slim .icon-button{min-width:40px}
+    .is-slim .site-header__actions a:nth-child(1){grid-column:3;margin:0}
     .menu__item>button{min-height:44px;margin:0}
     .menu__sub a{border:0}
     /* A foto do celular ocupa a tela com o texto em cima; sem ela, entra o meio da foto larga. */

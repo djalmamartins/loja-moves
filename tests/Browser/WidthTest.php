@@ -16,7 +16,7 @@ use Source\Services\Shop\Layouts;
  */
 final class WidthTest extends ShopTestCase
 {
-    private const WIDTHS = [320, 390, 768, 1024, 1366, 1920];
+    private const WIDTHS = [320, 390, 768, 901, 1024, 1366, 1920];
     private const LONG = 'Superextraordinariamentecompridissimo';
 
     /** @var list<resource> */

@@ -5,7 +5,8 @@ const send = async (url, selector, fields) => {
     const form = page.querySelector(selector).closest('form');
     const body = new FormData(form);
     Object.entries(fields).forEach(([name, value]) => body.set(name, value));
-    await fetch(form.getAttribute('action'), { method: 'POST', body, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+    const reply = await fetch(form.getAttribute('action'), { method: 'POST', body, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+    return `${url} respondeu ${reply.status}: ${(await reply.text()).slice(0, 300)}`;
 };
 const offenders = (view, width) => [...view.document.querySelectorAll('body *')].filter((el) => {
     const box = el.getBoundingClientRect();
@@ -36,13 +37,15 @@ const measure = async (url, result) => {
     frame.remove();
 };
 addEventListener('load', async () => {
+    const sent = [];
     const result = { screens: 0, bar: 0, wide: [], lost: [] };
     try {
-        for (const step of PLAN.before) await send(...step);
+        for (const step of PLAN.before) sent.push(await send(...step));
         const queue = [...PLAN.pages];
         await Promise.all([1, 2, 3, 4].map(async () => { while (queue.length) await measure(queue.shift(), result); }));
     } catch (error) {
         result.lost.push(String(error));
     }
+    if (result.lost.length) result.lost.push(...sent);
     await fetch('/largura/resultado', { method: 'POST', body: JSON.stringify(result) });
 });
