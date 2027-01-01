@@ -897,7 +897,7 @@ class Studio extends Controller
     {
         $locations = [
             "posts" => ["cover", "artigos"], "pages" => ["cover", "páginas"], "slides" => ["cover, cover_mobile", "banners"],
-            "categories" => ["cover", "categorias"], "shop_product_images" => ["path", "produtos"], "shop_categories" => ["image", "categorias da loja"],
+            "categories" => ["cover", "categorias"], "shop_product_images" => ["path", "produtos"], "shop_categories" => ["image", "categorias da loja"], "shop_bundle_images" => ["path", "modelos completos"],
             "users" => ["photo", "usuários"],
             "notifications" => ["image", "notificações"], "notifications_categories" => ["cover", "categorias de notificação"],
             "settings" => ["site_photo", "configurações"]

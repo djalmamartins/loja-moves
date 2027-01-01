@@ -13,12 +13,12 @@ $new = strtotime((string)$item->created_at) > strtotime('-30 days');
 $photo = static fn(string $path, string $class = ''): string => '<img class="' . trim($class . (Layouts::upright($path) ? '' : ' is-whole')) . '" src="' . image($path, 900) . '" alt="" loading="lazy">';
 ?>
 <article class="card <?= $item->available ? '' : 'card--out' ?>">
-    <a href="<?= url("/produto/{$item->slug}") ?>">
+    <a href="<?= url($item->href ?? "/produto/{$item->slug}") ?>">
         <span class="card__image"><?php if ($item->image): ?><?= $photo($item->image) ?><?php if ($item->image_hover): ?><?= $photo($item->image_hover, 'card__hover') ?><?php endif; ?><?php endif; ?></span>
         <strong><?= htmlspecialchars($item->name) ?></strong>
         <?php if ($item->reviews) $this->insert('components/partials/stars', ['average' => (float)$item->rating, 'count' => (int)$item->reviews]); ?>
         <span class="price"><?php if ($hidden): ?><small>Entre para ver o preço</small><?php else: ?><?php if ($compare > $price): ?><s><?= Money::format($compare) ?></s> <?php elseif ($item->price_max > $item->price_min): ?><span class="card__from">a partir de</span> <?php endif; ?><?= Money::format($price) ?><?php if ($offer['installments']): ?><small><?= $offer['installments'] ?></small><?php elseif ($offer['pix']): ?><small class="price__pix"><?= $offer['pix'] ?></small><?php endif; ?><?php endif; ?></span>
         <?php if (!$item->available): ?><em class="tag tag--out">Esgotado</em><?php elseif ($compare > $price): ?><em class="tag"><?= max(1, (int)floor(($compare - $price) / $compare * 100)) ?>% menos</em><?php elseif ($new): ?><em class="tag tag--new">Novo</em><?php endif; ?>
     </a>
-    <button class="favorite" type="button" data-favorite="<?= (int)$item->id ?>" aria-pressed="false" aria-label="Favoritar <?= htmlspecialchars($item->name) ?>"><svg><use href="#i-heart"/></svg></button>
+    <?php if (empty($item->set)): ?><button class="favorite" type="button" data-favorite="<?= (int)$item->id ?>" aria-pressed="false" aria-label="Favoritar <?= htmlspecialchars($item->name) ?>"><svg><use href="#i-heart"/></svg></button><?php endif; ?>
 </article>

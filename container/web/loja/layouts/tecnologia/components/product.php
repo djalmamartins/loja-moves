@@ -32,6 +32,7 @@ $trail = $product->categories[0] ?? null;
         </div>
     </form>
     <div class="tech-after">
+        <?php $this->insert('components/partials/whole-invite', ['chosen' => $chosen]) ?>
         <form class="alert-me" action="<?= url('/avise-me') ?>" method="post" data-ajax data-reset data-alert hidden><?= csrf_input() ?><input type="hidden" name="variant_id" value="<?= $chosen->id ?>"><label for="avise">Avise-me quando chegar</label><div><input id="avise" type="email" name="email" autocomplete="email" placeholder="Seu e-mail" value="<?= $e($customer->email ?? '') ?>" required><button class="button button--line">Avisar</button></div><p class="hint">Usamos o e-mail só para este aviso.</p><p class="field-error" data-form-error role="alert"></p></form>
         <form class="freight" <?= $priceHidden ? 'hidden' : '' ?> action="<?= url('/frete') ?>" method="post" data-freight><?= csrf_input() ?><input type="hidden" name="variant_id" value="<?= $chosen->id ?>"><label for="cep">Calcular entrega</label><div><input id="cep" name="zipcode" inputmode="numeric" autocomplete="postal-code" data-mask="cep" placeholder="00000-000" value="<?= $e($zipcode) ?>" required><button class="button button--line">Calcular</button></div><ul class="freight__quotes" aria-live="polite"></ul></form>
     </div>

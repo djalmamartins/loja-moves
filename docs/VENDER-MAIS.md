@@ -7,6 +7,7 @@ Tudo começa desligado, menos as avaliações e o avise-me, que só aparecem qua
 | Desconto no Pix | Pagamentos | Até 50%, sobre os produtos. Só aparece se a loja aceitar Pix |
 | Parcelas sem juros | Pagamentos | Aparece ao lado do preço, com parcela mínima. Só com o Mercado Pago ligado. O juro sai do valor que a loja recebe |
 | Kits e compre junto | Promoções | De 2 a 6 produtos. Página própria em `/kits` e bloco na página de cada produto. Some quando uma peça esgota |
+| Modelo completo | Promoções | Top e calcinha vendidos juntos, com a foto do biquíni inteiro e um tamanho para cada peça. Ver [abaixo](#modelo-completo) |
 | Conjunto que o cliente monta | Promoções | De 2 a 4 partes, cada uma ligada a uma categoria. Ver [abaixo](#conjunto-que-o-cliente-monta) |
 | Desconto progressivo | Promoções | Por quantidade ou valor, na loja toda ou numa categoria. O carrinho diz quanto falta para o próximo desconto |
 | Avaliações | Avaliações | Só quem recebeu o pedido avalia, uma vez por produto. Aparece depois de aprovada. O e-mail pedindo avaliação é opcional |
@@ -17,6 +18,17 @@ Tudo começa desligado, menos as avaliações e o avise-me, que só aparecem qua
 ## Contas
 
 Kit e desconto progressivo não somam: vale o maior. O cupom incide sobre o que sobra e o Pix sobre o que sobra do cupom. O frete não entra em nenhum. O frete grátis olha o total antes do desconto do Pix.
+
+## Modelo completo
+
+É um kit pronto com cara de produto: uma página com as fotos do modelo inteiro, a cor escolhida uma vez e o tamanho escolhido para cada peça. Em **Promoções**, no formulário de kit, marque "Modelo completo, com um tamanho para cada peça".
+
+- Cada peça continua sendo um produto, com estoque, preço e venda separados. O modelo não tem estoque próprio: cor sem estoque em uma das peças aparece riscada, e sem nenhuma cor para vender ele sai da loja.
+- "Igual em todas as peças" é a opção escolhida uma vez só, como a cor. Só aparecem as que existem em todas. Quem quiser misturar cores usa o conjunto que o cliente monta ou as peças separadas.
+- Foto com cor só aparece com ela escolhida. Sem foto do modelo naquela cor, entram as de cada peça.
+- Nenhum tamanho vem marcado, e faltando um a compra para com um aviso.
+- Aparece em Kits, no alto da categoria em que estão todas as peças, na busca pelo nome, na página de cada peça e, na página inicial, numa vitrine com "Modelos completos".
+- O desconto é o do kit e não soma com o de outros conjuntos. O endereço pode abrir numa cor: `/kit/nome-do-modelo?opcao=Preto`.
 
 ## Conjunto que o cliente monta
 

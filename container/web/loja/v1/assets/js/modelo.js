@@ -1,0 +1,76 @@
+/* Modelo completo: uma cor para todas as peças e um tamanho para cada uma. O servidor confere tudo de novo. */
+(() => {
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+    const money = (cents) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const list = (names) => names.length > 1 ? `${names.slice(0, -1).join(", ")} e ${names.at(-1)}` : names[0];
+    const form = $("[data-whole]");
+    if (!form) return;
+    const match = form.dataset.match, labels = JSON.parse(form.dataset.labels), thumbs = $$(".gallery__thumbs button"), shared = $$("input[data-match]", form);
+    const pieces = $$("[data-piece]", form).map((box) => ({ box, label: box.dataset.label, variants: JSON.parse(box.dataset.variants), radios: $$("[data-option]", box), field: $("[data-variant]", box), note: $("[data-piece-note]", box), price: $("[data-piece-price]", box) }));
+    const value = () => shared.find((radio) => radio.checked)?.value;
+    const color = (variant, wanted) => wanted === undefined || !(match in variant.options) || variant.options[match] === wanted;
+    const fits = (variant, options) => Object.entries(options).every(([name, one]) => variant.options[name] === one);
+
+    /* O que está escolhido numa peça: a variação e o que falta. */
+    const read = (piece) => {
+        const wanted = value(), variants = piece.variants.filter((variant) => color(variant, wanted));
+        const options = Object.fromEntries(piece.radios.filter((radio) => radio.checked).map((radio) => [radio.dataset.option, radio.value]));
+        const missing = [...new Set(piece.radios.map((radio) => radio.dataset.option))].filter((name) => !(name in options));
+        const variant = missing.length ? undefined : variants.find((item) => fits(item, options));
+        let problem = "";
+        if (missing.length) problem = `Falta escolher ${list(missing.map((name) => name.toLocaleLowerCase("pt-BR")))}.`;
+        else if (!variant || variant.available < 1) problem = "Esgotado nesta opção. Escolha outra.";
+        return { variants, options, variant, missing, problem };
+    };
+    const say = (piece, text, wrong) => { piece.note.textContent = text; piece.note.classList.toggle("field-error", wrong); };
+
+    const paint = () => {
+        let full = 0;
+        pieces.forEach((piece) => {
+            const { variants, options, variant, missing, problem } = read(piece);
+            piece.radios.forEach((radio) => {
+                const possible = variants.some((item) => item.available > 0 && fits(item, { ...options, [radio.dataset.option]: radio.value }));
+                radio.closest(".choice").classList.toggle("is-out", !possible);
+            });
+            piece.field.value = variant?.id ?? "";
+            const cents = (variant ?? variants.find((item) => item.available > 0) ?? variants[0] ?? piece.variants[0]).cents;
+            piece.price.textContent = money(cents);
+            full += cents;
+            // O que ainda falta escolher só é cobrado na hora de levar.
+            if (missing.length) say(piece, "", false);
+            else if (problem) say(piece, problem, true);
+            else say(piece, variant.available === 1 ? "Última unidade." : variant.available <= 3 ? `Últimas ${variant.available} unidades.` : "", false);
+        });
+        if ($("[data-whole-full]", form)) $("[data-whole-full]", form).textContent = money(full);
+        $("[data-whole-price]", form).textContent = money(full - Math.round(full * Number(form.dataset.percent) / 100));
+        ["pix", "installments"].forEach((name) => {
+            const line = $(`[data-whole-${name}]`, form);
+            line.textContent = labels[full]?.[name] ?? "";
+            line.hidden = !line.textContent;
+        });
+    };
+
+    form.addEventListener("change", (event) => {
+        $("[data-form-error]", form).textContent = "";
+        paint();
+        if (!event.target.matches("input[data-match]")) return;
+        const wanted = value(), some = thumbs.some((button) => button.dataset.value === wanted);
+        thumbs.forEach((button) => { button.hidden = some && Boolean(button.dataset.value) && button.dataset.value !== wanted; });
+        thumbs.find((button) => button.dataset.value === wanted)?.click();
+    });
+
+    /* Na captura, antes do envio comum da loja. */
+    form.addEventListener("submit", (event) => {
+        const wrong = pieces.map((piece) => ({ piece, state: read(piece) })).filter(({ state }) => state.problem);
+        if (!wrong.length) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        wrong.forEach(({ piece, state }) => say(piece, state.problem, true));
+        $("[data-form-error]", form).textContent = wrong.map(({ piece, state }) => `${piece.label}: ${state.problem.charAt(0).toLocaleLowerCase("pt-BR")}${state.problem.slice(1)}`).join(" ");
+        const { piece, state } = wrong[0], radio = piece.radios.find((one) => state.missing.includes(one.dataset.option)) || piece.radios[0];
+        piece.box.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        radio?.focus({ preventScroll: true });
+    }, true);
+    paint();
+})();

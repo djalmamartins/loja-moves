@@ -41,6 +41,8 @@ use Source\Support\Pager;
 class Store extends Base
 {
     private const PER_PAGE = 12;
+    /** Modelos completos no alto de uma categoria; o resto fica em /kits. */
+    public const WHOLES = 6;
 
     public function home(): void
     {
@@ -167,6 +169,8 @@ class Store extends Base
         ], [
             'brand' => !$category && !$offers && $search === '' ? Brands::find($brand) : null,
             'title' => $title, 'category' => $category, 'banner' => $category ? (Banners::shown('category', $category)[0] ?? null) : null, 'products' => $found['items'], 'total' => $found['total'], 'available' => $available, 'options' => $options,
+            // Os modelos completos abrem a categoria ou a busca, antes das peças separadas.
+            'wholes' => $page === 1 && ($category || $search !== '') && !array_diff_key($query, ['q' => 1]) && !Layouts::quotes() ? Bundles::wholes($category ? (int)$category->id : null, $search, self::WHOLES + 1) : [],
             'sort' => $sort, 'search' => $search, 'path' => $path, 'query' => $query, 'pageNumber' => $page, 'pages' => $pages,
         ]);
     }
@@ -184,7 +188,7 @@ class Store extends Base
             'description' => $product->subtitle ?: mb_substr(trim(strip_tags((string)$product->description)), 0, 155),
             'image' => $product->images ? image($product->images[0]->path, 1200, 1200) : null,
         ], ['product' => $product, 'choices' => $choices, 'related' => Suggestions::for([(int)$product->id]), 'offerEnds' => Campaigns::endsAt((int)$product->id), 'zipcode' => Cart::current()->zipcode(),
-            'kits' => Layouts::quotes() ? [] : Bundles::available((int)$product->id, 3), 'rules' => Promotions::rules((int)$product->id), 'limits' => PurchaseRules::label($product), 'cashback' => Wholesale::hidden() ? 0.0 : Credits::percent(), 'maxQuantity' => Cart::limit(), 'reviews' => Reviews::of((int)$product->id),
+            'kits' => Layouts::quotes() ? [] : Bundles::available((int)$product->id, 3, false), 'wholes' => Layouts::quotes() ? [] : Bundles::available((int)$product->id, 12, true), 'rules' => Promotions::rules((int)$product->id), 'limits' => PurchaseRules::label($product), 'cashback' => Wholesale::hidden() ? 0.0 : Credits::percent(), 'maxQuantity' => Cart::limit(), 'reviews' => Reviews::of((int)$product->id),
             'events' => Wholesale::hidden() ? [] : [Tracking::event('view_item', Money::cents($product->variants[0]->price), [Tracking::item($product->variants[0]->sku, $product->name, Money::cents($product->variants[0]->price))])]]);
     }
 
@@ -238,7 +242,7 @@ class Store extends Base
         $this->page('kits', ['title' => 'Kits e conjuntos', 'description' => 'Peças que combinam, com desconto quando você leva juntas.'], ['kits' => Layouts::quotes() ? [] : Bundles::available()]);
     }
 
-    /** Com ?peca, a página abre com o produto marcado, ou com um de cada parte (?peca=12,13). Com ?trocar, com as peças do carrinho que vão ser trocadas. */
+    /** Com ?peca, a página abre com o produto marcado, ou com um de cada parte (?peca=12,13). Com ?trocar, com as peças do carrinho que vão ser trocadas. Num modelo completo, ?opcao=Lilás abre na cor. */
     public function kit(array $data): void
     {
         $ids = static fn(mixed $list): array => is_string($list) ? array_slice(array_values(array_filter(array_map('intval', explode(',', $list)))), 0, 6) : [];
@@ -250,8 +254,9 @@ class Store extends Base
             $this->error(['errcode' => '404']);
             return;
         }
-        $image = $kit->image ?: ($kit->slots ? $kit->slots[0]->products[0]->image : ($kit->products[0]->images[0]->path ?? null));
-        $this->page('kit', ['title' => $kit->name, 'description' => $kit->description ?: CONF_SITE_DESC, 'image' => $image ? image($image, 1200, 1200) : null], ['kit' => $kit, 'swap' => $swap, 'chosen' => Bundles::chosen($kit, $products, $swap)]);
+        $image = $kit->whole ? $kit->photos[0]['path'] ?? null : $kit->image;
+        $image ??= ($kit->slots ? $kit->slots[0]->products[0]->image : ($kit->products[0]->images[0]->path ?? null));
+        $this->page('kit', ['title' => $kit->name, 'description' => $kit->description ?: CONF_SITE_DESC, 'image' => $image ? image($image, 1200, 1200) : null], ['kit' => $kit, 'swap' => $swap, 'value' => is_string($_GET['opcao'] ?? null) ? $_GET['opcao'] : '', 'chosen' => Bundles::chosen($kit, $products, $swap)]);
     }
 
     public function alert(?array $data): void

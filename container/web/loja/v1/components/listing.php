@@ -1,4 +1,6 @@
 <?php
+use Source\Controllers\Web\Store as Page;
+use Source\Services\Shop\Bundles;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Store;
@@ -27,8 +29,9 @@ $filtered = (bool)array_diff_key($query, ['marca' => 1]);
             <label class="check"><input type="checkbox" name="estoque" value="1" <?= !empty($query['estoque']) ? 'checked' : '' ?>>Só com estoque</label><button class="button button--line">Aplicar</button></form>
         <?php if ($query): ?><a class="filters__clear" href="<?= url($path) ?>">Limpar filtros</a><?php endif; ?>
     </details>
-    <section aria-label="Produtos"><p class="listing__count"><?= $total . ' ' . (Layouts::sale() === 'cart' ? 'produto' : 'serviço') . ($total === 1 ? '' : 's') ?></p>
-        <?php if (!$products): ?><div class="empty"><h2>Nada por aqui com esses filtros</h2><p>Tente outra busca ou veja tudo o que temos.</p><a class="button" href="<?= url('/loja') ?>">Ver <?= Layouts::sale() === 'cart' ? 'todos os produtos' : 'todos os serviços' ?></a></div><?php endif; ?>
+    <section aria-label="Produtos"><?php if ($wholes): ?><div class="listing__wholes"><header><div><h2>Modelos completos</h2><p class="hint">Escolha o tamanho de cada peça e leve o conjunto.</p></div><?php if (count($wholes) > Page::WHOLES): ?><a href="<?= url('/kits') ?>">Ver todos</a><?php endif; ?></header><div class="grid grid--three"><?php foreach (array_slice($wholes, 0, Page::WHOLES) as $kit) $this->insert('components/partials/card', ['item' => Bundles::card($kit)]); ?></div></div><?php if ($products): ?><h2>Peças separadas</h2><?php endif; ?><?php endif; ?>
+        <?php if ($products || !$wholes): ?><p class="listing__count"><?= $total . ' ' . (Layouts::sale() === 'cart' ? 'produto' : 'serviço') . ($total === 1 ? '' : 's') ?></p><?php endif; ?>
+        <?php if (!$products && !$wholes): ?><div class="empty"><h2>Nada por aqui com esses filtros</h2><p>Tente outra busca ou veja tudo o que temos.</p><a class="button" href="<?= url('/loja') ?>">Ver <?= Layouts::sale() === 'cart' ? 'todos os produtos' : 'todos os serviços' ?></a></div><?php endif; ?>
         <div class="grid grid--three"><?php foreach ($products as $item) $this->insert('components/partials/card', ['item' => $item]); ?></div>
         <?php if ($pages > 1): ?><nav class="pages" aria-label="Páginas"><?php for ($i = 1; $i <= $pages; $i++): ?><a href="<?= $e($link(['p' => $i > 1 ? $i : null])) ?>" <?= $i === $pageNumber ? 'aria-current="page"' : '' ?>><?= $i ?></a><?php endfor; ?></nav><?php endif; ?></section>
 </div>

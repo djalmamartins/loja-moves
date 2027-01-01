@@ -266,7 +266,7 @@ class Shop extends Studio
             $image = Db::one('SELECT * FROM shop_product_images WHERE id=:i AND product_id=:p', ['i' => $imageId, 'p' => $productId]);
             if ($image) {
                 Db::run('DELETE FROM shop_product_images WHERE id=:i', ['i' => $imageId]);
-                if (!Db::value('SELECT 1 FROM shop_order_items WHERE image=:x UNION SELECT 1 FROM shop_product_images WHERE path=:x LIMIT 1', ['x' => $image->path])) {
+                if (!Db::value('SELECT 1 FROM shop_order_items WHERE image=:x UNION SELECT 1 FROM shop_product_images WHERE path=:x UNION SELECT 1 FROM shop_bundle_images WHERE path=:x LIMIT 1', ['x' => $image->path])) {
                     (new Upload())->remove(dirname(__DIR__, 3) . '/' . CONF_UPLOAD_DIR . '/' . $image->path);
                 }
             }

@@ -248,4 +248,91 @@ final class SetsTest extends ShopTestCase
         $photos = Bundles::find('conjunto-verao', true)->slots[0]->products[0]->photos;
         self::assertSame([60, 'images/cor-60.webp'], [count($photos), $photos['Cor 60']]);
     }
+
+    /** @return array{0:int,1:array<string,array<string,int>>} modelo completo e as variações: peça => "Cor Tamanho" => variação */
+    private function whole(array $colors = ['Azul', 'Preto'], array $bottomColors = ['Azul', 'Verde'], int $stock = 5): array
+    {
+        $id = Db::insert('shop_bundles', ['name' => 'Biquíni Clássico', 'slug' => Catalog::uniqueSlug('shop_bundles', 'Biquíni Clássico'), 'percent' => '10', 'whole' => 1, 'match_option' => 'Cor']);
+        $variants = [];
+        foreach ([['top', $this->tops, $colors, '100.00'], ['calcinha', $this->bottoms, $bottomColors, '80.00']] as $n => [$piece, $category, $own, $price]) {
+            $product = Db::insert('shop_products', ['name' => ucfirst($piece) . ' clássico', 'slug' => Catalog::uniqueSlug('shop_products', $piece), 'status' => 'active']);
+            Db::insert('shop_product_categories', ['product_id' => $product, 'category_id' => $category]);
+            foreach ($own as $color) {
+                foreach (['P', 'M'] as $size) {
+                    $variants[$piece]["{$color} {$size}"] = Db::insert('shop_variants', ['product_id' => $product, 'sku' => "W{$product}-{$color}-{$size}", 'options_json' => json_encode(['Cor' => $color, 'Tamanho' => $size]), 'price' => $price, 'stock' => $stock]);
+                }
+            }
+            Db::run('INSERT INTO shop_bundle_items (bundle_id, product_id, position, label) VALUES (:b, :p, :n, :l)', ['b' => $id, 'p' => $product, 'n' => $n, 'l' => $n ? 'Parte de baixo' : 'Parte de cima']);
+        }
+        return [$id, $variants];
+    }
+
+    private function choice(int ...$variants): array
+    {
+        return array_combine(array_map($this->productOf(...), $variants), $variants);
+    }
+
+    public function testModeloCompletoLevaUmTamanhoDeCadaPecaNaMesmaCor(): void
+    {
+        [$id, $v] = $this->whole();
+        $this->set('10', null, 'Monte o seu');
+        $kit = Bundles::wholes(null, 'clássico')[0];
+        self::assertSame(['Azul'], $kit->values);
+        self::assertSame(18000, $kit->full);
+        self::assertSame(16200, $kit->price);
+        $cart = Cart::current();
+        $this->refuses('Falta escolher cor e tamanho de Calcinha clássico.', fn() => Bundles::addToCart($id, $this->choice($v['top']['Azul P']), $cart));
+        $this->refuses('Em Biquíni Clássico, todas as peças são iguais em cor. Para misturar, escolha cada peça separada.', fn() => Bundles::addToCart($id, $this->choice($v['top']['Azul P'], $v['calcinha']['Verde M']), $cart));
+        self::assertSame(0, $cart->count());
+        Bundles::addToCart($id, $this->choice($v['top']['Azul P'], $v['calcinha']['Azul M']), $cart);
+        $summary = $cart->summary();
+        self::assertSame(1800, $summary->promo->discount);
+        // O nome é o do modelo, e o desconto do "Monte o seu" não entra por cima.
+        self::assertSame(['Biquíni Clássico'], array_column($summary->promo->sets, 'name'));
+    }
+
+    public function testModeloCompletoNaoJuntaCoresDiferentesNoCarrinho(): void
+    {
+        [, $v] = $this->whole();
+        $cart = Cart::current();
+        $cart->add($v['top']['Preto P'], 1);
+        $cart->add($v['calcinha']['Azul M'], 1);
+        self::assertSame(0, $cart->summary()->promo->discount);
+        $cart->add($v['top']['Azul M'], 1);
+        self::assertSame(1800, $cart->summary()->promo->discount);
+    }
+
+    public function testCorSemEstoqueNumaPecaApareceEsgotadaEOModeloSaiQuandoNaoSobraNenhuma(): void
+    {
+        [, $v] = $this->whole(['Azul', 'Preto'], ['Azul', 'Preto']);
+        $out = fn(string $color) => Db::run('UPDATE shop_variants SET stock=0 WHERE id IN (:a, :b)', ['a' => $v['calcinha']["{$color} P"], 'b' => $v['calcinha']["{$color} M"]]);
+        $out('Azul');
+        $kit = Bundles::available(null, 9, true)[0];
+        self::assertSame(['Azul'], $kit->sold);
+        self::assertSame('Preto', $kit->open);
+        $out('Preto');
+        self::assertSame([], Bundles::available(null, 9, true));
+        self::assertFalse(Bundles::any());
+    }
+
+    public function testModeloCompletoApareceNaCategoriaQueTemTodasAsPecas(): void
+    {
+        [$id] = $this->whole();
+        $parent = $this->category('Biquínis');
+        self::assertSame([], Bundles::wholes($parent));
+        Db::run('UPDATE shop_categories SET parent_id=:p WHERE id IN (:a, :b)', ['p' => $parent, 'a' => $this->tops, 'b' => $this->bottoms]);
+        self::assertSame([$id], array_map(static fn(object $k): int => (int)$k->id, Bundles::wholes($parent)));
+        self::assertSame([], Bundles::wholes($this->tops));
+    }
+
+    public function testFotoDoModeloAcompanhaACorEFaltandoUsaADasPecas(): void
+    {
+        [$id, $v] = $this->whole(['Azul', 'Preto'], ['Azul', 'Preto']);
+        Db::insert('shop_bundle_images', ['bundle_id' => $id, 'path' => 'inteiro-preto.webp', 'option_value' => 'Preto']);
+        Db::insert('shop_product_images', ['product_id' => $this->productOf($v['top']['Azul P']), 'path' => 'top-azul.webp', 'option_value' => 'Azul']);
+        $kit = Bundles::available(null, 9, true)[0];
+        self::assertSame([['path' => 'inteiro-preto.webp', 'value' => 'Preto'], ['path' => 'top-azul.webp', 'value' => 'Azul']], $kit->photos);
+        $card = Bundles::card($kit);
+        self::assertSame(['inteiro-preto.webp', 'top-azul.webp', "/kit/{$kit->slug}"], [$card->image, $card->image_hover, $card->href]);
+    }
 }

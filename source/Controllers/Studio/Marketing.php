@@ -43,10 +43,12 @@ class Marketing extends Shop
         $kits = Db::all('SELECT * FROM shop_bundles ORDER BY active DESC, id DESC');
         foreach ($kits as $kit) {
             $kit->products = Db::all(
-                "SELECT p.id, p.name, p.status, (SELECT COALESCE(SUM(GREATEST(CAST(v.stock AS SIGNED)-v.reserved,0)),0) FROM shop_variants v WHERE v.product_id=p.id AND v.active=1) available
+                "SELECT p.id, p.name, p.status, i.label, (SELECT COALESCE(SUM(GREATEST(CAST(v.stock AS SIGNED)-v.reserved,0)),0) FROM shop_variants v WHERE v.product_id=p.id AND v.active=1) available
                  FROM shop_bundle_items i JOIN shop_products p ON p.id=i.product_id WHERE i.bundle_id=:b ORDER BY i.position",
                 ['b' => $kit->id]
             );
+            $kit->images = $kit->whole ? Db::all('SELECT * FROM shop_bundle_images WHERE bundle_id=:b ORDER BY position, id', ['b' => $kit->id]) : [];
+            $kit->out = $kit->active && $kit->whole && !Bundles::find($kit->slug);
             $kit->slots = Bundles::slots((int)$kit->id);
             foreach ($kit->slots as $slot) {
                 $slot->empty = !Bundles::choices($slot->categories);
@@ -54,7 +56,7 @@ class Marketing extends Shop
         }
         echo $this->view->render('components/loja/promotions', $this->viewData('Promoções', 'loja-promocoes', $user, [
             'kits' => $kits, 'editing' => array_values(array_filter($kits, static fn(object $k): bool => (int)$k->id === (int)($_GET['editar'] ?? 0)))[0] ?? null,
-            'products' => Db::all("SELECT id, name FROM shop_products WHERE status='active' ORDER BY name"), 'categories' => Catalog::categories(),
+            'products' => Db::all("SELECT id, name FROM shop_products WHERE status='active' ORDER BY name"), 'categories' => Catalog::categories(), 'optionNames' => array_map('strval', array_keys(Catalog::optionValues())),
             'tiers' => Db::all('SELECT t.*, c.name category FROM shop_discount_tiers t LEFT JOIN shop_categories c ON c.id=t.category_id ORDER BY t.active DESC, t.kind, t.minimum'),
         ]));
     }
@@ -172,19 +174,23 @@ class Marketing extends Shop
         }
         $percent = $this->percent($data['percent'] ?? null, true);
         $slots = ($data['kind'] ?? '') === 'choose' ? $this->slots($data) : [];
-        $products = $slots ? [] : array_slice(array_values(array_unique(array_filter(array_map('intval', (array)($data['products'] ?? []))))), 0, self::KIT_LIMIT);
+        $whole = ($data['kind'] ?? '') === 'whole';
+        $labels = $whole ? $this->pieces($data) : [];
+        $products = $slots ? [] : ($whole ? array_keys($labels) : array_slice(array_values(array_unique(array_filter(array_map('intval', (array)($data['products'] ?? []))))), 0, self::KIT_LIMIT));
         if (!$slots && count($products) < 2) {
             throw new ShopException('Escolha pelo menos dois produtos diferentes.');
         }
         if ($products && (int)Db::value("SELECT COUNT(*) FROM shop_products WHERE status='active' AND id IN (" . implode(',', $products) . ')') !== count($products)) {
             throw new ShopException('Um dos produtos não está à venda.');
         }
-        $row = ['name' => $name, 'percent' => $percent, 'description' => $this->text($data, 'description', 500) ?: null];
+        $row = ['name' => $name, 'percent' => $percent, 'description' => $this->text($data, 'description', 500) ?: null, 'whole' => (int)$whole, 'match_option' => $whole ? $this->text($data, 'match_option', 60) ?: null : null];
         $image = $this->uploadedImage('image', 'kit', null, 1600);
         if ($image || !empty($data['remove_image'])) {
             $row['image'] = $image;
         }
-        $id = Db::transaction(static function () use ($id, $row, $name, $products, $slots): int {
+        // Antes de gravar, para uma foto inválida não deixar o modelo pela metade.
+        $photos = $whole ? $this->wholePhotos() : [];
+        $id = Db::transaction(static function () use ($id, $row, $name, $products, $slots, $labels): int {
             if ($id && Db::value('SELECT 1 FROM shop_bundles WHERE id=:id', ['id' => $id])) {
                 Db::update('shop_bundles', $id, $row);
                 Db::run('DELETE FROM shop_bundle_items WHERE bundle_id=:id', ['id' => $id]);
@@ -193,14 +199,60 @@ class Marketing extends Shop
                 $id = Db::insert('shop_bundles', $row + ['slug' => Catalog::uniqueSlug('shop_bundles', $name)]);
             }
             foreach ($products as $position => $product) {
-                Db::run('INSERT INTO shop_bundle_items (bundle_id, product_id, position) VALUES (:b, :p, :n)', ['b' => $id, 'p' => $product, 'n' => $position]);
+                Db::run('INSERT INTO shop_bundle_items (bundle_id, product_id, position, label) VALUES (:b, :p, :n, :l)', ['b' => $id, 'p' => $product, 'n' => $position, 'l' => ($labels[$product] ?? '') ?: null]);
             }
             foreach ($slots as $position => $slot) {
                 Db::insert('shop_bundle_slots', $slot + ['bundle_id' => $id, 'position' => $position]);
             }
             return $id;
         });
+        if ($whole) {
+            $this->storeWholePhotos($id, $data, $photos);
+        }
         Audit::record('update', 'shop_bundles', $id, [], $row + ['products' => $products, 'slots' => $slots]);
+    }
+
+    /** @return array<int,string> produto => nome da peça no modelo completo ("Parte de cima"), na ordem do formulário */
+    private function pieces(array $data): array
+    {
+        $pieces = [];
+        foreach (array_slice(array_filter((array)($data['pieces'] ?? []), 'is_array'), 0, self::SLOT_LIMIT) as $row) {
+            $product = is_scalar($row['product'] ?? null) ? (int)$row['product'] : 0;
+            $label = $this->text($row, 'label', 60);
+            if (!$product && $label !== '') {
+                throw new ShopException("Escolha o produto de {$label}.");
+            }
+            if ($product) {
+                $pieces[$product] = $label;
+            }
+        }
+        return $pieces;
+    }
+
+    /** @return list<string> fotos enviadas agora */
+    private function wholePhotos(): array
+    {
+        $paths = [];
+        foreach (array_keys((array)($_FILES['photos']['name'] ?? [])) as $i) {
+            if ($path = $this->uploadedImage('photos', 'modelo', $i, 1600)) {
+                $paths[] = $path;
+            }
+        }
+        return $paths;
+    }
+
+    private function storeWholePhotos(int $id, array $data, array $new): void
+    {
+        foreach (array_map('intval', (array)($data['remove_photos'] ?? [])) as $photo) {
+            Db::run('DELETE FROM shop_bundle_images WHERE id=:i AND bundle_id=:b', ['i' => $photo, 'b' => $id]);
+        }
+        foreach ((array)($data['photo_position'] ?? []) as $photo => $position) {
+            Db::run('UPDATE shop_bundle_images SET position=:o, option_value=:v WHERE id=:i AND bundle_id=:b', ['o' => (int)$position, 'v' => $this->text((array)($data['photo_option'] ?? []), (string)$photo, 120) ?: null, 'i' => (int)$photo, 'b' => $id]);
+        }
+        $next = (int)Db::value('SELECT COALESCE(MAX(position),0) FROM shop_bundle_images WHERE bundle_id=:b', ['b' => $id]);
+        foreach ($new as $path) {
+            Db::insert('shop_bundle_images', ['bundle_id' => $id, 'path' => $path, 'option_value' => $this->text($data, 'photos_option', 120) ?: null, 'position' => ++$next]);
+        }
     }
 
     /** @return list<array{label:string,category_id:int}> partes do conjunto; sem nome, vale o da categoria */

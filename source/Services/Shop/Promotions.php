@@ -27,14 +27,22 @@ final class Promotions
      * Cada unidade entra em um kit só. Os kits de maior porcentagem são montados primeiro, com as peças mais caras.
      *
      * Quando uma peça serve em mais de uma parte, começar pelas mais caras pode fechar menos conjuntos do que dava.
-     * Por isso há uma segunda conta, que guarda essas peças para o fim, e o cliente fica com a melhor das duas.
+     * Por isso há outra conta, que guarda essas peças para o fim, e o cliente fica com a melhor.
      */
     private static function kits(array $items): array
     {
         $bundles = $items ? self::bundles() : [];
-        $byPrice = self::assemble($items, $bundles, false);
-        $byFit = self::assemble($items, $bundles, true);
-        return $byFit['discount'] > $byPrice['discount'] ? $byFit : $byPrice;
+        // Entre contas iguais fica a primeira, em que o par de um modelo completo aparece com o nome do modelo.
+        $named = $bundles;
+        uasort($named, static fn(object $a, object $b): int => [(float)$b->percent, $b->whole] <=> [(float)$a->percent, $a->whole]);
+        $best = null;
+        foreach ($named === $bundles ? [$bundles] : [$named, $bundles] as $order) {
+            foreach ([false, true] as $scarceFirst) {
+                $sets = self::assemble($items, $order, $scarceFirst);
+                $best = !$best || $sets['discount'] > $best['discount'] ? $sets : $best;
+            }
+        }
+        return $best;
     }
 
     private static function assemble(array $items, array $bundles, bool $scarceFirst): array
@@ -50,7 +58,7 @@ final class Promotions
         foreach ($bundles as $bundle) {
             $fits = static fn(object $unit): int => $scarceFirst ? count(array_filter($bundle->parts, static fn(array $products): bool => isset($products[(int)$unit->product_id]))) : 0;
             uasort($units, static fn(object $a, object $b): int => [$fits($a), $b->unit] <=> [$fits($b), $a->unit]);
-            while ($picked = self::pick($units, $bundle->parts)) {
+            while ($picked = self::match($units, $bundle)) {
                 $pieces = array_map(static fn(int $key): object => $units[$key], $picked);
                 $units = array_diff_key($units, array_flip($picked));
                 if ($cut = Money::percent(array_sum(array_column($pieces, 'unit')), $bundle->percent)) {
@@ -69,8 +77,8 @@ final class Promotions
     private static function bundles(): array
     {
         $bundles = [];
-        foreach (Db::all('SELECT b.id, b.name, b.slug, b.percent, i.product_id FROM shop_bundles b LEFT JOIN shop_bundle_items i ON i.bundle_id=b.id WHERE b.active=1 ORDER BY b.percent DESC, b.id, i.position, i.product_id') as $row) {
-            $bundles[(int)$row->id] ??= (object)['id' => (int)$row->id, 'name' => $row->name, 'slug' => $row->slug, 'percent' => $row->percent, 'parts' => []];
+        foreach (Db::all('SELECT b.id, b.name, b.slug, b.percent, b.whole, b.match_option, i.product_id FROM shop_bundles b LEFT JOIN shop_bundle_items i ON i.bundle_id=b.id WHERE b.active=1 ORDER BY b.percent DESC, b.id, i.position, i.product_id') as $row) {
+            $bundles[(int)$row->id] ??= (object)['id' => (int)$row->id, 'name' => $row->name, 'slug' => $row->slug, 'percent' => $row->percent, 'whole' => (int)$row->whole, 'match' => $row->whole ? (string)$row->match_option : '', 'parts' => []];
             if ($row->product_id) {
                 $bundles[(int)$row->id]->parts[] = [(int)$row->product_id => true];
             }
@@ -81,6 +89,21 @@ final class Promotions
             $bundles[(int)$slot->bundle_id]->parts[] = $slot->category_id ? $members[(int)$slot->category_id] ??= self::members((int)$slot->category_id) : [];
         }
         return array_filter($bundles, static fn(object $b): bool => count($b->parts) > 1);
+    }
+
+    /** No modelo completo, as peças formam o conjunto quando são da mesma cor, ou da opção em comum que a loja escolheu. */
+    private static function match(array $units, object $bundle): array
+    {
+        if ($bundle->match === '') {
+            return self::pick($units, $bundle->parts);
+        }
+        $values = array_map(static fn(object $u): string => (string)((json_decode((string)$u->options_json, true) ?: [])[$bundle->match] ?? ''), $units);
+        foreach (array_unique($values) as $value) {
+            if ($picked = self::pick(array_filter($units, static fn(int $key): bool => $values[$key] === $value || $values[$key] === '', ARRAY_FILTER_USE_KEY), $bundle->parts)) {
+                return $picked;
+            }
+        }
+        return [];
     }
 
     /**

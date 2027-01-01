@@ -33,7 +33,7 @@ final class HomePage
     /** Só um dos dois abre cada página: os banners da loja são da inicial; a capa, de uma landing page. */
     private const ONLY = ['hero' => false, 'cover' => true];
     public const LIMIT = 20;
-    public const SOURCES = ['featured' => 'Em destaque', 'latest' => 'Mais novos, sem repetir os em destaque', 'offers' => 'Em oferta', 'sold' => 'Mais vendidos'];
+    public const SOURCES = ['featured' => 'Em destaque', 'latest' => 'Mais novos, sem repetir os em destaque', 'offers' => 'Em oferta', 'sold' => 'Mais vendidos', 'sets' => 'Modelos completos'];
     public const VIDEOS = 10;
     /** Quantas notícias cabem na seção. */
     public const NEWS = [3, 4, 6, 8];
@@ -344,6 +344,7 @@ final class HomePage
                 $source === 'latest' => Catalog::listing($featured ? ['featured' => false] : [], 'novidades', $count)['items'],
                 $source === 'offers' => Catalog::listing(['offers' => true], 'novidades', $count)['items'],
                 $source === 'sold' => Catalog::bestsellers($count),
+                $source === 'sets' => Layouts::quotes() ? [] : array_map(Bundles::card(...), Bundles::available(null, $count, true)),
                 default => Catalog::listing(['category' => (int)substr($source, 9)], 'novidades', $count)['items'],
             };
         };
@@ -372,8 +373,8 @@ final class HomePage
                     $section['items'] = array_slice([...array_filter($section['items'], static fn(object $p): bool => !isset($seen[$p->id])), ...array_filter($section['items'], static fn(object $p): bool => isset($seen[$p->id]))], 0, $section['count']);
                     // Só conta como visto o que cabe na tela sem passar a fileira.
                     $seen += Layouts::varied() ? array_fill_keys(array_column(array_slice($section['items'], 0, 4), 'id'), true) : [];
-                    $section['more'] = $category ? "/categoria/{$category->slug}" : ($section['source'] === 'offers' ? '/ofertas' : '/loja');
-                    $section['title'] = $section['title'] !== '' ? $section['title'] : ($category->name ?? ['featured' => 'Destaques', 'offers' => 'Ofertas', 'sold' => 'Mais vendidos'][$section['source']] ?? 'Novidades');
+                    $section['more'] = $category ? "/categoria/{$category->slug}" : (['offers' => '/ofertas', 'sets' => '/kits'][$section['source']] ?? '/loja');
+                    $section['title'] = $section['title'] !== '' ? $section['title'] : ($category->name ?? ['featured' => 'Destaques', 'offers' => 'Ofertas', 'sold' => 'Mais vendidos', 'sets' => 'Modelos completos'][$section['source']] ?? 'Novidades');
                     break;
                 case 'tiles':
                     $chosen = $section['categories']

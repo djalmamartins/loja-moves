@@ -89,7 +89,8 @@
 .loja-scope .for-category,.loja-scope .for-products{display:none}
 .loja-scope:has([name=scope] [value=category]:checked) .for-category{display:grid}
 .loja-scope:has([name=scope] [value=products]:checked) .for-products{display:block}
-.loja-kind:has([name=kind][value=choose]:checked) .for-fixed,.loja-kind:has([name=kind][value=fixed]:checked) .for-choose{display:none}
+.loja-kind:not(:has([name=kind][value=fixed]:checked)) .for-fixed,.loja-kind:not(:has([name=kind][value=choose]:checked)) .for-choose,.loja-kind:not(:has([name=kind][value=whole]:checked)) .for-whole,.loja-kind:has([name=kind][value=whole]:checked) .for-cover{display:none}
+.loja-images .loja-images__option{min-width:0;padding:4px 6px}
 .loja-set{margin-top:12px;padding:10px 12px;border:1px solid var(--studio-border);border-radius:8px;color:var(--studio-text);font-size:.84rem}
 .loja-set strong{color:var(--studio-ink)}
 .loja-set ul{margin:4px 0 0;padding:0;list-style:none}

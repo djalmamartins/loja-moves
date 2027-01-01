@@ -1,5 +1,5 @@
 <article class="card part <?= $item->available ? '' : 'card--out' ?>">
-    <a href="<?= url("/produto/{$item->slug}") ?>">
+    <a href="<?= url($item->href ?? "/produto/{$item->slug}") ?>">
         <span class="card__image"><?php if ($item->image): ?><img src="<?= image($item->image, 500, 500) ?>" alt="" width="500" height="500" loading="lazy"><?php endif; ?></span>
         <span class="part__text"><strong><?= htmlspecialchars($item->name) ?></strong>
             <?php if ($item->subtitle): ?><span class="card__subtitle"><?= htmlspecialchars($item->subtitle) ?></span><?php endif; ?>
