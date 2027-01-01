@@ -69,6 +69,9 @@ final class Customers
             foreach (['shop_carts WHERE email=:e', 'shop_stock_alerts WHERE email=:e', 'mail_queue WHERE recipient_email=:e'] as $rest) {
                 Db::run("DELETE FROM {$rest}", ['e' => $user->email]);
             }
+            // O vale-presente é dinheiro de quem tem o código: sai da conta e continua valendo. O recado e o e-mail de terceiros saem.
+            Db::run("UPDATE shop_credits SET user_id=NULL WHERE user_id=:u AND source='presente'", ['u' => $user->id]);
+            Db::run('UPDATE shop_vouchers v JOIN shop_orders o ON o.id=v.order_id SET v.message=NULL, v.to_email=NULL WHERE o.user_id=:u', ['u' => $user->id]);
             Db::run('DELETE FROM users WHERE id=:id', ['id' => $user->id]);
         });
     }

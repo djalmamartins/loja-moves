@@ -143,6 +143,36 @@ final class Cart
         $this->row->use_credit = $use ? 1 : 0;
     }
 
+    /** @return string número do fim do código, para a mensagem */
+    public function addVoucher(string $code): string
+    {
+        $userId = (int)(Auth::user()->id ?? 0) ?: null;
+        $voucher = Vouchers::redeem($code, $userId);
+        $this->persist();
+        if (count($this->vouchers()) >= Vouchers::PER_CART) {
+            throw new ShopException('Cada compra leva até ' . Vouchers::PER_CART . ' vales.');
+        }
+        Db::run('INSERT IGNORE INTO shop_cart_vouchers (cart_id, credit_id) VALUES (:c, :v)', ['c' => $this->id(), 'v' => $voucher->credit_id]);
+        return $voucher->code_end;
+    }
+
+    public function removeVoucher(int $creditId): void
+    {
+        Db::run('DELETE FROM shop_cart_vouchers WHERE cart_id=:c AND credit_id=:v', ['c' => $this->id() ?? 0, 'v' => $creditId]);
+    }
+
+    /** @return list<object{id:int,end:string,left:int,why:?string}> vales digitados; "why" diz por que um deles não vale mais */
+    private function vouchers(): array
+    {
+        $list = [];
+        $userId = (int)(Auth::user()->id ?? 0) ?: null;
+        foreach ($this->row ? Db::all('SELECT v.id FROM shop_cart_vouchers k JOIN shop_vouchers v ON v.credit_id=k.credit_id WHERE k.cart_id=:c ORDER BY v.id', ['c' => $this->id()]) : [] as $row) {
+            $voucher = Vouchers::find((int)$row->id);
+            $list[] = (object)['id' => (int)$voucher->credit_id, 'end' => $voucher->code_end, 'left' => Vouchers::left($voucher), 'why' => Vouchers::refusal($voucher, $userId)];
+        }
+        return $list;
+    }
+
     public function email(): ?string
     {
         return $this->row->email ?? null;
@@ -266,8 +296,25 @@ final class Cart
         }
         $goals = Goals::sort([...($freeByCoupon ? [] : Freight::goals($reached)), ...($wholesale ? [] : Promotions::goals($open, $promo)), ...$gifts['goals']]);
         $blocks = PurchaseRules::blocks($items, $total);
-        $balance = $items ? Credits::balance((int)(Auth::user()->id ?? 0)) : 0;
-        $credit = empty($this->row->use_credit) ? 0 : min($balance, $total);
+        $vouchers = [];
+        foreach ($items ? $this->vouchers() : [] as $typed) {
+            if ($typed->why === null) {
+                $vouchers[] = $typed;
+                continue;
+            }
+            $this->removeVoucher($typed->id);
+            $notice ??= "Vale final {$typed->end}: {$typed->why}";
+        }
+        $userId = (int)(Auth::user()->id ?? 0);
+        $typed = array_column($vouchers, 'id');
+        $mine = $items ? Credits::vouchers($userId, $typed) : 0;
+        $cashback = $items ? Credits::balance($userId) - Credits::vouchers($userId) : 0;
+        $uses = !empty($this->row->use_credit);
+        // O cashback é desconto e só paga produtos. O vale é dinheiro: paga o que falta deles e, com o que sobra, a entrega.
+        $byCashback = $uses ? min($cashback, $total) : 0;
+        $funds = array_sum(array_column($vouchers, 'left')) + ($uses ? $mine : 0);
+        $byVoucher = min($funds, $total - $byCashback);
+        $credit = $byCashback + $byVoucher;
         $total -= $credit;
         return (object)[
             'items' => $items,
@@ -281,8 +328,12 @@ final class Cart
             'coupon_discount' => $byCoupon,
             'promo' => (object)$promo,
             'credit' => $credit,
-            'credit_balance' => $balance,
-            'cashback' => Credits::earning((int)round($total * $share)),
+            'credit_balance' => $cashback + $mine,
+            'by_account' => $uses,
+            'vouchers' => $vouchers,
+            'voucher' => $byVoucher,
+            'cover' => $funds - $byVoucher, // vale que sobra para a entrega
+            'cashback' => Credits::earning((int)round(($total + $byVoucher) * $share)),
             'wholesale' => $wholesale,
             'blocks' => $blocks,
             'hint' => $wholesale ? null : Promotions::hint($items, $promo['discount']),
@@ -298,6 +349,7 @@ final class Cart
     {
         if ($this->row) {
             Db::run('DELETE FROM shop_cart_items WHERE cart_id=:c', ['c' => $this->id()]);
+            Db::run('DELETE FROM shop_cart_vouchers WHERE cart_id=:c', ['c' => $this->id()]);
             Db::update('shop_carts', $this->id(), ['coupon_code' => null, 'email' => null, 'recover_hash' => null, 'recovered' => 0, 'use_credit' => 0]);
         }
     }

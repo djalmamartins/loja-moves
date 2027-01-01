@@ -9,7 +9,8 @@ namespace Source\Services\Shop;
  *
  * Cada compra paga vira um crédito com prazo próprio. O uso sai primeiro do
  * crédito que vence antes, e cada uso fica ligado ao pedido para poder voltar.
- * O vale de uma devolução é mais um crédito do mesmo saldo (ver Returns).
+ * O vale de uma devolução (ver Returns) e o vale-presente (ver Vouchers) são mais um crédito do mesmo saldo. A diferença é que vale é
+ * dinheiro do cliente: paga também a entrega e conta para o cashback da compra.
  */
 final class Credits
 {
@@ -31,16 +32,40 @@ final class Credits
         return $userId ? Money::cents(Db::value('SELECT COALESCE(SUM(amount-used),0) FROM shop_credits WHERE user_id=:u AND ' . self::OPEN, ['u' => $userId])) : 0;
     }
 
+    /** A parte do saldo que é vale. @param list<int> $except créditos já contados, como os digitados no carrinho */
+    public static function vouchers(?int $userId, array $except = []): int
+    {
+        return $userId ? Money::cents(Db::value("SELECT COALESCE(SUM(amount-used),0) FROM shop_credits WHERE user_id=:u AND source<>'cashback' AND " . self::OPEN . self::without($except), ['u' => $userId])) : 0;
+    }
+
+    /** @param list<int> $ids */
+    private static function without(array $ids): string
+    {
+        return $ids ? ' AND id NOT IN (' . implode(',', array_map('intval', $ids)) . ')' : '';
+    }
+
     /** @return list<object> créditos do cliente que ainda valem ou vão valer */
     public static function of(int $userId): array
     {
         return Db::all('SELECT c.*, o.number, c.available_at>NOW() waiting FROM shop_credits c JOIN shop_orders o ON o.id=c.order_id WHERE c.user_id=:u AND c.cancelled=0 AND c.expires_at>NOW() AND c.amount>c.used ORDER BY c.expires_at', ['u' => $userId]);
     }
 
-    /** Tira do saldo o que o pedido usou. Chamado dentro da transação do pedido. @return int o que faltou, em centavos */
-    public static function spend(int $userId, int $orderId, int $cents): int
+    /**
+     * Tira do saldo o que o pedido usou. Chamado dentro da transação do pedido.
+     *
+     * @param ?bool $vouchers true só de vales, false só de cashback, null dos dois
+     * @param list<int> $typed vales digitados no carrinho: saem primeiro, mesmo sem conta
+     * @param bool $account usa também o saldo guardado na conta
+     * @return int o que faltou, em centavos
+     */
+    public static function spend(?int $userId, int $orderId, int $cents, ?bool $vouchers = null, array $typed = [], bool $account = true): int
     {
-        foreach (Db::all('SELECT id, amount, used FROM shop_credits WHERE user_id=:u AND ' . self::OPEN . ' ORDER BY expires_at, id FOR UPDATE', ['u' => $userId]) as $credit) {
+        $mine = 'user_id=' . ($account ? (int)$userId : 0) . ($vouchers === null ? '' : ' AND source' . ($vouchers ? '<>' : '=') . "'cashback'");
+        $codes = $typed ? 'id IN (' . implode(',', array_map('intval', $typed)) . ') AND (user_id IS NULL OR user_id=' . (int)$userId . ')' : '0';
+        // Trava todos numa ordem só, para dois pedidos não esperarem um pelo outro. Depois gasta: códigos primeiro, e o que vence antes.
+        $credits = Db::all("SELECT id, amount, used, expires_at, {$codes} typed FROM shop_credits WHERE (({$mine}) OR ({$codes})) AND " . self::OPEN . ' ORDER BY id FOR UPDATE');
+        usort($credits, static fn(object $a, object $b): int => [$b->typed, $a->expires_at, $a->id] <=> [$a->typed, $b->expires_at, $b->id]);
+        foreach ($credits as $credit) {
             $part = min($cents, Money::cents($credit->amount) - Money::cents($credit->used));
             if ($part <= 0) {
                 break;
@@ -52,13 +77,37 @@ final class Credits
         return $cents;
     }
 
-    /** Devolve ao saldo o que o pedido usou. Um crédito vencido no meio do caminho ganha mais sete dias. */
+    /** Devolve ao saldo o que o pedido usou. */
     public static function giveBack(int $orderId): void
     {
-        foreach (Db::all('SELECT * FROM shop_credit_uses WHERE order_id=:o FOR UPDATE', ['o' => $orderId]) as $use) {
-            Db::run('UPDATE shop_credits SET used=GREATEST(used-:v,0), expires_at=GREATEST(expires_at, DATE_ADD(NOW(), INTERVAL 7 DAY)) WHERE id=:id', ['v' => $use->amount, 'id' => $use->credit_id]);
+        foreach (Db::all('SELECT * FROM shop_credit_uses WHERE order_id=:o AND amount>0 ORDER BY credit_id FOR UPDATE', ['o' => $orderId]) as $use) {
+            self::restore($use, Money::cents($use->amount));
         }
-        Db::run('DELETE FROM shop_credit_uses WHERE order_id=:o', ['o' => $orderId]);
+    }
+
+    /** Um crédito vencido no meio do caminho ganha mais sete dias, e o vale, que foi comprado, mais trinta. */
+    private static function restore(object $use, int $cents): void
+    {
+        Db::run("UPDATE shop_credits SET used=GREATEST(used-:v,0), expires_at=GREATEST(expires_at, DATE_ADD(NOW(), INTERVAL IF(source='cashback',7,30) DAY)) WHERE id=:id", ['v' => Money::decimal($cents), 'id' => $use->credit_id]);
+        Db::run('UPDATE shop_credit_uses SET amount=amount-:v, returned=returned+:v WHERE id=:id', ['v' => Money::decimal($cents), 'id' => $use->id]);
+    }
+
+    /** O pagamento chegou depois do cancelamento: o pedido usa de novo os mesmos créditos e, se faltar, o resto do saldo. @return int o que faltou */
+    public static function spendAgain(object $order): int
+    {
+        $userId = (int)$order->user_id ?: null;
+        $vouchers = Money::cents($order->voucher_products) + Money::cents($order->voucher_shipping);
+        $cashback = Money::cents($order->credit_used) - Money::cents($order->voucher_products);
+        $before = array_map('intval', array_column(Db::all("SELECT DISTINCT u.credit_id FROM shop_credit_uses u JOIN shop_credits c ON c.id=u.credit_id WHERE u.order_id=:o AND c.source<>'cashback'", ['o' => $order->id]), 'credit_id'));
+        return ($cashback ? self::spend($userId, (int)$order->id, $cashback, false) : 0) + ($vouchers ? self::spend($userId, (int)$order->id, $vouchers, true, $before) : 0);
+    }
+
+    /** O que sobrou de um vale digitado fica guardado na conta de quem usou. @param list<int> $ids */
+    public static function keep(array $ids, int $userId): void
+    {
+        if ($ids) {
+            Db::run('UPDATE shop_credits SET user_id=:u WHERE user_id IS NULL AND id IN (' . implode(',', array_map('intval', $ids)) . ')', ['u' => $userId]);
+        }
     }
 
     /** Quanto um pedido devolve, sem a parte dos produtos fora das promoções. */
@@ -70,7 +119,7 @@ final class Credits
     /** O pedido foi pago: o cashback prometido na compra vira crédito. */
     public static function grant(object $order): void
     {
-        $amount = self::promised($order, Money::cents($order->subtotal) - Money::cents($order->discount));
+        $amount = self::promised($order, Money::cents($order->subtotal) - Money::cents($order->discount) + Money::cents($order->voucher_products));
         if ($amount <= 0) {
             return;
         }
@@ -96,13 +145,12 @@ final class Credits
     /** Devolve ao saldo só uma parte do que o pedido usou, começando pelo crédito usado por último. */
     public static function giveBackPart(int $orderId, int $cents): void
     {
-        foreach (Db::all('SELECT * FROM shop_credit_uses WHERE order_id=:o ORDER BY id DESC FOR UPDATE', ['o' => $orderId]) as $use) {
+        foreach (Db::all('SELECT * FROM shop_credit_uses WHERE order_id=:o AND amount>0 ORDER BY id DESC FOR UPDATE', ['o' => $orderId]) as $use) {
             $part = min($cents, Money::cents($use->amount));
             if ($part <= 0) {
                 break;
             }
-            Db::run('UPDATE shop_credits SET used=GREATEST(used-:v,0), expires_at=GREATEST(expires_at, DATE_ADD(NOW(), INTERVAL 7 DAY)) WHERE id=:id', ['v' => Money::decimal($part), 'id' => $use->credit_id]);
-            Db::run('UPDATE shop_credit_uses SET amount=amount-:v WHERE id=:id', ['v' => Money::decimal($part), 'id' => $use->id]);
+            self::restore($use, $part);
             $cents -= $part;
         }
     }
@@ -121,7 +169,7 @@ final class Credits
     /** Vale que ainda não está em nenhuma conta, porque a compra foi feita sem entrar. */
     public static function unclaimed(int $orderId): int
     {
-        return Money::cents(Db::value("SELECT COALESCE(SUM(amount-used),0) FROM shop_credits WHERE order_id=:o AND source<>'cashback' AND user_id IS NULL AND cancelled=0 AND expires_at>NOW()", ['o' => $orderId]));
+        return Money::cents(Db::value("SELECT COALESCE(SUM(amount-used),0) FROM shop_credits WHERE order_id=:o AND source NOT IN ('cashback','presente') AND user_id IS NULL AND cancelled=0 AND expires_at>NOW()", ['o' => $orderId]));
     }
 
     /** Quem comprou sem entrar recebe na conta que tem o mesmo e-mail e o mesmo documento. */
@@ -130,10 +178,10 @@ final class Credits
         return (int)($order->user_id ?? Db::value('SELECT id FROM users WHERE email=:e AND document=:d', ['e' => $order->customer_email, 'd' => $order->customer_document])) ?: null;
     }
 
-    /** O pedido entrou em uma conta criada depois da compra. */
+    /** O pedido entrou em uma conta criada depois da compra. O vale-presente fica de fora: é de quem tem o código. */
     public static function claim(int $orderId, int $userId): void
     {
-        Db::run('UPDATE shop_credits SET user_id=:u WHERE order_id=:o AND user_id IS NULL', ['u' => $userId, 'o' => $orderId]);
+        Db::run('UPDATE shop_credits SET user_id=:u WHERE order_id=:o AND user_id IS NULL AND source<>\'presente\'', ['u' => $userId, 'o' => $orderId]);
     }
 
     public static function days(string $setting, int $default, int $minimum): int

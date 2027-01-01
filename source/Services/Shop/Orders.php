@@ -30,16 +30,17 @@ final class Orders
      * @param array<string,?string> $customer campos customer_* e ship_* já validados
      * @param string $checkoutKey chave do formulário; repetir o envio devolve o mesmo pedido
      * @param ?string $expectedGifts brindes que o cliente viu, como em Gifts::signature(); null não confere
+     * @param ?int $expectedCover vale que sobrava para a entrega, como em Cart::summary(); null não confere
      * @param ?int $expectedTotal total dos produtos que o cliente aceitou, em centavos, como em Cart::summary(); null não confere
      */
-    public static function place(Cart $cart, array $customer, Quote $quote, string $checkoutKey, ?int $userId, ?string $expectedGifts = null, ?int $expectedTotal = null): object
+    public static function place(Cart $cart, array $customer, Quote $quote, string $checkoutKey, ?int $userId, ?string $expectedGifts = null, ?int $expectedTotal = null, ?int $expectedCover = null): object
     {
         if ($existing = self::byCheckoutKey($checkoutKey)) {
             return $existing;
         }
         $key = hash('sha256', $checkoutKey);
         $repeated = false;
-        $id = Db::transaction(static function () use ($cart, $customer, $quote, $key, $userId, $expectedGifts, $expectedTotal, &$repeated): int {
+        $id = Db::transaction(static function () use ($cart, $customer, $quote, $key, $userId, $expectedGifts, $expectedTotal, $expectedCover, &$repeated): int {
             // A trava no carrinho faz o segundo clique esperar o primeiro terminar.
             Db::one('SELECT id FROM shop_carts WHERE id=:id FOR UPDATE', ['id' => $cart->id() ?? 0]);
             if ($placed = Db::value('SELECT id FROM shop_orders WHERE checkout_key=:k', ['k' => $key])) {
@@ -63,7 +64,7 @@ final class Orders
             // Com as peças presas, tudo sai desta única leitura: itens, preços e descontos do mesmo momento.
             $summary = $cart->summary();
             $items = $summary->items;
-            if (array_map('intval', array_column($items, 'quantity', 'variant_id')) != $chosen || ($expectedTotal !== null && $summary->total !== $expectedTotal)) {
+            if (array_map('intval', array_column($items, 'quantity', 'variant_id')) != $chosen || ($expectedTotal !== null && $summary->total !== $expectedTotal) || ($expectedCover !== null && $summary->cover < min($expectedCover, $quote->price))) {
                 throw new ShopException('O carrinho ou o total mudou agora. Atualize a página para conferir antes de fechar.');
             }
             foreach ($items as $item) {
@@ -82,6 +83,7 @@ final class Orders
             }
             $subtotal = $summary->subtotal;
             $discount = $summary->discount;
+            $byVoucher = min($summary->cover, $quote->price); // o vale que sobrou paga a entrega
             $coupon = null;
             if ($summary->coupon) {
                 $coupon = Coupons::check($summary->coupon->code, array_sum(array_column(Exclusions::open($items), 'total')), $customer['customer_email'], true, $customer['customer_document'] ?? null);
@@ -96,13 +98,18 @@ final class Orders
                 'subtotal' => Money::decimal($subtotal), 'discount' => Money::decimal($discount),
                 'promo_discount' => Money::decimal($summary->promo->discount), 'promo_label' => $summary->promo->label, 'sets_json' => $summary->promo->sets ? json_encode($summary->promo->sets, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) : null, 'pix_offer' => Money::decimal($summary->pix_offer),
                 'recovered' => $cart->recovered() ? 1 : 0, 'credit_used' => Money::decimal($summary->credit), 'cashback_percent' => Credits::percent(), 'pix_promo' => Store::enabled(Exclusions::PIX) ? 1 : 0, 'cashback_share' => number_format($summary->share, 6, '.', ''), 'wholesale' => $summary->wholesale ? 1 : 0, 'shipping' => Money::decimal($quote->price),
-                'total' => Money::decimal($subtotal - $discount + $quote->price), 'coupon_code' => $coupon->code ?? null,
+                'total' => Money::decimal($subtotal - $discount + $quote->price - $byVoucher), 'voucher_products' => Money::decimal($summary->voucher), 'voucher_shipping' => Money::decimal($byVoucher), 'coupon_code' => $coupon->code ?? null,
                 'shipping_provider' => $quote->provider, 'shipping_service' => $quote->service, 'shipping_label' => $quote->label, 'shipping_days' => $quote->days,
                 'expires_at' => date('Y-m-d H:i:s', time() + $hours * 3600),
             ]);
             Db::update('shop_orders', $id, ['number' => self::number($id)]);
-            if ($summary->credit && Credits::spend((int)$userId, $id, $summary->credit)) {
+            $cashback = $summary->credit - $summary->voucher;
+            $typed = array_column($summary->vouchers, 'id');
+            if (($cashback && Credits::spend($userId, $id, $cashback, false)) || ($summary->voucher + $byVoucher && Credits::spend($userId, $id, $summary->voucher + $byVoucher, true, $typed, $summary->by_account))) {
                 throw new ShopException('Seu saldo mudou. Atualize a página para conferir o total.');
+            }
+            if ($userId) {
+                Credits::keep($typed, $userId);
             }
             foreach ($items as $item) {
                 Db::insert('shop_order_items', [
@@ -218,15 +225,21 @@ final class Orders
                 Returns::settle($orderId);
             } elseif ($to === 'paid') {
                 // Um pagamento que chegou depois do cancelamento usa o cashback de novo.
-                $credit = Money::cents($order->credit_used);
-                if ($order->status === 'cancelled' && $credit && ($short = Credits::spend((int)$order->user_id, $orderId, $credit))) {
-                    self::event($orderId, 'attention', 'O pagamento chegou depois do cancelamento e faltaram ' . Money::format($short) . ' de cashback no saldo do cliente.', null, false);
+                if ($order->status === 'cancelled' && ($short = Credits::spendAgain($order))) {
+                    self::event($orderId, 'attention', 'O pagamento chegou depois do cancelamento e faltaram ' . Money::format($short) . ' no saldo do cliente.', null, false);
                 }
                 Credits::grant($order);
             }
             $stamp = ['paid' => 'paid_at', 'shipped' => 'shipped_at', 'delivered' => 'delivered_at', 'cancelled' => 'cancelled_at'][$to] ?? null;
-            Db::update('shop_orders', $orderId, ['status' => $to] + $extra + ($stamp ? [$stamp => date('Y-m-d H:i:s')] : []));
-            if (in_array($to, ['shipped', 'delivered'], true)) {
+            $now = $order->voucher && $to === 'paid' ? ['status' => 'delivered', 'delivered_at' => date('Y-m-d H:i:s')] : ['status' => $to]; // o vale é entregue na hora, por e-mail
+            Db::update('shop_orders', $orderId, $now + $extra + ($stamp ? [$stamp => date('Y-m-d H:i:s')] : []));
+            if ($order->voucher) {
+                match ($to) {
+                    'paid' => Vouchers::issue($order),
+                    'refunded' => Vouchers::void($orderId),
+                    default => null,
+                };
+            } elseif (in_array($to, ['shipped', 'delivered'], true)) {
                 Dispatch::left($orderId, $userId);
             }
             self::event($orderId, $to, $message ?? self::LABELS[$to] . '.', $userId);
@@ -283,7 +296,8 @@ final class Orders
         return array_filter([
             (string)($order->promo_label ?: 'Promoção') => $promo,
             trim('Cupom ' . $order->coupon_code) => Money::cents($order->discount) - $promo - $pix - $credit,
-            'Saldo usado' => $credit,
+            'Cashback usado' => $credit - Money::cents($order->voucher_products),
+            'Vale usado' => Money::cents($order->voucher_products) + Money::cents($order->voucher_shipping),
             'Desconto no Pix' => $pix,
         ]);
     }
@@ -292,6 +306,12 @@ final class Orders
     public static function sets(object $order): array
     {
         return json_decode((string)($order->sets_json ?? ''), true) ?: [];
+    }
+
+    /** O valor da venda para a nota fiscal. O vale é forma de pagamento, então o que ele pagou entra. */
+    public static function billed(object $order): int
+    {
+        return Money::cents($order->total) + Money::cents($order->voucher_products) + Money::cents($order->voucher_shipping);
     }
 
     /** Quanto o cliente paga com este meio. Só o Pix tem valor diferente, e só enquanto o pedido está aberto. */
