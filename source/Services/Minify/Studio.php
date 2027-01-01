@@ -25,6 +25,7 @@ $js->add($themeRoot . "/assets/js/cms.js");
 $js->add($themeRoot . "/assets/js/home-editor.js");
 $js->add($themeRoot . "/assets/js/look-editor.js");
 $js->add($themeRoot . "/assets/js/layouts.js");
+$js->add($themeRoot . "/assets/js/wheel-editor.js");
 $jsTarget = $themeRoot . "/assets/studio.min.js";
 $js->minify($jsTarget);
 chmod($jsTarget, 0664);

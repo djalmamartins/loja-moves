@@ -70,7 +70,7 @@ final class Signup extends Site
             $this->say(503, 'O cadastro está fechado', 'Ainda não é possível criar uma loja por aqui.');
             return;
         }
-        $form = ['layout' => $this->query('layout')];
+        $form = ['layout' => $this->query('layout'), 'plan' => $this->query('plano')];
         $error = null;
         if ($post) {
             foreach (['name', 'slug', 'email', 'cpf', 'layout', 'plan', 'terms', 'site'] as $field) {

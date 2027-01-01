@@ -26,7 +26,8 @@ interface LabelCarrier extends Carrier
 
     public function generate(string $id): void;
 
-    public function printUrl(string $id): string;
+    /** Link de impressão de uma ou mais etiquetas já geradas. */
+    public function printUrl(string ...$ids): string;
 
     public function cancel(string $id): void;
 

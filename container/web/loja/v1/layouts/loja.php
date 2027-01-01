@@ -1,8 +1,11 @@
 <?php
 use Source\Services\Shop\Banners;
 use Source\Services\Shop\Layouts;
+use Source\Services\Shop\Networks;
 use Source\Services\Shop\Site;
 use Source\Services\Shop\Store;
+use Source\Services\Shop\Tracking;
+use Source\Services\Shop\Wheels;
 
 $theme = Store::profile('brand.theme');
 $asset = static fn(string $path): string => Layouts::asset($path);
@@ -10,19 +13,14 @@ $e = static fn($value): string => htmlspecialchars((string)$value);
 $address = trim(CONF_SITE_ADDR_STREET . (CONF_SITE_ADDR_NUMBER ? ', ' . CONF_SITE_ADDR_NUMBER : '') . (CONF_SITE_ADDR_CITY ? ' - ' . CONF_SITE_ADDR_CITY . '/' . CONF_SITE_ADDR_STATE : ''));
 $document = preg_replace('/\D/', '', (string)Store::setting('store.document'));
 ['store_legal_name' => $company, 'store_hours' => $hours] = Site::company();
-$whatsapp = CONF_SITE_WHATSAPP ? 'https://wa.me/55' . preg_replace('/\D/', '', CONF_SITE_WHATSAPP) : '';
-// O painel aceita o endereço completo ou só o nome do perfil.
-$profileUrl = static fn(string $site, string $value): string => $value === '' ? '' : $site . rawurlencode(ltrim(basename(rtrim($value, '/')), '@'));
-$social = array_filter([
-    'instagram' => $profileUrl('https://www.instagram.com/', CONF_SOCIAL_INSTAGRAM_PAGE), 'facebook' => $profileUrl('https://www.facebook.com/', CONF_SOCIAL_FACEBOOK_PAGE),
-    'youtube' => $profileUrl('https://www.youtube.com/@', CONF_SOCIAL_YOUTUBE_PAGE), 'whatsapp' => $whatsapp,
-]);
+$social = Networks::links();
+$whatsapp = $social['whatsapp'] ?? '';
 $symbol = Site::asset(Store::profile('brand.symbol'));
 $menus = Site::menus();
 $link = static fn(array $item, string $current = ''): string => '<a href="' . $e($item['link']) . '"' . ($item['external'] ? ' rel="noopener" target="_blank"' : '') . ($current !== '' && $item['path'] === $current ? ' aria-current="page"' : '') . '>' . $e($item['label']) . '</a>';
 $current = substr((string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), strlen(rtrim((string)parse_url(url(), PHP_URL_PATH), '/')));
 $lines = static fn(string $text): string => implode('<br>', array_map($e, explode(' / ', $text)));
-$measures = $tracking['ga4'] !== '' || $tracking['pixel'] !== '';
+$measures = Tracking::active($tracking);
 $bare = !empty($bare) ? $bare : false;
 $front = !empty($front);
 // O que o topo e o rodapé precisam, venham do padrão ou de um layout. $bare é a página só com o logo: o checkout ou, com o valor 'landing', uma landing page sem menu.
@@ -35,7 +33,8 @@ $shared = compact('e', 'lines', 'link', 'menus', 'current', 'whatsapp', 'social'
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <?= $head ?>
     <?php if ($tracking['secret']): ?><meta name="referrer" content="no-referrer"><?php endif; ?>
-    <meta name="theme-color" content="<?= $e($theme['primary']) ?>">
+<?php foreach (Tracking::verifications() as $name => $code): ?>    <meta name="<?= $name ?>" content="<?= $e($code) ?>">
+<?php endforeach; ?>    <meta name="theme-color" content="<?= $e($theme['primary']) ?>">
     <link rel="icon" href="<?= $symbol ?>">
     <?php foreach (array_unique(Store::profile('brand.fonts', ['archivo.woff2'])) as $font): ?><link rel="preload" as="font" type="font/woff2" crossorigin href="<?= strtok($asset("fonts/{$font}"), '?') ?>"><?php endforeach; ?>
     <style>:root{<?php foreach ($theme as $name => $value) echo "--{$name}:{$value};"; ?>}<?= Layouts::faces() ?></style>
@@ -55,6 +54,7 @@ $shared = compact('e', 'lines', 'link', 'menus', 'current', 'whatsapp', 'social'
 <script type="application/json" id="medicao"><?= json_encode($tracking + ['events' => array_values($events)], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
 <script src="<?= $asset('js/medicao.js') ?>" defer></script><?php endif; ?>
 <script src="<?= $asset('js/loja.js') ?>" defer></script>
+<?php if (!$bare && !$tracking['private'] && ($wheel = Wheels::popup($tracking['path']))) $this->insert('components/wheel/popup', ['wheel' => $wheel, 'e' => $e]) ?>
 <?= $this->section('scripts') ?>
 </body>
 </html>
