@@ -20,6 +20,8 @@
 .reels__arrows svg{width:24px;height:24px}
 .reels__row{--show:4.6;--space:20px;display:grid;justify-content:safe center;grid-auto-flow:column;grid-auto-columns:calc((100% - (var(--show) - 1)*var(--space))/var(--show));gap:var(--space);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none}
 .reels__row::-webkit-scrollbar{display:none}
+.reels__grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:32px 20px}
+.reels.page .reels-themes{margin-bottom:32px}
 .reels__item{min-width:0;scroll-snap-align:start}
 .reels__product{display:flex;align-items:center;gap:12px;min-height:52px;margin-top:10px;font-size:.92rem;line-height:1.35;text-decoration:none}
 .reels__product img{width:52px;height:52px;flex:none;border-radius:min(var(--radius,0px),8px);object-fit:cover}
@@ -114,3 +116,6 @@
 .reels-viewer .reels-buy :is(a,button):focus-visible{outline-color:#16181d}
 @media(prefers-reduced-motion:reduce){.reels-buy{animation:none}}
 .reels-viewer:has(.reels-buy:not([hidden])) .reels-viewer__steps{visibility:hidden}
+@media(max-width:1180px){.reels__grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:900px){.reels__grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.reels__grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}.reels__grid .reels__product{align-items:flex-start;gap:8px;font-size:.84rem}.reels__grid .reels__product img{width:40px;height:40px}}
