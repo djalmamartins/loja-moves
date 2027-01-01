@@ -140,6 +140,7 @@ final class PoliciesTest extends ShopTestCase
             $order = $this->order($this->variant(), email: 'apagar@example.com');
             Db::run('UPDATE shop_orders SET user_id=:u WHERE id=:o', ['u' => $id, 'o' => $order->id]);
             Db::insert('shop_subscribers', ['email' => 'apagar@example.com', 'name' => 'Ana']);
+            Db::insert('shop_ai_chats', ['token' => str_repeat('a', 40), 'contact' => 'apagar@example.com']);
             try {
                 Customers::erase($id);
                 self::fail('Devia esperar o pedido terminar.');
@@ -149,7 +150,7 @@ final class PoliciesTest extends ShopTestCase
             Db::run("UPDATE shop_orders SET status='delivered'");
             Customers::erase($id);
             self::assertNull(Db::value('SELECT 1 FROM users WHERE id=:id', ['id' => $id]));
-            self::assertSame([0, 0, 1], [(int)Db::value('SELECT COUNT(*) FROM shop_subscribers'), (int)Db::value("SELECT COUNT(*) FROM mail_queue WHERE recipient_email='apagar@example.com'"), (int)Db::value('SELECT COUNT(*) FROM shop_orders WHERE user_id IS NULL')]);
+            self::assertSame([0, 0, 0, 1], [(int)Db::value('SELECT COUNT(*) FROM shop_ai_chats'), (int)Db::value('SELECT COUNT(*) FROM shop_subscribers'), (int)Db::value("SELECT COUNT(*) FROM mail_queue WHERE recipient_email='apagar@example.com'"), (int)Db::value('SELECT COUNT(*) FROM shop_orders WHERE user_id IS NULL')]);
         } finally {
             Db::run("DELETE FROM users WHERE email='apagar@example.com'");
         }
