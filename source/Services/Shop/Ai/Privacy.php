@@ -14,6 +14,7 @@ final class Privacy
         $text = (string)preg_replace(self::EMAIL, '[e-mail]', $text);
         $text = (string)preg_replace('/\b(senha|cvv|cvc|c[oó]digo de seguran[cç]a)(\s*(?:[eé]|:|=)?\s*)\S+/iu', '$1$2[apagado]', $text);
         $text = (string)preg_replace('/\b(rua|r\.|avenida|av\.?|travessa|alameda|rodovia|pra[cç]a|estrada)\s+[\p{L}0-9 .\'ºª]{2,60}?,?\s*(?:n[º°o.]*\s*)?\d{1,5}\b(?![.,]?\d)/iu', '[endereço]', $text);
+        $text = (string)preg_replace_callback('~(?<![\p{L}\d])[\dA-Z]{2}\.?[\dA-Z]{3}\.?[\dA-Z]{3}/?[\dA-Z]{4}-?\d{2}(?![\p{L}\d])~iu', static fn(array $found): string => is_document($found[0]) ? '[documento]' : $found[0], $text);
         return (string)preg_replace_callback('/(?<![\d\p{L}])\+?\(?\d[\d .\-\/()]{8,24}\d(?!\d)/u', static function (array $found): string {
             $digits = strlen((string)preg_replace('/\D/', '', $found[0]));
             return match (true) {

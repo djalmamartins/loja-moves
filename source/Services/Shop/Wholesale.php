@@ -65,7 +65,7 @@ final class Wholesale
         if (self::mode() === 'off') {
             throw new ShopException('O cadastro de revendedor está fechado.');
         }
-        $document = preg_replace('/\D/', '', $document);
+        $document = clean_document($document);
         if (mb_strlen($company) < 3) {
             throw new ShopException('Informe o nome da empresa.');
         }

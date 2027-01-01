@@ -23,7 +23,7 @@ final class CheckoutForm
         if (!is_email($email)) {
             $this->errors['email'] = 'Confira o e-mail. É por ele que você acompanha o pedido.';
         }
-        $document = preg_replace('/\D/', '', $this->text($input, 'document', 20));
+        $document = clean_document($this->text($input, 'document', 20));
         if (!is_document($document)) {
             $this->errors['document'] = 'CPF ou CNPJ inválido.';
         }

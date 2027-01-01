@@ -467,7 +467,7 @@ final class SaleLinks
     private static function customer(array $data, bool $paid, ?Quote $quote): array
     {
         $digits = static fn(string $key): string => preg_replace('/\D/', '', self::text($data, $key, 30));
-        $customer = ['name' => self::text($data, 'name', 200), 'email' => mb_strtolower(self::text($data, 'email', 190)), 'document' => $digits('document'), 'phone' => $digits('phone'), 'zipcode' => $digits('zipcode')];
+        $customer = ['name' => self::text($data, 'name', 200), 'email' => mb_strtolower(self::text($data, 'email', 190)), 'document' => clean_document(self::text($data, 'document', 20)), 'phone' => $digits('phone'), 'zipcode' => $digits('zipcode')];
         foreach (self::ADDRESS as $field) {
             $customer[$field] = self::text($data, $field, $field === 'number' ? 30 : 120);
         }

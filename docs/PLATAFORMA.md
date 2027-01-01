@@ -188,6 +188,18 @@ O processo de segundo plano é um para todas: `php service/workers/plataforma.ph
 
 Todos os domínios apontam para a mesma pasta. No Apache, um `VirtualHost` padrão com `AllowOverride All` basta; o `.htaccess` protege sessões, registros e as fotos das outras lojas. Com outro servidor, essas regras precisam ser refeitas nele.
 
+## Registros de acesso
+
+O [Marco Civil da Internet](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l12965.htm), art. 15, manda guardar por 6 meses a data, a hora e o IP de cada acesso, em sigilo e em ambiente seguro. Quem guarda é o servidor de publicação, não a loja. Antes de publicar:
+
+1. Ligue o registro de acesso em todos os endereços, com o IP real do visitante. Atrás de um proxy ou CDN, configure o servidor para ler o IP que ele repassa.
+2. Veja quantos arquivos a rotação mantém. No Linux costuma ficar em `/etc/logrotate.d/apache2`: com `daily`, use `rotate 190`. Um número como 14 guarda só duas semanas.
+3. No Docker deste projeto o registro sai pelo contêiner e some quando ele é recriado. Mande para um arquivo fora dele ou para um serviço de registros.
+4. Deixe só quem administra o servidor ler esses arquivos, e apague os antigos depois do prazo.
+5. Guarde uma cópia fora do servidor, e confira depois de alguns dias se os arquivos continuam lá.
+
+O registro traz IP, que é dado pessoal. Entregue a outra pessoa só com ordem judicial.
+
 ## Testes
 
 `php tests/run.php --testsuite platform` cria duas lojas de verdade e tenta passar de uma para a outra por endereço, sessão, banco, chave e arquivo. Também entra no painel da Moves, cria e suspende uma loja por ele, faz o cadastro do lojista até o fim do teste, percorre a mensalidade com um Mercado Pago simulado, traz uma loja de outra instalação e a retira, e confere o que cada tela não alcança. Precisa de um usuário de banco que possa criar bancos e usuários; sem ele, é pulado. O teste usa o servidor embutido do PHP, então mudanças no `.htaccess` precisam ser conferidas num Apache.
