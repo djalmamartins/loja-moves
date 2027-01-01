@@ -354,6 +354,15 @@ final class Vouchers
         return $voucher;
     }
 
+    /** O mesmo presente para o e-mail de quem comprou, que já tem o direito de ver o código. */
+    public static function copy(object $voucher): void
+    {
+        if (self::status($voucher) !== 'open') {
+            throw new ShopException('Este vale não tem saldo para enviar.');
+        }
+        self::mail($voucher, true);
+    }
+
     /** Cancela o que ainda não foi usado. O que já virou compra não muda, e o que voltar dela volta a valer. */
     public static function close(int $id, string $note, string $paid, int $userId): int
     {
@@ -413,9 +422,9 @@ final class Vouchers
         }
     }
 
-    private static function mail(object $voucher): void
+    private static function mail(object $voucher, bool $buyer = false): void
     {
-        [$email, $name] = $voucher->to_email ? [$voucher->to_email, $voucher->to_name] : [$voucher->customer_email, $voucher->customer_name];
+        [$email, $name] = $voucher->to_email && !$buyer ? [$voucher->to_email, $voucher->to_name] : [$voucher->customer_email, $voucher->customer_name];
         if (self::tell((string)$email, (string)$name, 'voucher', $voucher, ['button' => 'Abrir o presente', 'link' => self::link($voucher)], self::lines($voucher))) {
             Db::update('shop_vouchers', (int)$voucher->id, ['sent_at' => date('Y-m-d H:i:s')]);
         }

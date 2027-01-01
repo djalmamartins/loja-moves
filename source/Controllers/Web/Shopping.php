@@ -27,6 +27,7 @@ use Source\Services\Shop\ShopException;
 use Source\Services\Shop\StoreMailer;
 use Source\Services\Shop\Suggestions;
 use Source\Services\Shop\Tracking;
+use Source\Services\Shop\Vouchers;
 use Source\Services\Shop\Wholesale;
 use Source\Services\Shop\Zipcodes;
 
@@ -182,6 +183,10 @@ class Shopping extends Base
                 throw new ShopException('Muitas tentativas de cupom. Aguarde alguns minutos.');
             }
             $code = is_string($data['code'] ?? null) ? trim($data['code']) : '';
+            if (Vouchers::normalize($code) !== null) {
+                Cart::current()->addVoucher($code); // digitou o vale no campo do cupom
+                return ['reload' => true];
+            }
             Cart::current()->applyCoupon($code === '' ? null : $code);
             return ['reload' => true];
         });
@@ -285,7 +290,7 @@ class Shopping extends Base
         $payments = Payments::options() ?: ['exemplo:pix' => ['label' => 'Pix', 'hint' => 'Exemplo: nenhuma forma de pagamento está ligada']];
         $this->page('checkout', ['title' => 'Finalizar compra', 'index' => false, 'quiet' => true], [
             'look' => $look, 'bare' => $look['header'] === 'simple', 'customer' => null, 'cartCount' => count($items),
-            'cart' => (object)['items' => $items, 'gifts' => [], 'subtotal' => $total, 'promo' => (object)['discount' => 0, 'label' => null], 'coupon' => null, 'coupon_discount' => 0, 'credit' => 0, 'pix_offer' => Pricing::pixDiscount($total), 'total' => $total],
+            'cart' => (object)['items' => $items, 'gifts' => [], 'subtotal' => $total, 'promo' => (object)['discount' => 0, 'label' => null], 'coupon' => null, 'coupon_discount' => 0, 'credit' => 0, 'voucher' => 0, 'cover' => 0, 'pix_offer' => Pricing::pixDiscount($total), 'total' => $total],
             'payments' => CheckoutLook::sort($payments, $look), 'zipcode' => '', 'address' => null, 'checkoutKey' => '', 'reminder' => false,
             'tracking' => self::SILENT,
         ]);
@@ -313,7 +318,8 @@ class Shopping extends Base
             $payment = $data['payment'] ?? '';
             $cart = Cart::current();
             $summary = $cart->summary();
-            if ($summary->total > 0 && !isset(Payments::options($summary->total)[$payment])) {
+            // Com o vale cobrindo os produtos, ainda pode faltar a entrega.
+            if (($summary->total > 0 || (int)($data['expected_total'] ?? 0) > 0) && !isset(Payments::options($summary->total)[$payment])) {
                 $form->errors['payment'] = 'Escolha a forma de pagamento.';
             }
             if ($form->errors) {
@@ -326,11 +332,11 @@ class Shopping extends Base
                     throw new ShopException($summary->notice . ' Confira o novo total.');
                 }
                 $quote = Freight::pick($shipping, $form->zipcode, $summary);
-                $total = $summary->total + $quote->price - (Pricing::isPix($payment) ? $summary->pix_offer : 0);
+                $total = $summary->total + max(0, $quote->price - $summary->cover) - (Pricing::isPix($payment) ? $summary->pix_offer : 0);
                 if ((int)($data['expected_total'] ?? -1) !== $total) {
                     throw new ShopException('O total mudou para ' . Money::format($total) . '. Atualize a página para conferir antes de fechar.');
                 }
-                $order = Orders::place($cart, $form->customer, $quote, $key, $this->customer()?->id ? (int)$this->customer()->id : null, $data['expected_gifts'] ?? null, $summary->total);
+                $order = Orders::place($cart, $form->customer, $quote, $key, $this->customer()?->id ? (int)$this->customer()->id : null, $data['expected_gifts'] ?? null, $summary->total, null, $summary->cover);
                 unset($_SESSION['goals']);
                 $this->rememberAddress($form->customer);
                 if (ReelNumbers::on() && is_array($_SESSION['reel_path'] ?? null)) {
