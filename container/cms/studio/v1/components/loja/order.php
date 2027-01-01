@@ -6,13 +6,15 @@ use Source\Services\Shop\Orders;
 use Source\Services\Shop\Returns;
 use Source\Services\Shop\SaleLinks;
 use Source\Services\Shop\Shipments;
+use Source\Services\Shop\Vouchers;
 
 $this->layout('layouts/studio');
 $e = static fn($v): string => htmlspecialchars((string)$v);
 $post = url("/painel/loja/pedido/{$order->id}");
 $returns = Returns::of((int)$order->id);
 $stop = Returns::stopping((int)$order->id);
-$refundBlock = Returns::refundBlock((int)$order->id);
+$refundBlock = Returns::refundBlock((int)$order->id) ?? Vouchers::refundBlock($order);
+$voucher = $order->voucher ? Vouchers::ofOrder((int)$order->id) : null;
 $open = in_array($order->status, ['paid', 'processing'], true);
 $paidStatuses = ['approved' => 'Aprovado', 'pending' => 'Pendente', 'rejected' => 'Recusado', 'cancelled' => 'Cancelado', 'refunded' => 'Devolvido', 'expired' => 'Vencido'];
 $button = static function (string $action, string $label, string $confirm = '', array $fields = [], string $class = '') use ($post, $e): string {
@@ -22,7 +24,7 @@ $button = static function (string $action, string $label, string $confirm = '', 
 };
 ?>
 <section class="studio-page-header"><div><p class="studio-eyebrow">Pedidos · <?= Channels::LABELS[$order->channel] ?? $e($order->channel) ?><?= $order->sale_origin ? ' · ' . (SaleLinks::ORIGINS[$order->sale_origin] ?? $e($order->sale_origin)) : '' ?><?= $order->wholesale ? ' · Atacado' : '' ?></p><h1 class="studio-page-title"><?= $order->number ?></h1><p class="studio-page-description"><span class="loja-status <?= $order->status ?>"><?= Orders::LABELS[$order->status] ?></span> · feito em <?= date_fmt($order->created_at, 'd/m/Y H:i') ?></p></div><a class="studio-btn" href="<?= url('/painel/loja/pedidos') ?>">Voltar</a></section>
-<?php if ($stop): ?><p class="loja-note"><strong>Não envie este pedido.</strong> O cliente desistiu da compra antes da saída. Veja a <a href="<?= url("/painel/loja/troca/{$stop->id}") ?>">devolução <?= $e($stop->number) ?></a>.</p><?php endif; ?>
+<?php if ($stop): ?><p class="loja-note"><?= $voucher ? 'O cliente desistiu da compra do vale.' : '<strong>Não envie este pedido.</strong> O cliente desistiu da compra antes da saída.' ?> Veja a <a href="<?= url("/painel/loja/troca/{$stop->id}") ?>">devolução <?= $e($stop->number) ?></a>.</p><?php endif; ?>
 <div class="loja-cols">
     <div>
         <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Itens</h2></header>
@@ -30,11 +32,12 @@ $button = static function (string $action, string $label, string $confirm = '', 
             <?php foreach (Orders::sets($order) as $set): ?><div class="loja-set"><strong><?= $e($set['name']) ?><?= $set['quantity'] > 1 ? ' · ' . (int)$set['quantity'] . ' conjuntos' : '' ?></strong><ul><?php foreach ($set['pieces'] as $piece): ?><li><?= $e($piece['name']) ?><?= $piece['options'] !== '' ? ' <small>' . $e($piece['options']) . '</small>' : '' ?></li><?php endforeach; ?></ul></div><?php endforeach; ?>
             <dl class="loja-totals"><dt>Subtotal</dt><dd><?= Money::format(Money::cents($order->subtotal)) ?></dd>
                 <?php foreach (Orders::discounts($order) as $label => $cents): ?><dt><?= $e($label) ?></dt><dd>-<?= Money::format($cents) ?></dd><?php endforeach; ?>
-                <dt>Entrega<?= $order->shipping_label ? ': ' . $e($order->shipping_label) : '' ?></dt><dd><?= Money::format(Money::cents($order->shipping)) ?></dd><dt class="total">Total</dt><dd class="total"><?= Money::format(Money::cents($order->total)) ?></dd></dl></section>
+                <?php if (!$voucher): ?><dt>Entrega<?= $order->shipping_label ? ': ' . $e($order->shipping_label) : '' ?></dt><dd><?= Money::format(Money::cents($order->shipping)) ?></dd><?php endif; ?><dt class="total">Total</dt><dd class="total"><?= Money::format(Money::cents($order->total)) ?></dd></dl></section>
         <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Próximo passo</h2></header><div class="loja-gap">
             <?php if ($order->status === 'pending'): ?>
                 <p class="loja-help">Pagamentos pelo Mercado Pago e pelo Asaas confirmam sozinhos. Use a confirmação manual para Pix na chave, depois de ver o valor no extrato.<?php if ((float)$order->pix_offer): ?> No Pix, o cliente paga <strong><?= Money::format(Money::cents($order->total) - Money::cents($order->pix_offer)) ?></strong>.<?php endif; ?></p>
                 <div class="loja-actions"><?= $button('confirm_payment', 'Confirmar pagamento', 'Você conferiu que o valor caiu na conta?', [], 'primary') ?><?= $button('refresh', 'Consultar provedor') ?><?= $button('status', 'Cancelar pedido', 'Cancelar o pedido e liberar o estoque?', ['to' => 'cancelled'], 'danger') ?></div>
+            <?php elseif ($voucher): ?><p class="loja-help" style="margin:0"><?= $order->status === 'delivered' ? 'O vale foi criado e mandado por e-mail. Não há nada para enviar.' : 'Nenhuma ação pendente neste pedido.' ?></p>
             <?php elseif ($stop): ?><p class="loja-help" style="margin:0">A separação e o envio estão parados por causa da desistência. Reembolse abaixo para encerrar os dois.</p>
             <?php elseif (in_array($order->status, ['paid', 'processing'], true)): ?>
                 <?php if (!Invoices::find((int)$order->id)): ?><p class="loja-note" style="margin:0">Emita a <a href="#nota">nota fiscal</a> antes de postar<?= Shipments::supports($order) ? ' e informe a chave na etiqueta' : '' ?>.</p><?php endif; ?>
@@ -43,10 +46,10 @@ $button = static function (string $action, string $label, string $confirm = '', 
             <?php elseif ($order->status === 'shipped'): ?>
                 <p class="loja-help">Rastreio: <?= $e($order->tracking_code ?: 'não informado') ?></p><div class="loja-actions"><?= $button('status', 'Marcar como entregue', '', ['to' => 'delivered'], 'primary') ?></div>
             <?php else: ?><p class="loja-help">Nenhuma ação pendente neste pedido.</p><?php endif; ?>
-            <?php if (in_array('refunded', $next, true) && $refundBlock): ?><p class="loja-help" style="margin:0"><?= $e($refundBlock) ?></p><?php elseif (in_array('refunded', $next, true)): ?><details class="loja-details"><summary>Reembolsar</summary><p class="loja-help">Devolve o valor total. No Mercado Pago, e no Pix e cartão do Asaas, o dinheiro volta sozinho; nos outros meios você transfere e a loja só registra. Se o pedido ainda não saiu, as peças voltam ao estoque.</p><?= $button('refund', 'Reembolsar ' . Money::format(Money::cents($order->total)), 'Reembolsar o valor total deste pedido? Não dá para desfazer.', [], 'danger') ?></details><?php endif; ?>
+            <?php if (in_array('refunded', $next, true) && $refundBlock): ?><p class="loja-help" style="margin:0"><?= $e($refundBlock) ?></p><?php elseif (in_array('refunded', $next, true)): ?><details class="loja-details"><summary>Reembolsar</summary><p class="loja-help">Devolve o valor total. No Mercado Pago, e no Pix e cartão do Asaas, o dinheiro volta sozinho; nos outros meios você transfere e a loja só registra. <?= $voucher ? 'O vale é cancelado junto.' : 'Se o pedido ainda não saiu, as peças voltam ao estoque.' ?></p><?= $button('refund', 'Reembolsar ' . Money::format(Money::cents($order->total)), 'Reembolsar o valor total deste pedido? Não dá para desfazer.', [], 'danger') ?></details><?php endif; ?>
         </div></section>
         <?php if ($returns): ?><section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Trocas e devoluções</h2></header><ul class="loja-list"><?php foreach ($returns as $return): ?><li><span><a href="<?= url("/painel/loja/troca/{$return->id}") ?>"><?= $e($return->number) ?></a><small><?= Returns::REASONS[$return->reason] ?> · <?= mb_strtolower(Returns::RESOLUTIONS[$return->resolution]) ?></small></span><span class="loja-status <?= $return->status ?>"><?= Returns::LABELS[$return->status] ?></span></li><?php endforeach; ?></ul></section><?php endif; ?>
-        <?php $this->insert('components/loja/partials/invoice', ['order' => $order]) ?>
+        <?php if (!$voucher) $this->insert('components/loja/partials/invoice', ['order' => $order]) ?>
         <?php if ($shipment || ($open && Shipments::supports($order))): ?><section class="studio-panel" id="etiqueta"><header class="studio-panel-header"><h2 class="studio-panel-title">Etiqueta de envio</h2><?php if ($shipment): ?><span class="loja-status <?= $shipment->status ?>"><?= Shipments::LABELS[$shipment->status] ?></span><?php endif; ?></header><div class="loja-gap">
             <?php if ($shipment?->sandbox): ?><p class="loja-note" style="margin:0">Ambiente de testes: nenhum valor é gasto e a etiqueta não serve para postar.</p><?php endif; ?>
             <?php if (!$shipment): ?>
@@ -69,7 +72,8 @@ $button = static function (string $action, string $label, string $confirm = '', 
     </div>
     <div>
         <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Cliente</h2></header><address class="loja-address"><strong><?= $e($order->customer_name) ?></strong><?php foreach (array_filter([$order->customer_email, $order->customer_phone, $order->customer_document ? "CPF/CNPJ {$order->customer_document}" : '']) as $line): ?><br><?= $e($line) ?><?php endforeach; ?></address><?php if ($order->customer_email && $user->can('users.manage')): ?><p class="loja-help"><a href="<?= url("/painel/loja/cliente/v{$order->id}") ?>">Ver todas as compras deste cliente</a></p><?php endif; ?><?php if ($order->customer_note): ?><p class="loja-note" style="margin:12px 0 0"><?= $e($order->customer_note) ?></p><?php endif; ?></section>
-        <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Entrega</h2></header><address class="loja-address"><?php if ($order->ship_street): ?><?= $e("{$order->ship_street}, {$order->ship_number}") ?> <?= $e($order->ship_complement) ?><br><?= $e($order->ship_district) ?><br><?= $e("{$order->ship_city} - {$order->ship_state}") ?><br>CEP <?= $e(substr((string)$order->ship_zipcode, 0, 5) . '-' . substr((string)$order->ship_zipcode, 5)) ?><?php else: ?><?= $e($order->shipping_label ?: 'Pelo marketplace') ?><?php endif; ?></address></section>
+        <?php if ($voucher): ?><section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Vale-presente</h2><span class="loja-status <?= ['open' => 'active', 'used' => 'delivered', 'closed' => 'cancelled'][Vouchers::status($voucher)] ?? Vouchers::status($voucher) ?>"><?= Vouchers::LABELS[Vouchers::status($voucher)] ?></span></header><dl class="loja-facts"><dt>Para</dt><dd><?= $e($voucher->to_name) ?></dd><dt>Resta</dt><dd><?= Money::format(Vouchers::left($voucher)) ?></dd></dl><p class="loja-help"><a href="<?= url("/painel/loja/vale/{$voucher->id}") ?>">Abrir o vale</a></p></section><?php else: ?>
+        <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Entrega</h2></header><address class="loja-address"><?php if ($order->ship_street): ?><?= $e("{$order->ship_street}, {$order->ship_number}") ?> <?= $e($order->ship_complement) ?><br><?= $e($order->ship_district) ?><br><?= $e("{$order->ship_city} - {$order->ship_state}") ?><br>CEP <?= $e(substr((string)$order->ship_zipcode, 0, 5) . '-' . substr((string)$order->ship_zipcode, 5)) ?><?php else: ?><?= $e($order->shipping_label ?: 'Pelo marketplace') ?><?php endif; ?></address></section><?php endif; ?>
         <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Pagamentos</h2></header><?php if (!$payments): ?><p class="loja-help">Nenhuma cobrança registrada aqui.</p><?php endif; ?><ul class="loja-list"><?php foreach ($payments as $payment): ?><li><span><?= $e(['mercadopago' => 'Mercado Pago', 'asaas' => 'Asaas', 'pix' => 'Pix na chave', 'manual' => 'Confirmação manual', 'demo' => 'Demonstração'][$payment->provider] ?? $payment->provider) ?><small><?= $e($payment->external_id ?: $payment->detail) ?></small></span><span class="loja-status <?= $payment->status ?>"><?= $paidStatuses[$payment->status] ?></span></li><?php endforeach; ?></ul></section>
     </div>
 </div>

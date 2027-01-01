@@ -229,6 +229,12 @@ final class Cart
         Db::run('DELETE FROM shop_cart_vouchers WHERE cart_id=:c AND credit_id=:v', ['c' => $this->id() ?? 0, 'v' => $creditId]);
     }
 
+    /** Algum vale já foi digitado, mesmo antes de ter produto no carrinho. */
+    public function hasVoucher(): bool
+    {
+        return (bool)$this->vouchers();
+    }
+
     /** @return list<object{id:int,end:string,left:int,why:?string}> vales digitados; "why" diz por que um deles não vale mais */
     private function vouchers(): array
     {

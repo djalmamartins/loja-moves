@@ -46,7 +46,7 @@ class Shopping extends Base
         $summary = $cart->summary();
         $before = $_SESSION['goals'] ?? [];
         $won = $_SESSION['goals'] = Goals::won($summary->goals);
-        $this->page('cart', ['title' => 'Carrinho', 'index' => false], ['cart' => $summary, 'lost' => $summary->items ? Goals::lost($before, $summary->goals) : [], 'fresh' => array_keys(array_diff_key($won, $before)), 'suggestions' => $this->suggest($summary->items, 5), 'zipcode' => $cart->zipcode()]);
+        $this->page('cart', ['title' => 'Carrinho', 'index' => false], ['cart' => $summary, 'ready' => !$summary->items && $cart->hasVoucher(), 'lost' => $summary->items ? Goals::lost($before, $summary->goals) : [], 'fresh' => array_keys(array_diff_key($won, $before)), 'suggestions' => $this->suggest($summary->items, 5), 'zipcode' => $cart->zipcode()]);
     }
 
     public function add(?array $data): void

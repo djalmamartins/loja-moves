@@ -83,7 +83,7 @@ class Gifts extends Shopping
                 return ['reload' => true];
             }
             $cart->addVoucher(is_string($data['voucher'] ?? null) ? $data['voucher'] : '');
-            return ($data['from'] ?? '') === 'gift' ? ['redirect' => url($cart->count() ? '/carrinho' : '/loja?vale=pronto')] : ['reload' => true];
+            return ($data['from'] ?? '') === 'gift' ? ['redirect' => url('/carrinho')] : ['reload' => true];
         });
     }
 

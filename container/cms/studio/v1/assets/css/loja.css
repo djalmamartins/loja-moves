@@ -31,7 +31,7 @@
 .loja-status{display:inline-flex;align-items:center;gap:6px;color:var(--studio-ink);font-size:.8rem;font-weight:600;white-space:nowrap}
 .loja-status::before{width:8px;height:8px;border-radius:50%;background:var(--studio-border-strong);content:""}
 .loja-status.generated::before,.loja-status.paid::before,.loja-status.processing::before,.loja-status.active::before,.loja-status.set::before,.loja-status.approved::before,.loja-status.done::before{background:#0a8f4d}
-.loja-status.pending::before,.loja-status.cart::before,.loja-status.buying::before,.loja-status.requested::before,.loja-status.received::before{background:#c98500}
+.loja-status.expired::before,.loja-status.pending::before,.loja-status.cart::before,.loja-status.buying::before,.loja-status.requested::before,.loja-status.received::before{background:#c98500}
 .loja-status.posted::before,.loja-status.shipped::before,.loja-status.delivered::before{background:#2a78d6}
 .loja-status.undelivered::before,.loja-status.cancelled::before,.loja-status.refunded::before,.loja-status.error::before,.loja-status.rejected::before,.loja-status.refused::before{background:#c93636}
 .loja-variants{width:100%;border-collapse:collapse}

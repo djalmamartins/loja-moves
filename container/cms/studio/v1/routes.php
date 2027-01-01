@@ -117,6 +117,11 @@ foreach (["saidas" => "queue", "pedido/{id}/conferir" => "check", "produtos/etiq
     $route->get("/{$path}", "Dispatching:{$action}");
     $route->post("/{$path}", "Dispatching:{$action}");
 }
+$route->get("/vales", "Vouchers:list");
+foreach (["vales/regras" => "settings", "vale/{id}" => "one"] as $path => $action) {
+    $route->get("/{$path}", "Vouchers:{$action}");
+    $route->post("/{$path}", "Vouchers:{$action}");
+}
 $route->get("/trocas", "Returns:list");
 $route->get("/troca/{id}/foto/{photo}", "Returns:photo");
 foreach (["trocas/regras" => "settings", "troca/{id}" => "one"] as $path => $action) {

@@ -128,11 +128,17 @@ class Care extends Shop
             ]);
             return;
         }
+        if (in_array($type, ['voucher', 'voucher_paid'], true)) {
+            $texts = MailTexts::get($type, ['nome' => 'Ana', 'de' => 'Bia', 'para' => 'Ana', 'valor' => 'R$ 100,00', 'pedido' => '000123']);
+            $details = $type === 'voucher' ? "\n\n“O recado de quem deu o presente.”\n\nValor: R$ 100,00\nCódigo: AAAA-BBBB-CCCC-DDDD" : '';
+            echo StoreMailer::render('exemplo@example.com', ['title' => $texts['title'], 'text' => $texts['text'] . $details, 'link' => url('/'), 'button' => $type === 'voucher' ? 'Abrir o presente' : 'Ver o pedido']);
+            return;
+        }
         $order = (object)[
-            'number' => '000123', 'customer_name' => 'Ana Exemplo', 'expires_at' => date('Y-m-d H:i:s', time() + 86400), 'public_token' => 'exemplo', 'shipping_provider' => $type === 'pickup' ? 'retirada' : 'tabela',
+            'voucher' => str_starts_with($type, 'voucher_') ? 1 : 0, 'voucher_products' => '0.00', 'voucher_shipping' => '0.00', 'number' => '000123', 'customer_name' => 'Ana Exemplo', 'expires_at' => date('Y-m-d H:i:s', time() + 86400), 'public_token' => 'exemplo', 'shipping_provider' => $type === 'pickup' ? 'retirada' : 'tabela',
             'tracking_code' => $type === 'shipped' ? 'AA123456789BR' : '', 'discount' => '0.00', 'promo_discount' => '0.00', 'promo_label' => '', 'manual_discount' => '0.00', 'credit_used' => '0.00',
             'coupon_code' => null, 'pix_discount' => '0.00', 'pix_offer' => '0.00', 'shipping' => '18.00', 'total' => '147.90',
         ];
-        echo OrderMailer::render($order, [$item('Produto de exemplo', 'Tamanho M')], $type === 'pickup' ? 'shipped' : $type)[1];
+        echo OrderMailer::render($order, [$item('Produto de exemplo', 'Tamanho M')], $type === 'pickup' ? 'shipped' : preg_replace('/^voucher_/', '', $type))[1];
     }
 }

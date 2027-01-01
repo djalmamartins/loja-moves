@@ -36,6 +36,7 @@ use Source\Services\Shop\StockAlerts;
 use Source\Services\Shop\Store as Profile;
 use Source\Services\Shop\Suggestions;
 use Source\Services\Shop\Tracking;
+use Source\Services\Shop\Vouchers;
 use Source\Services\Shop\Wholesale;
 use Source\Support\Photos;
 use Source\Support\Pager;
@@ -329,6 +330,9 @@ class Store extends Base
         foreach (Db::all("SELECT uri, updated_at FROM pages WHERE status='post'") as $page) {
             $urls[] = ["/p/{$page->uri}", $page->updated_at];
         }
+        if (Vouchers::selling()) {
+            $urls[] = ['/vale-presente', null];
+        }
         if (Referrals::active()) {
             $urls[] = ['/indique', null];
         }
@@ -348,7 +352,7 @@ class Store extends Base
     public function robots(): void
     {
         header('Content-Type: text/plain; charset=utf-8');
-        echo "User-agent: *\nDisallow: /painel\nDisallow: /carrinho\nDisallow: /finalizar\nDisallow: /pedido\nDisallow: /lembretes\nDisallow: /contato\nDisallow: /conta\nDisallow: /*?\nSitemap: " . url('/sitemap.xml') . "\n";
+        echo "User-agent: *\nDisallow: /painel\nDisallow: /carrinho\nDisallow: /finalizar\nDisallow: /pedido\nDisallow: /vale/\nDisallow: /lembretes\nDisallow: /contato\nDisallow: /conta\nDisallow: /*?\nSitemap: " . url('/sitemap.xml') . "\n";
     }
 
     /** Feed no formato do Google Merchant Center, também aceito pelo catálogo da Meta. */

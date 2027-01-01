@@ -18,6 +18,6 @@ $todo = ['requested' => 'Responder ao cliente', 'approved' => 'Cliente vai envia
         <td><a href="<?= url("/painel/loja/troca/{$return->id}") ?>"><strong><?= $e($return->number) ?></strong></a><small><?= date_fmt($return->created_at, 'd/m/Y H:i') ?></small></td>
         <td><?= $e($return->customer_name) ?><small><?= (int)$return->pieces === 1 ? '1 peça' : (int)$return->pieces . ' peças' ?></small></td>
         <td><?= Returns::REASONS[$return->reason] ?></td><td><?= Returns::RESOLUTIONS[$return->resolution] ?></td>
-        <td><span class="loja-status <?= $return->status ?>"><?= Returns::LABELS[$return->status] ?></span><small><?= isset($todo[$return->status]) ? ($return->unsent ? 'Não enviar o pedido' : $todo[$return->status]) . ($days > 0 ? ', há ' . ($days === 1 ? '1 dia' : "{$days} dias") : '') : date_fmt($return->moved_at, 'd/m/Y') ?></small></td>
+        <td><span class="loja-status <?= $return->status ?>"><?= Returns::LABELS[$return->status] ?></span><small><?= isset($todo[$return->status]) ? ($return->unsent ? 'Devolver o dinheiro' : $todo[$return->status]) . ($days > 0 ? ', há ' . ($days === 1 ? '1 dia' : "{$days} dias") : '') : date_fmt($return->moved_at, 'd/m/Y') ?></small></td>
         <td><strong><?= $return->resolution === 'exchange' ? 'Troca' : Money::format(Returns::total($return)) ?></strong></td></tr><?php endforeach; ?>
     </tbody></table></div><?= $paginator ?></section>
