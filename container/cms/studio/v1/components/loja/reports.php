@@ -37,6 +37,7 @@ $cards = [
 <section class="loja-kpis">
     <?php foreach ($cards as $label => [$key, $value]): ?><div><span><?= $label ?></span><strong><?= $value ?></strong><small><?= $compare($totals[$key], $before[$key]) ?></small></div><?php endforeach; ?>
     <?php if ($projection !== null): ?><div><span>Previsão para o mês</span><strong><?= Money::format($projection) ?></strong><small>O que já vendeu, mais o ritmo até ontem</small></div><?php endif; ?>
+    <?php if ($returned): ?><div><span>Devolvido em trocas e devoluções</span><strong><?= Money::format($returned) ?></strong><small>Não está descontado das vendas</small></div><?php endif; ?>
 </section>
 <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Vendas pagas por <?= $series['unit'] ?></h2></header>
     <?php if (array_sum($points)): ?>

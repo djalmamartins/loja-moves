@@ -94,7 +94,7 @@ final class Orders
             ]);
             Db::update('shop_orders', $id, ['number' => self::number($id)]);
             if ($summary->credit && Credits::spend((int)$userId, $id, $summary->credit)) {
-                throw new ShopException('Seu saldo de cashback mudou. Atualize a página para conferir o total.');
+                throw new ShopException('Seu saldo mudou. Atualize a página para conferir o total.');
             }
             foreach ($items as $item) {
                 Db::insert('shop_order_items', [
@@ -162,8 +162,9 @@ final class Orders
      * Repetir o status atual não faz nada, então avisos duplicados são inofensivos.
      *
      * @param array{tracking_code?:?string,tracking_url?:?string} $extra
+     * @param bool $quiet não manda o e-mail desta mudança, quando outro já conta a mesma coisa
      */
-    public static function transition(int $orderId, string $to, ?int $userId = null, array $extra = [], ?string $message = null): bool
+    public static function transition(int $orderId, string $to, ?int $userId = null, array $extra = [], ?string $message = null, bool $quiet = false): bool
     {
         $changed = Db::transaction(static function () use ($orderId, $to, $userId, $extra, $message): bool {
             $order = Db::one('SELECT * FROM shop_orders WHERE id=:id FOR UPDATE', ['id' => $orderId]);
@@ -172,6 +173,12 @@ final class Orders
             }
             if (!in_array($to, self::FLOW[$order->status], true)) {
                 throw new ShopException('O pedido está ' . mb_strtolower(self::LABELS[$order->status]) . ' e não pode passar para ' . mb_strtolower(self::LABELS[$to]) . '.');
+            }
+            if (in_array($to, ['shipped', 'delivered'], true) && ($stop = Returns::stopping($orderId))) {
+                if ($userId) {
+                    throw new ShopException("O pedido {$order->number} não deve sair: o cliente desistiu da compra ({$stop->number}).");
+                }
+                Returns::leftAnyway($orderId);
             }
             $quantities = [];
             foreach (self::items($orderId) as $item) {
@@ -196,6 +203,7 @@ final class Orders
             if (in_array($to, ['cancelled', 'refunded'], true)) {
                 Credits::giveBack($orderId);
                 Credits::revoke($orderId);
+                Returns::settle($orderId);
             } elseif ($to === 'paid') {
                 // Um pagamento que chegou depois do cancelamento usa o cashback de novo.
                 $credit = Money::cents($order->credit_used);
@@ -212,7 +220,7 @@ final class Orders
             self::event($orderId, $to, $message ?? self::LABELS[$to] . '.', $userId);
             return true;
         });
-        if ($changed) {
+        if ($changed && !$quiet) {
             OrderMailer::send(self::find($orderId), $to);
         }
         return $changed;
@@ -238,7 +246,7 @@ final class Orders
         return array_filter([
             (string)($order->promo_label ?: 'Promoção') => $promo,
             trim('Cupom ' . $order->coupon_code) => Money::cents($order->discount) - $promo - $pix - $credit,
-            'Cashback usado' => $credit,
+            'Saldo usado' => $credit,
             'Desconto no Pix' => $pix,
         ]);
     }

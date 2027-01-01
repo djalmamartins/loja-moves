@@ -9,6 +9,7 @@ namespace Source\Services\Shop;
  *
  * Cada compra paga vira um crédito com prazo próprio. O uso sai primeiro do
  * crédito que vence antes, e cada uso fica ligado ao pedido para poder voltar.
+ * O vale de uma devolução é mais um crédito do mesmo saldo (ver Returns).
  */
 final class Credits
 {
@@ -68,19 +69,60 @@ final class Credits
         if ($amount <= 0) {
             return;
         }
-        // Quem comprou sem entrar recebe na conta que tem o mesmo e-mail e o mesmo documento.
-        $user = $order->user_id ?? Db::value('SELECT id FROM users WHERE email=:e AND document=:d', ['e' => $order->customer_email, 'd' => $order->customer_document]);
         $wait = self::days('cashback.wait_days', 7, 0);
         Db::run(
             'INSERT INTO shop_credits (user_id, order_id, amount, available_at, expires_at) VALUES (:u, :o, :a, DATE_ADD(NOW(), INTERVAL :w DAY), DATE_ADD(NOW(), INTERVAL :e DAY))
              ON DUPLICATE KEY UPDATE cancelled=0, amount=VALUES(amount), available_at=VALUES(available_at), expires_at=VALUES(expires_at)',
-            ['u' => $user ?: null, 'o' => $order->id, 'a' => Money::decimal($amount), 'w' => $wait, 'e' => $wait + self::days('cashback.valid_days', 60, 1)]
+            ['u' => self::owner($order), 'o' => $order->id, 'a' => Money::decimal($amount), 'w' => $wait, 'e' => $wait + self::days('cashback.valid_days', 60, 1)]
         );
     }
 
     public static function revoke(int $orderId): void
     {
-        Db::run('UPDATE shop_credits SET cancelled=1 WHERE order_id=:o', ['o' => $orderId]);
+        Db::run("UPDATE shop_credits SET cancelled=1 WHERE order_id=:o AND source='cashback'", ['o' => $orderId]);
+    }
+
+    /** Parte do pedido voltou: o cashback dela deixa de valer. O que já foi gasto não é cobrado de volta. */
+    public static function trim(int $orderId, int $cents): void
+    {
+        Db::run("UPDATE shop_credits SET amount=GREATEST(used, amount-:v) WHERE order_id=:o AND source='cashback'", ['v' => Money::decimal($cents), 'o' => $orderId]);
+    }
+
+    /** Devolve ao saldo só uma parte do que o pedido usou, começando pelo crédito usado por último. */
+    public static function giveBackPart(int $orderId, int $cents): void
+    {
+        foreach (Db::all('SELECT * FROM shop_credit_uses WHERE order_id=:o ORDER BY id DESC FOR UPDATE', ['o' => $orderId]) as $use) {
+            $part = min($cents, Money::cents($use->amount));
+            if ($part <= 0) {
+                break;
+            }
+            Db::run('UPDATE shop_credits SET used=GREATEST(used-:v,0), expires_at=GREATEST(expires_at, DATE_ADD(NOW(), INTERVAL 7 DAY)) WHERE id=:id', ['v' => Money::decimal($part), 'id' => $use->credit_id]);
+            Db::run('UPDATE shop_credit_uses SET amount=amount-:v WHERE id=:id', ['v' => Money::decimal($part), 'id' => $use->id]);
+            $cents -= $part;
+        }
+    }
+
+    /** Vale de uma devolução. Entra no mesmo saldo do cashback e já pode ser usado. */
+    public static function issue(object $order, string $source, int $cents, int $days): void
+    {
+        if ($cents <= 0) {
+            return;
+        }
+        Db::insert('shop_credits', [
+            'user_id' => self::owner($order), 'order_id' => $order->id, 'source' => $source, 'amount' => Money::decimal($cents), 'available_at' => date('Y-m-d H:i:s'), 'expires_at' => date('Y-m-d H:i:s', time() + $days * 86400),
+        ]);
+    }
+
+    /** Vale que ainda não está em nenhuma conta, porque a compra foi feita sem entrar. */
+    public static function unclaimed(int $orderId): int
+    {
+        return Money::cents(Db::value("SELECT COALESCE(SUM(amount-used),0) FROM shop_credits WHERE order_id=:o AND source<>'cashback' AND user_id IS NULL AND cancelled=0 AND expires_at>NOW()", ['o' => $orderId]));
+    }
+
+    /** Quem comprou sem entrar recebe na conta que tem o mesmo e-mail e o mesmo documento. */
+    private static function owner(object $order): ?int
+    {
+        return (int)($order->user_id ?? Db::value('SELECT id FROM users WHERE email=:e AND document=:d', ['e' => $order->customer_email, 'd' => $order->customer_document])) ?: null;
     }
 
     /** O pedido entrou em uma conta criada depois da compra. */
