@@ -18,6 +18,40 @@ final class Banners
     /** Lugares em que o banner pode ser de uma categoria só. */
     public const BY_CATEGORY = ['category', 'menu'];
 
+    /** Segundos de cada banner nos carrosséis: o menor, o maior e o de quem ainda não escolheu. */
+    public const SECONDS = [3, 30, 7];
+
+    /** Quanto cada banner fica à vista antes de passar sozinho. Zero: só troca à mão. */
+    public static function seconds(): int
+    {
+        return Store::setting('banners.auto', '1') === '1' ? self::pace() : 0;
+    }
+
+    /** O tempo escolhido, mesmo com a troca automática desligada. */
+    public static function pace(): int
+    {
+        return max(self::SECONDS[0], min(self::SECONDS[1], (int)Store::setting('banners.seconds', (string)self::SECONDS[2])));
+    }
+
+    public static function saveMotion(array $data): void
+    {
+        $auto = !empty($data['auto']);
+        $typed = filter_var($data['seconds'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => self::SECONDS[0], 'max_range' => self::SECONDS[1]]]);
+        if ($auto && $typed === false) {
+            throw new ShopException('Escolha de ' . self::SECONDS[0] . ' a ' . self::SECONDS[1] . ' segundos para cada banner.');
+        }
+        Store::set('banners.auto', $auto ? '1' : '0');
+        if ($typed !== false) {
+            Store::set('banners.seconds', (string)$typed);
+        }
+    }
+
+    /** Atributo que liga a troca automática no carrossel da página. */
+    public static function auto(): string
+    {
+        return ($seconds = self::seconds()) ? " data-auto=\"{$seconds}\"" : '';
+    }
+
     /** Os que o cliente vê agora. Na categoria e no menu: os dela; sem eles, os da categoria acima; sem eles, os gerais. */
     public static function shown(string $place, ?object $category = null): array
     {

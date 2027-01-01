@@ -17,6 +17,7 @@
 .hero--split .hero__dots{left:calc(max(24px,50vw - 680px) - 4px)}
 .hero--split .hero__dots button::before{--dot-edge:var(--primary);background:var(--on-primary)}
 .hero--split .hero__dots [aria-current]::before{background:var(--accent)}
+.hero--split .hero__dots .hero__pause{--pause-edge:var(--primary);color:var(--on-primary)}
 .hero--split .button--accent:hover{background:var(--on-primary);border-color:var(--on-primary);color:var(--primary)}
 @media(min-width:901px){
     .hero--split .hero__slide:not(.hero__slide--whole)::after{position:absolute;top:0;bottom:0;left:calc(46.5% - 52px);width:104px;background:var(--accent);clip-path:polygon(78% 0,100% 0,22% 100%,0 100%);content:""}

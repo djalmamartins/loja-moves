@@ -7,6 +7,7 @@ namespace LojaTests\Integration;
 use Source\Services\Shop\Banners;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\ShopException;
+use Source\Services\Shop\Store;
 
 final class BannersTest extends ShopTestCase
 {
@@ -43,6 +44,28 @@ final class BannersTest extends ShopTestCase
             $this->banner(['title' => "Banner {$n}"]);
         }
         self::assertSame(array_map(static fn(int $n): string => "Banner {$n}", range(1, 12)), $this->titles('home'));
+    }
+
+    public function testMerchantChoosesHowLongEachBannerStays(): void
+    {
+        Db::run("DELETE FROM shop_settings WHERE name LIKE 'banners.%'");
+        Store::forget();
+        self::assertSame(' data-auto="7"', Banners::auto(), 'Quem nunca escolheu continua com a troca de antes.');
+        Banners::saveMotion(['auto' => '1', 'seconds' => '5']);
+        self::assertSame(' data-auto="5"', Banners::auto());
+        foreach (['2', '31', '', 'x', ['5']] as $wrong) {
+            try {
+                Banners::saveMotion(['auto' => '1', 'seconds' => $wrong]);
+                self::fail('Aceitou um tempo fora do limite.');
+            } catch (ShopException) {
+                self::assertSame(5, Banners::seconds());
+            }
+        }
+        Banners::saveMotion(['seconds' => '9']);
+        self::assertSame('', Banners::auto());
+        self::assertSame(9, Banners::pace(), 'Desligado, o tempo fica guardado para quando ligar de novo.');
+        Db::run("DELETE FROM shop_settings WHERE name LIKE 'banners.%'");
+        Store::forget();
     }
 
     public function testCategoryUsesTheNearestBanner(): void

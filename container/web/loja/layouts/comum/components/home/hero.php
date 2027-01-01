@@ -1,7 +1,8 @@
 <?php
+use Source\Services\Shop\Banners;
 use Source\Services\Shop\Site;
 ?>
-<?php if ($slides): ?><section class="hero hero--split" data-carousel aria-label="Destaques">
+<?php if ($slides): ?><section class="hero hero--split" data-carousel<?= Banners::auto() ?> aria-label="Destaques">
     <?php foreach ($slides as $i => $slide): $tag = $i ? 'h2' : 'h1'; ?><article class="hero__slide hero__slide--<?= $e($slide->position) ?><?= $slide->show_text ? '' : ' hero__slide--whole' ?>" <?= $i ? 'hidden' : '' ?>>
         <?php if ($slide->show_text): ?><div class="hero__text"><<?= $tag ?>><?= $lines($slide->title) ?></<?= $tag ?>><?php if ($slide->subtitle): ?><p><?= $e($slide->subtitle) ?></p><?php endif; ?><?php if ($slide->link): ?><a class="button button--accent" href="<?= $e(Site::href($slide->link)) ?>"><?= $e($slide->button ?: 'Ver produtos') ?></a><?php endif; ?></div>
         <?php else: ?><<?= $tag ?> class="visually-hidden"><?= $e($slide->title) ?></<?= $tag ?>><?php if ($slide->link): ?><a class="hero__link" href="<?= $e(Site::href($slide->link)) ?>" aria-label="<?= $e($slide->title) ?>"></a><?php endif; ?><?php endif; ?>

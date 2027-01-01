@@ -12,6 +12,12 @@ $cuts = static function (object $b): string {
 $states = ['running' => ['No ar', 'active'], 'waiting' => ['Agendado', 'pending'], 'ended' => ['Encerrado', ''], 'draft' => ['Rascunho', '']];
 ?>
 <section class="studio-page-header"><div><p class="studio-eyebrow">Loja virtual</p><h1 class="studio-page-title">Banners</h1><p class="studio-page-description">Imagens de divulgação, com data para entrar e sair da loja.</p></div><a class="studio-btn primary" href="<?= url('/painel/slide') ?>"><ion-icon name="add-outline"></ion-icon>Novo banner</a></section>
+<form class="studio-panel cms-motion" method="post" action="<?= url('/painel/slides') ?>"><?= csrf_input() ?><input type="hidden" name="action" value="motion">
+    <div><h2 class="studio-panel-title">Troca dos banners</h2><p>Vale no topo da página inicial e no topo das categorias, quando há mais de um banner. Um some enquanto o outro aparece.</p></div>
+    <label class="studio-check"><input type="checkbox" name="auto" value="1" <?= Banners::seconds() ? 'checked' : '' ?>><span>Passar sozinho<small>Desligado, o cliente troca pelas setas, pelas bolinhas ou arrastando.</small></span></label>
+    <label class="studio-field studio-label">Segundos em cada banner<input class="studio-input" type="number" name="seconds" min="<?= Banners::SECONDS[0] ?>" max="<?= Banners::SECONDS[1] ?>" step="1" value="<?= Banners::pace() ?>" required></label>
+    <button class="studio-btn primary">Salvar</button>
+</form>
 <?php foreach (Banners::PLACES as $place => [$name, $hint, $limit]): $items = $groups[$place]; ?>
 <section class="studio-panel cms-banners"><header class="studio-panel-header"><div><h2 class="studio-panel-title"><?= $name ?></h2><p><?= $hint ?><?= $limit > 1 ? " Aparecem até {$limit}." : '' ?> Medida: <?= $measure($place, false) ?> no computador<?= $place === 'menu' ? '' : ' e ' . $measure($place, true) . ' no celular' ?>.</p></div><a class="studio-btn sm" href="<?= url('/painel/slide') ?>?lugar=<?= $place ?>">Adicionar</a></header>
     <?php if (!$items): ?><p class="loja-help">Nenhum banner aqui.</p><?php else: ?><div class="studio-table-wrap"><table class="studio-table"><thead><tr><th>Banner</th><th>Período</th><th>Situação</th><th class="studio-table-action">Ações</th></tr></thead><tbody>

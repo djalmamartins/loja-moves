@@ -22,6 +22,15 @@ class Banners extends Studio
             });
             return;
         }
+        if (($data['action'] ?? '') === 'motion') {
+            $this->respond($data, function () use ($data): array {
+                Content::saveMotion($data);
+                Audit::record('update', 'slides', 0, [], ['auto' => Content::seconds()]);
+                $this->message->success('Troca dos banners salva. Já vale na loja.')->flash();
+                return ['reload' => true];
+            });
+            return;
+        }
         echo $this->view->render('components/slides/home', $this->viewData('Banners', 'slides', $user, ['groups' => Content::grouped()]));
     }
 
