@@ -136,6 +136,11 @@ final class Cart
         return Coupons::check($code, array_sum(array_column($open, 'total')), null);
     }
 
+    public function couponCode(): ?string
+    {
+        return $this->row->coupon_code ?? null;
+    }
+
     public function useCredit(bool $use): void
     {
         $this->persist();

@@ -27,6 +27,7 @@ use Source\Services\Shop\PurchaseRules;
 use Source\Services\Shop\RateLimit;
 use Source\Services\Shop\ReelNumbers;
 use Source\Services\Shop\Reels;
+use Source\Services\Shop\Referrals;
 use Source\Services\Shop\Reviews;
 use Source\Services\Shop\Searches;
 use Source\Services\Shop\ShopException;
@@ -327,6 +328,9 @@ class Store extends Base
         }
         foreach (Db::all("SELECT uri, updated_at FROM pages WHERE status='post'") as $page) {
             $urls[] = ["/p/{$page->uri}", $page->updated_at];
+        }
+        if (Referrals::active()) {
+            $urls[] = ['/indique', null];
         }
         if (Reels::hasPage()) {
             $urls[] = ['/reels', null];

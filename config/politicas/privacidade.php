@@ -3,6 +3,7 @@
 use Source\Services\Shop\CartReminders;
 use Source\Services\Shop\Consents;
 use Source\Services\Shop\Policies;
+use Source\Services\Shop\Referrals;
 use Source\Services\Shop\Store;
 use Source\Services\Shop\Wholesale;
 
@@ -23,6 +24,7 @@ $who = $e($shop['company'] ?: $shop['name']);
 <li><strong>Para enviar ofertas:</strong> nome e e-mail de quem se cadastrou para receber. Todo e-mail de oferta tem um link para sair da lista. Base na lei: sua autorização.</li>
 <?php if (CartReminders::enabled()): ?><li><strong>Para lembrar do carrinho:</strong> se você deixar o e-mail no fechamento e não terminar a compra, podemos mandar um lembrete, com link para não receber mais. Base na lei: interesse legítimo da loja.</li>
 <?php endif; ?><?php if (Store::enabled('reviews.ask.enabled')): ?><li><strong>Para pedir sua opinião:</strong> depois da entrega, podemos mandar um e-mail pedindo uma avaliação, com link para não receber mais. Base na lei: interesse legítimo da loja.</li>
+<?php endif; ?><?php if (Referrals::active()): ?><li><strong>Para o indique e ganhe:</strong> quem cria um link de indicação mostra o primeiro nome a quem abrir o link. Comparamos e-mail, documento e celular de quem compra com os de quem indicou, para dar o desconto uma vez só por pessoa. Quem indicou vê a situação da compra, sem saber quem comprou nem o quê. Base na lei: cumprir as regras da promoção de que você participa.</li>
 <?php endif; ?><?php if (Wholesale::mode() !== 'off'): ?><li><strong>Para vender no atacado:</strong> nome, CNPJ e inscrição estadual da empresa de quem pede cadastro de revendedor. Base na lei: preparar o contrato.</li>
 <?php endif; ?><li><strong>Para segurança:</strong> endereço de IP e dados técnicos do acesso, para impedir fraude, excesso de tentativas e participação repetida em promoções, e para corrigir erros da loja. Base na lei: interesse legítimo da loja.</li>
 <?php if ($services): ?><li><strong>Para medir visitas e anúncios:</strong> só se você aceitar no aviso de cookies. Base na lei: sua autorização.</li>

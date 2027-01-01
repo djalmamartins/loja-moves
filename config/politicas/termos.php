@@ -1,7 +1,9 @@
 <?php
 /** Modelo dos termos de compra. Recebe $shop, $rules e $e de Policies::html(). */
 use Source\Services\Shop\Layouts;
+use Source\Services\Shop\Money;
 use Source\Services\Shop\Policies;
+use Source\Services\Shop\Referrals;
 use Source\Services\Shop\Store;
 
 $addresses = Policies::addresses();
@@ -21,6 +23,8 @@ $contact = implode(', ', array_filter([$rules['email'] ? 'e-mail ' . $rules['ema
 <p>Confira o endereço com atenção. Se a embalagem chegar aberta ou danificada, você pode recusar e avisar a loja.</p>
 <?php endif; ?><?php if (Store::enabled('cashback.enabled')): ?><h2>Cashback</h2>
 <p>O cashback é um saldo para a próxima compra, com a validade mostrada na sua conta. Não pode ser trocado por dinheiro.</p>
+<?php endif; ?><?php if (Referrals::active()): $refer = Referrals::rules(); ?><h2>Indique e ganhe</h2>
+<p>Quem compra pela primeira vez pelo link de um cliente ganha <?= Referrals::label($refer->friend_type, $refer->friend) ?> de desconto<?= $refer->minimum ? ', em compras a partir de ' . Money::format($refer->minimum) : '' ?>. Quem indicou ganha <?= Referrals::label($refer->reward_type, $refer->reward) ?><?= $refer->reward_type === 'percent' ? ' do que a pessoa pagar pelos produtos da promoção' : '' ?> de crédito, liberado depois que passa o prazo de desistência da compra. Cada pessoa pode ser indicada uma vez, e ninguém pode indicar a si mesmo. Compra cancelada ou devolvida não gera crédito. O crédito vale por <?= $refer->days ?> dias e não pode ser trocado por dinheiro. A loja pode recusar indicações feitas só para burlar estas regras.</p>
 <?php endif; ?><h2>Cupons e promoções</h2>
 <p>Cada promoção vale pelo prazo e nas condições anunciados. Cupons não viram dinheiro e podem ter limite de uso.</p>
 <?php if (isset($addresses['trocas'])): ?><h2>Desistência, troca e defeito</h2>

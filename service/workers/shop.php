@@ -24,6 +24,7 @@ use Source\Services\Shop\MailCampaigns;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\Payments;
 use Source\Services\Shop\Redirects;
+use Source\Services\Shop\Referrals;
 use Source\Services\Shop\Requests;
 use Source\Services\Shop\Reviews;
 use Source\Services\Shop\Searches;
@@ -59,6 +60,7 @@ do {
             $lastSweep = time();
             $expired = Orders::expire();
             Payments::tidy();
+            Referrals::sweep();
             Shipments::poll();
             ErpSync::sweep();
             // Loja suspensa ainda confirma o que já foi pago, mas não chama ninguém para uma página fechada.

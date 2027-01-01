@@ -1,0 +1,10 @@
+/* Indique e ganhe. */
+.refer__sides{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 42px;padding:0;list-style:none}
+.refer__sides li{display:grid;align-content:start;gap:6px;min-width:0;padding:22px 24px;border:1px solid var(--line);border-radius:var(--radius)}
+.refer__sides span{font-weight:600}
+.refer__sides strong{color:var(--primary);font-size:clamp(1.6rem,4.6vw,2.6rem);font-weight:750;line-height:1.1;overflow-wrap:anywhere}
+.refer__sides small{color:var(--muted);font-size:.94rem}
+.refer__link{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.refer__link input{grid-column:1/-1;width:100%;min-width:0;text-overflow:ellipsis}
+.refer__rules ol{display:grid;gap:10px;margin:0 0 16px;padding-left:20px}
+@media(max-width:560px){.refer__sides{gap:10px;margin-bottom:32px}.refer__sides li{padding:16px 14px}.refer__link{grid-template-columns:minmax(0,1fr)}}

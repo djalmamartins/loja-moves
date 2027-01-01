@@ -3,6 +3,7 @@
 use Source\Services\Shop\Consents;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Policies;
+use Source\Services\Shop\Referrals;
 
 $services = Consents::services();
 $purposes = Consents::purposes();
@@ -18,7 +19,8 @@ $wheel = (bool)Db::value('SELECT 1 FROM shop_wheels WHERE active=1 LIMIT 1');
 <ul>
 <li><strong>Sessão:</strong> mantém sua conta aberta e protege os formulários. Dura até você fechar o navegador.</li>
 <li><strong>cart:</strong> lembra o que está no carrinho. Dura 30 dias.</li>
-<li><strong>access:</strong> conta quantas pessoas visitaram a loja no dia. Guarda só o número 1, igual para todos, e não identifica você. Dura 1 dia.</li>
+<?php if (Referrals::active()): ?><li><strong>indicacao:</strong> só para quem abre o link de um amigo. Lembra quem indicou, para dar o desconto. Dura 30 dias.</li>
+<?php endif; ?><li><strong>access:</strong> conta quantas pessoas visitaram a loja no dia. Guarda só o número 1, igual para todos, e não identifica você. Dura 1 dia.</li>
 <?php if ($wheel): ?><li><strong>roleta:</strong> evita mostrar a roleta de novo para quem já participou. Dura até 1 ano.</li>
 <?php endif; ?><li><strong>Memória do navegador:</strong> guarda seus favoritos<?= $services ? ($wheel ? ', ' : ' e ') . 'sua escolha de cookies' : '' ?><?= $wheel ? ' e quando a roleta apareceu' : '' ?> no seu próprio aparelho, até você limpar.</li>
 </ul>

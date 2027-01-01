@@ -265,3 +265,8 @@ html .studio-v2 .studio-panel .studio-table.loja-lines{min-width:0}
 .loja-restock .studio-select{flex:none;width:110px}
 .loja-hints .studio-label .loja-help{display:block;margin-top:4px;font-weight:400}
 @media(max-width:560px){.loja-track{gap:6px;font-size:.68rem}}
+
+/* Indique e ganhe */
+.loja-referral-notes{margin-top:14px;padding-top:14px;border-top:1px solid var(--studio-divider)}
+.loja-referrals td{white-space:nowrap}
+.studio-v2 .loja-referral-rules fieldset .studio-fields-two{margin:0}
