@@ -1,6 +1,7 @@
 <?php
 use Source\Services\Shop\HomePage;
 use Source\Services\Shop\Landings;
+use Source\Services\Shop\Picks;
 use Source\Services\Shop\Site;
 
 $this->layout('layouts/studio');
@@ -9,7 +10,7 @@ $text = static fn(string $key, string $label, int $limit, string $hint = ''): st
 $types = HomePage::types((bool)$landing);
 $online = $landing && $landing->state === 'on';
 // Campos vazios de cada tipo, para o modelo de uma seção nova.
-$blank = ['eyebrow' => '', 'title' => '', 'text' => '', 'button' => '', 'link' => '', 'source' => 'latest', 'count' => 5, 'categories' => [], 'items' => [], 'image' => '', 'image_mobile' => '', 'position' => 'left', 'show_text' => true, 'wheel' => 0, 'done' => '', 'ask_name' => false];
+$blank = ['eyebrow' => '', 'title' => '', 'text' => '', 'button' => '', 'link' => '', 'source' => 'latest', 'count' => 5, 'categories' => [], 'items' => [], 'image' => '', 'image_mobile' => '', 'position' => 'left', 'show_text' => true, 'wheel' => 0, 'done' => '', 'ask_name' => false, 'picks' => [], 'buy' => false];
 ?>
 <link rel="stylesheet" href="<?= themeStudio('/assets/css/reels.css', 'default') . '?v=' . filemtime(dirname(__DIR__, 2) . '/assets/css/reels.css') ?>">
 <section class="studio-page-header"><div><p class="studio-eyebrow">Loja virtual</p><h1 class="studio-page-title"><?= $landing ? $e($landing->name) : 'Página inicial' ?></h1><p class="studio-page-description" data-home-status role="status"><?= $draft ? 'Rascunho de ' . date_fmt($draft->updated_at, 'd/m/Y H:i') . ($draft->author ? ', por ' . $e($draft->author) : '') . ($landing && !$online ? '. A página não está no ar.' : '. A loja ainda não mudou.') : ($landing && !$online ? 'Esta página está fora do ar.' : 'O editor mostra o que está na loja agora.') ?></p></div>
@@ -45,3 +46,4 @@ $blank = ['eyebrow' => '', 'title' => '', 'text' => '', 'button' => '', 'link' =
 <?php foreach ($types as $type => $info): ?><template data-section-model="<?= $type ?>"><?php $this->insert('components/site/partials/section', ['s' => ['id' => '__s__', 'type' => $type, 'show' => true] + $blank, 'categories' => $categories]) ?></template><?php endforeach; ?>
 <?php $this->insert('components/site/partials/destinations', ['destinations' => $destinations]) ?>
 <datalist id="site-produtos"><?php foreach ($products as $product): ?><option value="/produto/<?= $e($product->slug) ?>"><?= $e($product->name) ?></option><?php endforeach; ?></datalist>
+<datalist id="site-pecas"><?php foreach (Picks::choices() as $link => $name): ?><option value="<?= $e($link) ?>"><?= $e($name) ?></option><?php endforeach; ?></datalist>

@@ -24,6 +24,7 @@ $route->post("/contato/confirmar/{token}", "Leads:confirm");
 $route->get("/email/{token}", "Leads:click");
 $route->get("/categoria/{slug}", "Store:listing");
 $route->get("/produto/{slug}", "Store:product");
+$route->get("/compra-rapida", "Store:quickBuy");
 $route->get("/reels", "Store:reels");
 $route->get("/reels/produto/{slug}", "Store:reelProduct");
 $route->post("/reels/numeros", "Store:reelNumber");

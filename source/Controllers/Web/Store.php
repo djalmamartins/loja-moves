@@ -21,6 +21,7 @@ use Source\Services\Shop\Landings;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Policies;
+use Source\Services\Shop\Picks;
 use Source\Services\Shop\ProductPage;
 use Source\Services\Shop\Promotions;
 use Source\Services\Shop\PurchaseRules;
@@ -189,6 +190,10 @@ class Store extends Base
             $this->error(['errcode' => '404']);
             return;
         }
+        // ?opcao=Lilás abre na cor. Os layouts leem a variação de ?sku, então o pedido vira um.
+        if (is_string($_GET['opcao'] ?? null) && !isset($_GET['sku'])) {
+            $_GET['sku'] = ProductPage::skuOf($product, $_GET['opcao']);
+        }
         $choices = ProductPage::choices($product);
         $this->page('product', [
             'title' => $product->seo_title ?: $product->name,
@@ -242,6 +247,21 @@ class Store extends Base
             'name' => $product->name, 'url' => url("/produto/{$product->slug}"), 'csrf' => $session->csrf_token, 'chosen' => (int)$chosen->id, 'variants' => $variants, 'quantity' => max(1, (int)$product->min_quantity),
             'choices' => array_map(static fn(string $name, array $values): array => ['name' => $name, 'values' => $values], array_keys($choices = ProductPage::choices($product)), $choices),
         ]);
+    }
+
+    /** A compra sem sair da página, das fotos e vitrines das coleções. Preço e estoque são os de agora. */
+    public function quickBuy(): void
+    {
+        $sheet = is_string($_GET['item'] ?? null) ? Picks::sheet($_GET['item']) : null;
+        if (!$sheet) {
+            $this->json(['message' => 'Esta peça não está à venda.'], 404);
+            return;
+        }
+        $session = new Session();
+        if (!$session->csrf_token) {
+            $session->csrf();
+        }
+        $this->json($sheet + ['csrf' => $session->csrf_token]);
     }
 
     public function kits(): void

@@ -341,7 +341,7 @@ final class WheelTest extends ShopTestCase
 
     public function testCapturePage(): void
     {
-        $id = Landings::create('Lista VIP', 0, true);
+        $id = Landings::create('Lista VIP', 0, 'capture');
         $page = HomePage::draft($id)->page;
         self::assertTrue($page['meta']['bare']);
         self::assertSame(['capture'], array_column($page['sections'], 'type'));

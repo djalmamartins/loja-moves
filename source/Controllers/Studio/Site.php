@@ -116,9 +116,14 @@ class Site extends Studio
             return ['redirect' => url($path)];
         };
         if ($data['action'] === 'create') {
-            $capture = ($data['kind'] ?? '') === 'capture';
-            $id = Landings::create($this->text($data, 'name', 80), $userId, $capture);
-            return $done($capture ? 'Página criada em rascunho. Ajuste o cadastro e publique quando estiver pronta.' : 'Página criada em rascunho. Escolha a imagem da capa e publique quando estiver pronta.', "{$home}/{$id}", 'create', $id);
+            $kind = is_string($data['kind'] ?? null) ? $data['kind'] : '';
+            $id = Landings::create($this->text($data, 'name', 80), $userId, $kind);
+            return $done('Página criada em rascunho. ' . match ($kind) {
+                'capture' => 'Ajuste o cadastro e publique quando estiver pronta.',
+                'collection' => 'Ponha a capa, as fotos e os produtos, e publique quando estiver pronta.',
+                'collections' => 'Ela mostra sozinha as coleções que estão no ar.',
+                default => 'Escolha a imagem da capa e publique quando estiver pronta.',
+            }, "{$home}/{$id}", 'create', $id);
         }
         $landing = Landings::find((int)$this->text($data, 'page_id', 10)) ?? throw new ShopException('Esta página não existe mais. Atualize a tela.');
         switch ($data['action']) {
