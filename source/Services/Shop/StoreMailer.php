@@ -41,7 +41,7 @@ final class StoreMailer
         if (!self::validOptout($token)) {
             return false;
         }
-        Db::run('INSERT IGNORE INTO shop_mail_optouts (email_hash) VALUES (:h)', ['h' => substr($token, 0, 64)]);
+        Db::run('INSERT INTO shop_mail_optouts (email_hash) VALUES (:h) ON DUPLICATE KEY UPDATE created_at=NOW()', ['h' => substr($token, 0, 64)]);
         return true;
     }
 

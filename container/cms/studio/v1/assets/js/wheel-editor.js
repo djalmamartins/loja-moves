@@ -1,4 +1,4 @@
-// Editor da roleta: soma das chances, prévia com o desenho da loja e avisos de custo.
+// Editor da roleta e da campanha de e-mail: prévia com o desenho da loja, avisos e, na roleta, a soma das chances.
 document.addEventListener("DOMContentLoaded", function () {
     const form = document.querySelector("[data-wheel-editor]");
     if (!form) return;
@@ -24,6 +24,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const refresh = function () {
         const mine = ++turn, data = new FormData(form);
         data.set("action", "preview");
+        data.delete("image_file");
         fetch(form.getAttribute("action"), {method: "POST", body: data, headers: {"X-Requested-With": "XMLHttpRequest", Accept: "application/json"}}).then(function (response) { return response.json(); }).then(function (answer) {
             if (mine !== turn || !answer.html) return;
             frame.srcdoc = answer.html;

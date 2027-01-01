@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Source\Services\Shop;
 
+use Source\Services\Shop\Mail\Senders;
+
 /**
  * Quem deixou o e-mail na loja: cadastro de novidades, roleta e páginas de captação.
  *
@@ -41,7 +43,7 @@ final class Contacts
             );
             $contact = Db::one('SELECT id, marketing FROM shop_subscribers WHERE email=:e', ['e' => $email]);
             if ($notice !== null && !$contact->marketing) {
-                Db::run('UPDATE shop_subscribers SET marketing=1, consent_at=NOW(), left_at=NULL WHERE id=:id', ['id' => $contact->id]);
+                Db::run('UPDATE shop_subscribers SET marketing=1, consent_at=NOW(), left_at=NULL, confirm_due=IF(confirmed_at IS NULL, :d, 0) WHERE id=:id', ['d' => (int)Senders::current()->real(), 'id' => $contact->id]);
                 self::log((int)$contact->id, true, $origin, $label, $notice);
             }
             return (int)$contact->id;
@@ -86,6 +88,39 @@ final class Contacts
     {
         $contact = preg_match('/^(\d{1,10})-[a-f0-9]{64}$/', $token, $part) ? Db::one('SELECT * FROM shop_subscribers WHERE id=:id', ['id' => (int)$part[1]]) : null;
         return $contact && hash_equals(self::exitToken($contact), $token) ? $contact : null;
+    }
+
+    /** Prova que o e-mail é da pessoa. É outro código, para o link de saída não servir de confirmação. */
+    public static function confirmToken(object $contact): string
+    {
+        return $contact->id . '-' . hash_hmac('sha256', "confirma|{$contact->id}|{$contact->email}", (string)getenv('APP_KEY'));
+    }
+
+    public static function confirm(string $token, bool $save): bool
+    {
+        $contact = preg_match('/^(\d{1,10})-[a-f0-9]{64}$/', $token, $part) ? Db::one('SELECT * FROM shop_subscribers WHERE id=:id AND marketing=1', ['id' => (int)$part[1]]) : null;
+        if (!$contact || !hash_equals(self::confirmToken($contact), $token)) {
+            return false;
+        }
+        if ($save) {
+            Db::run('UPDATE shop_subscribers SET confirmed_at=COALESCE(confirmed_at, NOW()), confirm_due=0 WHERE id=:id', ['id' => $contact->id]);
+        }
+        return true;
+    }
+
+    /** Põe na fila o pedido de confirmação de quem nunca recebeu um. */
+    public static function askAll(): int
+    {
+        if (!Senders::current()->real()) {
+            throw new ShopException('O envio está simulado. O pedido de confirmação só sai com um provedor de e-mail ligado.');
+        }
+        return Db::run('UPDATE shop_subscribers SET confirm_due=1 WHERE marketing=1 AND confirmed_at IS NULL AND confirm_sent_at IS NULL AND blocked_at IS NULL AND confirm_due=0')->rowCount();
+    }
+
+    /** O endereço devolveu ou a pessoa reclamou: não recebe mais campanha. O provedor escolhido avisa por aqui. */
+    public static function block(int $id, string $reason): void
+    {
+        Db::run('UPDATE shop_subscribers SET blocked_at=NOW(), blocked_reason=:r WHERE id=:id AND blocked_at IS NULL', ['r' => $reason, 'id' => $id]);
     }
 
     /** @return array{q:string,origem:string,situacao:string,premio:string} */

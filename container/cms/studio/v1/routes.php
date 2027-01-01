@@ -115,7 +115,7 @@ foreach (["saidas" => "queue", "pedido/{id}/conferir" => "check", "produtos/etiq
     $route->post("/{$path}", "Dispatching:{$action}");
 }
 $route->get("/novidades/lista.csv", "Leads:contactsFile");
-foreach (["novidades" => "contacts", "roletas" => "wheels", "roleta/{id}" => "wheel"] as $path => $action) {
+foreach (["novidades" => "contacts", "roletas" => "wheels", "roleta/{id}" => "wheel", "campanhas" => "campaignList", "campanha/{id}" => "campaign"] as $path => $action) {
     $route->get("/{$path}", "Leads:{$action}");
     $route->post("/{$path}", "Leads:{$action}");
 }
