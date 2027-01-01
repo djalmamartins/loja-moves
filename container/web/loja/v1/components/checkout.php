@@ -2,6 +2,7 @@
 use Source\Services\Shop\CheckoutLook;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Payments;
+use Source\Services\Shop\Policies;
 use Source\Services\Shop\Pricing;
 use Source\Services\Shop\Promotions;
 
@@ -32,5 +33,5 @@ $field = static function (string $name, string $label, string $value = '', strin
     <aside class="summary"><h2>Seu pedido</h2><ul class="mini"><?php foreach ($cart->items as $item): ?><li><span><?= (int)$item->quantity ?>× <?= $e($item->name) ?><small><?= $e($item->options_label) ?></small></span><span><?= Money::format($item->total) ?></span></li><?php endforeach; ?><?php if ($cart->gift): ?><li><span>1× <?= $e($cart->gift->name) ?><small>Brinde</small></span><span>Grátis</span></li><?php endif; ?></ul>
         <dl><dt>Produtos</dt><dd><?= Money::format($cart->subtotal) ?></dd><?php if ($cart->promo->discount): ?><dt><?= $e($cart->promo->label) ?></dt><dd>-<?= Money::format($cart->promo->discount) ?></dd><?php endif; ?><?php if ($cart->coupon_discount): ?><dt>Cupom <?= $e($cart->coupon->code) ?></dt><dd>-<?= Money::format($cart->coupon_discount) ?></dd><?php endif; ?><?php if ($cart->credit): ?><dt>Cashback usado</dt><dd>-<?= Money::format($cart->credit) ?></dd><?php endif; ?><?php if ($cart->pix_offer): ?><dt data-pix-row hidden>Desconto no Pix</dt><dd data-pix-row hidden>-<?= Money::format($cart->pix_offer) ?></dd><?php endif; ?><dt>Entrega</dt><dd data-shipping-price>a calcular</dd><dt class="total">Total</dt><dd class="total" data-total><?= Money::format($cart->total) ?></dd></dl>
         <button class="button button--big"><?= $e($look['button_text'] ?: 'Fazer pedido') ?></button><p class="field-error" data-form-error role="alert"></p><?php if ($look['message'] !== ''): ?><p class="summary__message"><?= $e($look['message']) ?></p><?php endif; ?>
-        <p class="hint">Ao fazer o pedido você aceita os <a href="<?= url('/p/termos') ?>">termos de compra</a> e a <a href="<?= url('/p/privacidade') ?>">política de privacidade</a>.</p></aside>
+        <?php $policies = Policies::addresses(); $policy = static fn(string $key, string $name): string => isset($policies[$key]) ? '<a href="' . $e($policies[$key]) . '" target="_blank">' . $name . '</a>' : $name; ?><p class="hint">Ao fazer o pedido, você aceita os <?= $policy('termos', 'termos de compra') ?>. Você pode desistir em até <?= Policies::returns()['regret'] ?> dias depois de receber: veja <?= $policy('trocas', 'trocas e devoluções') ?>. Seus dados são usados como explica a <?= $policy('privacidade', 'política de privacidade') ?>.</p></aside>
 </form></div>

@@ -19,6 +19,7 @@ use Source\Services\Shop\HomePage;
 use Source\Services\Shop\Landings;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Money;
+use Source\Services\Shop\Policies;
 use Source\Services\Shop\ProductPage;
 use Source\Services\Shop\Promotions;
 use Source\Services\Shop\PurchaseRules;
@@ -284,7 +285,10 @@ class Store extends Base
             $this->error(['errcode' => '404']);
             return;
         }
-        $this->page('content', ['title' => $page->title, 'description' => $page->description ?: mb_substr(trim(strip_tags($page->content)), 0, 155)], ['title' => $page->title, 'content' => $page->content]);
+        $page = Policies::refresh($page);
+        $this->page('content', ['title' => $page->title, 'description' => $page->description ?: (Policies::TEMPLATES[$page->template ?? ''][3] ?? mb_substr(trim(strip_tags($page->content)), 0, 155))], [
+            'title' => $page->title, 'content' => $page->content, 'updated' => $page->template ? $page->updated_at : null,
+        ]);
     }
 
     public function help(): void

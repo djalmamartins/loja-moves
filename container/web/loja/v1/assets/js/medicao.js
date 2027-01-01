@@ -1,10 +1,22 @@
 /* Google Analytics, Google Ads, Tag Manager e pixels da Meta, do TikTok e do Pinterest. Nada é pedido a esses serviços antes de a pessoa aceitar. */
 (() => {
     const setup = JSON.parse(document.getElementById("medicao").textContent);
-    const KEY = "loja:medicao", SENT = "loja:compras";
+    const KEY = "loja:cookies", SENT = "loja:compras";
     const banner = document.querySelector(".consent");
     const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
     const write = (key, value) => { try { localStorage.setItem(key, value); } catch { /* sem armazenamento, o aviso volta na próxima página */ } };
+
+    /* A escolha vale por alguns meses e só para os serviços mostrados no aviso. Mudou a lista, a loja pergunta de novo. */
+    const remembered = () => {
+        try {
+            const saved = JSON.parse(read(KEY));
+            const limit = new Date(saved.at);
+            limit.setMonth(limit.getMonth() + setup.months);
+            return saved.list === setup.consent && limit > new Date() ? saved : null;
+        } catch { return null; }
+    };
+    let choice = remembered();
+    const accepts = (...purposes) => Boolean(choice) && purposes.every((purpose) => choice[purpose] === true);
 
     /* O endereço enviado não leva a chave de pedidos e contas, só a origem da campanha. */
     const campaign = new URLSearchParams([...new URLSearchParams(location.search)].filter(([name]) => /^(utm_\w+|gclid|gbraid|wbraid|fbclid|ttclid|epik)$/.test(name))).toString();
@@ -28,23 +40,29 @@
     const codes = (data) => data.items.map((item) => item.item_id);
     const pieces = (data) => data.items.reduce((sum, item) => sum + item.quantity, 0);
 
-    const allow = { ad_storage: "granted", analytics_storage: "granted", ad_user_data: "granted", ad_personalization: "denied" };
+    const allow = () => {
+        const word = (purpose) => accepts(purpose) ? "granted" : "denied";
+        return { ad_storage: word("ads"), analytics_storage: word("analytics"), ad_user_data: word("ads"), ad_personalization: "denied" };
+    };
 
     /* Analytics e Google Ads usam o mesmo programa. Junto do Tag Manager, a fila deles fica separada, para o contêiner não contar de novo. */
     const google = {
+        ga4: () => setup.ga4 && accepts("analytics"),
+        ads: () => setup.ads && accepts("ads"),
         start() {
+            const ids = [this.ga4() && setup.ga4, this.ads() && setup.ads].filter(Boolean);
             const queue = setup.gtm && !guarded ? "lojaGoogle" : "dataLayer";
             window[queue] = window[queue] || [];
             window.gtag = function () { window[queue].push(arguments); };
-            gtag("consent", "default", allow);
+            gtag("consent", "default", allow());
             gtag("js", new Date());
             gtag("set", { page_location: address, page_referrer: from });
-            [setup.ga4, setup.ads].filter(Boolean).forEach((id) => gtag("config", id, { page_location: address, page_referrer: from }));
-            load(`https://www.googletagmanager.com/gtag/js?id=${setup.ga4 || setup.ads}${queue === "dataLayer" ? "" : `&l=${queue}`}`);
+            ids.forEach((id) => gtag("config", id, { page_location: address, page_referrer: from }));
+            load(`https://www.googletagmanager.com/gtag/js?id=${ids[0]}${queue === "dataLayer" ? "" : `&l=${queue}`}`);
         },
         track({ name, data }) {
-            if (setup.ga4) gtag("event", name, { ...data, send_to: setup.ga4 });
-            if (setup.ads && setup.ads_label && name === "purchase") {
+            if (this.ga4()) gtag("event", name, { ...data, send_to: setup.ga4 });
+            if (this.ads() && setup.ads_label && name === "purchase") {
                 gtag("event", "conversion", { send_to: `${setup.ads}/${setup.ads_label}`, value: data.value, currency: data.currency, transaction_id: data.transaction_id });
             }
         },
@@ -54,7 +72,7 @@
     const manager = {
         start() {
             window.dataLayer = window.dataLayer || [];
-            (function () { window.dataLayer.push(arguments); })("consent", "default", allow);
+            (function () { window.dataLayer.push(arguments); })("consent", "default", allow());
             window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
             load(`https://www.googletagmanager.com/gtm.js?id=${setup.gtm}`);
         },
@@ -138,10 +156,12 @@
         },
     };
 
-    const services = [
-        (setup.ga4 || setup.ads) && google, setup.gtm && !guarded && manager,
-        setup.pixel && meta, setup.pinterest && pinterest, setup.tiktok && tiktok,
+    // O Tag Manager pode levar serviços das duas finalidades, então só entra com os dois aceites.
+    const allowed = () => [
+        (google.ga4() || google.ads()) && google, setup.gtm && !guarded && accepts("analytics", "ads") && manager,
+        ...(accepts("ads") ? [setup.pixel && meta, setup.pinterest && pinterest, setup.tiktok && tiktok] : []),
     ].filter(Boolean);
+    let services = [];
     // Um serviço bloqueado ou com defeito não impede os outros.
     const each = (work) => services.forEach((service) => { try { work(service); } catch (error) { console.warn("Medição:", error); } });
 
@@ -158,28 +178,63 @@
     const start = () => {
         // Nas páginas com chave no endereço, os serviços só entram quando há uma compra a registrar.
         if (started || (setup.secret && !setup.events.length)) return;
+        services = allowed();
+        if (!services.length) return;
         started = true;
         each((service) => service.start());
         setup.events.forEach(track);
     };
     document.addEventListener("loja:evento", ({ detail }) => { if (started) track(detail); });
 
-    document.querySelectorAll("[data-consent]").forEach((button) => button.addEventListener("click", () => {
-        const choice = button.dataset.consent;
-        write(KEY, choice);
-        banner.hidden = true;
-        if (choice === "sim") return start();
-        document.cookie.split("; ").map((part) => part.split("=")[0]).filter((name) => /^(_ga|_gid|_gcl|_fb|_tt|ttcsid|_pin|_epik|_derived_epik)/.test(name)).forEach((name) => {
-            const host = location.hostname.split(".");
-            document.cookie = `${name}=; max-age=0; path=/`;
-            host.forEach((_, i) => { document.cookie = `${name}=; max-age=0; path=/; domain=.${host.slice(i).join(".")}`; });
-        });
-        // Quem retira o aceite sai da página já sem os programas carregados.
-        if (started) location.reload();
-    }));
-    document.querySelector("[data-consent-open]")?.addEventListener("click", () => { banner.hidden = false; banner.querySelector("button").focus(); });
+    const COOKIES = { analytics: /^(_ga|_gid)/, ads: /^(_gcl|_fb|_tt|ttcsid|_pin|_epik|_derived_epik)/ };
+    const clean = (purpose) => document.cookie.split("; ").map((part) => part.split("=")[0]).filter((name) => COOKIES[purpose].test(name)).forEach((name) => {
+        const host = location.hostname.split(".");
+        document.cookie = `${name}=; max-age=0; path=/`;
+        host.forEach((_, i) => { document.cookie = `${name}=; max-age=0; path=/; domain=.${host.slice(i).join(".")}`; });
+    });
 
-    const choice = read(KEY);
-    if (choice === "sim") start();
-    else if (choice !== "nao") banner.hidden = false;
+    const options = banner.querySelector(".consent__options"), proof = banner.querySelector("[data-consent-proof]");
+    const some = banner.querySelector('[data-consent="some"]');
+    const expand = (open) => {
+        options.hidden = !open;
+        some.textContent = open ? "Salvar escolha" : "Escolher";
+        some.setAttribute("aria-expanded", String(open));
+    };
+    const decide = (values) => {
+        const old = JSON.stringify([accepts("analytics"), accepts("ads")]);
+        const visitor = choice?.id || [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+        choice = { id: visitor, at: new Date().toISOString(), list: setup.consent, analytics: false, ads: false, ...values };
+        write(KEY, JSON.stringify(choice));
+        banner.hidden = true;
+        const body = new FormData();
+        body.set("visitor", visitor);
+        setup.purposes.forEach((purpose) => body.set(purpose, choice[purpose] ? "1" : "0"));
+        fetch(`${document.body.dataset.base}/cookies/escolha`, { method: "POST", body, keepalive: true }).catch(() => { /* a escolha vale mesmo sem o registro */ });
+        Object.keys(COOKIES).filter((purpose) => !choice[purpose]).forEach(clean);
+        // Os programas que já entraram só saem com a página nova.
+        if (started && old !== JSON.stringify([choice.analytics, choice.ads])) return location.reload();
+        start();
+    };
+    options.addEventListener("submit", (event) => event.preventDefault());
+    banner.querySelectorAll("[data-consent]").forEach((button) => button.addEventListener("click", () => {
+        const kind = button.dataset.consent;
+        if (kind === "some" && options.hidden) {
+            expand(true);
+            options.querySelector("input:not([disabled])")?.focus();
+            return;
+        }
+        decide(Object.fromEntries(setup.purposes.map((purpose) => [purpose, kind === "all" || (kind === "some" && options.elements[purpose].checked)])));
+    }));
+    document.querySelectorAll("[data-consent-open]").forEach((button) => button.addEventListener("click", () => {
+        setup.purposes.forEach((purpose) => { options.elements[purpose].checked = accepts(purpose); });
+        proof.hidden = !choice;
+        if (choice) proof.textContent = `Escolha de ${new Date(choice.at).toLocaleDateString("pt-BR")}. Registro: ${choice.id}`;
+        expand(true);
+        banner.hidden = false;
+        banner.focus();
+    }));
+
+    try { localStorage.removeItem("loja:medicao"); } catch { /* nada a limpar */ }
+    if (choice) start();
+    else banner.hidden = false;
 })();

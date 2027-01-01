@@ -308,7 +308,8 @@ main .reels__product b{color:var(--ink);font-weight:600}
 .praia-end__pay svg{width:20px;height:20px}
 .praia-end .site-footer__legal{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:4px 28px;margin-top:28px;padding-block:20px 28px;border-top:1px solid var(--rule);color:var(--soft);font-size:.85rem}
 .praia-end .site-footer__legal .maker{order:3;color:var(--cream);font-size:.85rem;font-weight:300}
-.praia-end .site-footer__legal .link{order:0;color:var(--soft);font-size:.85rem;font-weight:300}
+.praia-end .site-footer__policies{order:0}
+.praia-end .site-footer__legal .link{color:var(--soft);font-size:.85rem;font-weight:300}
 .praia-end.is-short .praia-end__body{padding-top:0}
 .praia-end.is-short .site-footer__legal{margin-top:0;border:0}
 .praia-floats{position:fixed;right:12px;bottom:20px;z-index:15;display:grid;gap:12px}

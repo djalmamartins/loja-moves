@@ -36,6 +36,9 @@ $route->get("/sitemap.xml", "Store:sitemap");
 $route->get("/robots.txt", "Store:robots");
 $route->get("/feed/produtos.xml", "Store:feed");
 $route->get("/medicao", "Shopping:measure");
+$route->get("/meus-dados", "Privacy:request");
+$route->post("/meus-dados", "Privacy:request");
+$route->post("/cookies/escolha", "Privacy:choose");
 $route->get("/ops/{errcode}", "Store:error");
 
 /** COMPRA */

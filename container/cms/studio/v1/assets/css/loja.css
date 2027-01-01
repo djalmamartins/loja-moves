@@ -207,3 +207,15 @@
 @media(max-width:1180px){.wheel-editor{grid-template-columns:minmax(0,1fr)}.wheel-editor__side{position:static}}
 @media(max-width:1000px){.studio-v2 .contact-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.studio-v2 .wheel-new,.studio-v2 .mail-new,.studio-v2 .mail-kpis,.studio-v2 .contact-filters{grid-template-columns:minmax(0,1fr)}.wheel-prize,.wheel-prizes--one .wheel-prize{grid-template-columns:repeat(2,minmax(0,1fr))}.wheel-prize>*,.wheel-prizes--one .wheel-prize>*{grid-column:auto;grid-row:auto}.wheel-prize .wheel-prize__label,.wheel-prize .wheel-prize__color,.wheel-prize .cms-row__controls,.wheel-prize .wheel-prize__won{grid-column:1/-1}}
+
+/* Políticas e pedidos sobre dados pessoais */
+.loja-help a,.loja-policies a:not(.studio-btn){color:var(--studio-primary);font-weight:600}
+.loja-policies td small{display:block}
+.studio-v2 .loja-policies .studio-table-action{text-align:right}
+.studio-v2 .loja-policies .studio-btn{color:var(--studio-ink)}
+.studio-panel:has(>.loja-missing){margin-bottom:16px}
+.loja-missing li{align-items:center}
+.loja-missing .studio-btn{flex:none}
+.loja-requests li>.loja-gap{flex:1;min-width:0}
+.loja-requests p{margin:0;overflow-wrap:anywhere}
+.loja-requests strong{color:var(--studio-ink);font-size:.9rem}

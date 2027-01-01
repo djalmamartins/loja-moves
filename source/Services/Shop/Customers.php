@@ -50,6 +50,29 @@ final class Customers
         return $user;
     }
 
+    /** Apaga a conta a pedido do cliente. Os pedidos ficam, porque a lei fiscal manda guardar; o resto sai junto com a conta. */
+    public static function erase(int $id): void
+    {
+        $user = Db::one('SELECT u.id, u.email FROM users u WHERE u.id=:id AND NOT ' . CustomerList::TEAM, ['id' => $id]);
+        if (!$user) {
+            throw new ShopException('Esta conta não é de um cliente.');
+        }
+        $open = Db::value("SELECT number FROM shop_orders WHERE user_id=:u AND status IN ('pending','paid','processing','shipped') LIMIT 1", ['u' => $id]);
+        if ($open) {
+            throw new ShopException("O pedido {$open} ainda está em andamento. Termine ou cancele antes de apagar a conta.");
+        }
+        Db::transaction(static function () use ($user): void {
+            $contact = Db::value('SELECT id FROM shop_subscribers WHERE email=:e', ['e' => $user->email]);
+            if ($contact) {
+                Contacts::erase((int)$contact);
+            }
+            foreach (['shop_carts WHERE email=:e', 'shop_stock_alerts WHERE email=:e', 'mail_queue WHERE recipient_email=:e'] as $rest) {
+                Db::run("DELETE FROM {$rest}", ['e' => $user->email]);
+            }
+            Db::run('DELETE FROM users WHERE id=:id', ['id' => $user->id]);
+        });
+    }
+
     /** Envia o link quando a conta existe. Quem chama responde sempre a mesma coisa. */
     public static function requestReset(string $email): void
     {
