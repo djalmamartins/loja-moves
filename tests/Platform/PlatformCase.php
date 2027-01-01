@@ -47,6 +47,8 @@ abstract class PlatformCase extends TestCase
         self::$port = (int)substr(strrchr(stream_socket_get_name($socket, false), ':'), 1);
         fclose($socket);
         self::$server = proc_open([PHP_BINARY, '-d', self::elsewhere(), '-S', '127.0.0.1:' . self::$port, '-t', self::$root, self::$root . '/service/router.php'], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, self::$root, self::$env);
+        // Se a preparação de um teste falhar, o servidor não pode ficar aberto.
+        register_shutdown_function(static fn(): bool => is_resource(self::$server) && proc_terminate(self::$server));
         for ($i = 0; $i < 100 && !@fsockopen('127.0.0.1', self::$port); $i++) {
             usleep(50000);
         }

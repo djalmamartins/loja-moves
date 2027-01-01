@@ -24,7 +24,8 @@ final class ImportTest extends PlatformCase
         self::$pdo->exec('CREATE DATABASE `' . self::$database . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
         self::$origin = new PDO('mysql:host=' . CONF_DB_HOST . ';port=' . CONF_DB_PORT . ';charset=utf8mb4;dbname=' . self::$database, CONF_DB_USER, CONF_DB_PASS, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
         self::$origin->exec("SET time_zone='-03:00'");
-        self::ok(self::command([PHP_BINARY, 'service/commands/database-migrate.php', 'apply'], ['PLATFORM_DB_NAME' => '', 'DB_HOST' => CONF_DB_HOST, 'DB_PORT' => (string)CONF_DB_PORT, 'DB_NAME' => self::$database, 'DB_USER' => CONF_DB_USER, 'DB_PASS' => CONF_DB_PASS]));
+        // Com o prefixo, valem mais que o banco do .env desta pasta, se houver um.
+        self::ok(self::command([PHP_BINARY, 'service/commands/database-migrate.php', 'apply'], ['PLATFORM_DB_NAME' => '', 'MOVESOS_DB_HOST' => CONF_DB_HOST, 'MOVESOS_DB_PORT' => (string)CONF_DB_PORT, 'MOVESOS_DB_NAME' => self::$database, 'MOVESOS_DB_USER' => CONF_DB_USER, 'MOVESOS_DB_PASS' => CONF_DB_PASS]));
 
         foreach (['images/2026', 'images/cache', 'files', 'sessions'] as $name) {
             mkdir(self::$folder . "/storage/{$name}", 0755, true);
