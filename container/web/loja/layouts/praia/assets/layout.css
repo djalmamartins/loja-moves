@@ -88,6 +88,8 @@ b,strong{font-weight:500}
 .hero__slide picture::after{position:absolute;inset:0;background:linear-gradient(rgb(0 0 0/.42),transparent 24%,transparent 46%,rgb(0 0 0/.4));content:""}
 .hero .hero__slide--whole picture::after{background:linear-gradient(rgb(0 0 0/.2),transparent 20%)}
 .hero .hero__slide--bright picture::after{background:none}
+.hero .hero__slide--unread picture::after{background:linear-gradient(rgb(0 0 0/.5),rgb(0 0 0/.49) 15%,transparent 31%)}
+@media(scripting:none){.hero .hero__slide--whole picture::after{background:linear-gradient(rgb(0 0 0/.5),rgb(0 0 0/.49) 15%,transparent 31%)}}
 .hero .hero__slide img{object-position:50%}
 .hero__slide--whole{aspect-ratio:1920/900}
 .hero__text{position:relative;width:calc(100%/3);max-width:none;margin-inline:auto;padding:0 24px clamp(64px,6.04vw,116px);text-align:center}

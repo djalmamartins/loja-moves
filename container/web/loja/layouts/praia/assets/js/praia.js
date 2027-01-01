@@ -58,7 +58,7 @@
                 light.sort((a, b) => a - b);
                 // Clara quase por inteiro: um céu com folhas ou cabelo na frente continua com letra branca.
                 slide.classList.toggle("hero__slide--bright", light[Math.floor(light.length * .1)] > .6);
-            } catch { /* Foto de outro endereço não pode ser medida: fica a letra branca. */ }
+            } catch { slide.classList.add("hero__slide--unread"); /* Foto de outro endereço não pode ser medida: letra branca, com o alto da foto escurecido. */ }
         };
         const ink = () => header.classList.toggle("is-bright", Boolean($$(".hero__slide").find((slide) => !slide.hidden)?.classList.contains("hero__slide--bright")));
         arts.forEach((slide) => {
