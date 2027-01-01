@@ -33,6 +33,13 @@ $total = count($models);
 </section>
 <?php endif; ?>
 
+<?php if ($site['portfolio']['items']): ?>
+<section class="band wrap" id="portfolio">
+    <header class="head head--row"><div><h2><?= $e($site['portfolio']['title']) ?></h2><p><?= $e($site['portfolio']['text']) ?></p></div><?php if (count($site['portfolio']['items']) > 4): ?><a class="button" href="/portfolio">Ver o portfólio</a><?php endif; ?></header>
+    <ul class="works"><?php foreach (array_slice($site['portfolio']['items'], 0, 4) as $item): echo $work($item); endforeach; ?></ul>
+</section>
+<?php endif; ?>
+
 <?php if ($shown): ?>
 <section class="band wrap" id="layouts">
     <header class="head head--row"><div><h2><?= $e($site['layouts']['title']) ?></h2><p><?= $e($site['layouts']['text']) ?></p></div><a class="button" href="/layouts">Ver os <?= $total ?> layouts</a></header>

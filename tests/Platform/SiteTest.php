@@ -73,10 +73,24 @@ final class SiteTest extends PlatformCase
         self::send('/site/parceiros', ['title' => 'Parceiros', 'text' => 'Texto', 'ways' => 'Indicar']);
         self::assertSame(404, self::site('/parceiros')[0], 'Página desligada.');
 
+        self::assertSame(404, self::site('/portfolio')[0], 'Sem nenhuma loja, a página não existe.');
+        self::assertStringNotContainsString('/portfolio', $home);
+        $shop = ['title' => 'Portfólio', 'text' => 'Texto', 'items-title' => ['Loja <b>da Ana</b>'], 'items-kind' => ['Rações'], 'items-text' => ['Tudo para o cachorro.'], 'items-url' => ['https://ana.example.com'], 'items-image' => ['pedidos'], 'items-phone' => ['../../.env']];
+        self::assertSame(422, self::send('/site/portfolio', ['items-url' => ['javascript:alert(1)']] + $shop)[0]);
+        self::send('/site/portfolio', $shop);
+        foreach (['/', '/portfolio'] as $path) {
+            [$status, , $page] = self::site($path);
+            self::assertSame(200, $status);
+            foreach (['Loja &lt;b&gt;da Ana&lt;/b&gt;', 'Rações', 'href="https://ana.example.com"', 'painel/pedidos.webp', 'href="/portfolio"', 'Fora do portfólio'] as $text) {
+                self::assertStringContainsString($text, $page, $path);
+            }
+            self::assertStringNotContainsString('.env', $page);
+        }
+
         self::send('/site/versoes', ['version' => (string)self::central('SELECT MIN(id) FROM site_versions')]);
         self::assertStringNotContainsString('Anual', self::site('/planos')[2]);
         self::assertSame(200, self::site('/parceiros')[0]);
-        self::assertSame(4, (int)self::central('SELECT COUNT(*) FROM site_versions'));
+        self::assertSame(5, (int)self::central('SELECT COUNT(*) FROM site_versions'));
         self::assertStringContainsString('Site atualizado', self::visit('/historico')[2]);
     }
 

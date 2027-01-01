@@ -43,6 +43,7 @@ final class Showcase extends Site
             $path === '/' => $this->page('home', ''),
             $path === '/recursos' => $this->page('features', $this->content['recursos']['title']),
             $path === '/layouts' => $this->page('layouts', 'Layouts'),
+            $path === '/portfolio' && $this->content['portfolio']['items'] => $this->page('portfolio', 'Portfólio'),
             $path === '/planos' => $this->page('plans', 'Planos e preços'),
             $path === '/integracoes' => $this->page('integrations', 'Integrações'),
             $path === '/parceiros' && $this->content['parceiros']['on'] => $this->contact('partner', $post),

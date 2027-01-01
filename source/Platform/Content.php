@@ -28,6 +28,10 @@ final class Content
             'items' => ['rows', 'Recursos', ['group' => ['text', 'Grupo', 30], 'title' => ['text', 'Título', 60], 'text' => ['area', 'Texto', 200]], 'Os grupos viram colunas do menu Recursos, na ordem em que aparecem aqui. Escreva só o que a loja faz hoje.', 60],
         ]],
         'layouts' => ['Layouts', '/layouts', ['title' => ['text', 'Título', 90], 'text' => ['area', 'Texto', 300], 'featured' => ['models', 'No Início', 0], 'hidden' => ['models', 'Fora do site', 0]]],
+        'portfolio' => ['Portfólio', '/portfolio', [
+            'title' => ['text', 'Título', 90], 'text' => ['area', 'Texto', 300],
+            'items' => ['rows', 'Lojas', ['title' => ['text', 'Nome', 60], 'kind' => ['text', 'O que vende', 40], 'text' => ['area', 'Texto', 200], 'url' => ['url', 'Endereço', 200], 'image' => ['image', 'Tela do computador, 4 por 3', 0], 'phone' => ['image', 'Tela do celular, em pé', 0]], 'Só lojas de verdade, com o sim do dono. As quatro primeiras aparecem também no Início. Sem nenhuma, a página e o link somem do site.', 24],
+        ]],
         'planos' => ['Planos', '/planos', [
             'title' => ['text', 'Título', 90], 'text' => ['area', 'Texto', 300], 'highlight' => ['plan', 'Plano em destaque', 20], 'highlight_label' => ['text', 'Faixa do destaque', 30],
             'common' => ['lines', 'Todos os planos têm', 20, 'Um item por linha.'],
