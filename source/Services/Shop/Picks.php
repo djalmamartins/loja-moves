@@ -176,14 +176,18 @@ final class Picks
                 continue;
             }
             unset($options[$fixed]);
-            $rows[] = ['id' => (int)$variant->id, 'options' => (object)$options, 'cents' => Money::cents($variant->price), 'available' => $variant->available];
+            $rows[] = (object)['id' => (int)$variant->id, 'options' => (object)$options, 'cents' => Money::cents($variant->price), 'available' => $variant->available];
             foreach ($options as $name => $one) {
                 if ($name !== $shared) {
                     $choices[$name][$one] = $one;
                 }
             }
         }
-        return ['choices' => array_map(static fn(string|int $name, array $values): array => ['name' => (string)$name, 'values' => Catalog::sortOptions((string)$name, array_values($values))], array_keys($choices), $choices), 'variants' => $rows];
+        foreach ($choices as $name => $values) {
+            $choices[$name] = Catalog::sortOptions((string)$name, array_values($values));
+        }
+        $choices = ProductPage::offered($choices, $rows);
+        return ['choices' => array_map(static fn(string|int $name, array $values): array => ['name' => (string)$name, 'values' => $values], array_keys($choices), $choices), 'variants' => array_map(static fn(object $row): array => (array)$row, $rows)];
     }
 
     /**

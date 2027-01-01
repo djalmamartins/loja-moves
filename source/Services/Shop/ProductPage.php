@@ -47,6 +47,45 @@ final class ProductPage
         return $choices;
     }
 
+    /** As opções de cor em que todas as variações são iguais: não há o que escolher. @return list<string> */
+    public static function lone(array $variants): array
+    {
+        $values = [];
+        foreach ($variants as $variant) {
+            foreach ((array)$variant->options as $name => $value) {
+                $values[$name][] = (string)$value;
+            }
+        }
+        return array_map('strval', array_keys(array_filter(
+            $values,
+            static fn(array $all, string|int $name): bool => count($all) === count($variants) && count(array_unique($all)) === 1 && Catalog::isColor((string)$name),
+            ARRAY_FILTER_USE_BOTH
+        )));
+    }
+
+    /** As cores sem nenhuma unidade, em tamanho nenhum. Vazia quando a opção não é de cor ou quando tudo esgotou. @return list<string> */
+    public static function gone(string $name, array $variants): array
+    {
+        $left = [];
+        foreach (Catalog::isColor($name) ? $variants : [] as $variant) {
+            $value = (string)(((array)$variant->options)[$name] ?? '');
+            if ($value !== '') {
+                $left[$value] = ($left[$value] ?? 0) + (int)$variant->available;
+            }
+        }
+        return array_sum($left) ? array_map('strval', array_keys($left, 0, true)) : [];
+    }
+
+    /** As escolhas de uma janela de compra, onde não há aviso de chegada: sem a cor única e sem as esgotadas. @param array<string,list<string>> $choices */
+    public static function offered(array $choices, array $variants): array
+    {
+        $choices = array_diff_key($choices, array_flip(self::lone($variants)));
+        foreach ($choices as $name => $values) {
+            $choices[$name] = array_values(array_diff($values, self::gone((string)$name, $variants)));
+        }
+        return $choices;
+    }
+
     /** @return list<array{0:string,1:string}> marca e características, prontas para a ficha */
     public static function specs(object $product): array
     {

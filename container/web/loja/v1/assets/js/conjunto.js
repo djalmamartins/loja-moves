@@ -73,7 +73,7 @@
             event.preventDefault();
             event.stopImmediatePropagation();
             const { slot, state } = wrong[0];
-            const empty = state.radios?.find((radio) => !(radio.dataset.option in state.options)) || state.radios?.[0] || $("[name^=picked]", slot.box);
+            const empty = state.radios?.find((radio) => !(radio.dataset.option in state.options)) || state.radios?.find((radio) => !radio.closest("[hidden]")) || $("[name^=picked]", slot.box);
             slot.note.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
             empty.focus({ preventScroll: true });
         }, true);

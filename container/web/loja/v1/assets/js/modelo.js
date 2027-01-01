@@ -94,7 +94,7 @@
         event.stopImmediatePropagation();
         wrong.forEach(({ piece, state }) => say(piece, state.problem, true));
         $("[data-form-error]", form).textContent = wrong.map(({ piece, state }) => `${piece.label}: ${state.problem.charAt(0).toLocaleLowerCase("pt-BR")}${state.problem.slice(1)}`).join(" ");
-        const { piece, state } = wrong[0], radio = piece.radios.find((one) => state.missing.includes(one.dataset.option)) || piece.radios[0];
+        const { piece, state } = wrong[0], radio = piece.radios.find((one) => state.missing.includes(one.dataset.option)) || piece.radios.find((one) => !one.closest("[hidden]"));
         piece.box.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
         radio?.focus({ preventScroll: true });
     }, true);

@@ -17,6 +17,16 @@ Tudo começa desligado, menos as avaliações e o avise-me, que só aparecem qua
 | Lembrete de carrinho | Carrinhos e avisos | Um e-mail por pessoa a cada sete dias, para quem deixou o e-mail no fechamento. Cupom opcional |
 | Medição e anúncios | Marketing > Redes e anúncios | Google, Meta, TikTok e Pinterest. Só mede quem aceitar os cookies. Ver [REDES-E-ANUNCIOS.md](REDES-E-ANUNCIOS.md) |
 
+## Quando a cor aparece
+
+Vale para todos os produtos, em todos os layouts. Não há o que ligar.
+
+- Produto com uma cor só não mostra a escolha de cor. A cor continua no carrinho e no pedido.
+- Cor sem nenhuma unidade, em nenhum tamanho, sai das opções. Na página do produto e na do conjunto completo, o link "Ver a cor esgotada" traz ela de volta, para quem quer pedir o avise-me.
+- Produto todo esgotado continua mostrando as cores, riscadas, também por causa do avise-me.
+- O filtro de cor das listas só tem cores com estoque naquela lista e some quando há menos de duas.
+- Tamanho e as outras opções aparecem sempre.
+
 ## Contas
 
 Kit e desconto progressivo não somam: vale o maior. O cupom incide sobre o que sobra e o Pix sobre o que sobra do cupom. O frete não entra em nenhum. A conta do frete grátis e do brinde está em [Metas e brindes](#metas-e-brindes).
@@ -50,7 +60,7 @@ Abrir qualquer parte em Produtos abre o conjunto inteiro. A peça que está em m
 - **Só no conjunto.** Com "Vender cada parte também separada" desmarcado, a peça não aparece sozinha na loja, na busca, no "monte o seu" nem nos marketplaces, e o endereço dela leva ao conjunto. Se o cliente tirar uma parte do carrinho, a compra para até ele escolher de novo ou remover a outra. Conta como produto no limite do plano. No atacado não há conjuntos, então essas peças não ficam à venda para revendedores.
 - **Desfazer** não apaga as partes. As que só se vendiam no conjunto voltam como rascunho.
 - Em **Promoções**, no formulário de kit, "Conjunto pronto, com um tamanho para cada parte" faz o mesmo com produtos já cadastrados.
-- Cada peça continua sendo um produto, com estoque e preço próprios. O conjunto não tem estoque próprio: cor sem estoque em uma das peças aparece riscada, e sem nenhuma cor para vender ele fica com "Esgotado", no fim da lista. A página continua abrindo, aponta a parte que ainda se vende separada e guarda o pedido de "avise-me" do tamanho que falta. O cadastro e Promoções dizem qual parte e qual opção acabou. Em rascunho, ele não aparece.
+- Cada peça continua sendo um produto, com estoque e preço próprios. O conjunto não tem estoque próprio: cor sem estoque em uma das peças sai das opções e fica no link "Ver a cor esgotada", e sem nenhuma cor para vender ele fica com "Esgotado", no fim da lista. A página continua abrindo, aponta a parte que ainda se vende separada e guarda o pedido de "avise-me" do tamanho que falta. O cadastro e Promoções dizem qual parte e qual opção acabou. Em rascunho, ele não aparece.
 - "Igual em todas as partes" é a opção escolhida uma vez só, como a cor. Só aparecem as que existem em todas. Quem quiser misturar cores usa o conjunto que o cliente monta ou as peças separadas.
 - Foto com cor só aparece com ela escolhida. Sem foto do conjunto naquela cor, entram as de cada peça.
 - Nenhum tamanho vem marcado, e faltando um a compra para com um aviso.

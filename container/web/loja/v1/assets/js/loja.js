@@ -514,6 +514,13 @@
         all.forEach((other) => other.removeAttribute("aria-current"));
         button.setAttribute("aria-current", "true");
     }));
+    /* As cores esgotadas ficam guardadas, para quem quer pedir o aviso de chegada. */
+    $$("[data-more]").forEach((button) => button.addEventListener("click", () => {
+        const kept = $$(".choice[hidden]", button.closest("fieldset"));
+        kept.forEach((choice) => { choice.hidden = false; });
+        $("input", kept[0]).focus();
+        button.remove();
+    }));
     const productForm = $("[data-product]");
     if (productForm) {
         const variants = JSON.parse($("#variants").textContent), radios = $$("[data-option]", productForm);

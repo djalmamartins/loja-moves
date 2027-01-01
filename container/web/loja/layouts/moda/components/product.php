@@ -4,7 +4,6 @@ use Source\Services\Shop\Money;
 use Source\Services\Shop\ProductPage;
 use Source\Services\Shop\Promotions;
 use Source\Services\Shop\SizeGuide;
-use Source\Services\Shop\Store;
 
 $this->layout('layouts/loja');
 $e = static fn($v): string => htmlspecialchars((string)$v);
@@ -27,7 +26,7 @@ $upright = !$product->images || Layouts::upright($product->images[0]->path);
             <?php if ($rules): ?><ul class="rules"><?php foreach ($rules as $rule): ?><li><?= $e($rule) ?></li><?php endforeach; ?></ul><?php endif; ?>
             <?php if ($cashback): ?><p class="offer-ends">Receba <?= Promotions::percentLabel($cashback) ?> de volta para a próxima compra</p><?php endif; ?>
             <?php if ($limits): ?><p class="hint"><?= $e($limits) ?></p><?php endif; ?>
-            <?php foreach ($choices as $name => $values): $swatches = Store::profile("options.{$name}.swatches", []); ?><fieldset class="picker"><legend><?= $e($name) ?></legend><div class="choices"><?php foreach ($values as $value): ?><label class="choice"><input type="radio" name="op[<?= $e($name) ?>]" data-option="<?= $e($name) ?>" value="<?= $e($value) ?>" <?= ($chosen->options[$name] ?? '') === $value ? 'checked' : '' ?>><?php if (isset($swatches[$value])): ?><i style="background:<?= $swatches[$value] ?>"></i><?php endif; ?><?= $e($value) ?></label><?php endforeach; ?></div></fieldset><?php if ($name === ($guide['option'] ?? null)) $this->insert('components/partials/size-button'); ?><?php endforeach; ?>
+            <?php foreach ($choices as $name => $values): $this->insert('components/partials/picker', ['name' => $name, 'values' => $values, 'field' => "op[{$name}]", 'open' => $chosen->options[$name] ?? null, 'variants' => $product->variants, 'more' => true]); if ($name === ($guide['option'] ?? null)) $this->insert('components/partials/size-button'); ?><?php endforeach; ?>
             <p class="stock" data-stock></p>
             <div class="buy" <?= $priceHidden ? 'hidden' : '' ?>><label class="quantity">Quantidade<input type="number" name="quantity" value="<?= max(1, (int)$product->min_quantity) ?>" min="1" max="<?= $maxQuantity ?>"></label><button class="button button--big" data-buy <?= $chosen->available ? '' : 'disabled' ?>><?= $total ? 'Colocar no carrinho' : 'Esgotado' ?></button></div>
         </form>

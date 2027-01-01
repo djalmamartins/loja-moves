@@ -107,7 +107,7 @@ final class SetsTest extends ShopTestCase
         [$id, $slots] = $this->set();
         $cart = Cart::current();
         $name = Db::value('SELECT name FROM shop_products WHERE id=:p', ['p' => $this->productOf($bottom)]);
-        $this->refuses("Falta escolher cor e tamanho de {$name}.", fn() => Bundles::addToCart($id, [$slots[0] => $top, $slots[1] => ''], $cart, [$slots[1] => $this->productOf($bottom)]));
+        $this->refuses("Falta escolher tamanho de {$name}.", fn() => Bundles::addToCart($id, [$slots[0] => $top, $slots[1] => ''], $cart, [$slots[1] => $this->productOf($bottom)]));
         $this->refuses('Falta escolher uma peça em Parte de baixo.', fn() => Bundles::addToCart($id, [$slots[0] => $top], $cart));
         $this->refuses('Falta escolher uma peça em Parte de baixo.', fn() => Bundles::addToCart($id, [$slots[0] => $top, $slots[1] => $top], $cart));
         $this->refuses('Falta escolher uma peça em Parte de cima.', fn() => Bundles::addToCart($id, [$slots[0] => [$top], $slots[1] => $bottom], $cart));

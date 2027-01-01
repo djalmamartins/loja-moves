@@ -41,8 +41,21 @@ final class Catalog
      */
     public static function listing(array $filters = [], string $sort = 'novidades', int $limit = 12, int $offset = 0): array
     {
-        $where = ["p.status='active'"];
+        [$where, $params] = self::conditions($filters);
         $having = [];
+        if (!empty($filters['in_stock'])) {
+            $having[] = 'available>0';
+        }
+        $sql = self::card() . ' WHERE ' . implode(' AND ', $where) . ' GROUP BY p.id' . ($having ? ' HAVING ' . implode(' AND ', $having) : '');
+        $order = (self::SORTS[$sort] ?? self::SORTS['novidades'])[1];
+        $items = Db::all("SELECT * FROM ({$sql}) listed ORDER BY (available>0) DESC, {$order} LIMIT " . max(1, $limit) . ' OFFSET ' . max(0, $offset), $params);
+        return ['total' => (int)Db::value("SELECT COUNT(*) FROM ({$sql}) counted", $params), 'items' => empty($filters['options']) ? $items : self::opened($items)];
+    }
+
+    /** O que uma lista pede de cada produto e variação. O estoque fica à parte, porque soma as variações. @return array{0:list<string>,1:array<string,mixed>} */
+    private static function conditions(array $filters): array
+    {
+        $where = ["p.status='active'"];
         $params = [];
         if (!empty($filters['category'])) {
             $ids = self::branch((int)$filters['category']);
@@ -85,13 +98,37 @@ final class Catalog
         if (isset($filters['featured'])) {
             $where[] = 'p.featured=' . (int)$filters['featured'];
         }
-        if (!empty($filters['in_stock'])) {
-            $having[] = 'available>0';
+        return [$where, $params];
+    }
+
+    /** A opção é de cor: pelo nome ou porque a loja cadastrou amostras. */
+    public static function isColor(string $option): bool
+    {
+        return preg_match('/^cor(es)?\b/iu', $option) === 1 || (bool)Store::profile("options.{$option}.swatches", []);
+    }
+
+    /**
+     * O filtro de cor só oferece as que têm unidade nesta lista, com a busca e os outros filtros, e some quando não há
+     * pelo menos duas. A que está marcada fica, para dar para desmarcar. As outras opções passam como vieram.
+     *
+     * @param array<string,list<string>> $available
+     * @return array<string,list<string>>
+     */
+    public static function listedColors(array $available, array $filters): array
+    {
+        foreach (array_filter(array_map('strval', array_keys($available)), self::isColor(...)) as $name) {
+            $marked = $filters['options'][$name] ?? null;
+            [$where, $params] = self::conditions(['options' => array_diff_key($filters['options'] ?? [], [$name => 1])] + $filters);
+            $listed = $marked === null ? [] : [$marked];
+            foreach (Db::all('SELECT DISTINCT v.options_json FROM shop_products p JOIN ' . Campaigns::offers() . ' v ON v.product_id=p.id AND v.active=1 WHERE v.stock>v.reserved AND ' . implode(' AND ', $where), $params) as $row) {
+                $listed[] = (string)((json_decode($row->options_json, true) ?: [])[$name] ?? '');
+            }
+            $available[$name] = array_values(array_intersect($available[$name], $listed));
+            if ($marked === null && count($available[$name]) < 2) {
+                unset($available[$name]);
+            }
         }
-        $sql = self::card() . ' WHERE ' . implode(' AND ', $where) . ' GROUP BY p.id' . ($having ? ' HAVING ' . implode(' AND ', $having) : '');
-        $order = (self::SORTS[$sort] ?? self::SORTS['novidades'])[1];
-        $items = Db::all("SELECT * FROM ({$sql}) listed ORDER BY (available>0) DESC, {$order} LIMIT " . max(1, $limit) . ' OFFSET ' . max(0, $offset), $params);
-        return ['total' => (int)Db::value("SELECT COUNT(*) FROM ({$sql}) counted", $params), 'items' => empty($filters['options']) ? $items : self::opened($items)];
+        return $available;
     }
 
     /** Quem filtrou por uma opção abre o produto já com ela marcada, para não comprar a do aparelho errado. */

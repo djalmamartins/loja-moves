@@ -243,7 +243,8 @@ final class Bundles
     /** "tamanho e cor", conforme as variações que o produto tem. */
     private static function optionNames(array $variants): string
     {
-        $names = array_map('mb_strtolower', array_map('strval', array_keys(array_merge(...array_map(static fn(object $v): array => $v->options, $variants) ?: [[]]))));
+        $lone = array_flip(ProductPage::lone($variants));
+        $names = array_map('mb_strtolower', array_map('strval', array_keys(array_merge(...array_map(static fn(object $v): array => array_diff_key($v->options, $lone), $variants) ?: [[]]))));
         $last = array_pop($names);
         return $last === null ? 'a opção' : ($names ? implode(', ', $names) . ' e ' : '') . $last;
     }
@@ -365,8 +366,9 @@ final class Bundles
         $names = [];
         foreach ($bundles as $bundle) {
             foreach ($bundle->products as $piece) {
+                $decided = [(string)$bundle->match_option => 1] + array_flip(ProductPage::lone($piece->variants));
                 foreach ($piece->variants as $variant) {
-                    $names += array_diff_key((array)$variant->options, [(string)$bundle->match_option => 1]);
+                    $names += array_diff_key((array)$variant->options, $decided);
                 }
             }
         }

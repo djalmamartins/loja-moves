@@ -158,6 +158,7 @@ class Store extends Base
             'category' => $category ? (int)$category->id : null, 'search' => $search, 'options' => $options,
             'min' => Money::parse($text('de')), 'max' => Money::parse($text('ate')), 'in_stock' => $text('estoque') === '1', 'brand' => $brand, 'offers' => $offers,
         ];
+        $available = Catalog::listedColors($available, $filters);
         $page = max(1, (int)($_GET['p'] ?? 1));
         $found = Catalog::listing($filters, $sort, self::PER_PAGE, ($page - 1) * self::PER_PAGE);
         if ($search !== '' && $page === 1 && !array_filter([$options, $brand, $filters['min'], $filters['max'], $filters['in_stock'], $sort !== 'novidades'])) {
@@ -247,7 +248,7 @@ class Store extends Base
         }
         $this->json([
             'name' => $product->name, 'url' => url("/produto/{$product->slug}"), 'csrf' => $session->csrf_token, 'chosen' => (int)$chosen->id, 'variants' => $variants, 'quantity' => max(1, (int)$product->min_quantity),
-            'choices' => array_map(static fn(string $name, array $values): array => ['name' => $name, 'values' => $values], array_keys($choices = ProductPage::choices($product)), $choices),
+            'choices' => array_map(static fn(string $name, array $values): array => ['name' => $name, 'values' => $values], array_keys($choices = ProductPage::offered(ProductPage::choices($product), $product->variants)), $choices),
         ]);
     }
 
