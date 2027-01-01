@@ -46,7 +46,10 @@ class Marketing extends Shop
                 ['b' => $kit->id]
             );
             $kit->images = $kit->whole ? Db::all('SELECT * FROM shop_bundle_images WHERE bundle_id=:b ORDER BY position, id', ['b' => $kit->id]) : [];
-            $kit->out = $kit->active && $kit->whole && !Bundles::find($kit->slug);
+            $shop = $kit->active && $kit->whole ? Bundles::find($kit->slug) : null;
+            $kit->out = $kit->active && $kit->whole && !$shop;
+            $kit->sold = (bool)($shop->out ?? false);
+            $kit->shortage = $kit->whole ? Bundles::shortage((int)$kit->id) : [];
             $kit->slots = Bundles::slots((int)$kit->id);
             foreach ($kit->slots as $slot) {
                 $slot->empty = !Bundles::choices($slot->categories);

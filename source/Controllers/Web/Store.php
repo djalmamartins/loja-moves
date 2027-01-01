@@ -242,7 +242,7 @@ class Store extends Base
 
     public function kits(): void
     {
-        $this->page('kits', ['title' => 'Kits e conjuntos', 'description' => 'Peças que combinam, com desconto quando você leva juntas.'], ['kits' => Layouts::quotes() ? [] : Bundles::available()]);
+        $this->page('kits', ['title' => 'Kits e conjuntos', 'description' => 'Peças que combinam, com desconto quando você leva juntas.'], ['kits' => Layouts::quotes() ? [] : Bundles::available(out: true)]);
     }
 
     /** Com ?peca, a página abre com o produto marcado, ou com um de cada parte (?peca=12,13). Com ?trocar, com as peças do carrinho que vão ser trocadas. Num modelo completo, ?opcao=Lilás abre na cor. */
@@ -317,7 +317,7 @@ class Store extends Base
         foreach (Db::all("SELECT slug, updated_at FROM shop_products WHERE status='active' ORDER BY id DESC LIMIT 45000") as $product) {
             $urls[] = ["/produto/{$product->slug}", $product->updated_at];
         }
-        foreach (Bundles::available() as $kit) {
+        foreach (Bundles::available(out: true) as $kit) {
             $urls[] = ["/kit/{$kit->slug}", $kit->created_at];
         }
         foreach (Db::all("SELECT uri, updated_at FROM pages WHERE status='post'") as $page) {

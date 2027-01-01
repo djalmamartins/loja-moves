@@ -333,6 +333,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
 [data-address]{margin-top:20px}
 .field{display:block;font-size:.93rem;font-weight:600}
 .field input,.field textarea{display:block;width:100%;margin-top:5px;font-weight:400;font-size:1rem}
+.field-error a{color:inherit;text-decoration:underline}
 .field-error{display:block;min-height:0;margin:4px 0 0;color:#b3261e;font-size:.9rem;font-weight:600}
 .field-error:empty{display:none}
 [aria-invalid=true]{border-color:#b3261e!important;box-shadow:0 0 0 1px #b3261e}

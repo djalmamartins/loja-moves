@@ -22,9 +22,10 @@ final class Bundles
 
     /**
      * @param ?bool $whole só os modelos completos, ou só os outros kits
+     * @param bool $out traz também, no fim, os modelos completos esgotados
      * @return list<object> kits que dá para comprar agora, com as peças e o preço
      */
-    public static function available(?int $productId = null, int $limit = 60, ?bool $whole = null): array
+    public static function available(?int $productId = null, int $limit = 60, ?bool $whole = null, bool $out = false): array
     {
         if (self::closed()) {
             return [];
@@ -34,12 +35,12 @@ final class Bundles
             'SELECT b.* FROM shop_bundles b WHERE b.active=1' . ($productId ? ' AND (EXISTS (SELECT 1 FROM shop_bundle_items i WHERE i.bundle_id=b.id AND i.product_id=:p) OR EXISTS (SELECT 1 FROM shop_bundle_slots s WHERE s.bundle_id=b.id))' : '') . ($whole === null ? '' : ' AND b.whole=' . (int)$whole) . ' ORDER BY b.id DESC',
             $productId ? ['p' => $productId] : []
         );
-        return self::ready($rows, $limit, $mine, $productId);
+        return self::ready($rows, $limit, $mine, $productId, $out);
     }
 
     /**
      * Os modelos completos de uma categoria, com todas as peças dentro dela, ou os que têm as palavras da busca no nome.
-     * Sem categoria e sem busca, os que têm peça vendida só no conjunto, que não apareceria na loja de outro jeito.
+     * Os esgotados vêm no fim. Sem categoria e sem busca, os que têm peça vendida só no conjunto, que não apareceria na loja de outro jeito.
      *
      * @return list<object>
      */
@@ -58,7 +59,41 @@ final class Bundles
             $params["w{$i}"] = '%' . addcslashes($word, '%_\\') . '%';
         }
         $where = $where ?: ["EXISTS (SELECT 1 FROM shop_bundle_items i JOIN shop_products p ON p.id=i.product_id AND p.status='set' WHERE i.bundle_id=b.id)"];
-        return self::ready(Db::all('SELECT b.* FROM shop_bundles b WHERE b.active=1 AND b.whole=1 AND ' . implode(' AND ', $where) . ' ORDER BY b.id DESC', $params), $limit);
+        return self::ready(Db::all('SELECT b.* FROM shop_bundles b WHERE b.active=1 AND b.whole=1 AND ' . implode(' AND ', $where) . ' ORDER BY b.id DESC', $params), $limit, out: true);
+    }
+
+    /** @return array<string,list<string>> parte => opções sem estoque, para o lojista; ['tudo'] quando não sobrou nenhuma */
+    public static function shortage(int $bundleId): array
+    {
+        $parts = [];
+        foreach (Db::all(
+            'SELECT i.product_id, COALESCE(i.label, p.name) label, v.options_json, v.stock>v.reserved available FROM shop_bundle_items i JOIN shop_products p ON p.id=i.product_id JOIN shop_variants v ON v.product_id=p.id AND v.active=1 WHERE i.bundle_id=:b ORDER BY i.position, v.position, v.id',
+            ['b' => $bundleId]
+        ) as $row) {
+            $parts[(int)$row->product_id] ??= ['label' => $row->label, 'gone' => [], 'left' => 0];
+            if ($row->available) {
+                $parts[(int)$row->product_id]['left']++;
+            } else {
+                $parts[(int)$row->product_id]['gone'][] = Catalog::optionsLabel($row->options_json);
+            }
+        }
+        $gone = [];
+        foreach ($parts as $part) {
+            if ($part['gone']) {
+                $gone[$part['label']] = $part['left'] ? $part['gone'] : ['tudo'];
+            }
+        }
+        return $gone;
+    }
+
+    /** A falta numa frase: "Parte de baixo: Verde / P, Verde / M". */
+    public static function shortageLabel(array $shortage, int $limit = 8): string
+    {
+        return implode('. ', array_map(
+            static fn(string $label, array $gone): string => "{$label}: " . implode(', ', array_slice($gone, 0, $limit)) . (count($gone) > $limit ? ' e mais ' . (count($gone) - $limit) : ''),
+            array_keys($shortage),
+            $shortage
+        ));
     }
 
     /** O conjunto de uma peça que não se vende sozinha: o endereço da peça leva para ele. */
@@ -76,23 +111,27 @@ final class Bundles
         Db::run("UPDATE shop_products p SET p.status='draft' WHERE p.status='set' AND NOT EXISTS (SELECT 1 FROM shop_bundle_items i JOIN shop_bundles b ON b.id=i.bundle_id AND b.whole=1 WHERE i.product_id=p.id)");
     }
 
-    /** @return list<object> os que dá para comprar. Uma peça que está em vários kits é lida uma vez só. */
-    private static function ready(array $rows, int $limit, array $mine = [], ?int $productId = null): array
+    /** @return list<object> os que dá para comprar e, com $out, os esgotados depois. Uma peça que está em vários kits é lida uma vez só. */
+    private static function ready(array $rows, int $limit, array $mine = [], ?int $productId = null, bool $out = false): array
     {
-        $found = $read = [];
+        $found = $gone = $read = [];
         foreach ($rows as $row) {
             $slots = $productId ? self::slots((int)$row->id) : [];
             if ($slots && !array_filter($slots, static fn(object $s): bool => (bool)array_intersect($s->categories, $mine))) {
                 continue;
             }
             if ($bundle = self::hydrate($row, read: $read)) {
-                $found[] = $bundle;
+                if ($bundle->out) {
+                    $gone[] = $bundle;
+                } else {
+                    $found[] = $bundle;
+                }
             }
             if (count($found) >= $limit) {
                 break;
             }
         }
-        return $found;
+        return array_slice([...$found, ...($out ? $gone : [])], 0, $limit);
     }
 
     /** Com $full, as peças de cada parte vêm com fotos, tamanhos e cores. $keep são produtos que não podem ficar de fora da lista. */
@@ -205,10 +244,14 @@ final class Bundles
         return $last === null ? 'a opção' : ($names ? implode(', ', $names) . ' e ' : '') . $last;
     }
 
-    /** Null quando alguma peça saiu de linha ou esgotou: um kit incompleto não é oferecido. */
+    /**
+     * Null quando alguma peça saiu de linha ou esgotou: um kit incompleto não é oferecido. O modelo completo esgotado
+     * continua com página, para o endereço dele não quebrar e o cliente pedir aviso. Ele vem com "out".
+     */
     private static function hydrate(object $bundle, bool $full = false, array $keep = [], array &$read = []): ?object
     {
         $bundle->products = [];
+        $bundle->out = false;
         $bundle->slots = self::slots((int)$bundle->id);
         if ($bundle->slots) {
             $bundle->full = 0;
@@ -227,7 +270,7 @@ final class Bundles
                 $read[(int)$item->product_id] ??= Catalog::productById((int)$item->product_id, true);
                 $product = clone $read[(int)$item->product_id];
                 $product->label = (string)$item->label ?: $product->name;
-                if (!($product->status === 'active' || ($bundle->whole && $product->status === 'set')) || !array_filter($product->variants, static fn(object $v): bool => $v->available > 0)) {
+                if (!($product->status === 'active' || ($bundle->whole && $product->status === 'set')) || !$product->variants || (!$bundle->whole && !array_filter($product->variants, static fn(object $v): bool => $v->available > 0))) {
                     return null;
                 }
                 $bundle->products[] = $product;
@@ -246,7 +289,7 @@ final class Bundles
 
     /**
      * O que só o modelo completo tem: values são as cores em comum (ou a opção que for), sold as que não dá para
-     * levar agora, open a que abre marcada e photos a galeria. Falso quando não há nenhuma para vender.
+     * levar agora, open a que abre marcada e photos a galeria. Falso quando as peças não têm nenhuma cor em comum.
      */
     private static function dress(object $bundle): bool
     {
@@ -270,9 +313,7 @@ final class Bundles
             }
             return true;
         }));
-        if (!$ready) {
-            return false;
-        }
+        $bundle->out = !$ready;
         $bundle->sold = array_values(array_diff($bundle->values, $ready));
         $own = Db::all('SELECT path, option_value FROM shop_bundle_images WHERE bundle_id=:b ORDER BY position, id', ['b' => $bundle->id]);
         $photos = array_values(array_filter(
@@ -290,7 +331,8 @@ final class Bundles
             }
         }
         $bundle->photos = $photos;
-        $bundle->open = array_values(array_intersect(array_column($photos, 'value'), $ready))[0] ?? $ready[0];
+        $open = $ready ?: $bundle->values ?: [''];
+        $bundle->open = array_values(array_intersect(array_column($photos, 'value'), $open))[0] ?? $open[0];
         return true;
     }
 
@@ -309,7 +351,7 @@ final class Bundles
             'id' => -(int)$bundle->id, 'set' => true, 'href' => "/kit/{$bundle->slug}", 'name' => $bundle->name, 'slug' => $bundle->slug, 'subtitle' => 'Conjunto: ' . mb_strtolower(implode(' + ', array_map(static fn(object $p): string => $p->label, $bundle->products))),
             'image' => $photos[0] ?? $more[0] ?? null, 'image_hover' => $photos[1] ?? array_values(array_diff($more, $photos))[0] ?? null, 'created_at' => $bundle->created_at,
             'price_min' => Money::decimal($bundle->price), 'price_max' => Money::decimal($bundle->price), 'compare_at' => Money::decimal($bundle->full),
-            'available' => 1, 'variants' => 2, 'variant_id' => 0, 'sku' => '', 'min_quantity' => 1, 'rating' => null, 'reviews' => 0,
+            'available' => (int)!$bundle->out, 'variants' => 2, 'variant_id' => 0, 'sku' => '', 'min_quantity' => 1, 'rating' => null, 'reviews' => 0,
         ];
     }
 

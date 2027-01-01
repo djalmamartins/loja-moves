@@ -1,5 +1,6 @@
 <?php
 use Source\Controllers\Studio\Marketing;
+use Source\Services\Shop\Bundles;
 use Source\Services\Shop\Campaigns;
 use Source\Services\Shop\Promotions;
 
@@ -22,14 +23,15 @@ $blocked = static function (object $kit): string {
     if ($kit->slots) return count($kit->slots) < 2 ? 'Faltam partes' : '';
     if (count($kit->products) < 2) return 'Faltam produtos';
     if (array_filter($kit->products, static fn(object $p): bool => $p->status !== 'active' && !($kit->whole && $p->status === 'set'))) return 'Produto fora de venda';
-    return array_filter($kit->products, static fn(object $p): bool => $p->available < 1) ? 'Produto esgotado' : ($kit->out ? 'Sem opção igual nas peças' : '');
+    if ($kit->whole) return $kit->sold ? 'Esgotado' : ($kit->out ? 'Sem opção igual nas peças' : '');
+    return array_filter($kit->products, static fn(object $p): bool => $p->available < 1) ? 'Produto esgotado' : '';
 };
 ?>
 <section class="studio-page-header"><div><p class="studio-eyebrow">Promoções</p><h1 class="studio-page-title">Promoções</h1><p class="studio-page-description">Descontos que entram sozinhos no carrinho. Kit e desconto progressivo não somam: vale o maior. Cupom e Pix entram sobre o que sobra.</p></div></section>
 <div class="loja-cols">
     <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Kits e conjuntos</h2></header><div class="studio-table-wrap"><table class="studio-table"><thead><tr><th>Kit</th><th>Desconto</th><th>Situação</th><th class="studio-table-action"></th></tr></thead><tbody>
         <?php if (!$kits): ?><tr><td colspan="4"><div class="studio-empty">Nenhum kit criado.</div></td></tr><?php endif; ?>
-        <?php foreach ($kits as $kit): $problem = $blocked($kit); ?><tr><td><strong><?= $e($kit->name) ?></strong><small><?= $e(($kit->whole ? 'Conjunto: ' : '') . ($kit->slots ? 'O cliente monta: ' . implode(' + ', array_column($kit->slots, 'label')) : implode(' + ', array_column($kit->products, 'name')))) ?></small><?php if ($kit->active && !$problem): ?><small><a href="<?= url("/kit/{$kit->slug}") ?>" target="_blank" rel="noopener">Ver na loja</a></small><?php endif; ?></td><td><?= Promotions::percentLabel($kit->percent) ?></td><td><span class="loja-status <?= !$kit->active ? '' : ($problem ? 'pending' : 'active') ?>"><?= !$kit->active ? 'Desligado' : ($problem ?: 'Na loja') ?></span></td>
+        <?php foreach ($kits as $kit): $problem = $blocked($kit); ?><tr><td><strong><?= $e($kit->name) ?></strong><small><?= $e(($kit->whole ? 'Conjunto: ' : '') . ($kit->slots ? 'O cliente monta: ' . implode(' + ', array_column($kit->slots, 'label')) : implode(' + ', array_column($kit->products, 'name')))) ?></small><?php if ($kit->shortage): ?><small>Sem estoque em <?= $e(Bundles::shortageLabel($kit->shortage, 4)) ?></small><?php endif; ?><?php if ($kit->active && (!$problem || $kit->sold)): ?><small><a href="<?= url("/kit/{$kit->slug}") ?>" target="_blank" rel="noopener">Ver na loja</a></small><?php endif; ?></td><td><?= Promotions::percentLabel($kit->percent) ?></td><td><span class="loja-status <?= !$kit->active ? '' : ($problem ? 'pending' : 'active') ?>"><?= !$kit->active ? 'Desligado' : ($problem ?: 'Na loja') ?></span></td>
             <td class="studio-table-action"><div class="loja-actions"><a class="studio-btn sm" href="<?= $kit->whole && $kit->products && $user->can('shop.catalog') ? url("/painel/loja/produto/{$kit->products[0]->id}?conjunto={$kit->id}") : "{$post}?editar={$kit->id}#kit" ?>">Editar</a><?= $action('kit_toggle', $kit, $kit->active ? 'Desligar' : 'Ligar') ?><?= $action('kit_delete', $kit, 'Excluir', 'Excluir este kit? Os pedidos já feitos não mudam.') ?></div></td></tr><?php endforeach; ?></tbody></table></div></section>
     <section class="studio-panel" id="kit"><header class="studio-panel-header"><h2 class="studio-panel-title"><?= $editing ? 'Editar kit ou conjunto' : 'Novo kit ou conjunto' ?></h2></header><form class="loja-gap loja-kind" method="post" action="<?= $post ?>" enctype="multipart/form-data"><?= csrf_input() ?><input type="hidden" name="action" value="kit"><input type="hidden" name="id" value="<?= (int)($editing->id ?? 0) ?>">
         <div class="studio-fields-two"><label class="studio-field studio-label">Nome<input class="studio-input" name="name" maxlength="160" required value="<?= $e($editing->name ?? '') ?>"></label><label class="studio-field studio-label">Desconto (%)<input class="studio-input" name="percent" inputmode="decimal" value="<?= $editing ? $e(rtrim(Promotions::percentLabel($editing->percent), '%')) : '' ?>" placeholder="10"></label></div>

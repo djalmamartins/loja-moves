@@ -7,7 +7,7 @@
     const form = $("[data-whole]");
     if (!form) return;
     const match = form.dataset.match, labels = JSON.parse(form.dataset.labels), thumbs = $$(".gallery__thumbs button"), shared = $$("input[data-match]", form);
-    const pieces = $$("[data-piece]", form).map((box) => ({ box, label: box.dataset.label, variants: JSON.parse(box.dataset.variants), radios: $$("[data-option]", box), field: $("[data-variant]", box), note: $("[data-piece-note]", box), price: $("[data-piece-price]", box) }));
+    const pieces = $$("[data-piece]", form).map((box) => ({ box, label: box.dataset.label, href: box.dataset.href, alert: $(`[data-alert-piece="${box.dataset.piece}"]`), variants: JSON.parse(box.dataset.variants), radios: $$("[data-option]", box), field: $("[data-variant]", box), note: $("[data-piece-note]", box), price: $("[data-piece-price]", box) }));
     const value = () => shared.find((radio) => radio.checked)?.value;
     const color = (variant, wanted) => wanted === undefined || !(match in variant.options) || variant.options[match] === wanted;
     const fits = (variant, options) => Object.entries(options).every(([name, one]) => variant.options[name] === one);
@@ -20,10 +20,30 @@
         const variant = missing.length ? undefined : variants.find((item) => fits(item, options));
         let problem = "";
         if (missing.length) problem = `Falta escolher ${list(missing.map((name) => name.toLocaleLowerCase("pt-BR")))}.`;
-        else if (!variant || variant.available < 1) problem = "Esgotado nesta opção. Escolha outra.";
+        else if (!variant || variant.available < 1) problem = "Esgotado nesta opção. Escolha outra ou peça o aviso.";
         return { variants, options, variant, missing, problem };
     };
     const say = (piece, text, wrong) => { piece.note.textContent = text; piece.note.classList.toggle("field-error", wrong); };
+
+    const buy = $(".whole__buy", form), rest = $("[data-whole-rest]", form), apart = $(".whole__apart");
+    /* Uma parte sem nada na cor escolhida: o conjunto não sai, mas a outra pode estar à venda separada. */
+    const stock = () => {
+        const wanted = value(), here = (piece) => piece.variants.filter((variant) => color(variant, wanted));
+        const gone = pieces.filter((piece) => !here(piece).some((variant) => variant.available > 0)), left = pieces.filter((piece) => piece.href && !gone.includes(piece));
+        buy.disabled = gone.length > 0;
+        buy.textContent = gone.length ? "Esgotado" : buy.dataset.buy;
+        rest.hidden = !gone.length;
+        if (apart) apart.hidden = gone.length > 0 && left.length > 0;
+        if (!gone.length) return;
+        const where = wanted === undefined ? "" : ` em ${wanted}`;
+        rest.replaceChildren(`${list(gone.map((piece) => piece.label))}: esgotado${where}. Escolha o tamanho que você quer e avisamos quando chegar.`);
+        left.forEach((piece, i) => {
+            const link = document.createElement("a"), variant = here(piece).find((item) => item.available > 0);
+            link.href = `${piece.href}?sku=${encodeURIComponent(variant.sku)}`;
+            link.textContent = piece.label;
+            rest.append(i ? " · " : " Ainda à venda separado: ", link);
+        });
+    };
 
     const paint = () => {
         let full = 0;
@@ -34,6 +54,11 @@
                 radio.closest(".choice").classList.toggle("is-out", !possible);
             });
             piece.field.value = variant?.id ?? "";
+            piece.alert.hidden = !variant || variant.available > 0;
+            if (variant) {
+                piece.alert.elements.variant_id.value = variant.id;
+                $("[data-alert-name]", piece.alert).textContent = [piece.label, ...Object.values(variant.options)].join(", ");
+            }
             const cents = (variant ?? variants.find((item) => item.available > 0) ?? variants[0] ?? piece.variants[0]).cents;
             piece.price.textContent = money(cents);
             full += cents;
@@ -42,6 +67,7 @@
             else if (problem) say(piece, problem, true);
             else say(piece, variant.available === 1 ? "Última unidade." : variant.available <= 3 ? `Últimas ${variant.available} unidades.` : "", false);
         });
+        stock();
         if ($("[data-whole-full]", form)) $("[data-whole-full]", form).textContent = money(full);
         $("[data-whole-price]", form).textContent = money(full - Math.round(full * Number(form.dataset.percent) / 100));
         ["pix", "installments"].forEach((name) => {

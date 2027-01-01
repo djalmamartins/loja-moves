@@ -235,6 +235,11 @@ final class Cart
             }
         }
         $promo = $wholesale ? ['discount' => 0, 'label' => null, 'sets' => []] : Promotions::best($items);
+        foreach ($items as $item) {
+            // Peça de conjunto que esgotou: o link reabre o conjunto com o resto marcado, para trocar só ela.
+            $set = $item->available < 1 ? array_values(array_filter($promo['sets'], static fn(array $s): bool => in_array((int)$item->variant_id, array_column($s['pieces'], 'variant'), true)))[0] ?? null : null;
+            $item->swap = $set && Bundles::find($set['slug']) ? "/kit/{$set['slug']}?trocar=" . implode(',', array_column($set['pieces'], 'variant')) : '';
+        }
         $byCoupon = $coupon ? Coupons::discount($coupon, $subtotal - $promo['discount']) : 0;
         $total = $subtotal - $promo['discount'] - $byCoupon;
         $gifts = $wholesale ? ['gift' => null, 'hint' => null] : Gifts::match($items, $total, ($coupon->type ?? '') === 'gift' ? (int)$coupon->gift_variant_id : null);
