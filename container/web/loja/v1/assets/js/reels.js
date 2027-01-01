@@ -319,7 +319,7 @@
         const frame = list[at], video = $("video", viewer), stage = $(".reels-viewer__stage", viewer), product = $(".reels-viewer__product", viewer);
         const link = $("[data-reel-product]", frame.closest("[data-reel-item]"));
         viewer.classList.remove("is-playing", "is-paused");
-        $("img", stage).src = $("img", frame).src;
+        $("img", stage).src = $("img", frame).currentSrc || $("img", frame).src;
         // O nome do produto já está no cartão dele.
         $(".reels-viewer__foot p", viewer).textContent = link?.textContent.includes(frame.dataset.title) ? "" : frame.dataset.title;
         $(".reels-viewer__count", viewer).textContent = [theme, list.length > 1 ? `${at + 1} de ${list.length}` : ""].filter(Boolean).join(", ");

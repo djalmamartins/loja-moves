@@ -189,3 +189,14 @@ Um modelo é uma entrada em `modelos.php` da estrutura, sem tela nova:
 | `sale` | Só em Serviços: `quote`, `price` ou `buy` |
 
 A capa vai em `assets/capas/{nome}.webp`, 960 x 720. O teste `ModelsTest` confere contraste, fontes e capa de todos. As fontes são de licença aberta e as imagens das capas são modelos 3D feitos para a Moveshop.
+
+## Fotos e tela de carregamento
+
+Vale para todos os layouts, sem nada a fazer no template: basta escrever a foto com `image()` ou `Site::picture()` numa tag `<img>`. Ao montar a página, `Source\Support\Photos` completa a tag com versões em WebP para cada tela, a medida que reserva o lugar, o carregamento ao chegar perto e a marca `data-photo`. Imagens do tema com mais de 320 px de largura entram também.
+
+- Enquanto a foto não chega, o lugar dela mostra um fundo suave. A cor vem de `--wash`; troque com `--photo` e `--shine` na seção, como nos banners e no rodapé.
+- A primeira foto do topo leva `fetchpriority="high"` e não espera.
+- Foto recortada numa caixa bem mais alta que ela precisa dizer a largura em `sizes`, senão sai sem nitidez.
+- `data-plain` na tag deixa a foto como foi escrita.
+- O tamanho que ainda não existe é desenhado no primeiro pedido e guardado junto das miniaturas. Por isso a primeira visita depois de instalar, ou de trocar uma foto, demora um pouco mais.
+- O endereço de um tamanho novo é assinado com a `APP_KEY`: ninguém de fora pede tamanhos à vontade.
