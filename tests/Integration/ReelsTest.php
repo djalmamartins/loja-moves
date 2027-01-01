@@ -10,6 +10,7 @@ use Source\Services\Shop\Orders;
 use Source\Services\Shop\ReelNumbers;
 use Source\Services\Shop\Reels;
 use Source\Services\Shop\ShopException;
+use Source\Services\Shop\Site;
 use Source\Services\Shop\Store;
 
 final class ReelsTest extends ShopTestCase
@@ -139,6 +140,17 @@ final class ReelsTest extends ShopTestCase
         self::assertSame([], Reels::themes());
         Store::set('reels.themes', '1');
         self::assertSame(['Praia' => ['A', 'D'], 'Como usar' => ['C']], array_map(static fn(array $items): array => array_column($items, 'title'), array_column(Reels::themes(), 'items', 'name')));
+    }
+
+    public function testThePageExistsOnlyWhenOnAndWithVideos(): void
+    {
+        Store::set('reels.page', '1');
+        self::assertFalse(Reels::hasPage());
+        $this->reel(['title' => 'A']);
+        self::assertTrue(Reels::hasPage());
+        self::assertSame('Vídeos', Site::destinations()['/reels']);
+        Store::set('reels.page', '0');
+        self::assertArrayNotHasKey('/reels', Site::destinations());
     }
 
     public function testNumbersCountViewsClicksAndPaidOrders(): void

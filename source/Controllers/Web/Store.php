@@ -188,6 +188,15 @@ class Store extends Base
             'events' => Wholesale::hidden() ? [] : [Tracking::event('view_item', Money::cents($product->variants[0]->price), [Tracking::item($product->variants[0]->sku, $product->name, Money::cents($product->variants[0]->price))])]]);
     }
 
+    public function reels(): void
+    {
+        if (!Reels::hasPage()) {
+            $this->error(['errcode' => '404']);
+            return;
+        }
+        $this->page('reels', ['title' => 'Vídeos', 'description' => 'Veja os produtos em vídeo.', 'path' => '/reels'], ['title' => 'Vídeos', 'reels' => Reels::shown(Reels::LIMIT), 'themes' => Reels::themes()]);
+    }
+
     /** Um vídeo visto ou um produto tocado. O navegador avisa e não espera resposta. */
     public function reelNumber(?array $data): void
     {
@@ -305,6 +314,9 @@ class Store extends Base
         }
         foreach (Db::all("SELECT uri, updated_at FROM pages WHERE status='post'") as $page) {
             $urls[] = ["/p/{$page->uri}", $page->updated_at];
+        }
+        if (Reels::hasPage()) {
+            $urls[] = ['/reels', null];
         }
         foreach (Landings::published() as $landing) {
             $urls[] = [Landings::PATH . $landing->slug, $landing->updated_at];

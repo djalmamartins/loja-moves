@@ -21,6 +21,7 @@ $route->get("/contato/sair/{token}", "Leads:leave");
 $route->post("/contato/sair/{token}", "Leads:leave");
 $route->get("/categoria/{slug}", "Store:listing");
 $route->get("/produto/{slug}", "Store:product");
+$route->get("/reels", "Store:reels");
 $route->get("/reels/produto/{slug}", "Store:reelProduct");
 $route->post("/reels/numeros", "Store:reelNumber");
 $route->get("/especial/{slug}", "Store:landing");

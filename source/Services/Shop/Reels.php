@@ -136,6 +136,12 @@ final class Reels
         return $reels;
     }
 
+    /** A página só de vídeos existe? Ligada e com algum vídeo publicado. */
+    public static function hasPage(): bool
+    {
+        return Store::enabled('reels.page') && self::shown(1) !== [];
+    }
+
     /** As bolinhas: os temas que o lojista escreveu, na ordem dos vídeos. @return list<array{name:string,items:list<array>}> */
     public static function themes(): array
     {
