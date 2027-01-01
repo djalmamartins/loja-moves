@@ -236,4 +236,16 @@ final class SetsTest extends ShopTestCase
         self::assertSame([false, [], null], [Bundles::any(), Bundles::available(), Bundles::find('conjunto-verao')]);
         $this->refuses('Este kit não está mais disponível.', fn() => Bundles::addToCart($id, [$slots[0] => $top, $slots[1] => $bottom], Cart::current()));
     }
+
+    public function testPiecePhotoFollowsTheColorEvenInABigCatalog(): void
+    {
+        $this->set();
+        $top = $this->productOf($this->piece($this->tops));
+        $this->piece($this->bottoms);
+        foreach (range(1, 60) as $n) {
+            Db::insert('shop_product_images', ['product_id' => $top, 'path' => "images/cor-{$n}.webp", 'option_value' => "Cor {$n}", 'position' => $n]);
+        }
+        $photos = Bundles::find('conjunto-verao', true)->slots[0]->products[0]->photos;
+        self::assertSame([60, 'images/cor-60.webp'], [count($photos), $photos['Cor 60']]);
+    }
 }

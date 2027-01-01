@@ -15,7 +15,7 @@ final class Bundles
     /** Quantas peças a página mostra em cada parte. */
     public const CHOICES = 60;
     /** Fotos por cor numa página. Acima disso, a foto da peça não acompanha a cor. */
-    private const PHOTOS = 40;
+    private const PHOTOS = 400;
 
     /** @return list<object> kits que dá para comprar agora, com as peças e o preço */
     public static function available(?int $productId = null, int $limit = 60): array

@@ -322,12 +322,20 @@
             });
             productForm.elements.quantity.max = Math.min(20, Math.max(1, available));
         };
+        const thumbs = $$(".gallery__thumbs button");
+        /* Foto marcada com uma cor só aparece com ela escolhida. Sem marca, aparece sempre. */
+        const show = () => {
+            const chosen = Object.values(picked()), some = thumbs.some((button) => button.dataset.value && chosen.includes(button.dataset.value));
+            thumbs.forEach((button) => { button.hidden = some && Boolean(button.dataset.value) && !chosen.includes(button.dataset.value); });
+        };
         radios.forEach((radio) => radio.addEventListener("change", () => {
             refresh();
-            $$(".gallery__thumbs button").find((button) => button.dataset.value === radio.value)?.click();
+            show();
+            thumbs.find((button) => button.dataset.value === radio.value)?.click();
         }));
         const start = Object.values(picked());
-        $$(".gallery__thumbs button").find((button) => start.includes(button.dataset.value))?.click();
+        show();
+        thumbs.find((button) => start.includes(button.dataset.value))?.click();
         refresh();
     }
 

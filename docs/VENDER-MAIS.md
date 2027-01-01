@@ -24,6 +24,7 @@ Kit e desconto progressivo não somam: vale o maior. O cupom incide sobre o que 
 
 - Cada peça é um produto com estoque, preço e variações próprios. Quem vende o biquíni inteiro num cadastro só precisa cadastrar as partes para vendê-las em conjunto.
 - A página mostra até 60 peças com estoque por parte, primeiro as em destaque. Nada vem escolhido, a não ser quando só há uma opção, e faltando tamanho ou cor a compra para com um aviso. Isso vale também para os kits prontos.
+- A foto da peça acompanha a cor escolhida quando a foto está marcada com a cor, no cadastro do produto. Na página do produto, com fotos marcadas, só aparecem as da cor escolhida e as sem marca.
 - O desconto vem do que está no carrinho, mesmo que o cliente não tenha passado pela página do conjunto. Cada unidade conta uma vez, e o cliente fica com a melhor combinação.
 - "Trocar uma peça", no carrinho, reabre o conjunto com as escolhas marcadas. Se a peça nova não tiver estoque, nada muda.
 - O endereço do conjunto pode abrir com as peças marcadas: `/kit/nome-do-conjunto?peca=12,13`, com o número de um produto de cada parte. Serve para levar um endereço antigo ao par certo.
