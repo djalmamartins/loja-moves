@@ -73,3 +73,27 @@
 @media(max-width:560px){.reels__row{--show:1.55}}
 @media(max-width:760px){.reels-viewer__steps{right:12px;left:auto}.reels-viewer .reels-viewer__steps button{background:rgb(0 0 0/.4)}}
 @media(prefers-reduced-motion:reduce){.reel video{transition:none}.reels-viewer__stage.is-next,.reels-viewer__stage.is-previous{animation:none}}
+
+/* Compra dentro do vídeo */
+.reels-buy{position:absolute;z-index:4;right:0;bottom:0;left:0;display:grid;gap:16px;max-height:80%;margin:0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;border-radius:16px 16px 0 0;background:#fff;color:#16181d;touch-action:pan-y;animation:reels-in .2s ease-out}
+.reels-buy[hidden]{display:none}
+.reels-buy header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:2px 12px}
+.reels-buy header a{grid-column:1;color:inherit;font-size:.95rem;line-height:1.35;text-decoration:none}
+.reels-buy header b{grid-column:1;font-size:1.1rem}
+.reels-viewer .reels-buy header button{grid-row:1/3;grid-column:2;width:44px;height:44px;margin:-8px -8px 0 0;background:none;color:inherit}
+.reels-buy fieldset{display:flex;flex-wrap:wrap;gap:8px;min-width:0;margin:0;padding:0;border:0}
+.reels-buy legend{margin-bottom:8px;padding:0;font-size:.88rem;font-weight:600}
+.reels-buy label{position:relative;display:block;cursor:pointer}
+.reels-buy label input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.reels-buy label span{display:grid;min-width:44px;min-height:44px;padding:0 14px;place-items:center;border:1px solid #c9ccd3;border-radius:8px;font-size:.92rem}
+.reels-buy label input:checked+span{border-color:#16181d;box-shadow:inset 0 0 0 1px #16181d;font-weight:600}
+.reels-buy label input:focus-visible+span{outline:3px solid #16181d;outline-offset:2px}
+.reels-buy label.is-out span{color:#6b7080;text-decoration:line-through}
+.reels-buy__stock{margin:0;font-size:.9rem}
+.reels-buy__stock:empty{display:none}
+.reels-buy__stock a{color:inherit;font-weight:700}
+.reels-viewer .reels-buy__add{width:100%;height:auto;min-height:50px;border-radius:max(var(--radius,0px),8px);background:var(--primary,#16181d);color:var(--on-primary,#fff);font:inherit;font-weight:700}
+.reels-viewer .reels-buy__add:disabled{background:#e3e5ea;color:#5d6270;cursor:default}
+.reels-viewer .reels-buy :is(a,button):focus-visible{outline-color:#16181d}
+@media(prefers-reduced-motion:reduce){.reels-buy{animation:none}}
+.reels-viewer:has(.reels-buy:not([hidden])) .reels-viewer__steps{visibility:hidden}

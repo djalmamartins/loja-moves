@@ -20,6 +20,7 @@ final class Central
     private static ?PDO $console = null;
     private static ?PDO $signup = null;
     private static ?PDO $account = null;
+    private static ?PDO $showcase = null;
 
     /** Sem PLATFORM_DB_NAME, a instalação é de uma loja só e nada daqui entra em ação. */
     public static function enabled(): bool
@@ -69,6 +70,12 @@ final class Central
         return self::$account ??= self::connect(self::roleUser('conta'), self::rolePassword('conta'), self::name());
     }
 
+    /** Conexão do site de vendas: lê textos e planos e anota quem deixou contato, sem conseguir ler os contatos. */
+    public static function showcase(): PDO
+    {
+        return self::$showcase ??= self::connect(self::roleUser('site'), self::rolePassword('site'), self::name());
+    }
+
     /** Os usuários de cada tela são criados por "preparar"; a senha sai da PLATFORM_KEY, então não há mais uma para guardar. */
     public static function roleUser(string $role): string
     {
@@ -90,6 +97,12 @@ final class Central
     public static function signupHost(): string
     {
         return Tenants::host(Env::get('PLATFORM_SIGNUP_HOST'));
+    }
+
+    /** Endereço do site de vendas. Vazio, o site não existe. */
+    public static function siteHost(): string
+    {
+        return Tenants::host(Env::get('PLATFORM_SITE_HOST'));
     }
 
     /** Conexão com poder de criar bancos e usuários. Só pela linha de comando. */

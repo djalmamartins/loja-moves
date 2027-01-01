@@ -127,7 +127,7 @@ class Studio extends Controller
                 [(bool)Db::value("SELECT 1 FROM shop_products WHERE status='active' LIMIT 1"), "Publicar produtos", "Cadastre o primeiro produto", "/painel/loja/produtos"],
                 [Store::enabled("payment.mercadopago.enabled") || Store::enabled("payment.pix.enabled"), "Receber pagamentos", "Ligue o Mercado Pago ou o Pix na sua chave", "/painel/loja/pagamentos"],
                 [(Store::enabled("shipping.table.enabled") && Db::value("SELECT 1 FROM shop_shipping_rates LIMIT 1")) || Store::enabled("shipping.melhorenvio.enabled") || Store::enabled("shipping.pickup.enabled"), "Calcular a entrega", "Ligue o Melhor Envio, a tabela própria ou a retirada", "/painel/loja/entregas"],
-                [CONF_SITE_WHATSAPP !== "" || CONF_MAIL_SUPPORT !== "", "Informar um contato", "WhatsApp ou e-mail de atendimento", "/painel/settings#contact"],
+                [CONF_SITE_WHATSAPP !== "" || CONF_MAIL_SUPPORT !== "", "Informar um contato", "WhatsApp ou e-mail de atendimento", "/painel/loja/redes"],
                 [CONF_MAIL_HOST !== "", "Enviar e-mails", "Sem servidor de e-mail o cliente não recebe avisos do pedido", "/painel/settings#mail"],
             ];
         }
@@ -1527,7 +1527,7 @@ class Studio extends Controller
             $roleSlugStmt = $pdo->prepare("SELECT slug FROM access_roles WHERE id=:id");
             $roleSlugStmt->execute(["id" => $roleId]);
             $roleSlug = (string)$roleSlugStmt->fetchColumn();
-            $level = in_array($roleSlug, ["developer", "super_admin"], true) ? 10 : ($roleSlug === "client_admin" ? 5 : (in_array($roleSlug, ["manager", "operator"], true) ? 2 : 1));
+            $level = in_array($roleSlug, ["developer", "super_admin"], true) ? 10 : ($roleSlug === "client_admin" ? 5 : (in_array($roleSlug, ["manager", "operator", "marketing"], true) ? 2 : 1));
             $stmt = $pdo->prepare("INSERT INTO access_user_roles (user_id,role_id,assigned_by) VALUES (:user,:role,:by) ON DUPLICATE KEY UPDATE role_id=VALUES(role_id),assigned_by=VALUES(assigned_by)");
             $stmt->execute(["user" => $userId, "role" => $roleId, "by" => $assignedBy]);
             $pdo->prepare("UPDATE users SET level=:level WHERE id=:user")->execute(["level" => $level, "user" => $userId]);

@@ -2,7 +2,7 @@
 use Source\Services\Shop\Money;
 $this->layout('layouts/studio');
 ?>
-<section class="studio-page-header"><div><p class="studio-eyebrow">Promoções</p><h1 class="studio-page-title">Cupons</h1><p class="studio-page-description">Descontos por porcentagem, valor fixo ou frete grátis.</p></div></section>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Promoções</p><h1 class="studio-page-title">Cupons</h1><p class="studio-page-description">Descontos por porcentagem, valor fixo ou frete grátis. Os cupons ganhos na roleta ficam em <a href="<?= url('/painel/loja/novidades?premio=ganhou') ?>">Contatos</a>.</p></div></section>
 <div class="loja-cols">
     <section class="studio-panel"><div class="studio-table-wrap"><table class="studio-table"><thead><tr><th>Código</th><th>Desconto</th><th>Usos</th><th>Validade</th><th>Situação</th><th class="studio-table-action"></th></tr></thead><tbody>
         <?php if (!$coupons): ?><tr><td colspan="6"><div class="studio-empty">Nenhum cupom criado.</div></td></tr><?php endif; ?>

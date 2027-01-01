@@ -21,11 +21,14 @@ final class PanelMenu
         'vendas' => ['label' => 'Vendas', 'icon' => 'receipt-outline', 'section' => 'Gestão', 'items' => [
             ['loja', '/painel/loja', 'Resumo de vendas', 'shop.orders'],
             ['loja-pedidos', '/painel/loja/pedidos', 'Pedidos', 'shop.orders'],
+            ['loja-saidas', '/painel/loja/saidas', 'Separação e saída', 'shop.orders'],
         ]],
         'produtos' => ['label' => 'Produtos', 'icon' => 'shirt-outline', 'section' => 'Gestão', 'items' => [
             ['loja-produtos', '/painel/loja/produtos', 'Produtos', 'shop.catalog'],
             ['loja-categorias', '/painel/loja/categorias', 'Categorias', 'shop.catalog'],
             ['loja-marcas', '/painel/loja/marcas', 'Marcas', 'shop.catalog'],
+            ['loja-etiquetas', '/painel/loja/produtos/etiquetas', 'Etiquetas de produto', 'shop.catalog'],
+            ['loja-estoque', '/painel/loja/estoque/saida', 'Saída avulsa', 'shop.catalog'],
             ['loja-avaliacoes', '/painel/loja/avaliacoes', 'Avaliações', 'shop.marketing'],
         ]],
         'clientes' => ['label' => 'Clientes', 'icon' => 'people-outline', 'section' => 'Gestão', 'items' => [
@@ -39,8 +42,10 @@ final class PanelMenu
             ['loja-regras', '/painel/loja/regras', 'Regras de venda', 'shop.marketing'],
         ]],
         'marketing' => ['label' => 'Marketing', 'icon' => 'megaphone-outline', 'section' => 'Gestão', 'items' => [
+            ['loja-redes', '/painel/loja/redes', 'Redes e anúncios', 'shop.social'],
             ['loja-carrinhos', '/painel/loja/carrinhos', 'Carrinhos e avisos', 'shop.marketing'],
-            ['loja-novidades', '/painel/loja/novidades', 'Lista de e-mails', 'shop.marketing'],
+            ['loja-roletas', '/painel/loja/roletas', 'Roleta e presentes', 'shop.marketing'],
+            ['loja-novidades', '/painel/loja/novidades', 'Contatos', 'shop.marketing'],
             ['loja-emails', '/painel/loja/emails', 'Textos dos e-mails', 'shop.marketing'],
         ]],
         'loja-virtual' => ['label' => 'Loja virtual', 'icon' => 'storefront-outline', 'section' => 'Canais de venda', 'items' => [

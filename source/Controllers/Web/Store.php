@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Source\Controllers\Web;
 
+use Source\Core\Session;
 use Source\Models\Faq\Question;
 use Source\Services\Shop\Banners;
 use Source\Services\Shop\Brands;
@@ -11,15 +12,18 @@ use Source\Services\Shop\Bundles;
 use Source\Services\Shop\Campaigns;
 use Source\Services\Shop\Cart;
 use Source\Services\Shop\Catalog;
+use Source\Services\Shop\Contacts;
 use Source\Services\Shop\Credits;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\HomePage;
 use Source\Services\Shop\Landings;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Money;
+use Source\Services\Shop\ProductPage;
 use Source\Services\Shop\Promotions;
 use Source\Services\Shop\PurchaseRules;
 use Source\Services\Shop\RateLimit;
+use Source\Services\Shop\Reels;
 use Source\Services\Shop\Reviews;
 use Source\Services\Shop\Searches;
 use Source\Services\Shop\ShopException;
@@ -67,7 +71,7 @@ class Store extends Base
         if (!Layouts::previewing()) {
             Landings::seen($landing);
         }
-        $this->showLanding(HomePage::current((int)$landing->id));
+        $this->showLanding(HomePage::current((int)$landing->id), false, (int)$landing->id);
     }
 
     /** O rascunho de uma landing page dentro da loja. Só o painel chama. */
@@ -77,9 +81,9 @@ class Store extends Base
         $this->showLanding($page, true);
     }
 
-    private function showLanding(array $page, bool $preview = false): void
+    private function showLanding(array $page, bool $preview = false, int $id = 0): void
     {
-        $sections = HomePage::ready($page);
+        $sections = array_map(static fn(array $section): array => $section + ['landing' => $id], HomePage::ready($page));
         $cover = array_values(array_filter(array_column($sections, 'slide')))[0]->cover ?? '';
         $this->page('home', ['title' => $page['meta']['title'], 'path' => Landings::PATH . $page['meta']['slug'], 'index' => !$preview, 'quiet' => $preview]
             + array_filter(['description' => $page['meta']['description'], 'image' => $cover !== '' ? Site::picture($cover, 1200, 630) : '']), [
@@ -118,16 +122,8 @@ class Store extends Base
             if (RateLimit::exceeded('newsletter', 10, 3600)) {
                 throw new ShopException('Muitas tentativas. Espere um pouco e tente de novo.');
             }
-            $email = mb_strtolower(trim((string)($data['email'] ?? '')));
-            if (!is_email($email) || strlen($email) > 190) {
-                throw new ShopException('Confira o e-mail digitado.');
-            }
-            // A resposta é a mesma para quem já estava na lista, para não revelar quem é cliente.
-            Db::run('INSERT INTO shop_subscribers (email) VALUES (:e) ON DUPLICATE KEY UPDATE email=VALUES(email)', ['e' => $email]);
-            // Só alguns layouts pedem o nome. Quem já estava na lista com nome fica com o que tinha.
-            if (($name = Site::text($data['name'] ?? '', 80)) !== '') {
-                Db::run("UPDATE shop_subscribers SET name=:n WHERE email=:e AND name=''", ['n' => $name, 'e' => $email]);
-            }
+            // A resposta é a mesma para quem já estava na lista, para não revelar quem é cliente. Só alguns layouts pedem o nome.
+            Contacts::join(Contacts::email($data['email'] ?? ''), Site::text($data['name'] ?? '', 80), 'newsletter', '', 'Ao cadastrar, você aceita receber e-mails da loja.');
             return ['success' => 'Pronto, você está na lista de novidades.'];
         });
     }
@@ -181,14 +177,7 @@ class Store extends Base
             $this->error(['errcode' => '404']);
             return;
         }
-        $names = array_keys(Profile::profile('options', []));
-        $choices = [];
-        foreach ($names as $name) {
-            $values = array_values(array_unique(array_filter(array_map(static fn(object $v): string => (string)($v->options[$name] ?? ''), $product->variants))));
-            if ($values) {
-                $choices[$name] = Catalog::sortOptions($name, $values);
-            }
-        }
+        $choices = ProductPage::choices($product);
         $this->page('product', [
             'title' => $product->name,
             'description' => $product->subtitle ?: mb_substr(trim(strip_tags((string)$product->description)), 0, 155),
@@ -198,24 +187,44 @@ class Store extends Base
             'events' => Wholesale::hidden() ? [] : [Tracking::event('view_item', Money::cents($product->variants[0]->price), [Tracking::item($product->variants[0]->sku, $product->name, Money::cents($product->variants[0]->price))])]]);
     }
 
+    /** O que a tela cheia dos vídeos precisa para vender sem sair dela. */
+    public function reelProduct(array $data): void
+    {
+        $product = Reels::sells() ? Catalog::product((string)$data['slug']) : null;
+        if (!$product || !$product->variants) {
+            $this->json(['message' => 'Este produto não está à venda.'], 404);
+            return;
+        }
+        ['chosen' => $chosen, 'variants' => $variants] = ProductPage::options($product);
+        $session = new Session();
+        if (!$session->csrf_token) {
+            $session->csrf();
+        }
+        $this->json([
+            'name' => $product->name, 'url' => url("/produto/{$product->slug}"), 'csrf' => $session->csrf_token, 'chosen' => (int)$chosen->id, 'variants' => $variants, 'quantity' => max(1, (int)$product->min_quantity),
+            'choices' => array_map(static fn(string $name, array $values): array => ['name' => $name, 'values' => $values], array_keys($choices = ProductPage::choices($product)), $choices),
+        ]);
+    }
+
     public function kits(): void
     {
         $this->page('kits', ['title' => 'Kits e conjuntos', 'description' => 'Peças que combinam, com desconto quando você leva juntas.'], ['kits' => Layouts::quotes() ? [] : Bundles::available()]);
     }
 
-    /** Com ?peca, a página abre com o produto marcado. Com ?trocar, com as peças do carrinho que vão ser trocadas. */
+    /** Com ?peca, a página abre com o produto marcado, ou com um de cada parte (?peca=12,13). Com ?trocar, com as peças do carrinho que vão ser trocadas. */
     public function kit(array $data): void
     {
-        $product = is_string($_GET['peca'] ?? null) ? (int)$_GET['peca'] : 0;
-        $swap = is_string($_GET['trocar'] ?? null) ? array_slice(array_values(array_filter(array_map('intval', explode(',', $_GET['trocar'])))), 0, 6) : [];
-        $keep = $swap ? array_map(static fn(object $r): int => (int)$r->product_id, Db::all('SELECT product_id FROM shop_variants WHERE id IN (' . implode(',', $swap) . ')')) : [$product];
+        $ids = static fn(mixed $list): array => is_string($list) ? array_slice(array_values(array_filter(array_map('intval', explode(',', $list)))), 0, 6) : [];
+        $products = $ids($_GET['peca'] ?? null);
+        $swap = $ids($_GET['trocar'] ?? null);
+        $keep = $swap ? array_map(static fn(object $r): int => (int)$r->product_id, Db::all('SELECT product_id FROM shop_variants WHERE id IN (' . implode(',', $swap) . ')')) : $products;
         $kit = Layouts::quotes() ? null : Bundles::find((string)$data['slug'], true, $keep);
         if (!$kit) {
             $this->error(['errcode' => '404']);
             return;
         }
         $image = $kit->image ?: ($kit->slots ? $kit->slots[0]->products[0]->image : ($kit->products[0]->images[0]->path ?? null));
-        $this->page('kit', ['title' => $kit->name, 'description' => $kit->description ?: CONF_SITE_DESC, 'image' => $image ? image($image, 1200, 1200) : null], ['kit' => $kit, 'swap' => $swap, 'chosen' => Bundles::chosen($kit, $product, $swap)]);
+        $this->page('kit', ['title' => $kit->name, 'description' => $kit->description ?: CONF_SITE_DESC, 'image' => $image ? image($image, 1200, 1200) : null], ['kit' => $kit, 'swap' => $swap, 'chosen' => Bundles::chosen($kit, $products, $swap)]);
     }
 
     public function alert(?array $data): void
@@ -292,7 +301,7 @@ class Store extends Base
     public function robots(): void
     {
         header('Content-Type: text/plain; charset=utf-8');
-        echo "User-agent: *\nDisallow: /painel\nDisallow: /carrinho\nDisallow: /finalizar\nDisallow: /pedido\nDisallow: /lembretes\nDisallow: /conta\nDisallow: /*?\nSitemap: " . url('/sitemap.xml') . "\n";
+        echo "User-agent: *\nDisallow: /painel\nDisallow: /carrinho\nDisallow: /finalizar\nDisallow: /pedido\nDisallow: /lembretes\nDisallow: /contato\nDisallow: /conta\nDisallow: /*?\nSitemap: " . url('/sitemap.xml') . "\n";
     }
 
     /** Feed no formato do Google Merchant Center, também aceito pelo catálogo da Meta. */

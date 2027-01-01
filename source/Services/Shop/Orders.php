@@ -73,7 +73,10 @@ final class Orders
             $discount = $summary->discount;
             $coupon = null;
             if ($summary->coupon) {
-                $coupon = Coupons::check($summary->coupon->code, $subtotal, $customer['customer_email'], true);
+                $coupon = Coupons::check($summary->coupon->code, $subtotal, $customer['customer_email'], true, $customer['customer_document'] ?? null);
+                if ($coupon->type === 'gift' && (int)($gift->variant_id ?? 0) !== (int)$coupon->gift_variant_id) {
+                    throw new ShopException('O brinde do seu cupom está sem estoque agora. Fale com a gente ou tire o cupom para continuar.');
+                }
                 Db::run('UPDATE shop_coupons SET used=used+1 WHERE id=:id', ['id' => $coupon->id]);
             }
             $hours = max(1, (int)Store::setting('order.pending_hours', '48'));
@@ -200,6 +203,9 @@ final class Orders
             }
             $stamp = ['paid' => 'paid_at', 'shipped' => 'shipped_at', 'delivered' => 'delivered_at', 'cancelled' => 'cancelled_at'][$to] ?? null;
             Db::update('shop_orders', $orderId, ['status' => $to] + $extra + ($stamp ? [$stamp => date('Y-m-d H:i:s')] : []));
+            if (in_array($to, ['shipped', 'delivered'], true)) {
+                Dispatch::left($orderId, $userId);
+            }
             self::event($orderId, $to, $message ?? self::LABELS[$to] . '.', $userId);
             return true;
         });

@@ -45,9 +45,14 @@ final class WidthTest extends ShopTestCase
     public function testStylesNeverUseTheWholeWindowAsWidth(): void
     {
         // 100vw inclui a barra vertical do navegador. Só vale dentro de min(), com desconto, ou como medida interna.
+        // O site de vendas, em container/central, fica de fora: lá o fundo que sobra é cortado pela própria seção.
         $root = dirname(__DIR__, 2) . '/container';
         $bad = [];
-        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)) as $file) {
+        $files = new \AppendIterator();
+        foreach (['web', 'cms'] as $area) {
+            $files->append(new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator("{$root}/{$area}", \FilesystemIterator::SKIP_DOTS)));
+        }
+        foreach ($files as $file) {
             if ($file->getExtension() !== 'css' || str_contains($file->getPathname(), '/vendor/') || str_ends_with($file->getFilename(), '.min.css')) {
                 continue;
             }
@@ -83,7 +88,7 @@ final class WidthTest extends ShopTestCase
             $before = [['/painel/login', 'input[type=password]', ['email' => 'largura@example.com', 'password' => 'Senha-de-teste-123']]];
             $pages = array_map(static fn(string $page): string => "/painel/{$page}", ['dash', 'atendimento', 'blog/home', 'blog/post', 'pages', 'media', 'faqs', 'slides', 'users', 'user', 'settings', 'reports', 'notifications', 'seguranca', 'loja',
                 'loja/pedidos', 'loja/produtos', 'loja/produto', "loja/produto/{$product}", 'loja/categorias', 'loja/marcas', 'loja/clientes', 'loja/avaliacoes', 'loja/promocoes', 'loja/cupons', 'loja/ofertas', 'loja/carrinhos', 'loja/regras', 'loja/entregas',
-                'loja/pagamentos', 'loja/canais', 'loja/relatorios', 'site/inicio', 'site/menus', 'site/aparencia', 'site/checkout', 'site/layouts', 'site/landing-pages']);
+                'loja/pagamentos', 'loja/canais', 'loja/relatorios', 'loja/saidas', 'loja/produtos/etiquetas', 'loja/estoque/saida', 'loja/novidades', 'loja/roletas', 'loja/redes', 'site/inicio', 'site/menus', 'site/aparencia', 'site/checkout', 'site/layouts', 'site/landing-pages']);
         } else {
             $layout = array_key_first(array_filter(Layouts::all(), static fn(array $item): bool => $item['structure'] === $area && !in_array($item['sale'], ['quote', 'price'], true)));
             self::assertNotNull($layout, "Nenhum layout com carrinho usa a estrutura {$area}.");

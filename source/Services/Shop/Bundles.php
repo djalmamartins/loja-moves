@@ -230,12 +230,13 @@ final class Bundles
     }
 
     /**
-     * O que já vem marcado na página: a peça de onde o cliente veio ou as que ele quer trocar.
+     * O que já vem marcado na página: as peças de onde o cliente veio ou as que ele quer trocar.
      *
+     * @param list<int> $products
      * @param list<int> $variants
      * @return array<int,array{product:int,variant:int}> parte (ou produto, no kit pronto) => escolha
      */
-    public static function chosen(object $bundle, int $productId, array $variants): array
+    public static function chosen(object $bundle, array $products, array $variants): array
     {
         $chosen = [];
         foreach ($bundle->slots as $slot) {
@@ -248,9 +249,12 @@ final class Bundles
                     }
                 }
             }
-            if ($productId && in_array($productId, array_map(static fn(object $p): int => (int)$p->id, $slot->products), true)) {
-                $chosen[(int)$slot->id] = ['product' => $productId, 'variant' => 0];
-                $productId = 0;
+            foreach ($products as $key => $id) {
+                if (in_array($id, array_map(static fn(object $p): int => (int)$p->id, $slot->products), true)) {
+                    $chosen[(int)$slot->id] = ['product' => $id, 'variant' => 0];
+                    unset($products[$key]);
+                    break;
+                }
             }
         }
         foreach ($bundle->products as $product) {

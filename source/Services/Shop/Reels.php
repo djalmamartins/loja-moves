@@ -134,6 +134,27 @@ final class Reels
         return $reels;
     }
 
+    /** Os vídeos do próprio produto, para a página dele. O cartão do produto não entra: o cliente já está nela. */
+    public static function ofProduct(int $productId): array
+    {
+        if (!Store::enabled('reels.product')) {
+            return [];
+        }
+        $reels = [];
+        foreach (self::withPicture(Db::all("SELECT * FROM shop_reels WHERE status='post' AND product_id=:p ORDER BY sort_order, id LIMIT " . HomePage::VIDEOS, ['p' => $productId])) as $reel) {
+            if ($reel->picture !== '') {
+                $reels[] = ['player' => self::address($reel->video), 'clip' => true, 'image' => $reel->picture, 'title' => $reel->title, 'product' => null];
+            }
+        }
+        return $reels;
+    }
+
+    /** A tela cheia vende? Só se o lojista ligou, e nunca onde o preço ou a compra não aparecem. */
+    public static function sells(): bool
+    {
+        return Store::enabled('reels.buy') && Layouts::sale() === 'cart' && !Wholesale::hidden();
+    }
+
     public static function address(string $video): string
     {
         return url('/' . CONF_UPLOAD_DIR . "/{$video}");

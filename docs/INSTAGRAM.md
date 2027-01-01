@@ -2,7 +2,7 @@
 
 A seção **Instagram e fotos** da página inicial funciona de dois jeitos:
 
-- **Com o arroba e fotos escolhidas.** Não depende da Meta. O lojista escreve o arroba na seção e envia até seis fotos. Foto sem endereço abre o perfil.
+- **Com o arroba e fotos escolhidas.** Não depende da Meta. O arroba vem de **Marketing > Redes e anúncios**, e o lojista envia até seis fotos na seção. Foto sem endereço abre o perfil.
 - **Com a conta conectada.** As seis últimas publicações entram sozinhas, e cada foto abre a publicação.
 
 Só o arroba não basta para buscar as fotos: a Meta exige que o dono de uma conta profissional autorize.
@@ -22,7 +22,7 @@ Só o arroba não basta para buscar as fotos: a Meta exige que o dono de uma con
 ## Cada loja
 
 1. No aplicativo do Instagram, mudar a conta para profissional, comercial ou de criador.
-2. No painel, **Integrações > Instagram > Conectar Instagram**, entrar e marcar a conta.
+2. No painel, **Marketing > Redes e anúncios > Conectar Instagram**, entrar e marcar a conta.
 
 ## Testar sem https
 
