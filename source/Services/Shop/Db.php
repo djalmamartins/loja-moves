@@ -54,11 +54,17 @@ final class Db
         self::run("UPDATE {$table} SET {$set} WHERE id=:row_id", $data + ['row_id' => $id]);
     }
 
-    /** Transações aninhadas participam da externa: só o nível de fora confirma ou desfaz. */
+    /**
+     * Transações aninhadas participam da externa: só o nível de fora confirma ou desfaz.
+     *
+     * Cada leitura vê o que já foi confirmado. Depois de esperar uma trava, a regra precisa do dado de agora, não da foto
+     * do começo: com a foto, o MariaDB 11.6 em diante recusa a trava (erro 1020), e os anteriores deixam decidir com dado velho.
+     */
     public static function transaction(callable $work): mixed
     {
         $pdo = Connect::getInstance();
         if (self::$depth === 0) {
+            $pdo->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED'); // vale só para a próxima
             $pdo->beginTransaction();
         }
         self::$depth++;

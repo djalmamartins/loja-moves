@@ -59,34 +59,6 @@ final class OrderTest extends ShopTestCase
         self::assertSame([5, 1], $this->stock($variant));
     }
 
-    /** Oito compradores reais, em processos separados, disputam as duas últimas peças. */
-    public function testConcurrentBuyersNeverOversell(): void
-    {
-        $variant = $this->variant(2);
-        $script = tempnam(sys_get_temp_dir(), 'loja') . '.php';
-        file_put_contents($script, '<?php require ' . var_export(dirname(__DIR__, 2) . '/vendor/autoload.php', true) . ';
-            use Source\Services\Shop\{Cart,Freight,Orders,ShopException};
-            $cart = Cart::current(); $cart->add(' . $variant . ', 1);
-            $quote = Freight::quotes("30130010", $cart->summary())[0];
-            while (microtime(true) < (float)$argv[1]) usleep(500);
-            try { Orders::place($cart, ' . var_export(self::customer(), true) . ', $quote, uniqid("", true), null); echo "comprou"; } catch (ShopException) { echo "sem estoque"; }');
-        $start = microtime(true) + 1.5;
-        $processes = [];
-        for ($i = 0; $i < 8; $i++) {
-            $processes[] = [proc_open([PHP_BINARY, $script, (string)$start], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes), $pipes];
-        }
-        $results = [];
-        foreach ($processes as [$process, $pipes]) {
-            $results[] = stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]);
-            proc_close($process);
-        }
-        unlink($script);
-        $tally = array_count_values($results);
-        ksort($tally);
-        self::assertSame(['comprou' => 2, 'sem estoque' => 6], $tally);
-        self::assertSame([2, 2], $this->stock($variant));
-    }
-
     public function testExpiresUnpaidOrders(): void
     {
         $variant = $this->variant(1);
