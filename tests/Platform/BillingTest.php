@@ -128,6 +128,7 @@ final class BillingTest extends PlatformCase
         self::serve();
         self::assertSame(['active', date('Y-m-d')], [self::tenant('ana')->status, self::tenant('ana')->late_since]);
         self::assertStringContainsString('em atraso', self::lastMail());
+        self::assertStringContainsString('depois de ' . date('d/m/Y', strtotime('+' . self::central('SELECT grace_days FROM platform_settings') . ' days')), self::lastMail(), 'O dia é o de São Paulo.');
         $count = count(glob(self::$mail . '/*'));
         self::shop('ana', 'late_since=CURDATE() - INTERVAL 2 DAY');
         self::serve();
@@ -144,11 +145,13 @@ final class BillingTest extends PlatformCase
             $bank['subs']['pre2']['status'] = 'authorized';
             return $bank;
         });
-        self::charge('c2', date('Y-m-d'), 'approved', 'pre2');
+        // O Mercado Pago responde em outro fuso: 23h30 lá já é hoje em São Paulo.
+        self::charge('c2', self::day('yesterday') . 'T23:30:00.000-04:00', 'approved', 'pre2');
         self::notify('subscription_authorized_payment', 'c2');
         self::serve();
         self::assertSame(200, self::get('ana', '/')[0]);
         self::assertNull(self::tenant('ana')->late_since);
+        self::assertSame(date('Y-m-d'), self::central("SELECT due_on FROM invoices WHERE external_id='c2'"));
 
         // Fechada pela equipe, só a equipe abre.
         self::ok(self::platform('suspender', '--loja=' . self::slug('ana')));
@@ -231,7 +234,7 @@ final class BillingTest extends PlatformCase
     private static function charge(string $id, string $day, string $status, string $subscription = 'pre1'): void
     {
         self::bank(static function (array $bank) use ($id, $day, $status, $subscription): array {
-            $bank['charges'][$id] = ['id' => $id, 'preapproval_id' => $subscription, 'debit_date' => "{$day}T12:00:00.000-03:00", 'transaction_amount' => 59, 'payment' => ['status' => $status]];
+            $bank['charges'][$id] = ['id' => $id, 'preapproval_id' => $subscription, 'debit_date' => str_contains($day, 'T') ? $day : "{$day}T12:00:00.000-03:00", 'transaction_amount' => 59, 'payment' => ['status' => $status]];
             return $bank;
         });
     }

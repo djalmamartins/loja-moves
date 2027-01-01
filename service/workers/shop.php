@@ -16,10 +16,12 @@ require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 use Source\Services\Shop\CartReminders;
 use Source\Services\Shop\Db;
+use Source\Services\Shop\Erp\Sync as ErpSync;
 use Source\Services\Shop\Instagram;
 use Source\Services\Shop\Jobs;
 use Source\Services\Shop\MailCampaigns;
 use Source\Services\Shop\Orders;
+use Source\Services\Shop\Payments;
 use Source\Services\Shop\Redirects;
 use Source\Services\Shop\Reviews;
 use Source\Services\Shop\Searches;
@@ -54,7 +56,9 @@ do {
         if (time() - $lastSweep >= 60) {
             $lastSweep = time();
             $expired = Orders::expire();
+            Payments::tidy();
             Shipments::poll();
+            ErpSync::sweep();
             // Loja suspensa ainda confirma o que já foi pago, mas não chama ninguém para uma página fechada.
             if (!CONF_TENANT_SUSPENDED) {
                 StockAlerts::notify();

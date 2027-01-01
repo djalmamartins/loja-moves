@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Source\Controllers\Web;
 
+use Source\Services\Shop\Erp\Bling;
+use Source\Services\Shop\Erp\Sync;
 use Source\Services\Shop\Jobs;
+use Source\Services\Shop\Payment\AsaasGateway;
 use Source\Services\Shop\Payment\MercadoPagoGateway;
 use Source\Services\Shop\RateLimit;
 use Source\Services\Shop\Secrets;
@@ -31,6 +34,18 @@ class Webhooks
         http_response_code(200);
     }
 
+    public function asaas(): void
+    {
+        if (!AsaasGateway::validToken((string)($_SERVER['HTTP_ASAAS_ACCESS_TOKEN'] ?? ''))) {
+            http_response_code(401);
+            return;
+        }
+        if ($id = AsaasGateway::subject($this->body())) {
+            Jobs::push('payment.refresh', ['provider' => 'asaas', 'external_id' => $id], "payment.refresh:{$id}");
+        }
+        http_response_code(200);
+    }
+
     /** O Mercado Livre não assina os avisos, por isso confere aplicativo e vendedor e limita a quantidade. */
     public function mercadoLivre(): void
     {
@@ -43,9 +58,27 @@ class Webhooks
         http_response_code(200);
     }
 
+    /** O conteúdo só diz o que mudou: a fila consulta o Bling antes de alterar qualquer coisa. */
+    public function bling(): void
+    {
+        $raw = $this->raw();
+        if (!Bling::validSignature($raw, (string)($_SERVER['HTTP_X_BLING_SIGNATURE_256'] ?? ''))) {
+            http_response_code(401);
+            return;
+        }
+        $body = json_decode($raw, true);
+        Sync::notice((string)($body['event'] ?? ''), (array)($body['data'] ?? []));
+        http_response_code(200);
+    }
+
+    private function raw(): string
+    {
+        return (string)file_get_contents('php://input', false, null, 0, 65536);
+    }
+
     private function body(): array
     {
-        $body = json_decode((string)file_get_contents('php://input', false, null, 0, 65536), true);
+        $body = json_decode($this->raw(), true);
         return is_array($body) ? $body : [];
     }
 }

@@ -10,6 +10,7 @@ use chillerlan\QRCode\QROptions;
 use Source\Services\Shop\Credits;
 use Source\Services\Shop\Customers;
 use Source\Services\Shop\Db;
+use Source\Services\Shop\Invoices;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\Payment\PaymentResult;
@@ -40,6 +41,16 @@ class Purchases extends Base
             'qrcode' => $order->status === 'pending' && $payment?->status === 'pending' && $payment->pix_code ? self::qrcode($payment->pix_code) : null,
             'canRegister' => !$this->customer() && !$order->user_id && !Db::value('SELECT 1 FROM users WHERE email=:e OR document=:d', ['e' => $order->customer_email, 'd' => $order->customer_document]),
         ]);
+    }
+
+    /** Arquivo da nota fiscal, para quem tem o endereço do pedido. */
+    public function invoice(array $data): void
+    {
+        $this->privatePage();
+        $order = Orders::byToken((string)$data['token']);
+        if (!$order || !Invoices::send($order, (string)$data['kind'])) {
+            $this->error(['errcode' => '404']);
+        }
     }
 
     /** A página do Pix pergunta aqui se o pagamento caiu. */

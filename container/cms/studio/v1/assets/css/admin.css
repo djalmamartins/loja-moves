@@ -11010,8 +11010,8 @@ html[data-theme="dark"] .studio-v2[data-environment="helpdesk"] .studio-system-p
         opacity: 1 !important;
     }
     body.studio-v2.menu-collapsed .studio-main {
-        width: calc(100vw - 74px) !important;
-        max-width: calc(100vw - 74px) !important;
+        width: calc(100% - 74px) !important;
+        max-width: calc(100% - 74px) !important;
         margin-left: 74px !important;
     }
     body.studio-v2.menu-collapsed .studio-brand-v2 {

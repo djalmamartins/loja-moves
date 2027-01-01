@@ -141,6 +141,12 @@ foreach (["promocoes" => "promotions", "ofertas" => "campaigns", "avaliacoes" =>
 }
 $route->get("/canais/mercadolivre/conectar", "Shop:mercadoLivreConnect");
 $route->get("/canais/mercadolivre/retorno", "Shop:mercadoLivreReturn");
+$route->get("/integracoes/bling", "Erp:bling");
+$route->post("/integracoes/bling", "Erp:bling");
+$route->get("/integracoes/bling/conectar", "Erp:blingConnect");
+$route->get("/integracoes/bling/retorno", "Erp:blingReturn");
+$route->post("/pedido/{id}/nota", "Erp:invoice");
+$route->get("/pedido/{id}/nota/{kind}", "Erp:invoiceFile");
 $route->get("/redes", "Networks:screen");
 $route->post("/redes", "Networks:screen");
 $route->get("/instagram/conectar", "Instagram:connect");

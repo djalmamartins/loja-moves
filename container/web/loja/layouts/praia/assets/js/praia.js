@@ -3,10 +3,37 @@
     const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, behavior = calm ? "auto" : "smooth";
 
-    /* Cabeçalho: transparente sobre a foto do topo e branco ao rolar ou com o menu ou a busca abertos. */
+    /* Cabeçalho: transparente sobre a foto do topo; ao rolar, vira uma barra de uma linha na cor da loja. As posições são do CSS: aqui cada peça desliza de onde está para onde vai. */
     const header = document.querySelector(".site-header:has(.praia-bar)"), search = document.querySelector("#busca"), opener = document.querySelector("[data-search]"), menu = document.querySelector("#menu");
     if (header) {
-        const paint = () => header.classList.toggle("is-solid", header.getBoundingClientRect().top <= 0 && scrollY > 40 || !search.hidden || Boolean(menu?.classList.contains("is-open")));
+        const bar = header.querySelector(".praia-bar"), pieces = $$(".menu-button,.site-logo,.site-header__actions>*,.menu>*", bar);
+        // O logo é medido pela imagem que aparece, porque no celular o link é maior que ela.
+        const place = (piece) => { const box = (piece.querySelector(".site-logo__light") ?? piece).getBoundingClientRect(); return { x: box.left, y: box.top + box.height / 2, width: box.width }; };
+        const early = "cubic-bezier(.2,.75,.25,1)", late = "cubic-bezier(.7,0,.25,1)", lasts = (easing) => ({ duration: 480, easing });
+        let slides = [];
+        const slim = (on) => {
+            // Medido com o movimento em curso: se a pessoa volta no meio, cada peça parte de onde está.
+            const from = pieces.map(place), height = bar.offsetHeight * new DOMMatrix(getComputedStyle(bar, "::before").transform).d;
+            slides.forEach((slide) => slide.cancel());
+            header.classList.toggle("is-slim", on);
+            if (calm) return;
+            // Na ida o logo sai da frente antes de o menu subir; na volta o menu desce antes de o logo chegar.
+            slides = pieces.flatMap((piece, i) => {
+                const to = place(piece), x = from[i].x - to.x, y = from[i].y - to.y;
+                if (!from[i].width || !to.width) return [];
+                if (piece === opener && Math.abs(x) > 60) return piece.animate({ opacity: [0, 0, 1] }, lasts("ease"));
+                if (piece.matches(".site-logo")) return piece.animate({ transformOrigin: ["0 50%", "0 50%"], transform: [`translate(${x}px,${y}px) scale(${from[i].width / to.width})`, "none"] }, lasts(on ? early : late));
+                return [piece.animate({ translate: [`${x}px 0`, "0 0"] }, lasts(early)), piece.animate({ transform: [`translateY(${y}px)`, "none"] }, lasts(on ? late : early))];
+            });
+            slides.push(bar.animate({ transform: [`scaleY(${height / bar.offsetHeight})`, "none"] }, { ...lasts(on ? late : early), pseudoElement: "::before" }));
+        };
+        const paint = () => {
+            if (!header.classList.contains("is-over")) return;
+            // Dois pontos, um para ir e outro para voltar: parado perto da troca, o cabeçalho não fica indo e vindo.
+            const now = header.classList.contains("is-slim"), next = scrollY > (now ? 40 : 90);
+            header.classList.toggle("is-solid", next || !search.hidden || Boolean(menu?.classList.contains("is-open")));
+            if (next !== now) slim(next);
+        };
         header.classList.add("is-live");
         opener.setAttribute("role", "button");
         opener.setAttribute("aria-controls", "busca");

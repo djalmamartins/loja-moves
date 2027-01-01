@@ -24,7 +24,9 @@ $measures = Tracking::active($tracking);
 $bare = !empty($bare) ? $bare : false;
 $front = !empty($front);
 // O que o topo e o rodapé precisam, venham do padrão ou de um layout. $bare é a página só com o logo: o checkout ou, com o valor 'landing', uma landing page sem menu.
-$shared = compact('e', 'lines', 'link', 'menus', 'current', 'whatsapp', 'social', 'address', 'document', 'company', 'hours', 'measures', 'bare', 'front');
+// A página abre com o banner de ponta a ponta: um layout pode pôr o cabeçalho sobre ele.
+$over = (bool)preg_match('~\A\s*(?:<\w+ data-section[^>]*>\s*)?<section class="[^"]*\bhero\b~', (string)$this->section('content'));
+$shared = compact('e', 'lines', 'link', 'menus', 'current', 'whatsapp', 'social', 'address', 'document', 'company', 'hours', 'measures', 'bare', 'front', 'over');
 ?>
 <!doctype html>
 <html lang="pt-BR">

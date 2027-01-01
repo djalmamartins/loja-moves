@@ -20,7 +20,6 @@ abstract class Site
         $this->headers();
         try {
             Vendor::load();
-            date_default_timezone_set('America/Sao_Paulo');
             $this->pdo = $this->connect();
             $path = rtrim(rawurldecode((string)strtok((string)($_SERVER['REQUEST_URI'] ?? '/'), '?')), '/') ?: '/';
             $this->route($path, ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST');

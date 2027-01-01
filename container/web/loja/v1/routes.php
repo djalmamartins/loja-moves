@@ -57,6 +57,7 @@ $route->get("/rastrear", "Purchases:track");
 $route->post("/rastrear", "Purchases:track");
 $route->get("/pedido/{token}", "Purchases:show");
 $route->get("/pedido/{token}/status", "Purchases:status");
+$route->get("/pedido/{token}/nota/{kind}", "Purchases:invoice");
 $route->post("/pedido/{token}/pagar", "Purchases:pay");
 $route->post("/pedido/{token}/demonstracao", "Purchases:demo");
 $route->post("/pedido/{token}/avaliar", "Purchases:review");
@@ -78,4 +79,6 @@ $route->post("/conta/nova-senha/{code}", "Account:reset");
 
 /** AVISOS DOS PROVEDORES */
 $route->post("/webhooks/mercadopago", "Webhooks:mercadoPago");
+$route->post("/webhooks/asaas", "Webhooks:asaas");
 $route->post("/webhooks/mercadolivre", "Webhooks:mercadoLivre");
+$route->post("/webhooks/bling", "Webhooks:bling");

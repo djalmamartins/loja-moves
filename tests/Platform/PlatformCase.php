@@ -26,9 +26,11 @@ abstract class PlatformCase extends TestCase
     public static function setUpBeforeClass(): void
     {
         self::$root = dirname(__DIR__, 2);
+        date_default_timezone_set('America/Sao_Paulo');
         self::$tag = bin2hex(random_bytes(3));
         self::$prefix = 'mst' . self::$tag . '_';
         $pdo = new PDO('mysql:host=' . CONF_DB_HOST . ';port=' . CONF_DB_PORT, CONF_DB_USER, CONF_DB_PASS, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_OBJ]);
+        $pdo->exec("SET time_zone='-03:00'");
         if (!preg_grep('/^GRANT (ALL PRIVILEGES|.*CREATE USER.*) ON \*\.\*.*WITH GRANT OPTION/', $pdo->query('SHOW GRANTS')->fetchAll(PDO::FETCH_COLUMN))) {
             self::markTestSkipped('O usuário de testes não pode criar bancos e usuários.');
         }
@@ -44,7 +46,7 @@ abstract class PlatformCase extends TestCase
         $socket = stream_socket_server('tcp://127.0.0.1:0');
         self::$port = (int)substr(strrchr(stream_socket_get_name($socket, false), ':'), 1);
         fclose($socket);
-        self::$server = proc_open([PHP_BINARY, '-S', '127.0.0.1:' . self::$port, '-t', self::$root, self::$root . '/service/router.php'], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, self::$root, self::$env);
+        self::$server = proc_open([PHP_BINARY, '-d', self::elsewhere(), '-S', '127.0.0.1:' . self::$port, '-t', self::$root, self::$root . '/service/router.php'], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, self::$root, self::$env);
         for ($i = 0; $i < 100 && !@fsockopen('127.0.0.1', self::$port); $i++) {
             usleep(50000);
         }
@@ -72,6 +74,12 @@ abstract class PlatformCase extends TestCase
             }
             rmdir($folder);
         }
+    }
+
+    /** Um servidor num fuso em que agora é outro dia. O dia que vale é o de São Paulo, então nada pode mudar por isso. */
+    private static function elsewhere(): string
+    {
+        return 'date.timezone=' . ((int)date('G') < 8 ? 'Pacific/Pago_Pago' : 'Pacific/Kiritimati');
     }
 
     protected static function slug(string $who): string
@@ -124,6 +132,7 @@ abstract class PlatformCase extends TestCase
     /** @return array{0:int,1:string} código de saída e tudo o que foi escrito */
     protected static function command(array $command, array $env = []): array
     {
+        array_splice($command, 1, 0, ['-d', self::elsewhere()]);
         $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes, self::$root, $env + ['PLATFORM_ADMIN_USER' => CONF_DB_USER, 'PLATFORM_ADMIN_PASS' => CONF_DB_PASS] + self::$env);
         $output = stream_get_contents($pipes[1]);
         return [proc_close($process), $output];

@@ -6,6 +6,8 @@
 html .studio-v2{--studio-ink:#1b2333;--studio-text:#434c5e;--studio-muted:#5d677b;--studio-surface-hover:#f7f8fa;--studio-border:#e1e4ea;--studio-border-strong:#cdd2dc;--studio-canvas:var(--cms-canvas,#eef0f4);--nav-bg:var(--cms-menu,#fff);--nav-line:#e1e4ea;--nav-text:#3b4456;--nav-muted:#626c80;--nav-strong:#1b2333;--nav-hover:color-mix(in srgb,var(--nav-strong) 6%,transparent);--nav-active:color-mix(in srgb,var(--studio-primary) 10%,transparent);--nav-accent:var(--studio-primary);--nav-pop:#fff}
 html[data-theme="dark"] .studio-v2{--studio-primary:color-mix(in srgb,var(--cms-accent,#1f64d6) 58%,#fff);--studio-purple:var(--studio-primary);--studio-primary-soft:color-mix(in srgb,var(--studio-primary) 18%,#181b21);--studio-primary-line:color-mix(in srgb,var(--studio-primary) 45%,#181b21);--studio-purple-soft:var(--studio-primary-soft);--studio-purple-line:var(--studio-primary-line);--nav-bg:#0f0f13;--nav-line:#2a2930;--nav-text:#c6cbd4;--nav-muted:#959daa;--nav-strong:#fff;--nav-hover:#1b1b21;--nav-active:#26262e;--nav-accent:color-mix(in srgb,var(--cms-accent,#1f64d6) 55%,#fff);--nav-pop:#26262e}
 .studio-v2 .studio-page-title,.studio-v2 .studio-page-header h2{letter-spacing:-.03em}
+.studio-v2 .studio-page-header>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:1200px){.studio-v2 .studio-user-hero{flex-wrap:wrap}}
 .studio-v2 .studio-dashboard-kpis>a+a{margin-top:0!important}
 
 /* Menu lateral */
@@ -251,10 +253,10 @@ html .studio-v2 .studio-nav-v2>a{height:38px!important;flex:0 0 38px;margin:0!im
 [data-home-status].is-bad,[data-look-status].is-bad{color:var(--studio-danger)}
 .studio-page-actions .studio-btn:disabled{opacity:.45;cursor:default}
 @media(max-width:1024px){
-    .home-editor{grid-template-columns:minmax(0,1fr)}
+    .home-editor{position:relative;grid-template-columns:minmax(0,1fr)}
     .home-tabs{position:sticky;top:58px;z-index:20;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--studio-border);border-radius:10px;background:var(--studio-surface)}
     .home-editor__stage{position:static}
-    .home-editor[data-view=edit] .home-editor__stage{position:absolute;visibility:hidden;width:100%;height:0}
+    .home-editor[data-view=edit] .home-editor__stage{position:absolute;right:0;left:0;visibility:hidden;height:0}
     .home-editor[data-view=see] .home-editor__panel{display:none}
     .home-stage__view{height:calc(100vh - 230px)}
 }

@@ -113,7 +113,7 @@ Para trazer imagens e banners novos a uma loja que já carregou o exemplo, use `
 
 ## Moda praia
 
-O aviso do topo se repete correndo numa faixa preta e para quando o mouse passa por cima ou quando o aparelho pede menos movimento. Quando a página abre com o banner, o cabeçalho fica transparente sobre ele e vira branco ao rolar. O texto do banner é branco e ocupa um terço da largura, na posição escolhida. Três fotos lado a lado são uma imagem só, com 640 px para cada uma. A busca abre pela lupa.
+O aviso do topo se repete correndo numa faixa preta e para quando o mouse passa por cima ou quando o aparelho pede menos movimento. Quando a página abre com o banner, o cabeçalho fica transparente sobre ele, com o logo no centro. Ao rolar, vira uma barra de uma linha na cor do rodapé em Visual da loja: o fundo aparece aos poucos, e o logo e o menu deslizam para a esquerda. De volta ao topo, faz o caminho inverso. Para quem pediu menos movimento no aparelho, só o fundo muda aos poucos. As outras páginas já abrem com a barra. Com o menu grande, o cabeçalho continua branco. Sem logo para fundo escuro, o logo normal aparece todo em branco. O texto do banner é branco e ocupa um terço da largura, na posição escolhida. Três fotos lado a lado são uma imagem só, com 640 px para cada uma. A busca abre pela lupa.
 
 O preço em destaque no cartão é o do Pix, quando há desconto; o cheio vai embaixo, com as parcelas. Em Depoimentos, a nota geral e o selo de compra verificada só aparecem com as avaliações da loja. Texto escrito à mão não ganha nenhum dos dois. O cadastro de e-mail fica no rodapé.
 
