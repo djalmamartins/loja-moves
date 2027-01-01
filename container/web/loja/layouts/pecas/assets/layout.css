@@ -32,7 +32,7 @@
 .shortcuts strong{font-size:.95rem}
 
 /* Produto em linha: foto, nome e código, preço, quantidade e compra */
-.section>.grid:not(.grid--row),.listing .grid{grid-template-columns:minmax(0,1fr);gap:0;border-top:1px solid var(--line)}
+.section>.grid:not(.grid--row),.listing .grid,.grid:not(.grid--row):has(>.part){grid-template-columns:minmax(0,1fr);gap:0;border-top:1px solid var(--line)}
 .part{align-items:center;gap:28px;padding:14px 0;border-bottom:1px solid var(--line);border-radius:0;background:none}
 .part>a{flex-direction:row;align-items:center;gap:24px;padding:0}
 .part .card__image{width:104px;flex:none;margin:0;border-radius:var(--radius);background:var(--wash)}
@@ -63,7 +63,7 @@
     .part,.part>a{gap:16px}
     .part .price{min-width:130px}
     .part .quick{width:176px}
-    .section>.grid:not(.grid--row) .part .tag,.listing .part .tag{position:absolute;top:20px;left:6px;padding:3px 7px;font-size:.72rem}
+    .grid:not(.grid--row) .part .tag{position:absolute;top:20px;left:6px;padding:3px 7px;font-size:.72rem}
 }
 @media(max-width:900px){
     .hero--split .hero__slide{min-height:0}
