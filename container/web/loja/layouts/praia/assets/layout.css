@@ -404,6 +404,8 @@ legend,.freight>label,.fold summary,.quantity,.field{font-weight:400}
     .hero .hero__slide--whole picture::after{background:linear-gradient(rgb(0 0 0/.45),transparent 17%)}
     .hero .hero__slide--whole{min-height:0!important;aspect-ratio:1920/900}
     .hero .hero__slide--whole.hero__slide--tall{aspect-ratio:1080/1350}
+    /* Com uma arte que já traz texto no carrossel, todos seguem a medida dela, que não pode ser cortada. */
+    .hero:has(.hero__slide--whole) .hero__slide.hero__slide--tall{min-height:auto;aspect-ratio:1080/1350}
     .hero__text{width:100%;padding:0 24px 60px}
     .hero h1,.hero h2{font-size:clamp(2.3rem,10vw,4.2rem)}
     .hero p{max-width:20em;margin:10px auto 18px;font-size:1.05rem}

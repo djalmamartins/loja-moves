@@ -13,6 +13,8 @@ Fica em **Loja virtual, Banners**.
 
 - **Mais de um no topo da categoria**: vira carrossel, com setas, bolinhas e arraste. Com um só, fica a imagem parada.
 - **Troca dos banners**: no alto da tela, escolha se passam sozinhos e quantos segundos cada um fica, de 3 a 30. Vale no topo da página inicial e no das categorias; sem escolher nada, passam a cada 7. Um some enquanto o outro aparece, com uma leve aproximação da foto.
+- **Mesma altura**: o topo não muda de altura na troca. Quem manda é a arte que já traz o texto, que nunca é cortada; uma arte mais baixa que as outras aparece inteira, com ela mesma desfocada atrás. Use a mesma medida em todas para não ver essa faixa.
+- **Arte com a frase na imagem**: a que sai se desfaz num desfoque antes de a seguinte aparecer, para as duas frases não se misturarem.
 - **Quando a troca espera**: com a pausa ao lado das bolinhas, com o mouse num botão, com o teclado dentro do banner, com o dedo na foto, com o banner fora da tela ou em outra aba. Setas, bolinhas e arraste recomeçam a contagem. Quem pede menos movimento no aparelho troca só à mão, sem animação.
 - **Medida**: o painel mostra a de cada lugar, já com a do layout em uso, e avisa quando a loja vai cortar a imagem. No Moda praia, o topo da página inicial é 1920 × 900.
 - **Datas**: o banner entra e sai sozinho. Sem data, fica enquanto estiver publicado.

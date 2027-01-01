@@ -208,6 +208,62 @@
         // Empilhados do mais antigo para o mais novo. Parado, só o que está à vista.
         // current é o escolhido; shown, o que já está na tela: diferem enquanto a foto do escolhido não chega.
         let current = 0, shown = slides[0], stack = [shown], turn = 0, moves = [], timer, paused = false, held = false, seen = true;
+        // Banner só de imagem costuma trazer frase na própria arte; nele não há texto separado para sair antes.
+        const art = (slide) => !words(slide).length && photos(slide).length > 0;
+        /* A foto desfocada, para pôr por cima ou por trás dela. Sai de uma cópia pequena: custa pouco até em celular simples. */
+        const blurred = (img, name) => {
+            const box = Object.assign(document.createElement("span"), { className: name }), canvas = document.createElement("canvas");
+            canvas.width = 96;
+            canvas.height = Math.max(1, Math.round(96 * img.naturalHeight / img.naturalWidth));
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+            box.append(canvas);
+            return box;
+        };
+        const melt = (slide) => {
+            const img = photos(slide)[0], made = $(".hero__melt", slide);
+            if (made || !img.naturalWidth) return made;
+            const box = blurred(img, "hero__melt"), fit = getComputedStyle(img);
+            Object.assign(box.style, { left: `${img.offsetLeft}px`, top: `${img.offsetTop}px`, width: `${img.offsetWidth}px`, height: `${img.offsetHeight}px` });
+            Object.assign(box.firstChild.style, { objectFit: fit.objectFit, objectPosition: fit.objectPosition });
+            // Dentro da moldura da foto, para o escurecido que alguns layouts põem no alto continuar por cima.
+            (slide.contains(img.offsetParent) ? img.offsetParent : slide).append(box);
+            return box;
+        };
+        /* Todos os banners com a mesma altura, para a página não subir e descer na troca. Manda a arte que já traz texto, que não pode ser cortada;
+           uma arte mais baixa que as outras aparece inteira, com ela mesma desfocada atrás. */
+        const level = () => {
+            hero.classList.remove("is-level");
+            slides.forEach((slide) => { slide.classList.remove("is-framed"); slide.hidden = true; });
+            const heights = slides.map((slide) => {
+                slide.hidden = false;
+                let height = slide.offsetHeight;
+                if (!art(slide) && slides.some(art)) {
+                    slide.classList.add("is-free");
+                    height = Math.min(height, slide.offsetHeight);
+                    slide.classList.remove("is-free");
+                }
+                slide.hidden = true;
+                return height;
+            });
+            shown.hidden = false;
+            const stage = Math.max(...heights);
+            hero.style.setProperty("--stage", `${stage}px`);
+            hero.classList.add("is-level");
+            slides.forEach((slide, i) => {
+                if (!art(slide) || heights[i] > stage - 2) return;
+                const img = photos(slide)[0];
+                const back = () => { $(".hero__back", slide)?.remove(); if (slide.classList.contains("is-framed") && img.naturalWidth) slide.prepend(blurred(img, "hero__back")); };
+                slide.classList.add("is-framed");
+                img.onload = back;
+                if (img.complete) back();
+            });
+        };
+        let width = hero.offsetWidth;
+        level();
+        const relevel = () => { if (hero.offsetWidth === width || hero.classList.contains("is-changing")) return; width = hero.offsetWidth; level(); };
+        addEventListener("resize", relevel);
+        // A letra da loja pode chegar depois e mudar a altura do texto.
+        document.fonts?.ready.then(() => { if (!hero.classList.contains("is-changing")) level(); });
         slides[0].classList.add("is-current");
         hero.classList.add("is-carousel");
         // A página abre só com a primeira foto; a seguinte vem antes da vez dela.
@@ -222,7 +278,9 @@
             moves = [];
             stack = [shown];
             slides.forEach((slide) => { slide.hidden = slide !== shown; slide.inert = false; slide.classList.remove("is-under"); slide.style.removeProperty("z-index"); slide.style.removeProperty("height"); });
+            $$(".hero__melt", hero).forEach((box) => box.remove());
             hero.classList.remove("is-changing");
+            relevel();
         };
         const swap = (next) => {
             const mine = ++turn, known = stack.includes(next), before = hero.offsetHeight;
@@ -230,7 +288,7 @@
             slides.forEach((slide) => slide.classList.toggle("is-current", slide === next));
             if (calm.matches || !hero.animate) return settle();
             // Quem troca de novo no meio do caminho parte do ponto em que a imagem está, sem salto.
-            const now = new Map(stack.flatMap((slide) => [slide, ...words(slide)]).map((node) => [node, Number(getComputedStyle(node).opacity)]));
+            const now = new Map(stack.flatMap((slide) => [slide, ...words(slide), ...$$(".hero__melt", slide)]).map((node) => [node, Number(getComputedStyle(node).opacity)]));
             const sizes = new Map(stack.map((slide) => [slide, slide.offsetHeight]));
             const zooms = new Map(stack.flatMap(photos).map((img) => [img, getComputedStyle(img).scale]));
             moves.forEach((made) => made.cancel());
@@ -247,10 +305,15 @@
             });
             const after = hero.offsetHeight, place = stack.indexOf(next), ends = [], soft = { duration: FADE, easing: "cubic-bezier(.45,.05,.35,1)" };
             const area = (slide) => ($(".hero__picture", slide) ?? slide).getBoundingClientRect(), target = area(next);
+            // Arte com a frase na imagem: a que sai se desfaz num desfoque antes de a nova aparecer, para nunca haver duas frases legíveis.
+            const melts = new Map(stack.filter((slide) => slide !== next && art(slide)).map((slide) => [slide, melt(slide)]));
+            const late = !known && [...melts.values()].some(Boolean);
             stack.forEach((slide, i) => {
                 const from = now.get(slide) ?? 0, box = area(slide), spare = i < place && (box.left < target.left - 1 || box.right > target.right + 1);
                 // A de baixo fica inteira enquanto a nova a cobre: assim o fundo nunca aparece. Só some quando a foto está noutro lado da tela.
-                ends.push(move(slide, { opacity: [from, slide === next ? 1 : i > place || spare ? 0 : from] }, soft));
+                ends.push(move(slide, { opacity: [from, slide === next ? 1 : i > place || spare ? 0 : from] }, late && slide === next ? { ...soft, delay: 260, duration: FADE - 200 } : soft));
+                const veil = melts.get(slide) ?? $(".hero__melt", slide);
+                if (veil) ends.push(move(veil, { opacity: [now.get(veil) ?? 0, slide === next ? 0 : 1] }, { duration: 420, easing: "ease-out" }));
                 // O texto antigo sai antes de o novo entrar, para nunca haver dois por cima um do outro.
                 words(slide).forEach((text) => ends.push(slide === next
                     ? move(text, { opacity: [now.get(text) ?? 0, 1], translate: [known ? "0 0" : "0 10px", "0 0"] }, { duration: 650, delay: 420, easing: "ease-out" })
