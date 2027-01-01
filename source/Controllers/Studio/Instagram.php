@@ -9,14 +9,14 @@ use Source\Services\Shop\Instagram as Account;
 use Source\Services\Shop\ShopException;
 use Source\Support\Audit;
 
-/** Conta do Instagram da loja: conectar, atualizar, trocar e desconectar. A tela fica em Integrações. */
+/** Conta do Instagram da loja: conectar, atualizar, trocar e desconectar. A tela fica em Redes e anúncios. */
 class Instagram extends Studio
 {
-    private const SCREEN = '/painel/loja/integracoes#instagram';
+    private const SCREEN = '/painel/loja/redes#instagram';
 
     public function connect(): void
     {
-        $this->guard('shop.integrations');
+        $this->guard('shop.social');
         $state = Account::newState();
         try {
             $address = Account::authorizationUrl($state);
@@ -31,7 +31,7 @@ class Instagram extends Studio
 
     public function back(): void
     {
-        $this->guard('shop.integrations');
+        $this->guard('shop.social');
         $session = new Session();
         $expected = (string)$session->instagram_state;
         $session->unset('instagram_state');
@@ -55,7 +55,7 @@ class Instagram extends Studio
 
     public function save(?array $data): void
     {
-        $this->guard('shop.integrations');
+        $this->guard('shop.social');
         $this->respond((array)$data, function () use ($data): array {
             switch ($data['action'] ?? '') {
                 case 'sync':

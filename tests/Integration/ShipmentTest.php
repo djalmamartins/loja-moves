@@ -242,6 +242,21 @@ final class ShipmentTest extends ShopTestCase
         self::assertSame([3 => 'Jadlog .Package', 90 => 'Outra Novo'], MelhorEnvio::services());
     }
 
+    public function testManyLabelsOpenInOneLink(): void
+    {
+        $first = $this->paidOrder();
+        Shipments::prepare($first, null, 1);
+        Shipments::buy($first, 1840, 1);
+        $second = $this->paidOrder();
+        $orders = [Orders::find($first), Orders::find($second)];
+        $this->refused(static fn() => Shipments::printMany($orders), $orders[1]->number);
+        self::assertSame([], $this->calls('/shipment/print'));
+        Db::insert('shop_shipments', ['order_id' => $second, 'provider' => 'melhorenvio', 'external_id' => 'uuid-2', 'service' => '3', 'label' => 'Jadlog', 'status' => 'paid', 'price' => '18.40']);
+        self::assertSame('https://melhorenvio.com.br/imprimir/abc', Shipments::printMany($orders));
+        self::assertSame(['uuid-1', 'uuid-2'], $this->calls('/shipment/print')[0]['body']['orders']);
+        self::assertSame('generated', $this->shipment()->status);
+    }
+
     public function testConnectionFailureIsReportedToTheShop(): void
     {
         $id = $this->paidOrder();

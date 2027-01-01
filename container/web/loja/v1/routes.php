@@ -14,6 +14,11 @@ $route->get("/favoritos", "Store:favorites");
 $route->get("/favoritos/itens", "Store:favoriteItems");
 $route->post("/novidades", "Store:subscribe");
 $route->post("/avise-me", "Store:alert");
+$route->get("/roleta/{id}", "Leads:wheel");
+$route->post("/roleta/{id}", "Leads:spin");
+$route->post("/contato", "Leads:join");
+$route->get("/contato/sair/{token}", "Leads:leave");
+$route->post("/contato/sair/{token}", "Leads:leave");
 $route->get("/categoria/{slug}", "Store:listing");
 $route->get("/produto/{slug}", "Store:product");
 $route->get("/reels/produto/{slug}", "Store:reelProduct");
@@ -26,6 +31,7 @@ $route->get("/p/{uri}", "Store:content");
 $route->get("/sitemap.xml", "Store:sitemap");
 $route->get("/robots.txt", "Store:robots");
 $route->get("/feed/produtos.xml", "Store:feed");
+$route->get("/medicao", "Shopping:measure");
 $route->get("/ops/{errcode}", "Store:error");
 
 /** COMPRA */
