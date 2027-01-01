@@ -86,7 +86,7 @@ final class RulesTest extends ShopTestCase
 
         $second = $this->buy($variant, $user, 1, true);
         self::assertSame(['90.00', '110.00', '10.00'], [Money::decimal(Money::cents($second->subtotal) - Money::cents($second->discount)), $second->total, $second->credit_used]);
-        self::assertSame(['Cashback usado' => 1000], Orders::discounts($second));
+        self::assertSame(['Saldo usado' => 1000], Orders::discounts($second));
         self::assertSame(0, Credits::balance($user));
         Orders::transition((int)$second->id, 'cancelled');
         self::assertSame(1000, Credits::balance($user), 'o cancelamento devolve');
@@ -150,7 +150,7 @@ final class RulesTest extends ShopTestCase
         self::assertSame(0, $cart->summary()->credit);
         $this->enter($user);
         $quote = Freight::quotes('30130010', $cart->summary())[0];
-        $this->refuses(static fn() => Orders::place($cart, self::customer(), $quote, bin2hex(random_bytes(16)), null), 'saldo de cashback mudou');
+        $this->refuses(static fn() => Orders::place($cart, self::customer(), $quote, bin2hex(random_bytes(16)), null), 'Seu saldo mudou');
         self::assertSame(1000, Credits::balance($user));
     }
 

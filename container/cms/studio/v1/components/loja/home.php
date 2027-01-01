@@ -2,6 +2,7 @@
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Orders;
+use Source\Services\Shop\Returns;
 
 $this->layout('layouts/studio');
 $max = max(1, ...array_values($series));
@@ -17,6 +18,7 @@ $cents = Money::cents($month->total);
     <div><span>Valor médio por pedido</span><strong><?= Money::format($month->orders ? intdiv($cents, (int)$month->orders) : 0) ?></strong></div>
     <a href="<?= url('/painel/loja/pedidos?status=paid') ?>"><span>Para enviar</span><strong><?= $toShip ?></strong></a>
     <a href="<?= url('/painel/loja/pedidos?status=pending') ?>"><span>Aguardando pagamento</span><strong><?= $waiting ?></strong></a>
+    <?php if ($returns = Returns::waiting()): ?><a href="<?= url('/painel/loja/trocas') ?>"><span>Trocas para responder</span><strong><?= $returns ?></strong></a><?php endif; ?>
 </section>
 <div class="loja-cols">
     <div>

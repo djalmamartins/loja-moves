@@ -114,6 +114,12 @@ class Care extends Shop
         $type = isset(MailTexts::TYPES[$data['type'] ?? '']) ? $data['type'] : 'created';
         $item = static fn(string $name, string $detail): object => (object)['quantity' => 1, 'name' => $name, 'options_label' => $detail, 'detail' => $detail, 'gift' => 0, 'total' => '129.90'];
         header('X-Robots-Tag: noindex');
+        if (str_starts_with($type, 'return_')) {
+            $texts = MailTexts::get($type, ['nome' => 'Ana', 'pedido' => '000123', 'devolucao' => '000123-T1']);
+            $details = ['return_requested' => 'Você pediu: trocar a peça.', 'return_approved' => "Código de postagem: 1234567890. Use até 31/12/2030.\n\nA volta é por conta da loja.", 'return_posted' => 'Rastreio: AA123456789BR.', 'return_done' => 'Devolvemos R$ 129,90 por Pix.', 'return_refused' => 'Motivo: o texto que você escrever.'][$type] ?? '';
+            echo StoreMailer::render('exemplo@example.com', ['title' => $texts['title'], 'text' => trim("{$texts['text']}\n\n{$details}"), 'items' => [$item('1x Produto de exemplo', 'Tamanho M')], 'link' => url('/'), 'button' => 'Acompanhar']);
+            return;
+        }
         if (in_array($type, ['reminder', 'alert', 'review', 'reseller_yes', 'reseller_no'], true)) {
             $texts = MailTexts::get($type, ['nome' => 'Ana', 'pedido' => '000123', 'produto' => 'Produto de exemplo', 'empresa' => 'Empresa Exemplo']);
             echo StoreMailer::render('exemplo@example.com', [

@@ -49,7 +49,7 @@ final class Policies
         $size = $number('size_days', -1);
         return [
             'regret' => max(7, $number('regret_days', 7)), 'defect' => max(90, $number('defect_days', 90)), 'size' => $size >= 0 ? $size : (self::returnsOnline() ? 30 : null),
-            'freight' => (string)Store::setting('returns.size_freight'), 'credit' => max(1, $number('credit_days', 365)),
+            'freight' => self::returnsOnline() ? ReturnRules::sizeFreight() : (string)Store::setting('returns.size_freight'), 'credit' => max(1, $number('credit_days', 365)),
         ];
     }
 

@@ -23,6 +23,7 @@ final class PanelMenu
             ['loja-pedidos', '/painel/loja/pedidos', 'Pedidos', 'shop.orders'],
             ['loja-vendas', '/painel/loja/vendas', 'Vender pela conversa', 'shop.sales'],
             ['loja-saidas', '/painel/loja/saidas', 'Separação e saída', 'shop.orders'],
+            ['loja-trocas', '/painel/loja/trocas', 'Trocas e devoluções', 'shop.orders'],
         ]],
         'produtos' => ['label' => 'Produtos', 'icon' => 'shirt-outline', 'section' => 'Gestão', 'items' => [
             ['loja-produtos', '/painel/loja/produtos', 'Produtos', 'shop.catalog'],

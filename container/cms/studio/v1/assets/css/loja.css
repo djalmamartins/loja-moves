@@ -30,10 +30,10 @@
 .loja-item{display:flex;align-items:center;gap:12px}
 .loja-status{display:inline-flex;align-items:center;gap:6px;color:var(--studio-ink);font-size:.8rem;font-weight:600;white-space:nowrap}
 .loja-status::before{width:8px;height:8px;border-radius:50%;background:var(--studio-border-strong);content:""}
-.loja-status.generated::before,.loja-status.paid::before,.loja-status.processing::before,.loja-status.active::before,.loja-status.set::before,.loja-status.approved::before{background:#0a8f4d}
-.loja-status.pending::before,.loja-status.cart::before,.loja-status.buying::before{background:#c98500}
+.loja-status.generated::before,.loja-status.paid::before,.loja-status.processing::before,.loja-status.active::before,.loja-status.set::before,.loja-status.approved::before,.loja-status.done::before{background:#0a8f4d}
+.loja-status.pending::before,.loja-status.cart::before,.loja-status.buying::before,.loja-status.requested::before,.loja-status.received::before{background:#c98500}
 .loja-status.posted::before,.loja-status.shipped::before,.loja-status.delivered::before{background:#2a78d6}
-.loja-status.undelivered::before,.loja-status.cancelled::before,.loja-status.refunded::before,.loja-status.error::before,.loja-status.rejected::before{background:#c93636}
+.loja-status.undelivered::before,.loja-status.cancelled::before,.loja-status.refunded::before,.loja-status.error::before,.loja-status.rejected::before,.loja-status.refused::before{background:#c93636}
 .loja-variants{width:100%;border-collapse:collapse}
 .loja-variants th{padding:6px;color:var(--studio-muted);font-size:.72rem;font-weight:600;text-align:left;white-space:nowrap}
 .loja-variants td{padding:4px 4px 4px 0;vertical-align:top}
@@ -47,7 +47,7 @@
 .loja-help{margin:6px 0 0;color:var(--studio-muted);font-size:.78rem;line-height:1.5}
 .loja-help code{word-break:break-all}
 .loja-gap{display:grid;gap:14px}
-.studio-v2 .loja-lines{min-width:0}
+html .studio-v2 .studio-panel .studio-table.loja-lines{min-width:0}
 .studio-v2 .loja-lines td{padding-inline:8px}
 .studio-v2 .loja-lines td:first-child{padding-left:0;overflow-wrap:anywhere}
 .studio-v2 .loja-lines td:not(:first-child){text-align:right;white-space:nowrap}
@@ -259,3 +259,16 @@
 .loja-talk b{display:block;color:var(--studio-muted);font-size:.76rem;font-weight:600}
 .loja-talk .is-customer{padding:10px 12px;border-radius:8px;background:var(--studio-field-bg)}
 .studio-v2 .loja-chats__contact,.studio-v2 .loja-help+.loja-help{margin-top:10px}
+/* Trocas e devoluções. */
+.loja-returns-search{margin-bottom:16px}
+.loja-returns-search .studio-input{flex:1;min-width:0;max-width:420px}
+.loja-track{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:8px;margin:0 0 16px;padding:0;list-style:none;color:var(--studio-muted);font-size:.8rem;font-weight:600}
+.loja-track li{padding-top:8px;border-top:3px solid var(--studio-border);overflow-wrap:anywhere}
+.loja-track .done{border-color:var(--studio-primary);color:var(--studio-ink)}
+.loja-proofs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.loja-proofs img{display:block;width:100%;aspect-ratio:1;border-radius:8px;object-fit:cover;background:var(--studio-field-bg)}
+.loja-restock li{align-items:center}
+.loja-restock strong{color:var(--studio-ink)}
+.loja-restock .studio-select{flex:none;width:110px}
+.loja-hints .studio-label .loja-help{display:block;margin-top:4px;font-weight:400}
+@media(max-width:560px){.loja-track{gap:6px;font-size:.68rem}}

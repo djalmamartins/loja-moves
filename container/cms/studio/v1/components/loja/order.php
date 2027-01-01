@@ -3,12 +3,16 @@ use Source\Services\Shop\Channels;
 use Source\Services\Shop\Invoices;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Orders;
+use Source\Services\Shop\Returns;
 use Source\Services\Shop\SaleLinks;
 use Source\Services\Shop\Shipments;
 
 $this->layout('layouts/studio');
 $e = static fn($v): string => htmlspecialchars((string)$v);
 $post = url("/painel/loja/pedido/{$order->id}");
+$returns = Returns::of((int)$order->id);
+$stop = Returns::stopping((int)$order->id);
+$refundBlock = Returns::refundBlock((int)$order->id);
 $open = in_array($order->status, ['paid', 'processing'], true);
 $paidStatuses = ['approved' => 'Aprovado', 'pending' => 'Pendente', 'rejected' => 'Recusado', 'cancelled' => 'Cancelado', 'refunded' => 'Devolvido', 'expired' => 'Vencido'];
 $button = static function (string $action, string $label, string $confirm = '', array $fields = [], string $class = '') use ($post, $e): string {
@@ -18,6 +22,7 @@ $button = static function (string $action, string $label, string $confirm = '', 
 };
 ?>
 <section class="studio-page-header"><div><p class="studio-eyebrow">Pedidos · <?= Channels::LABELS[$order->channel] ?? $e($order->channel) ?><?= $order->sale_origin ? ' · ' . (SaleLinks::ORIGINS[$order->sale_origin] ?? $e($order->sale_origin)) : '' ?><?= $order->wholesale ? ' · Atacado' : '' ?></p><h1 class="studio-page-title"><?= $order->number ?></h1><p class="studio-page-description"><span class="loja-status <?= $order->status ?>"><?= Orders::LABELS[$order->status] ?></span> · feito em <?= date_fmt($order->created_at, 'd/m/Y H:i') ?></p></div><a class="studio-btn" href="<?= url('/painel/loja/pedidos') ?>">Voltar</a></section>
+<?php if ($stop): ?><p class="loja-note"><strong>Não envie este pedido.</strong> O cliente desistiu da compra antes da saída. Veja a <a href="<?= url("/painel/loja/troca/{$stop->id}") ?>">devolução <?= $e($stop->number) ?></a>.</p><?php endif; ?>
 <div class="loja-cols">
     <div>
         <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Itens</h2></header>
@@ -30,6 +35,7 @@ $button = static function (string $action, string $label, string $confirm = '', 
             <?php if ($order->status === 'pending'): ?>
                 <p class="loja-help">Pagamentos pelo Mercado Pago e pelo Asaas confirmam sozinhos. Use a confirmação manual para Pix na chave, depois de ver o valor no extrato.<?php if ((float)$order->pix_offer): ?> No Pix, o cliente paga <strong><?= Money::format(Money::cents($order->total) - Money::cents($order->pix_offer)) ?></strong>.<?php endif; ?></p>
                 <div class="loja-actions"><?= $button('confirm_payment', 'Confirmar pagamento', 'Você conferiu que o valor caiu na conta?', [], 'primary') ?><?= $button('refresh', 'Consultar provedor') ?><?= $button('status', 'Cancelar pedido', 'Cancelar o pedido e liberar o estoque?', ['to' => 'cancelled'], 'danger') ?></div>
+            <?php elseif ($stop): ?><p class="loja-help" style="margin:0">A separação e o envio estão parados por causa da desistência. Reembolse abaixo para encerrar os dois.</p>
             <?php elseif (in_array($order->status, ['paid', 'processing'], true)): ?>
                 <?php if (!Invoices::find((int)$order->id)): ?><p class="loja-note" style="margin:0">Emita a <a href="#nota">nota fiscal</a> antes de postar<?= Shipments::supports($order) ? ' e informe a chave na etiqueta' : '' ?>.</p><?php endif; ?>
                 <div class="loja-actions"><?php if ($order->status === 'paid') echo $button('status', 'Começar separação', '', ['to' => 'processing']); ?><a class="studio-btn" href="<?= $post ?>/conferir">Conferir e registrar saída</a><a class="studio-btn" href="<?= url("/painel/loja/saidas/separacao.pdf?ids={$order->id}") ?>" target="_blank" rel="noopener">Lista de separação</a></div>
@@ -37,8 +43,9 @@ $button = static function (string $action, string $label, string $confirm = '', 
             <?php elseif ($order->status === 'shipped'): ?>
                 <p class="loja-help">Rastreio: <?= $e($order->tracking_code ?: 'não informado') ?></p><div class="loja-actions"><?= $button('status', 'Marcar como entregue', '', ['to' => 'delivered'], 'primary') ?></div>
             <?php else: ?><p class="loja-help">Nenhuma ação pendente neste pedido.</p><?php endif; ?>
-            <?php if (in_array('refunded', $next, true)): ?><details class="loja-details"><summary>Reembolsar</summary><p class="loja-help">Devolve o valor total. No Mercado Pago, e no Pix e cartão do Asaas, o dinheiro volta sozinho; nos outros meios você transfere e a loja só registra. Se o pedido ainda não saiu, as peças voltam ao estoque.</p><?= $button('refund', 'Reembolsar ' . Money::format(Money::cents($order->total)), 'Reembolsar o valor total deste pedido? Não dá para desfazer.', [], 'danger') ?></details><?php endif; ?>
+            <?php if (in_array('refunded', $next, true) && $refundBlock): ?><p class="loja-help" style="margin:0"><?= $e($refundBlock) ?></p><?php elseif (in_array('refunded', $next, true)): ?><details class="loja-details"><summary>Reembolsar</summary><p class="loja-help">Devolve o valor total. No Mercado Pago, e no Pix e cartão do Asaas, o dinheiro volta sozinho; nos outros meios você transfere e a loja só registra. Se o pedido ainda não saiu, as peças voltam ao estoque.</p><?= $button('refund', 'Reembolsar ' . Money::format(Money::cents($order->total)), 'Reembolsar o valor total deste pedido? Não dá para desfazer.', [], 'danger') ?></details><?php endif; ?>
         </div></section>
+        <?php if ($returns): ?><section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Trocas e devoluções</h2></header><ul class="loja-list"><?php foreach ($returns as $return): ?><li><span><a href="<?= url("/painel/loja/troca/{$return->id}") ?>"><?= $e($return->number) ?></a><small><?= Returns::REASONS[$return->reason] ?> · <?= mb_strtolower(Returns::RESOLUTIONS[$return->resolution]) ?></small></span><span class="loja-status <?= $return->status ?>"><?= Returns::LABELS[$return->status] ?></span></li><?php endforeach; ?></ul></section><?php endif; ?>
         <?php $this->insert('components/loja/partials/invoice', ['order' => $order]) ?>
         <?php if ($shipment || ($open && Shipments::supports($order))): ?><section class="studio-panel" id="etiqueta"><header class="studio-panel-header"><h2 class="studio-panel-title">Etiqueta de envio</h2><?php if ($shipment): ?><span class="loja-status <?= $shipment->status ?>"><?= Shipments::LABELS[$shipment->status] ?></span><?php endif; ?></header><div class="loja-gap">
             <?php if ($shipment?->sandbox): ?><p class="loja-note" style="margin:0">Ambiente de testes: nenhum valor é gasto e a etiqueta não serve para postar.</p><?php endif; ?>
