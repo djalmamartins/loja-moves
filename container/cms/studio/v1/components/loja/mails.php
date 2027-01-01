@@ -5,7 +5,7 @@ $this->layout('layouts/studio');
 $e = static fn($v): string => htmlspecialchars((string)$v);
 $post = url('/painel/loja/emails');
 [$label, , , , $fields] = MailTexts::TYPES[$type];
-$meaning = ['nome' => 'primeiro nome do cliente', 'pedido' => 'número do pedido', 'prazo' => 'até quando dá para pagar', 'produto' => 'nome do produto', 'empresa' => 'nome da empresa', 'loja' => 'nome da loja'];
+$meaning = ['nome' => 'primeiro nome do cliente', 'pedido' => 'número do pedido', 'prazo' => 'até quando dá para pagar', 'produto' => 'nome do produto', 'devolucao' => 'número da troca ou devolução', 'empresa' => 'nome da empresa', 'loja' => 'nome da loja'];
 ?>
 <section class="studio-page-header"><div><p class="studio-eyebrow">Configurações</p><h1 class="studio-page-title">Textos dos e-mails</h1><p class="studio-page-description">Escreva do seu jeito os avisos que a loja manda. Itens, valores, rastreio e botão entram sozinhos.</p></div></section>
 <div class="loja-cols loja-mails">

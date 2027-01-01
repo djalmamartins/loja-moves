@@ -115,6 +115,12 @@ foreach (["saidas" => "queue", "pedido/{id}/conferir" => "check", "produtos/etiq
     $route->get("/{$path}", "Dispatching:{$action}");
     $route->post("/{$path}", "Dispatching:{$action}");
 }
+$route->get("/trocas", "Returns:list");
+$route->get("/troca/{id}/foto/{photo}", "Returns:photo");
+foreach (["trocas/regras" => "settings", "troca/{id}" => "one"] as $path => $action) {
+    $route->get("/{$path}", "Returns:{$action}");
+    $route->post("/{$path}", "Returns:{$action}");
+}
 $route->get("/novidades/lista.csv", "Leads:contactsFile");
 foreach (["novidades" => "contacts", "roletas" => "wheels", "roleta/{id}" => "wheel", "campanhas" => "campaignList", "campanha/{id}" => "campaign"] as $path => $action) {
     $route->get("/{$path}", "Leads:{$action}");
