@@ -32,7 +32,7 @@ final class Cart
     {
         $item = Db::one("SELECT v.*, 1 quantity FROM " . Campaigns::offers() . " v JOIN shop_products p ON p.id=v.product_id AND p.status='active' WHERE v.id=:v AND v.active=1", ['v' => $variantId]);
         $price = $item ? Money::cents($item->price) : 0;
-        return (object)['items' => $item ? [$item] : [], 'total' => $price, 'reached' => $item && !Exclusions::has((int)$item->product_id) ? $price : 0, 'coupon' => null, 'gift' => null];
+        return (object)['items' => $item ? [$item] : [], 'total' => $price, 'reached' => $item && !Exclusions::has((int)$item->product_id) ? $price : 0, 'coupon' => null, 'gifts' => []];
     }
 
     public static function limit(): int
@@ -247,7 +247,7 @@ final class Cart
                 $this->row->coupon_code = null;
             }
         }
-        $promo = $wholesale ? ['discount' => 0, 'label' => null, 'sets' => []] : Promotions::best($items);
+        $promo = $wholesale ? ['discount' => 0, 'label' => null, 'tier' => null, 'sets' => []] : Promotions::best($items);
         foreach ($items as $item) {
             // Peça de conjunto que esgotou: o link reabre o conjunto com o resto marcado, para trocar só ela.
             $set = $item->available < 1 ? array_values(array_filter($promo['sets'], static fn(array $s): bool => in_array((int)$item->variant_id, array_column($s['pieces'], 'variant'), true)))[0] ?? null : null;
@@ -256,12 +256,15 @@ final class Cart
         $open = array_sum(array_column(Exclusions::open($items), 'total')); // o que participa das promoções
         $byCoupon = $coupon ? Coupons::discount($coupon, $open - $promo['discount']) : 0;
         $total = $subtotal - $promo['discount'] - $byCoupon;
-        $reached = $open - $promo['discount'] - $byCoupon;
-        $share = $total > 0 ? $reached / $total : 1.0;
-        $gifts = $wholesale ? ['gift' => null, 'hint' => null] : Gifts::match($items, $reached, ($coupon->type ?? '') === 'gift' ? (int)$coupon->gift_variant_id : null);
-        if (($coupon->type ?? '') === 'gift' && $items && (int)($gifts['gift']->variant_id ?? 0) !== (int)$coupon->gift_variant_id) {
+        $share = $total > 0 ? ($open - $promo['discount'] - $byCoupon) / $total : 1.0;
+        // As metas contam o que sobra de conjuntos e cupom. O desconto progressivo é ele mesmo uma meta: ganhar uma não tira a outra.
+        $reached = $open - $byCoupon - ($promo['tier'] ? 0 : $promo['discount']);
+        $freeByCoupon = ($coupon->type ?? '') === 'free_shipping';
+        $gifts = $wholesale ? ['gifts' => [], 'goals' => []] : Gifts::match($items, $reached, ($coupon->type ?? '') === 'gift' ? (int)$coupon->gift_variant_id : null);
+        if (($coupon->type ?? '') === 'gift' && $items && !Coupons::hasGift($coupon, $gifts['gifts'])) {
             $notice = 'O brinde do seu cupom está sem estoque agora. Fale com a gente antes de fechar a compra para não perder o brinde.';
         }
+        $goals = Goals::sort([...($freeByCoupon ? [] : Freight::goals($reached)), ...($wholesale ? [] : Promotions::goals($open, $promo)), ...$gifts['goals']]);
         $blocks = PurchaseRules::blocks($items, $total);
         $balance = $items ? Credits::balance((int)(Auth::user()->id ?? 0)) : 0;
         $credit = empty($this->row->use_credit) ? 0 : min($balance, $total);
@@ -283,8 +286,8 @@ final class Cart
             'wholesale' => $wholesale,
             'blocks' => $blocks,
             'hint' => $wholesale ? null : Promotions::hint($items, $promo['discount']),
-            'gift' => $gifts['gift'],
-            'gift_hint' => $gifts['hint'],
+            'gifts' => $gifts['gifts'],
+            'goals' => $items ? $goals : [],
             'pix_offer' => Pricing::pixDiscount($total, Store::enabled(Exclusions::PIX) ? (int)round($total * $share) : null),
             'notice' => $notice,
             'sellable' => $items !== [] && !$blocks && !in_array(false, array_map(static fn(object $item): bool => (bool)$item->sellable, $items), true),

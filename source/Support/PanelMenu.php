@@ -37,7 +37,8 @@ final class PanelMenu
         ]],
         'promocoes' => ['label' => 'Promoções', 'icon' => 'pricetags-outline', 'section' => 'Gestão', 'items' => [
             ['loja-promocoes', '/painel/loja/promocoes', 'Promoções', 'shop.marketing'],
-            ['loja-ofertas', '/painel/loja/ofertas', 'Ofertas e brindes', 'shop.marketing'],
+            ['loja-ofertas', '/painel/loja/ofertas', 'Ofertas com data', 'shop.marketing'],
+            ['loja-metas', '/painel/loja/metas', 'Metas e brindes', 'shop.marketing'],
             ['loja-cupons', '/painel/loja/cupons', 'Cupons', 'shop.marketing'],
             ['loja-regras', '/painel/loja/regras', 'Regras de venda', 'shop.marketing'],
         ]],
