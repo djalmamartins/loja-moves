@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Source\Controllers\Studio;
 
 use Source\Core\Session;
+use Source\Services\Shop\Ai\Providers;
+use Source\Services\Shop\Ai\Usage;
 use Source\Services\Shop\Brands;
 use Source\Services\Shop\Bundles;
 use Source\Services\Shop\Catalog;
@@ -158,6 +160,7 @@ class Shop extends Studio
         echo $this->view->render('components/loja/product', $this->viewData($set ? 'Editar conjunto' : ($product ? 'Editar produto' : 'Novo produto'), 'loja-produtos', $user, [
             'sets' => $sets, 'set' => $set, 'parts' => $parts, 'starting' => $asked === 'novo' && !$set, 'setPhotos' => $set ? Db::all('SELECT * FROM shop_bundle_images WHERE bundle_id=:b ORDER BY position, id', ['b' => $set->id]) : [], 'shown' => $set ? Bundles::find($set->slug) : null, 'shortage' => $set ? Bundles::shortageLabel(Bundles::shortage((int)$set->id)) : '',
             'product' => $product, 'categories' => Catalog::categories(false), 'options' => Store::profile('options', []), 'attributes' => Store::profile('attributes', []),
+            'ai' => Providers::on() ? (object)['real' => Providers::current()->real(), 'limit' => Usage::limit(Usage::PRODUCT), 'left' => Usage::left(Usage::PRODUCT)] : null,
             'suggested' => $product ? Suggestions::chosen($id) : [], 'others' => Db::all("SELECT id, name FROM shop_products WHERE status<>'archived' AND id<>:id ORDER BY name", ['id' => $id]),
             'moves' => $product ? Db::all('SELECT m.*, v.sku FROM shop_stock_moves m JOIN shop_variants v ON v.id=m.variant_id WHERE v.product_id=:p ORDER BY m.id DESC LIMIT 10', ['p' => $product->id]) : [],
         ]));
@@ -382,6 +385,12 @@ class Shop extends Studio
             'status' => in_array($data['status'] ?? '', ['draft', 'active', 'archived', 'set'], true) ? $data['status'] : 'draft', 'featured' => empty($data['featured']) ? 0 : 1,
             'attributes_json' => json_encode($attributes, JSON_UNESCAPED_UNICODE), 'size_chart_json' => json_encode($chart, JSON_UNESCAPED_UNICODE),
         ];
+        // As outras partes de um conjunto não trazem estes campos, e o que já têm fica.
+        foreach (['seo_title' => 70, 'seo_description' => 160] as $field => $length) {
+            if (isset($data[$field])) {
+                $row[$field] = $this->text($data, $field, $length) ?: null;
+            }
+        }
         foreach (['min_quantity', 'max_quantity'] as $limit) {
             $row[$limit] = min(999, max(0, (int)$this->text($data, $limit, 5))) ?: null;
         }
