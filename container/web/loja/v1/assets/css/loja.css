@@ -315,6 +315,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
 .summary address{font-style:normal;color:var(--muted)}
 .inline{display:flex;gap:10px}
 .inline input:not([type=hidden]){flex:1;min-width:0}
+.summary .freight input{flex:1;min-width:0;max-width:none}
 .lines,.mini,.timeline,.orders{margin:0;padding:0;list-style:none}
 .lines li{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:20px;padding:20px 0;border-top:1px solid var(--line)}
 .lines img{border-radius:var(--radius);background:var(--wash)}
