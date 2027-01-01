@@ -6,7 +6,7 @@ use Source\Services\Shop\Wholesale;
 $hidden = Wholesale::hidden();
 $price = Money::cents($item->price_min);
 $compare = Money::cents($item->compare_at);
-$offer = Pricing::labels($price);
+$offer = Pricing::labels($price, (int)$item->id);
 $new = strtotime((string)$item->created_at) > strtotime('-30 days');
 ?>
 <article class="card <?= $item->available ? '' : 'card--out' ?>">

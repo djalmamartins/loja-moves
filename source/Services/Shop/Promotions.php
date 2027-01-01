@@ -9,6 +9,7 @@ namespace Source\Services\Shop;
  *
  * Os dois não somam. Vale o que der o maior desconto, para uma promoção não
  * empilhar na outra sem o lojista perceber. O cupom e o Pix incidem sobre o que sobra.
+ * O que está em Exclusions não recebe desconto nem ajuda a atingir uma regra.
  */
 final class Promotions
 {
@@ -121,10 +122,15 @@ final class Promotions
                 $bundles[(int)$row->id]->parts[] = [(int)$row->product_id => true];
             }
         }
+        $out = $bundles ? Exclusions::products() : [];
+        foreach ($out ? $bundles : [] as $bundle) {
+            // O kit com uma peça fora das promoções continua sendo um kit, sem desconto.
+            $bundle->percent = array_filter($bundle->parts, static fn(array $part): bool => (bool)array_intersect_key($part, $out)) ? '0.00' : $bundle->percent;
+        }
         $members = [];
         foreach ($bundles ? Db::all('SELECT s.bundle_id, s.category_id FROM shop_bundle_slots s JOIN shop_bundles b ON b.id=s.bundle_id AND b.active=1 ORDER BY s.bundle_id, s.position, s.id') : [] as $slot) {
             // Parte sem categoria não aceita nada: o conjunto deixa de se formar, em vez de valer com menos peças.
-            $bundles[(int)$slot->bundle_id]->parts[] = $slot->category_id ? $members[(int)$slot->category_id] ??= self::members((int)$slot->category_id) : [];
+            $bundles[(int)$slot->bundle_id]->parts[] = $slot->category_id ? array_diff_key($members[(int)$slot->category_id] ??= self::members((int)$slot->category_id), (float)$bundles[(int)$slot->bundle_id]->percent ? $out : []) : [];
         }
         return array_filter($bundles, static fn(object $b): bool => count($b->parts) > 1);
     }
@@ -214,7 +220,7 @@ final class Promotions
     public static function rules(int $productId): array
     {
         $rules = [];
-        if (Wholesale::active() || Wholesale::hidden()) {
+        if (Wholesale::active() || Wholesale::hidden() || Exclusions::has($productId)) {
             return $rules;
         }
         foreach (self::tiers() as $tier) {
@@ -252,7 +258,7 @@ final class Promotions
     {
         $members = $tier->category_id === null ? null : self::members((int)$tier->category_id);
         $quantity = $subtotal = 0;
-        foreach ($items as $item) {
+        foreach (Exclusions::open($items) as $item) {
             if ($members === null || isset($members[(int)$item->product_id])) {
                 $quantity += (int)$item->quantity;
                 $subtotal += $item->total;
