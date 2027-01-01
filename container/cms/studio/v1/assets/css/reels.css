@@ -8,7 +8,12 @@
 .reels-item strong,.reels-item small{display:block;overflow-wrap:anywhere}
 html .studio-v2 .reels-list .studio-table td{vertical-align:middle}
 .studio-v2 .reels-list th:nth-child(2){width:110px}
-.studio-v2 .reels-list th:nth-child(4){width:180px}
+.studio-v2 .reels-list th.studio-table-action{width:180px}
+.studio-v2 .reels-list th.reels-numbers-col{width:230px}
+.reels-numbers{display:grid;gap:4px;margin:0;font-size:.84rem}
+.reels-numbers div{display:grid;grid-template-columns:64px minmax(0,1fr)}
+.reels-numbers dt{color:var(--studio-muted)}
+.reels-numbers dd{margin:0;font-variant-numeric:tabular-nums}
 .reels-list+.cms-hint{margin-top:12px}
 .reels-empty{display:grid;justify-items:center;gap:10px;padding:48px 20px;text-align:center}
 .reels-empty p{max-width:46ch;margin:0}

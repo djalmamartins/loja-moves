@@ -6,6 +6,8 @@ namespace LojaTests\Integration;
 
 use Source\Services\Shop\Db;
 use Source\Services\Shop\HomePage;
+use Source\Services\Shop\Orders;
+use Source\Services\Shop\ReelNumbers;
 use Source\Services\Shop\Reels;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Store;
@@ -125,6 +127,30 @@ final class ReelsTest extends ShopTestCase
         Reels::save(Reels::find($id), ['status' => 'post', 'product' => '', 'more' => [$link($three)]], null, self::USER);
         self::assertSame([$three->slug], $slugs(), 'O primeiro preenchido é o principal.');
         self::assertSame([], Reels::others($id));
+    }
+
+    public function testNumbersCountViewsClicksAndPaidOrders(): void
+    {
+        $variant = $this->variant(5, '100.00');
+        $product = Db::one('SELECT p.id, p.slug FROM shop_products p JOIN shop_variants v ON v.product_id=p.id WHERE v.id=:i', ['i' => $variant]);
+        $id = $this->reel(['product' => "/produto/{$product->slug}"]);
+        $draft = $this->reel(['status' => 'draft']);
+        ReelNumbers::view($id);
+        ReelNumbers::view($id);
+        ReelNumbers::view($draft);
+        ReelNumbers::view(999999);
+        self::assertSame([], ReelNumbers::click($id, 999999, []), 'Produto que não está no vídeo não conta.');
+        $path = ReelNumbers::click($id, (int)$product->id, []);
+        self::assertSame([(int)$product->id => $id], $path);
+
+        $order = $this->order($variant, 2);
+        ReelNumbers::sold((int)$order->id, $path);
+        ReelNumbers::sold((int)$order->id, $path);
+        self::assertEquals([$id => (object)['views' => 2, 'clicks' => 1, 'orders' => 0, 'total' => 0]], ReelNumbers::read(), 'Pedido sem pagamento não é venda.');
+        Orders::transition((int)$order->id, 'paid');
+        self::assertEquals((object)['views' => 2, 'clicks' => 1, 'orders' => 1, 'total' => 20000], ReelNumbers::read()[$id]);
+        Reels::remove(Reels::find($id));
+        self::assertSame([], ReelNumbers::read());
     }
 
     public function testBuyingInsideTheVideoNeedsTheSwitchAndACart(): void

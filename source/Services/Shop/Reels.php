@@ -122,7 +122,7 @@ final class Reels
     /**
      * Os publicados, no formato da seção de vídeo da página.
      *
-     * @return list<array{player:string,clip:bool,image:string,title:string,product:?object,products:list<object>}>
+     * @return list<array{id:int,player:string,clip:bool,image:string,title:string,product:?object,products:list<object>}>
      */
     public static function shown(int $limit): array
     {
@@ -130,7 +130,7 @@ final class Reels
         foreach (self::withPicture(Db::all("SELECT * FROM shop_reels WHERE status='post' ORDER BY sort_order, id")) as $reel) {
             // Sem capa e sem foto de produto não há o que mostrar enquanto o vídeo não carrega.
             if ($reel->picture !== '' && count($reels) < $limit) {
-                $reels[] = ['player' => self::address($reel->video), 'clip' => true, 'image' => $reel->picture, 'title' => $reel->title !== '' ? $reel->title : ($reel->products[0]->name ?? ''), 'product' => $reel->products[0] ?? null, 'products' => $reel->products];
+                $reels[] = ['id' => (int)$reel->id, 'player' => self::address($reel->video), 'clip' => true, 'image' => $reel->picture, 'title' => $reel->title !== '' ? $reel->title : ($reel->products[0]->name ?? ''), 'product' => $reel->products[0] ?? null, 'products' => $reel->products];
             }
         }
         return $reels;
@@ -145,7 +145,7 @@ final class Reels
         $reels = [];
         foreach (self::withPicture(Db::all("SELECT * FROM shop_reels WHERE status='post' AND (product_id=:p OR id IN (SELECT reel_id FROM shop_reel_products WHERE product_id=:q)) ORDER BY sort_order, id LIMIT " . HomePage::VIDEOS, ['p' => $productId, 'q' => $productId])) as $reel) {
             if ($reel->picture !== '') {
-                $reels[] = ['player' => self::address($reel->video), 'clip' => true, 'image' => $reel->picture, 'title' => $reel->title, 'product' => null, 'products' => []];
+                $reels[] = ['id' => (int)$reel->id, 'player' => self::address($reel->video), 'clip' => true, 'image' => $reel->picture, 'title' => $reel->title, 'product' => null, 'products' => []];
             }
         }
         return $reels;
