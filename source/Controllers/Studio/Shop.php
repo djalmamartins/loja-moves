@@ -150,6 +150,11 @@ class Shop extends Studio
             $part->others = array_diff(array_column(self::setsOf((int)$piece->id), 'name', 'id'), [$set->name]);
             $parts[] = $part;
         }
+        if ($set) {
+            // À venda, vale a situação das peças, que também muda fora daqui. Em rascunho ou arquivado, a escolha guardada.
+            $states = array_intersect(array_map(static fn(object $p): string => $p->status, [$product, ...$parts]), ['active', 'set']);
+            $set->apart = $states ? in_array('active', $states, true) : $set->apart;
+        }
         echo $this->view->render('components/loja/product', $this->viewData($set ? 'Editar conjunto' : ($product ? 'Editar produto' : 'Novo produto'), 'loja-produtos', $user, [
             'sets' => $sets, 'set' => $set, 'parts' => $parts, 'starting' => $asked === 'novo' && !$set, 'setPhotos' => $set ? Db::all('SELECT * FROM shop_bundle_images WHERE bundle_id=:b ORDER BY position, id', ['b' => $set->id]) : [], 'shown' => $set && Bundles::find($set->slug),
             'product' => $product, 'categories' => Catalog::categories(false), 'options' => Store::profile('options', []), 'attributes' => Store::profile('attributes', []),
@@ -191,7 +196,7 @@ class Shop extends Studio
         foreach ($others as $key => [$fields]) {
             $paths[] = $fields ? $this->uploadImages("part_images_{$key}") : [];
         }
-        $bundle = ['name' => $name, 'percent' => $percent, 'whole' => 1, 'match_option' => $this->text($typed, 'match_option', 60) ?: null];
+        $bundle = ['name' => $name, 'percent' => $percent, 'whole' => 1, 'match_option' => $this->text($typed, 'match_option', 60) ?: null, 'apart' => empty($typed['apart']) ? 0 : 1];
         [$id, $pieces] = Db::transaction(function () use ($id, $bundle, $main, $product, $others, $labels, $status, $userId): array {
             $pieces = [$this->saveProduct($main, $product, $userId)];
             foreach ($others as [$fields, $part]) {
@@ -268,11 +273,11 @@ class Shop extends Studio
     {
         $sets = [];
         foreach (Db::all(
-            'SELECT b.id, b.name, b.slug, b.percent, b.match_option, b.active, i.product_id, i.label FROM shop_bundles b JOIN shop_bundle_items i ON i.bundle_id=b.id WHERE b.whole=1'
+            'SELECT b.id, b.name, b.slug, b.percent, b.match_option, b.apart, b.active, i.product_id, i.label FROM shop_bundles b JOIN shop_bundle_items i ON i.bundle_id=b.id WHERE b.whole=1'
             . ($productId ? ' AND EXISTS (SELECT 1 FROM shop_bundle_items m WHERE m.bundle_id=b.id AND m.product_id=:p)' : '') . ' ORDER BY b.id DESC, i.position, i.product_id',
             $productId ? ['p' => $productId] : []
         ) as $row) {
-            $sets[(int)$row->id] ??= (object)['id' => (int)$row->id, 'name' => $row->name, 'slug' => $row->slug, 'percent' => $row->percent, 'match_option' => $row->match_option, 'active' => (bool)$row->active, 'pieces' => []];
+            $sets[(int)$row->id] ??= (object)['id' => (int)$row->id, 'name' => $row->name, 'slug' => $row->slug, 'percent' => $row->percent, 'match_option' => $row->match_option, 'apart' => (bool)$row->apart, 'active' => (bool)$row->active, 'pieces' => []];
             $sets[(int)$row->id]->pieces[] = (object)['id' => (int)$row->product_id, 'label' => $row->label];
         }
         return $sets;

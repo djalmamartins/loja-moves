@@ -5,7 +5,7 @@ $money = static fn($value): string => $value === null || $value === '' ? '' : nu
 $chosen = array_map(static fn(object $c): int => (int)$c->id, $product->categories ?? []);
 $chart = implode("\n", array_map(static fn(array $row): string => implode('; ', $row), $product->size_chart ?? []));
 $group = $set || $starting;
-$apart = !$set || in_array('active', array_map(static fn(object $p): string => $p->status, [$product, ...$parts]), true) || $product->status !== 'set';
+$apart = !$set || $set->apart;
 $match = $set ? (string)$set->match_option : (isset($options['Cor']) ? 'Cor' : '');
 // O conjunto novo nasce embaixo da primeira parte; o que já existe abre com o nome dele no alto.
 ob_start(); ?>

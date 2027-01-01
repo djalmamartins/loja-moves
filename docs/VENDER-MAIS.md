@@ -56,7 +56,7 @@ Abrir qualquer parte em Produtos abre o conjunto inteiro. A peça que está em m
 - Se a categoria de uma parte for excluída, o conjunto sai da loja até ser corrigido.
 - No editor da página inicial, o conjunto aparece entre os destinos de botões e banners como "Kit: nome".
 
-Em loja já instalada, rode as migrações 018, 070 e 071 (`moveshop.php atualizar` na plataforma).
+Em loja já instalada, rode as migrações 018, 070, 071 e 072 (`moveshop.php atualizar` na plataforma).
 
 ## Antes de ligar
 

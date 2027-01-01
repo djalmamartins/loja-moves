@@ -405,6 +405,14 @@ final class SetsTest extends ShopTestCase
         $this->refuses('Parte de cima Biquíni Sol só é vendido no conjunto. Volte ao carrinho e confira as peças.', static fn() => Orders::place($cart, self::customer(), $quote, bin2hex(random_bytes(16)), null));
     }
 
+    public function testRascunhoGuardaAEscolhaDeVenderSeparado(): void
+    {
+        $asked = static fn(object $set): bool => (new \ReflectionMethod(Shop::class, 'setsOf'))->invoke(null, (int)$set->pieces[0]->id)[(int)$set->id]->apart;
+        $set = $this->register(['status' => 'draft']);
+        self::assertSame(['draft', false], [$set->pieces[0]->status, $asked($set)]);
+        self::assertTrue($asked($this->register(['status' => 'draft', 'set' => ['apart' => '1']])));
+    }
+
     public function testEditarOConjuntoAproveitaProdutoExistenteEDesfazerVoltaARascunho(): void
     {
         $ready = $this->productOf($this->piece($this->bottoms, '70.00'));
