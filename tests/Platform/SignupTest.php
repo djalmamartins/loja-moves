@@ -45,7 +45,8 @@ final class SignupTest extends PlatformCase
         self::assertSame('14', (string)self::central('SELECT DATEDIFF(trial_ends_on, CURDATE()) FROM tenants'));
         self::assertNull(self::central('SELECT payload FROM signups'));
         self::assertNull(self::central('SELECT result FROM tenant_requests'), 'O link é do lojista, não da equipe.');
-        self::assertCount(2, glob(self::$mail . '/*'));
+        self::assertCount(2, $mails = glob(self::$mail . '/*'));
+        self::assertStringContainsString('vai até ' . date('d/m/Y', strtotime('+14 days')), quoted_printable_decode((string)file_get_contents(end($mails))), 'O dia é o de São Paulo.');
     }
 
     #[Depends('testOnlyWhoGotTheMailCreatesTheStore')]

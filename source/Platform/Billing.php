@@ -168,8 +168,8 @@ final class Billing
     private static function record(PDO $pdo, Provisioner $shops, object $row, array $charge): void
     {
         $id = (string)($charge['id'] ?? '');
-        $due = substr((string)($charge['debit_date'] ?? ''), 0, 10);
-        if ($id === '' || ($charge['preapproval_id'] ?? '') !== $row->external_id || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $due)) {
+        $due = self::dueDay((string)($charge['debit_date'] ?? ''));
+        if ($id === '' || ($charge['preapproval_id'] ?? '') !== $row->external_id || $due === null) {
             return;
         }
         $status = match ($charge['payment']['status'] ?? '') {
@@ -265,6 +265,16 @@ final class Billing
     private static function reason(string $plan, string $shop): string
     {
         return mb_substr("Moveshop {$plan}: {$shop}", 0, 120);
+    }
+
+    /** O dia da cobrança em São Paulo. O Mercado Pago manda a hora com o fuso dele, que perto da meia-noite cai em outro dia. */
+    private static function dueDay(string $moment): ?string
+    {
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}(?:T[\d:.]+(?:Z|[+-]\d{2}:?\d{2})?)?$/', $moment)) {
+            return null;
+        }
+        $zone = new \DateTimeZone('America/Sao_Paulo');
+        return (date_create_immutable($moment, $zone) ?: null)?->setTimezone($zone)->format('Y-m-d');
     }
 
     private static function day(string $date): string
