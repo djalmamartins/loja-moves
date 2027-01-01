@@ -173,12 +173,17 @@ final class WheelSpin
     /** A mesma caixa de entrada conta uma vez: nome+algo@ e, no Gmail, os pontos não criam outra pessoa. */
     private static function person(string $email): string
     {
-        [$user, $domain] = explode('@', $email, 2);
+        return hash_hmac('sha256', self::mailbox($email), (string)getenv('APP_KEY'));
+    }
+
+    public static function mailbox(string $email): string
+    {
+        [$user, $domain] = explode('@', $email, 2) + ['', ''];
         $user = strstr($user, '+', true) ?: $user;
         if (in_array($domain, ['gmail.com', 'googlemail.com'], true)) {
             [$user, $domain] = [str_replace('.', '', $user), 'gmail.com'];
         }
-        return hash_hmac('sha256', "{$user}@{$domain}", (string)getenv('APP_KEY'));
+        return "{$user}@{$domain}";
     }
 
     /**

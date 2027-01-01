@@ -190,6 +190,9 @@ final class Site
         if (Reels::hasPage()) {
             $list['/reels'] = 'Vídeos';
         }
+        if (Referrals::active()) {
+            $list['/indique'] = 'Indique e ganhe';
+        }
         foreach (Catalog::categories() as $category) {
             $list["/categoria/{$category->slug}"] = "Categoria: {$category->name}";
         }

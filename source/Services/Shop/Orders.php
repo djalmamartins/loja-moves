@@ -106,6 +106,10 @@ final class Orders
                 'expires_at' => date('Y-m-d H:i:s', time() + $hours * 3600),
             ]);
             Db::update('shop_orders', $id, ['number' => self::number($id)]);
+            if (isset($coupon->referrer_id)) {
+                $products = $summary->total + $summary->credit;
+                Referrals::start($coupon, $id, $customer, $userId, array_sum(array_column(Exclusions::open($items), 'total')), (int)round($products * $summary->share));
+            }
             if ($summary->credit && Credits::spend((int)$userId, $id, $summary->credit)) {
                 throw new ShopException('Seu saldo mudou. Atualize a página para conferir o total.');
             }
@@ -224,6 +228,7 @@ final class Orders
             if (in_array($to, ['cancelled', 'refunded'], true)) {
                 Credits::giveBack($orderId);
                 Credits::revoke($orderId);
+                Referrals::undo($orderId);
                 Returns::settle($orderId);
             } elseif ($to === 'paid') {
                 // Um pagamento que chegou depois do cancelamento usa o cashback de novo.
@@ -232,6 +237,7 @@ final class Orders
                     self::event($orderId, 'attention', 'O pagamento chegou depois do cancelamento e faltaram ' . Money::format($short) . ' de cashback no saldo do cliente.', null, false);
                 }
                 Credits::grant($order);
+                Referrals::reopen($order);
             }
             $stamp = ['paid' => 'paid_at', 'shipped' => 'shipped_at', 'delivered' => 'delivered_at', 'cancelled' => 'cancelled_at'][$to] ?? null;
             Db::update('shop_orders', $orderId, ['status' => $to] + $extra + ($stamp ? [$stamp => date('Y-m-d H:i:s')] : []));

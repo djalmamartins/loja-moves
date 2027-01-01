@@ -99,13 +99,13 @@ final class WidthTest extends ShopTestCase
             $import = Imports::read($sheet, self::LONG . self::LONG . '.csv', 'products', null);
             $before = [['/painel/login', 'input[type=password]', ['email' => 'largura@example.com', 'password' => 'Senha-de-teste-123']]];
             $pages = array_map(static fn(string $page): string => "/painel/{$page}", ['dash', 'atendimento', 'blog/home', 'blog/post', 'pages', 'media', 'faqs', 'slides', 'users', 'user', 'settings', 'reports', 'notifications', 'seguranca', 'loja',
-                'loja/pedidos', 'loja/vendas', 'loja/venda', "loja/venda/{$sale->id}", 'loja/produtos', 'loja/produto', "loja/produto/{$product}", 'loja/categorias', 'loja/marcas', 'loja/tamanhos', 'loja/clientes', 'loja/avaliacoes', 'loja/promocoes', 'loja/cupons', 'loja/ofertas', 'loja/metas', 'loja/carrinhos', 'loja/regras', 'loja/entregas',
+                'loja/pedidos', 'loja/vendas', 'loja/venda', "loja/venda/{$sale->id}", 'loja/produtos', 'loja/produto', "loja/produto/{$product}", 'loja/categorias', 'loja/marcas', 'loja/tamanhos', 'loja/clientes', 'loja/avaliacoes', 'loja/promocoes', 'loja/cupons', 'loja/ofertas', 'loja/metas', 'loja/indicacoes', 'loja/carrinhos', 'loja/regras', 'loja/entregas',
                 'loja/pagamentos', 'loja/canais', 'loja/relatorios', 'loja/saidas', 'loja/trocas', 'loja/trocas/regras', "loja/troca/{$return->id}", "loja/pedido/{$return->order_id}", 'loja/produtos/etiquetas', 'loja/estoque/saida', 'loja/novidades', 'loja/roletas', 'loja/campanhas', "loja/campanha/{$campaign}", 'loja/redes', 'loja/importar', "loja/importar/{$import}", 'loja/politicas', 'loja/dados-pessoais', 'site/inicio', 'site/menus', 'site/aparencia', 'site/checkout', 'site/layouts', 'site/landing-pages']);
         } else {
             $layout = array_key_first(array_filter(Layouts::all(), static fn(array $item): bool => $item['structure'] === $area && !in_array($item['sale'], ['quote', 'price'], true)));
             self::assertNotNull($layout, "Nenhum layout com carrinho usa a estrutura {$area}.");
             $before = [['/produto/longo', '[data-buy]', []]];
-            $pages = array_map(static fn(string $page): string => "{$page}?_layout={$layout}", ['/', '/loja', '/categoria/longa', '/produto/longo', '/kits', '/kit/longo', '/kit/monte', '/marcas', '/carrinho', '/finalizar', "/comprar/{$sale->token}", '/favoritos', '/diario', '/diario/noticia-longa', '/conta/entrar', '/ajuda', '/rastrear', "/pedido/{$token}", "/pedido/{$other}/troca", '/meus-dados', '/p/cookies']);
+            $pages = array_map(static fn(string $page): string => "{$page}?_layout={$layout}", ['/', '/loja', '/categoria/longa', '/produto/longo', '/kits', '/kit/longo', '/kit/monte', '/marcas', '/carrinho', '/finalizar', "/comprar/{$sale->token}", '/favoritos', '/diario', '/diario/noticia-longa', '/conta/entrar', '/ajuda', '/rastrear', "/pedido/{$token}", "/pedido/{$other}/troca", '/meus-dados', '/indique', '/indique/ana-teste', '/p/cookies']);
         }
         $result = $this->browse($chrome, ['widths' => self::WIDTHS, 'before' => $before, 'pages' => $pages]);
         self::assertSame([], $result['lost'], 'Alguma tela não abriu, então não foi medida.');
@@ -154,6 +154,10 @@ final class WidthTest extends ShopTestCase
         $custom = ['benefits' => ['items' => array_fill(0, 4, ['icon' => 'truck', 'title' => 'Frete grátis para o Brasil todo', 'text' => 'nas compras acima de R$ 499'])], 'banners' => ['items' => [$banner, $banner, $banner]],
             'products' => ['source' => 'latest', 'count' => 10, 'carousel' => 1], 'video' => ['shape' => 'tall', 'items' => array_fill(0, 5, ['video' => 'https://exemplo.test/a.mp4', 'image' => $image, 'title' => $long])],
             'text' => ['text' => $long . $long, 'button' => 'Saiba mais', 'link' => '/loja'], 'news' => ['count' => 4], 'gallery' => ['text' => 'Ideias', 'items' => array_fill(0, 6, ['image' => $image, 'link' => '/loja'])]];
+        foreach (['enabled' => '1', 'friend_type' => 'fixed', 'friend_value' => '1000.00', 'reward_type' => 'fixed', 'reward_value' => '1000.00', 'min_total' => '5000.00'] as $name => $value) {
+            Store::set("referral.{$name}", $value);
+        }
+        Db::insert('shop_coupons', ['code' => 'ANA-TESTE', 'type' => 'percent', 'referrer_id' => $user]);
         $sections = [];
         foreach (array_keys(HomePage::TYPES) as $type) {
             $sections[] = ['type' => $type, 'title' => $long, ...$custom[$type] ?? []];

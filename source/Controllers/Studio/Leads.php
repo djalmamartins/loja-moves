@@ -157,7 +157,7 @@ class Leads extends Marketing
         echo $this->view->render('components/loja/mail-campaign', $this->viewData($campaign->name, 'loja-campanhas', $user, [
             'campaign' => $campaign, 'draft' => $draft, 'problems' => $draft ? MailCampaigns::problems($campaign) : [], 'warnings' => $draft ? MailCampaigns::warnings($campaign) : [], 'results' => $campaign->started_at ? MailCampaigns::results($campaign) : null,
             'html' => $draft ? '' : MailCampaigns::preview($campaign), 'counts' => $draft ? array_map(MailCampaigns::count(...), array_combine(array_keys(MailCampaigns::AUDIENCES), array_keys(MailCampaigns::AUDIENCES))) : [],
-            'coupons' => $draft ? Db::all('SELECT code FROM shop_coupons WHERE active=1 AND wheel_id IS NULL AND (ends_at IS NULL OR ends_at>NOW()) AND (max_uses IS NULL OR used<max_uses) ORDER BY id DESC LIMIT 100') : [],
+            'coupons' => $draft ? Db::all('SELECT code FROM shop_coupons WHERE active=1 AND wheel_id IS NULL AND referrer_id IS NULL AND (ends_at IS NULL OR ends_at>NOW()) AND (max_uses IS NULL OR used<max_uses) ORDER BY id DESC LIMIT 100') : [],
             'destinations' => $draft ? Site::destinations() : [], 'real' => Senders::current()->real(),
         ]));
     }

@@ -113,9 +113,25 @@ final class Credits
         if ($cents <= 0) {
             return;
         }
+        self::give(self::owner($order), (int)$order->id, $source, $cents, $days);
+    }
+
+    /** Crédito que já pode ser usado. $userId vazio espera a conta de quem comprou. */
+    public static function give(?int $userId, int $orderId, string $source, int $cents, int $days): void
+    {
         Db::insert('shop_credits', [
-            'user_id' => self::owner($order), 'order_id' => $order->id, 'source' => $source, 'amount' => Money::decimal($cents), 'available_at' => date('Y-m-d H:i:s'), 'expires_at' => date('Y-m-d H:i:s', time() + $days * 86400),
+            'user_id' => $userId, 'order_id' => $orderId, 'source' => $source, 'amount' => Money::decimal($cents), 'available_at' => date('Y-m-d H:i:s'), 'expires_at' => date('Y-m-d H:i:s', time() + $days * 86400),
         ]);
+    }
+
+    /** De onde veio o crédito, para o cliente. Na indicação, o pedido é de outra pessoa e não aparece. */
+    public static function label(object $credit): string
+    {
+        return match ($credit->source) {
+            'cashback' => "Cashback do pedido {$credit->number}",
+            Referrals::SOURCE => 'Indicação de amigo',
+            default => "Vale da devolução {$credit->source}",
+        };
     }
 
     /** Vale que ainda não está em nenhuma conta, porque a compra foi feita sem entrar. */

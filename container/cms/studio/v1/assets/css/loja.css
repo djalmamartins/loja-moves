@@ -239,7 +239,6 @@ html .studio-v2 .studio-panel .studio-table.loja-lines{min-width:0}
 .loja-ai__missing ul{display:grid;gap:4px;margin:6px 0 0;padding:0 0 0 18px;list-style:disc}
 .studio-v2 .loja-product .is-ai{outline:2px solid var(--studio-primary)!important;outline-offset:-1px}
 .loja-product .studio-organic-editor.is-ai{border-radius:10px}
-
 /* Políticas e pedidos sobre dados pessoais */
 .loja-help a,.loja-policies a:not(.studio-btn){color:var(--studio-primary);font-weight:600}
 .loja-policies td small{display:block}
@@ -251,6 +250,24 @@ html .studio-v2 .studio-panel .studio-table.loja-lines{min-width:0}
 .loja-requests li>.loja-gap{flex:1;min-width:0}
 .loja-requests p{margin:0;overflow-wrap:anywhere}
 .loja-requests strong{color:var(--studio-ink);font-size:.9rem}
+/* Trocas e devoluções. */
+.loja-returns-search{margin-bottom:16px}
+.loja-returns-search .studio-input{flex:1;min-width:0;max-width:420px}
+.loja-track{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:8px;margin:0 0 16px;padding:0;list-style:none;color:var(--studio-muted);font-size:.8rem;font-weight:600}
+.loja-track li{padding-top:8px;border-top:3px solid var(--studio-border);overflow-wrap:anywhere}
+.loja-track .done{border-color:var(--studio-primary);color:var(--studio-ink)}
+.loja-proofs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.loja-proofs img{display:block;width:100%;aspect-ratio:1;border-radius:8px;object-fit:cover;background:var(--studio-field-bg)}
+.loja-restock li{align-items:center}
+.loja-restock strong{color:var(--studio-ink)}
+.loja-restock .studio-select{flex:none;width:110px}
+.loja-hints .studio-label .loja-help{display:block;margin-top:4px;font-weight:400}
+@media(max-width:560px){.loja-track{gap:6px;font-size:.68rem}}
+
+/* Indique e ganhe */
+.loja-referral-notes{margin-top:14px;padding-top:14px;border-top:1px solid var(--studio-divider)}
+.loja-referrals td{white-space:nowrap}
+.studio-v2 .loja-referral-rules fieldset .studio-fields-two{margin:0}
 .loja-chats li{align-items:center}
 .loja-chats li.is-open a{color:var(--studio-primary)}
 .loja-chats+nav{margin-top:14px}
