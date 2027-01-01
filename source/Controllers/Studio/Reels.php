@@ -28,8 +28,9 @@ class Reels extends Studio
                 if ($data['action'] === 'places') {
                     Store::set('reels.product', empty($data['product_page']) ? '0' : '1');
                     Store::set('reels.buy', empty($data['buy']) ? '0' : '1');
+                    Store::set('reels.themes', empty($data['themes']) ? '0' : '1');
                     Store::set('reels.numbers', empty($data['numbers']) ? '0' : '1');
-                    Audit::record('update', 'reels', null, [], ['comprar_no_video' => !empty($data['buy']), 'numeros' => !empty($data['numbers']), 'pagina_do_produto' => !empty($data['product_page'])]);
+                    Audit::record('update', 'reels', null, [], ['comprar_no_video' => !empty($data['buy']), 'temas' => !empty($data['themes']), 'numeros' => !empty($data['numbers']), 'pagina_do_produto' => !empty($data['product_page'])]);
                     $this->message->success('Escolha salva.')->flash();
                     return ['reload' => true];
                 }
@@ -72,7 +73,7 @@ class Reels extends Studio
             return;
         }
         echo $this->view->render('components/reels/form', $this->viewData($reel ? 'Editar vídeo' : 'Novo vídeo', 'reels', $user, [
-            'reel' => $reel, 'others' => $reel ? Content::others($id) : [], 'products' => Db::all("SELECT name, slug FROM shop_products WHERE status='active' ORDER BY name LIMIT 500"),
+            'reel' => $reel, 'themes' => array_column(Db::all("SELECT DISTINCT theme FROM shop_reels WHERE theme<>'' ORDER BY theme"), 'theme'), 'others' => $reel ? Content::others($id) : [], 'products' => Db::all("SELECT name, slug FROM shop_products WHERE status='active' ORDER BY name LIMIT 500"),
         ]));
     }
 

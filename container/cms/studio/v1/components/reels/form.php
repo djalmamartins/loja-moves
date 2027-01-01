@@ -1,6 +1,7 @@
 <?php
 use Source\Services\Shop\Reels;
 use Source\Services\Shop\Site;
+use Source\Services\Shop\Store;
 
 $this->layout('layouts/studio');
 $e = static fn($v): string => htmlspecialchars((string)$v);
@@ -22,6 +23,8 @@ $folder = dirname(__DIR__, 2) . '/assets';
         </div></section>
         <section class="studio-panel"><header><div><h2>Na loja</h2></div></header><div class="cms-block__body">
             <label class="studio-field studio-label">Título<input class="studio-input" name="title" maxlength="80" value="<?= $e($reel->title ?? '') ?>" placeholder="Vazio usa o nome do produto"></label>
+            <label class="studio-field studio-label">Tema (opcional)<input class="studio-input" name="theme" list="reel-temas" maxlength="24" autocomplete="off" value="<?= $e($reel->theme ?? '') ?>" placeholder="Novidades, Como usar..."></label>
+            <?php if (!Store::enabled('reels.themes')): ?><p class="cms-hint">O tema só aparece na loja com as bolinhas ligadas, em Reels, Mais opções.</p><?php endif; ?>
             <label class="studio-field studio-label">Produto que aparece (opcional)<input class="studio-input" name="product" list="reel-produtos" maxlength="255" autocomplete="off" value="<?= $reel && $reel->product_slug ? $e("/produto/{$reel->product_slug}") : '' ?>" placeholder="Escreva o nome e escolha"></label>
             <details class="reels-more" <?= $others ? 'open' : '' ?>><summary>Outros produtos no mesmo vídeo</summary><div><p class="cms-hint">Na tela cheia, o cliente vê a lista de todos. O de cima é o que aparece primeiro.</p><?php for ($n = 0; $n < Reels::PRODUCTS - 1; $n++): ?><input class="studio-input" name="more[]" list="reel-produtos" maxlength="255" autocomplete="off" aria-label="Outro produto <?= $n + 1 ?>" value="<?= isset($others[$n]) ? $e("/produto/{$others[$n]->slug}") : '' ?>" placeholder="Escreva o nome e escolha"><?php endfor; ?></div></details>
             <label class="studio-field studio-label">Situação<select class="studio-select" name="status"><option value="post">Publicado</option><option value="draft" <?= $reel && $reel->status === 'draft' ? 'selected' : '' ?>>Rascunho</option></select></label>
@@ -34,5 +37,6 @@ $folder = dirname(__DIR__, 2) . '/assets';
         <div class="loja-actions"><button class="studio-btn primary" data-reel-save>Salvar vídeo</button><?php if ($reel): ?><button class="studio-btn danger" name="action" value="delete" formnovalidate data-confirm-submit="Excluir este vídeo? O arquivo é apagado.">Excluir</button><?php endif; ?></div>
     </div>
 </form>
+<datalist id="reel-temas"><?php foreach ($themes as $theme): ?><option value="<?= $e($theme) ?>"><?php endforeach; ?></datalist>
 <datalist id="reel-produtos"><?php foreach ($products as $product): ?><option value="/produto/<?= $e($product->slug) ?>"><?= $e($product->name) ?></option><?php endforeach; ?></datalist>
 <script src="<?= themeStudio('/assets/js/reels.js', 'default') . '?v=' . filemtime("{$folder}/js/reels.js") ?>" defer></script>

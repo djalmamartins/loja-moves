@@ -55,6 +55,7 @@
         $("[data-reel-pause]", frame).addEventListener("click", () => { stopped = true; choose(); $("[data-reel-open]", frame).focus(); });
         $("[data-reel-open]", frame).addEventListener("click", () => show(frame));
     });
+    $$("[data-reel-open-theme]").forEach((button) => button.addEventListener("click", () => show($(`[data-reel-theme="${button.dataset.reelOpenTheme}"] [data-reel-frame]`, button.closest("section")), button)));
     $$("[data-reels],[data-reels-row]").forEach((row) => row.addEventListener("scroll", soon, { passive: true }));
     [calm, wide].forEach((query) => query.addEventListener("change", choose));
     document.addEventListener("visibilitychange", choose);
@@ -75,7 +76,7 @@
     /* Tela cheia: um vídeo só, que troca de endereço. Assim o celular mantém o som liberado pelo primeiro toque. */
     const icon = (path) => `<svg aria-hidden="true" viewBox="0 0 24 24">${path}</svg>`;
     const SOUND = icon('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>'), MUTE = icon('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="m16 9.500 5 5m0-5-5 5"/>');
-    let viewer, list = [], at = 0, opener, sound = true;
+    let viewer, theme = "", list = [], at = 0, opener, sound = true;
     const build = () => {
         viewer = document.createElement("dialog");
         viewer.className = "reels-viewer";
@@ -90,7 +91,7 @@
         const paint = () => { toggle.setAttribute("aria-label", video.paused ? "Tocar" : "Pausar"); viewer.classList.toggle("is-paused", video.paused); };
         video.addEventListener("playing", () => { viewer.classList.add("is-playing"); paint(); });
         video.addEventListener("pause", () => { paint(); });
-        video.addEventListener("timeupdate", () => { if (viewer.open && video.currentTime > 2 && !seen.has(list[at])) { seen.add(list[at]); tell(list[at]); } bar.style.transform = `scaleX(${video.duration ? video.currentTime / video.duration : 0})`; });
+        video.addEventListener("timeupdate", () => { if (viewer.open && video.currentTime > 2 && !seen.has(list[at].dataset.src)) { seen.add(list[at].dataset.src); tell(list[at]); } bar.style.transform = `scaleX(${video.duration ? video.currentTime / video.duration : 0})`; });
         video.addEventListener("error", () => {
             if (!viewer.open || !video.getAttribute("src")) return;
             viewer.classList.remove("is-playing", "is-paused");
@@ -173,7 +174,7 @@
         $("img", stage).src = $("img", frame).src;
         // O nome do produto já está no cartão dele.
         $(".reels-viewer__foot p", viewer).textContent = link?.textContent.includes(frame.dataset.title) ? "" : frame.dataset.title;
-        $(".reels-viewer__count", viewer).textContent = list.length > 1 ? `${at + 1} de ${list.length}` : "";
+        $(".reels-viewer__count", viewer).textContent = [theme, list.length > 1 ? `${at + 1} de ${list.length}` : ""].filter(Boolean).join(", ");
         $(".reels-viewer__steps", viewer).hidden = list.length < 2;
         $(".reels-viewer__progress i", viewer).style.transform = "";
         closeBuy(false);
@@ -282,13 +283,16 @@
         at = (at + step + list.length) % list.length;
         load(step);
     };
-    const show = (frame) => {
+    const show = (frame, button) => {
         // Na prévia do painel, o clique escolhe a seção.
         if (window.frameElement) return;
         if (!viewer) build();
-        list = $$("[data-reel-frame]", frame.closest("section"));
+        // O mesmo vídeo está na fileira e na bolinha: cada uma anda só nos seus.
+        const group = frame.closest("[data-reel-theme]");
+        theme = group?.dataset.name ?? "";
+        list = $$("[data-reel-frame]", group ?? frame.closest("section")).filter((one) => group || !one.closest("[data-reel-theme]"));
         at = list.indexOf(frame);
-        opener = $("[data-reel-open]", frame);
+        opener = button ?? $("[data-reel-open]", frame);
         open = true;
         choose();
         document.documentElement.classList.add("is-locked");
