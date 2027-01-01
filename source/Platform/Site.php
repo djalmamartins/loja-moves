@@ -39,6 +39,7 @@ abstract class Site
         (static function (string $folder, string $frame, string $name, array $data): void {
             extract($data);
             $e = static fn(mixed $value): string => htmlspecialchars((string)$value, ENT_QUOTES);
+            $soft = static fn(mixed $value): string => str_replace(['@', '.'], ['@<wbr>', '<wbr>.'], $e($value));
             $money = static fn(mixed $value): string => 'R$ ' . number_format((float)$value, 2, ',', '.');
             $date = static fn(string $value, string $format = 'd/m/Y'): string => date($format, strtotime($value));
             $file = static fn(string $path): string => "{$path}?v=" . filemtime(dirname($folder, 2) . $path);
