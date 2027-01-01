@@ -3,11 +3,13 @@
 $e = static fn($value): string => htmlspecialchars((string)$value);
 $money = static fn($value): string => $value === null || $value === '' ? '' : number_format((float)$value, 2, ',', '.');
 $blank = (object)['id' => '', 'sku' => '', 'options' => [], 'price' => '', 'compare_at' => '', 'wholesale_price' => '', 'cost' => '', 'stock' => 0, 'reserved' => 0, 'gtin' => '', 'weight_g' => 300, 'length_cm' => 25, 'width_cm' => 20, 'height_cm' => 4, 'active' => 1];
-$row = function ($variant, string $i) use ($options, $prefix, $e, $money): string {
+// A coluna acompanha o maior valor da opção, para "iPhone 18 Pro Max" aparecer inteiro.
+$wide = array_map(static fn(array $o): int => min(30, max([0, ...array_map('mb_strlen', array_map('strval', $o['values'] ?? []))])), $options);
+$row = function ($variant, string $i) use ($options, $prefix, $e, $money, $wide): string {
     $name = "{$prefix}[{$i}]";
     ob_start(); ?>
     <tr>
-        <?php foreach ($options as $option => $definition): ?><td><input class="studio-input" list="op-<?= md5($option) ?>" name="<?= $name ?>[options][<?= $e($option) ?>]" data-option="<?= $e($option) ?>" value="<?= $e($variant->options[$option] ?? '') ?>" aria-label="<?= $e($option) ?>"></td><?php endforeach; ?>
+        <?php foreach ($options as $option => $definition): ?><td><input class="studio-input" list="op-<?= md5($option) ?>" name="<?= $name ?>[options][<?= $e($option) ?>]" data-option="<?= $e($option) ?>" value="<?= $e($variant->options[$option] ?? '') ?>" aria-label="<?= $e($option) ?>"<?= $wide[$option] > 7 ? " style=\"min-width:{$wide[$option]}ch\"" : '' ?>></td><?php endforeach; ?>
         <td><input class="studio-input" inputmode="decimal" name="<?= $name ?>[price]" value="<?= $money($variant->price) ?>" aria-label="Preço"></td>
         <td><input type="hidden" name="<?= $name ?>[stock_was]" value="<?= $variant->id === '' ? '' : (int)$variant->stock ?>"><input class="studio-input" type="number" min="0" name="<?= $name ?>[stock]" value="<?= (int)$variant->stock ?>" aria-label="Estoque"><?php if ($variant->reserved): ?><p class="loja-help"><?= (int)$variant->reserved ?> reservada(s)</p><?php endif; ?></td>
         <td><input type="hidden" name="<?= $name ?>[id]" value="<?= $e($variant->id) ?>"><input class="studio-input sku" name="<?= $name ?>[sku]" value="<?= $e($variant->sku) ?>" placeholder="Automático" aria-label="SKU"></td>

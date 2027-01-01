@@ -159,7 +159,7 @@ final class WidthTest extends ShopTestCase
         $custom = ['benefits' => ['items' => array_fill(0, 4, ['icon' => 'truck', 'title' => 'Frete grátis para o Brasil todo', 'text' => 'nas compras acima de R$ 499'])], 'banners' => ['items' => [$banner, $banner, $banner]],
             'products' => ['source' => 'latest', 'count' => 10, 'carousel' => 1], 'video' => ['shape' => 'tall', 'items' => array_fill(0, 5, ['video' => 'https://exemplo.test/a.mp4', 'image' => $image, 'title' => $long])],
             'looks' => ['text' => $long, 'items' => array_fill(0, 5, ['image' => $image, 'alt' => $long, 'product' => '/produto/' . Db::value("SELECT slug FROM shop_products WHERE status='active' ORDER BY id LIMIT 1")])],
-            'text' => ['text' => $long . $long, 'button' => 'Saiba mais', 'link' => '/loja'], 'news' => ['count' => 4], 'gallery' => ['text' => 'Ideias', 'items' => array_fill(0, 6, ['image' => $image, 'link' => '/loja'])]];
+            'finder' => ['text' => $long . $long, 'option' => 'Cor', 'button' => 'Ver tudo o que serve nele'], 'text' => ['text' => $long . $long, 'button' => 'Saiba mais', 'link' => '/loja'], 'news' => ['count' => 4], 'gallery' => ['text' => 'Ideias', 'items' => array_fill(0, 6, ['image' => $image, 'link' => '/loja'])]];
         foreach (['enabled' => '1', 'friend_type' => 'fixed', 'friend_value' => '1000.00', 'reward_type' => 'fixed', 'reward_value' => '1000.00', 'min_total' => '5000.00'] as $name => $value) {
             Store::set("referral.{$name}", $value);
         }

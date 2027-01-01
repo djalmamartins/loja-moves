@@ -228,6 +228,13 @@ main>:is(.section,.tiles):last-of-type,main>[data-section]:last-of-type>:is(.sec
 .manifesto h2{font-size:clamp(2.2rem,5.6vw,4.6rem);line-height:.95}
 .manifesto p{font-size:1.15rem}
 
+.finder{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:20px 48px;margin-top:56px;padding:32px 36px;border-radius:calc(var(--radius)*1.6);background:var(--wash)}
+.finder h2{margin:0}
+.finder p{margin:6px 0 0;color:var(--muted)}
+.finder form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.finder select{width:100%;min-height:52px}
+.finder .button{min-height:52px}
+
 .trail{display:flex;gap:8px;padding-top:20px;color:var(--muted);font-size:.92rem}
 .trail a+a::before{margin-right:8px;content:"/"}
 .product{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);gap:56px;padding-block:22px 40px;align-items:start}
@@ -284,6 +291,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
 .listing__count{color:var(--muted)}
 .filters>summary{margin-bottom:20px;font-weight:700}
 .filters .choice{min-width:42px;min-height:40px;padding:6px 11px;font-size:.92rem}
+.filters select{width:100%;min-height:44px}
 .filters__price fieldset{display:flex;gap:10px}
 .filters__price input[inputmode]{width:100%}
 .check{display:flex;align-items:center;gap:8px;min-height:44px}
@@ -526,6 +534,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
     .site-footer__policies{margin-bottom:12px}
     .section{padding-top:44px}
     .manifesto{margin-top:48px}
+    .finder{grid-template-columns:minmax(0,1fr);margin-top:44px;padding:24px 20px}
     .tiles{gap:12px}
     .manifesto .wrap{gap:20px;padding-block:48px}
     .product,.split,.two{gap:32px}
@@ -550,6 +559,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
     .maker{display:flex;justify-content:center;margin:20px 0 0;padding-block:10px}
 }
 @media(max-width:600px){
+    .finder form{grid-template-columns:minmax(0,1fr)}
     .banner--light img{object-position:22% 50%}
     .banner--light .button{background:#141218;color:#fff}
     .card__buy{gap:6px}
