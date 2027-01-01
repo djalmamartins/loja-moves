@@ -324,7 +324,7 @@ class Shopping extends Base
                 if ((int)($data['expected_total'] ?? -1) !== $total) {
                     throw new ShopException('O total mudou para ' . Money::format($total) . '. Atualize a página para conferir antes de fechar.');
                 }
-                $order = Orders::place($cart, $form->customer, $quote, $key, $this->customer()?->id ? (int)$this->customer()->id : null, $data['expected_gifts'] ?? null);
+                $order = Orders::place($cart, $form->customer, $quote, $key, $this->customer()?->id ? (int)$this->customer()->id : null, $data['expected_gifts'] ?? null, $summary->total);
                 unset($_SESSION['goals']);
                 $this->rememberAddress($form->customer);
                 if (ReelNumbers::on() && is_array($_SESSION['reel_path'] ?? null)) {

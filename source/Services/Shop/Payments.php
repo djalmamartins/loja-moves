@@ -113,7 +113,8 @@ final class Payments
         // Cobrança e pedido mudam juntos: uma queda no meio não deixa pagamento aprovado com pedido pendente.
         Db::transaction(static function () use ($payment, $paymentId, $result, $userId): void {
             $orderId = (int)$payment->order_id;
-            $order = Orders::find($orderId);
+            // Duas cobranças do mesmo pedido aprovadas juntas: a segunda espera e é avisada como pagamento repetido.
+            $order = Db::one('SELECT * FROM shop_orders WHERE id=:id FOR UPDATE', ['id' => $orderId]);
             if ($result->status === 'approved' && $result->amount !== null && $result->amount < Money::cents($payment->amount)) {
                 self::flag($order, 'O valor pago (' . Money::format($result->amount) . ') é menor que o cobrado. Confira antes de enviar.');
                 return;
