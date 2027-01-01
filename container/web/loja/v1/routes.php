@@ -54,6 +54,11 @@ $route->get("/cep/{zipcode}", "Shopping:address");
 $route->get("/finalizar", "Shopping:checkout");
 $route->post("/finalizar", "Shopping:place");
 
+/** ATENDENTE */
+$route->get("/atendente", "Attendant:open");
+$route->post("/atendente", "Attendant:message");
+$route->post("/atendente/pessoa", "Attendant:person");
+
 /** PEDIDO */
 $route->get("/rastrear", "Purchases:track");
 $route->post("/rastrear", "Purchases:track");

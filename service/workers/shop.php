@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
+use Source\Services\Shop\Ai\Attendant;
 use Source\Services\Shop\CartReminders;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Erp\Sync as ErpSync;
@@ -70,6 +71,7 @@ do {
             Db::run('DELETE FROM shop_carts WHERE updated_at<DATE_SUB(NOW(), INTERVAL 40 DAY)');
             Db::run('DELETE FROM shop_rate_limits WHERE resets_at<NOW()');
             Searches::prune();
+            Attendant::prune();
             Redirects::prune();
         }
         if (!$loop || array_sum($jobs) || $expired) {
