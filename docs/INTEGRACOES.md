@@ -1,6 +1,6 @@
 # Integrações
 
-No painel: **Pagamentos** para o Mercado Pago e o Pix, **Entregas** para o Melhor Envio e o frete, **Integrações** para o Mercado Livre e **Marketing > Redes e anúncios** para o Instagram e os pixels. As credenciais são guardadas cifradas.
+No painel: **Pagamentos** para o Mercado Pago, o Asaas e o Pix, **Entregas** para o Melhor Envio e o frete, **Integrações** para o Bling e o Mercado Livre e **Marketing > Redes e anúncios** para o Instagram e os pixels. As credenciais são guardadas cifradas.
 
 ## Situação de cada uma
 
@@ -9,9 +9,11 @@ No painel: **Pagamentos** para o Mercado Pago e o Pix, **Entregas** para o Melho
 | Pix na chave da loja | Código e QR Code gerados, compra completa no navegador | Pagar um valor baixo com a chave real. A confirmação é manual |
 | Google Analytics 4 e pixel da Meta | O que sai do navegador, com os serviços simulados | Ver os eventos no DebugView do Google e no Gerenciador de Eventos da Meta |
 | Mercado Pago | Respostas simuladas, assinatura do webhook, reembolso | Compra com credenciais de teste e depois uma real |
+| Asaas | Pix, boleto, cartão parcelado, aviso, devolução e cancelamento com respostas simuladas | Compra com chave do ambiente de testes e depois uma real |
 | Melhor Envio: Jadlog e outras | Cotação, compra, impressão, cancelamento e rastreio com respostas simuladas | O mesmo caminho com token do ambiente de testes |
 | Mercado Livre | Respostas simuladas de anúncio, estoque e pedido | Conectar uma conta, publicar um anúncio de teste e receber uma venda |
 | Instagram | Conexão, busca, renovação e desconexão com respostas simuladas. Ver [INSTAGRAM.md](INSTAGRAM.md) | Criar o aplicativo na Meta e conectar uma conta de teste |
+| Bling | Conexão, produtos, estoque, pedidos, reembolso e nota fiscal com respostas simuladas. Ver [BLING.md](BLING.md) | Conectar uma conta de teste e emitir uma nota em homologação |
 | Consulta de CEP | Falha tratada: o cliente digita o endereço | Conferir o preenchimento automático com internet liberada |
 
 Nenhuma chamada foi feita às contas reais desses serviços. O conector do Mercado Livre foi escrito sem acesso à documentação durante o desenvolvimento e é o que mais precisa de conferência.
@@ -23,6 +25,24 @@ Nenhuma chamada foi feita às contas reais desses serviços. O conector do Merca
 3. Preencha os dois no painel e ligue o meio de pagamento.
 
 As **parcelas sem juros** do painel vão no pagamento por cartão (`interest_free`, de 2 até o número que a loja mostrou). O formato veio do exemplo do SDK oficial e ainda não foi testado numa conta. Confira numa compra de teste se o Mercado Pago mostra as mesmas parcelas que a loja.
+
+## Asaas
+
+Opcional, com a conta do próprio lojista. Substitui o Mercado Pago: os dois não ficam ligados juntos, para o cliente não ver Pix e cartão repetidos. Escrito a partir de [docs.asaas.com](https://docs.asaas.com), consultado em 31/12/2026.
+
+1. Abra a conta. Para testar, use o [ambiente de testes](https://sandbox.asaas.com), que tem conta e chave próprias. A loja reconhece a chave de testes sozinha e avisa na tela.
+2. Cadastre uma chave Pix na conta do Asaas, ou o Pix não é gerado.
+3. Em **Integrações**, no Asaas, gere a chave de API. Cole em **Pagamentos**, ligue e salve.
+
+Ao salvar, a loja cadastra na conta o endereço dos avisos (`https://sua-loja/webhooks/asaas`) com uma senha sorteada só para ela. Se não conseguir, avisa e consulta a cada 30 minutos.
+
+- **Pix**: o código aparece na página do pedido e a confirmação é automática.
+- **Boleto**: abre a fatura do Asaas. O vencimento é o prazo do pedido, e as peças ficam reservadas por mais quatro dias úteis, enquanto o banco compensa. Aumente **Horas para pagar** se vender muito no boleto.
+- **Cartão**: abre a página do Asaas, e nenhum dado de cartão passa pela loja. O cliente parcela até o número de parcelas **sem juros** da loja, e o custo é do lojista. Parcelamento com juros para o cliente não foi incluído.
+- **Devolução**: automática no Pix e no cartão. No boleto, o lojista devolve por fora, porque o Asaas pede os dados bancários do cliente.
+- Um pedido cancelado, ou pago de outra forma, tem a cobrança aberta apagada no Asaas em alguns minutos.
+- Contestação de cartão não muda o pedido: acompanhe no Asaas.
+- O Asaas emite nota de serviço, e não de produto. Para a nota do pedido, ver [BLING.md](BLING.md).
 
 ## Medição
 
@@ -56,7 +76,7 @@ Webhooks não chegam em `loja.lab`, que só existe na sua máquina. Para testá-
 
 ## O que ainda não existe
 
-- Emissão de NF-e. O painel avisa antes do envio e o produto já guarda o NCM.
+- Emissão de NF-e pela própria loja. Ela sai pelo Bling conectado ou é feita no emissor do lojista e registrada no pedido. Ver [BLING.md](BLING.md).
 - Shopee, Amazon e Magalu. A estrutura de canais está pronta para recebê-los.
 - Disparo de campanhas. A lista de novidades sai em CSV para a ferramenta de envio.
 - Contrato direto com os Correios. Eles entram pelo Melhor Envio.

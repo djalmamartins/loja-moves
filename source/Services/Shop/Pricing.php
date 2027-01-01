@@ -34,7 +34,7 @@ final class Pricing
     /** @return array{count:int,value:int}|null maior parcelamento sem juros para este valor */
     public static function installments(int $cents): ?array
     {
-        if (!Store::enabled('payment.mercadopago.enabled')) {
+        if (!Store::enabled('payment.mercadopago.enabled') && !Store::enabled('payment.asaas.enabled')) {
             return null;
         }
         $limit = min((int)Store::setting('payment.installments_free', '0'), max(1, (int)Store::setting('payment.installments', '12')));

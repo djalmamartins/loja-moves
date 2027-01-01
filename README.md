@@ -22,6 +22,7 @@ Uma loja da versão 1 vem para a versão 2 com um comando, sem perder produtos, 
 - **Separação, saída e etiquetas**: conferência com leitor de código de barras, saída com data e responsável, lista de separação, romaneio, etiqueta de produto e de endereço em PDF e saída avulsa com motivo. Ver [como funciona](docs/SAIDA-E-ETIQUETAS.md).
 - **Cuidar da loja**: buscas que terminam sem produto, redirecionamento de endereços antigos e textos dos e-mails, com prévia. Ver [como funciona](docs/CUIDAR-DA-LOJA.md).
 - **Regras de venda**: cashback, atacado com aprovação de revendedores, pedido mínimo e outros limites, e login do painel em duas etapas. Tudo começa desligado; ver [como funciona](docs/REGRAS-DE-VENDA.md).
+- **Nota fiscal e Bling**: número, chave e arquivos da nota no pedido, e conexão opcional com o Bling do lojista para emitir a nota e manter pedidos e estoque iguais. Ver [como funciona](docs/BLING.md).
 - **Editor da página inicial**: monte a página vendo a loja ao lado, com seções que podem ser adicionadas, repetidas e ordenadas, rascunho e versões anteriores. Ver [como funciona](docs/PAGINA-INICIAL.md).
 - **Reels**: vídeos em pé enviados pelo painel, que tocam na página inicial, abrem em tela cheia e levam ao produto. Ver [como funciona](docs/REELS.md).
 - **Landing pages**: páginas de campanha com endereço próprio, montadas com o mesmo editor, com rascunho, publicação e topo sem menu quando for o caso. Ver [como funciona](docs/LANDING-PAGES.md).
@@ -139,7 +140,7 @@ Preços, tamanhos, estoques, medidas, pesos e descrições dos produtos novos s�
 
 ## Antes de vender de verdade
 
-Leia [docs/INTEGRACOES.md](docs/INTEGRACOES.md). Em resumo: use `APP_ENV=production` e HTTPS, cadastre as credenciais no painel, faça uma compra real de valor baixo, revise os textos legais e tenha um emissor de nota fiscal, porque a loja ainda não emite NF-e.
+Leia [docs/INTEGRACOES.md](docs/INTEGRACOES.md). Em resumo: use `APP_ENV=production` e HTTPS, cadastre as credenciais no painel, faça uma compra real de valor baixo, revise os textos legais e tenha um emissor de nota fiscal ou conecte o Bling, porque a loja sozinha não emite NF-e.
 
 ## Testes
 
