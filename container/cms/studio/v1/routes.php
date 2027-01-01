@@ -15,6 +15,7 @@ $route->get("/seguranca", "Security:settings");
 $route->post("/seguranca", "Security:settings");
 
 $route->get("/mensalidade", "Studio:billing");
+$route->get("/espaco", "Studio:space");
 $route->get("/dash", "Studio:dash");
 $route->post("/dash", "Studio:dash");
 $route->get("/atendimento", "Support:home");

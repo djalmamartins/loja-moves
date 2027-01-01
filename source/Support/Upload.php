@@ -5,6 +5,7 @@ namespace Source\Support;
 use MovesCode\Storage\File;
 use MovesCode\Storage\Image;
 use MovesCode\Storage\Media;
+use Source\Services\Shop\PlanLimits;
 
 /**
  * ERP | Class Upload
@@ -20,6 +21,9 @@ class Upload
 
     /** @var Message */
     private $message;
+
+    /** Por que o arquivo não coube no espaço da loja, quando foi esse o problema. */
+    public ?string $full = null;
 
     /**
      * Upload constructor.
@@ -52,7 +56,7 @@ class Upload
             return null;
         }
 
-        return str_replace(CONF_UPLOAD_DIR . "/", "", $upload->upload($image, $name, $width, CONF_IMAGE_QUALITY));
+        return $this->fits() ? $this->keep($upload->upload($image, $name, $width, CONF_IMAGE_QUALITY)) : null;
     }
 
     /**
@@ -69,7 +73,7 @@ class Upload
             return null;
         }
 
-        return str_replace(CONF_UPLOAD_DIR . "/", "", $upload->upload($file, $name));
+        return $this->fits($file['size']) ? $this->keep($upload->upload($file, $name)) : null;
     }
 
     /**
@@ -86,7 +90,7 @@ class Upload
             return null;
         }
 
-        return str_replace(CONF_UPLOAD_DIR . "/", "", $upload->upload($media, $name));
+        return $this->fits($media['size']) ? $this->keep($upload->upload($media, $name)) : null;
     }
 
     /**
@@ -97,8 +101,34 @@ class Upload
         $candidate = realpath($filePath);
         $storage = realpath(dirname(__DIR__, 2) . '/' . CONF_UPLOAD_DIR);
         if ($candidate && $storage && is_file($candidate) && str_starts_with($candidate, $storage . DIRECTORY_SEPARATOR)) {
-            unlink($candidate);
+            $size = (int)filesize($candidate);
+            if (unlink($candidate)) {
+                PlanLimits::changed(-$size);
+            }
         }
+    }
+
+    /** Cabe no espaço do plano? Uma foto encolhe ao ser guardada, então a conta dela é feita depois, em keep(). */
+    private function fits(int $bytes = 1): bool
+    {
+        $this->full = PlanLimits::full($bytes);
+        if ($this->full !== null) {
+            $this->message->warning($this->full);
+        }
+        return $this->full === null;
+    }
+
+    /** Confere o arquivo já no tamanho final e devolve o caminho dele na loja. */
+    private function keep(string $stored): ?string
+    {
+        $file = dirname(__DIR__, 2) . '/' . $stored;
+        $size = (int)filesize($file);
+        if (!$this->fits($size)) {
+            unlink($file);
+            return null;
+        }
+        PlanLimits::changed($size);
+        return str_replace(CONF_UPLOAD_DIR . '/', '', $stored);
     }
 
     private function validUpload(array &$upload, array $allowedMimes, int $maxBytes, bool $mustBeImage = false): bool

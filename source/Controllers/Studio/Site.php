@@ -14,6 +14,7 @@ use Source\Services\Shop\Landings;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Looks;
 use Source\Services\Shop\Payments;
+use Source\Services\Shop\PlanLimits;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Starter;
 use Source\Services\Shop\Site as Content;
@@ -355,6 +356,9 @@ class Site extends Studio
     {
         if (strtolower(pathinfo((string)($_FILES[$field]['name'] ?? ''), PATHINFO_EXTENSION)) !== 'svg') {
             return $this->uploadedImage($field, 'marca', null, 800);
+        }
+        if ($full = PlanLimits::full((int)$_FILES[$field]['size'])) {
+            throw new ShopException($full);
         }
         return $this->safeSvgUpload($_FILES[$field]) ?? throw new ShopException('O arquivo SVG não é válido ou tem conteúdo que não é permitido.');
     }

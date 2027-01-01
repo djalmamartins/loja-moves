@@ -217,9 +217,84 @@ final class BillingTest extends PlatformCase
         self::$pdo->exec('UPDATE plans SET ai_products=1000 WHERE id=3');
     }
 
+    #[Depends('testLateStoresAreWarnedThenClosedAndComeBackWhenPaid')]
+    public function testSpaceIsMeasuredWarnedAndSold(): void
+    {
+        $folder = self::$root . '/storage/lojas/' . self::slug('beto');
+        $fill = static function (string $path, int $mb) use ($folder): void {
+            is_dir(dirname("{$folder}/{$path}")) || mkdir(dirname("{$folder}/{$path}"), 0755, true);
+            $file = fopen("{$folder}/{$path}", 'w');
+            // Arquivo vazado: tem o tamanho, sem gastar o disco de quem testa.
+            ftruncate($file, $mb * 1048576);
+            fclose($file);
+        };
+        $measure = static function (): object {
+            self::shop('beto', 'space_at=NULL');
+            self::serve();
+            return self::tenant('beto');
+        };
+        self::$pdo->exec("UPDATE platform_settings SET billing_on=1, pack_space=10240, pack_price=19.90");
+        self::shop('beto', "plan_id=1, paid_until=NULL, trial_ends_on=NULL, status='active'");
+        $before = (int)$measure()->space_used;
+        self::assertLessThan(50 * 1048576, $before);
+
+        // O que o sistema desenha sozinho ocupa o servidor, mas não conta para o lojista.
+        $fill('images/cache/foto.webp', 3000);
+        $fill('temp/reels/1-x.part', 90);
+        $count = count(glob(self::$mail . '/*'));
+        $shop = $measure();
+        self::assertSame($before, (int)$shop->space_used);
+        self::assertGreaterThan(3000 * 1048576, (int)$shop->space_total);
+        self::assertCount($count, glob(self::$mail . '/*'));
+
+        $fill('medias/reels/a.mp4', 1700);
+        self::assertSame('80', (string)$measure()->space_notice);
+        self::assertStringContainsString('Espaço quase no fim', self::lastMail());
+        $measure();
+        self::assertCount($count + 1, glob(self::$mail . '/*'), 'Um aviso só por degrau.');
+        $fill('images/2027/01/b.png', 500);
+        self::assertSame('100', (string)$measure()->space_notice);
+        self::assertStringContainsString('O espaço acabou', self::lastMail());
+        self::assertSame(200, self::get('beto', '/')[0], 'A loja cheia continua vendendo.');
+
+        // Não dá para contratar menos do que já ocupa nem um tamanho que não está à venda.
+        $buy = static fn(int $plan, string $extra): array => self::manage('beto', ['action' => 'choose', 'plan' => (string)$plan, 'extra' => $extra, 'email' => 'beto@example.com']);
+        self::assertStringContainsString('mais espaço', $buy(1, '0')[2]);
+        self::assertSame(422, $buy(1, '5000')[0]);
+        self::assertSame(303, $buy(1, '10240')[0]);
+        self::serve();
+        $id = self::central('SELECT external_id FROM subscriptions WHERE live=' . self::tenant('beto')->id);
+        $amount = static fn(): float => (float)self::bank()['subs'][$id]['auto_recurring']['transaction_amount'];
+        self::assertSame(78.9, $amount());
+        self::assertSame('0', (string)self::tenant('beto')->extra_space, 'Sem confirmar o cartão, não há espaço novo.');
+        self::bank(static function (array $bank) use ($id): array {
+            $bank['subs'][$id]['status'] = 'authorized';
+            return $bank;
+        });
+        self::notify('subscription_preapproval', $id);
+        self::serve();
+        self::assertSame('10240', (string)self::tenant('beto')->extra_space);
+        self::assertSame('0', (string)$measure()->space_notice);
+
+        // O preço de tabela sobe: o que já foi contratado fica como estava, e só o pacote novo custa mais.
+        self::$pdo->exec('UPDATE platform_settings SET pack_price=30');
+        self::$pdo->exec('UPDATE plans SET price=70 WHERE id=1');
+        $buy(1, '20480');
+        self::serve();
+        self::assertSame([108.9, '20480'], [$amount(), (string)self::tenant('beto')->extra_space]);
+        $buy(1, '10240');
+        self::serve();
+        self::assertSame([83.95, '10240'], [$amount(), (string)self::tenant('beto')->extra_space]);
+        self::assertSame(422, $buy(1, '0')[0]);
+        $buy(2, '0');
+        self::serve();
+        self::assertSame([149.0, '0', '2'], [$amount(), (string)self::tenant('beto')->extra_space, (string)self::tenant('beto')->plan_id]);
+        self::$pdo->exec('UPDATE plans SET price=59 WHERE id=1');
+    }
+
     public function testThePageUserReachesOnlyTheBilling(): void
     {
-        self::denies(self::screen('conta'), ['SELECT db_pass FROM tenants', 'SELECT app_key FROM tenants', 'UPDATE tenants SET paid_until=NULL', 'UPDATE invoices SET amount=1', "INSERT INTO invoices (tenant_id) VALUES (1)", 'SELECT * FROM signups', 'SELECT * FROM platform_admins', 'SELECT * FROM tenant_requests', 'UPDATE plans SET price=1', 'UPDATE platform_settings SET billing_on=0', "UPDATE platform_secrets SET value=''"]);
+        self::denies(self::screen('conta'), ['SELECT db_pass FROM tenants', 'SELECT app_key FROM tenants', 'UPDATE tenants SET paid_until=NULL', 'UPDATE tenants SET gift_space=1', 'UPDATE invoices SET amount=1', "INSERT INTO invoices (tenant_id) VALUES (1)", 'SELECT * FROM signups', 'SELECT * FROM platform_admins', 'SELECT * FROM tenant_requests', 'UPDATE plans SET price=1', 'UPDATE platform_settings SET billing_on=0', "UPDATE platform_secrets SET value=''"]);
     }
 
     private static function serve(array $env = []): void

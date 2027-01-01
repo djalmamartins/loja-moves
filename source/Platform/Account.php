@@ -25,11 +25,11 @@ final class Account extends Site
             $post ? $this->notice() : http_response_code(405);
             return;
         }
-        $settings = $this->rows('SELECT contact, billing_on FROM platform_settings')[0];
+        $settings = $this->rows('SELECT contact, billing_on, pack_space, pack_price FROM platform_settings')[0];
         $common = ['settings' => $settings, 'wide' => false];
         preg_match('~^/assinatura/([a-z0-9.-]+?)(/estado)?$~D', $path, $match);
         $slug = Billing::opens($match[1] ?? '');
-        $shop = $slug ? $this->rows('SELECT t.id, t.slug, t.name, t.owner_email, t.status, t.plan_id, t.trial_ends_on, t.paid_until, t.late_since, t.closed_by FROM tenants t WHERE t.slug=?', [$slug])[0] ?? null : null;
+        $shop = $slug ? $this->rows('SELECT t.id, t.slug, t.name, t.owner_email, t.status, t.plan_id, t.trial_ends_on, t.paid_until, t.late_since, t.closed_by, t.extra_space, t.gift_space, p.max_space FROM tenants t LEFT JOIN plans p ON p.id=t.plan_id WHERE t.slug=?', [$slug])[0] ?? null : null;
         if (!$shop) {
             http_response_code(404);
             $this->screen('public', 'said', ['title' => 'Este link não vale mais', 'text' => 'Abra a mensalidade de novo pelo painel da loja ou pelo último e-mail.', 'back' => false] + $common);
@@ -41,11 +41,12 @@ final class Account extends Site
             echo json_encode(['status' => self::mark($live)]);
             return;
         }
+        $used = Disk::measure(Disk::folder($shop->slug))['used'];
         $error = null;
         if ($post) {
             try {
                 Attempts::limit($this->pdo, "assinatura|{$shop->id}", 20, 60);
-                $this->input('action') === 'cancel' ? $this->cancel($live) : $this->choose($shop, $live, (bool)$settings->billing_on);
+                $this->input('action') === 'cancel' ? $this->cancel($live) : $this->choose($shop, $live, $settings, $used);
                 $this->go("/assinatura/{$match[1]}");
             } catch (PlatformException $exception) {
                 http_response_code(422);
@@ -54,8 +55,8 @@ final class Account extends Site
         }
         $failed = $live ? null : ($this->rows("SELECT id FROM subscriptions WHERE tenant_id=? AND status='failed' AND id=(SELECT MAX(id) FROM subscriptions WHERE tenant_id=?)", [$shop->id, $shop->id])[0] ?? null);
         $this->screen('public', 'account', [
-            'title' => 'Mensalidade', 'shop' => $shop, 'live' => $live, 'failed' => $failed, 'error' => $error, 'mark' => self::mark($live),
-            'plans' => $this->rows('SELECT id, name, price, description, max_products, max_team, active FROM plans WHERE active=1 OR id=? ORDER BY price, name', [(int)$shop->plan_id]),
+            'title' => 'Mensalidade', 'shop' => $shop, 'live' => $live, 'failed' => $failed, 'error' => $error, 'mark' => self::mark($live), 'used' => $used, 'extras' => Disk::extras($settings, $live),
+            'plans' => $this->rows('SELECT id, name, price, description, max_products, max_team, max_space, active FROM plans WHERE active=1 OR id=? ORDER BY price, name', [(int)$shop->plan_id]),
             'invoices' => $this->rows('SELECT amount, status, due_on FROM invoices WHERE tenant_id=? ORDER BY due_on DESC, id DESC LIMIT 12', [$shop->id]),
         ] + $common);
     }
@@ -65,22 +66,34 @@ final class Account extends Site
         return $live ? "{$live->id}{$live->status}" : '';
     }
 
-    private function choose(object $shop, ?object $live, bool $open): void
+    private function choose(object $shop, ?object $live, object $settings, int $used): void
     {
-        if (!$open) {
+        if (!$settings->billing_on) {
             throw new PlatformException('A contratação pela página ainda não está aberta.');
         }
         if ($shop->status === Tenant::SUSPENDED && $shop->closed_by === 'team') {
             throw new PlatformException('Esta loja foi suspensa pela equipe. Fale com a gente antes de contratar.');
         }
-        $plan = $this->rows('SELECT id, price FROM plans WHERE id=? AND active=1', [(int)$this->input('plan')])[0] ?? throw new PlatformException('Escolha um plano.');
+        $plan = $this->rows('SELECT id, name, price, max_space FROM plans WHERE id=? AND active=1', [(int)$this->input('plan')])[0] ?? throw new PlatformException('Escolha um plano.');
         $email = mb_strtolower(trim($this->input('email')));
         if (!$live && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new PlatformException('Informe o e-mail da sua conta no Mercado Pago.');
         }
+        // Num plano sem limite não há o que comprar. Sem o campo, fica o que já estava contratado.
+        $extras = Disk::extras($settings, $live);
+        $extra = $plan->max_space === null ? 0 : ($this->input('extra') === '' ? (int)($live->extra_space ?? 0) : (int)$this->input('extra'));
+        $cost = $extras[$extra] ?? throw new PlatformException('Escolha o espaço de novo. O tamanho do pacote mudou.');
+        $limit = Disk::limit($plan->max_space, $extra, $shop->gift_space);
+        // Diminuir com a loja cheia deixaria os arquivos aqui sem ninguém pagar por eles.
+        if ($limit !== null && $used > $limit * Disk::MB) {
+            throw new PlatformException('A loja usa ' . Disk::size($used) . ', e esta escolha tem ' . Disk::space($limit) . '. Apague arquivos no painel da loja ou escolha mais espaço.');
+        }
+        // Quem fica no mesmo plano continua com o preço que contratou.
+        $base = $live && (int)$live->plan_id === (int)$plan->id ? (float)$live->price - (float)$live->extra_price : (float)$plan->price;
+        $price = number_format($base + (float)$cost, 2, '.', '');
         if (!$live) {
             try {
-                $this->write('INSERT INTO subscriptions (tenant_id, plan_id, price, payer_email) VALUES (?, ?, ?, ?)', [$shop->id, $plan->id, $plan->price, $email]);
+                $this->write('INSERT INTO subscriptions (tenant_id, plan_id, price, extra_space, extra_price, payer_email) VALUES (?, ?, ?, ?, ?, ?)', [$shop->id, $plan->id, $price, $extra, $cost, $email]);
             } catch (\PDOException $exception) {
                 // Clique duplo: o banco só aceita uma assinatura viva por loja.
                 if ((int)($exception->errorInfo[1] ?? 0) !== 1062) {
@@ -89,7 +102,7 @@ final class Account extends Site
             }
             return;
         }
-        if ((int)$live->plan_id === (int)$plan->id && $live->status !== 'cancelling') {
+        if ((int)$live->plan_id === (int)$plan->id && (int)$live->extra_space === $extra && $live->status !== 'cancelling') {
             return;
         }
         [$status, $busy] = match ($live->status) {
@@ -100,7 +113,7 @@ final class Account extends Site
         if ($busy) {
             throw new PlatformException('O pedido anterior ainda está andando. Espere um instante.');
         }
-        $this->write('UPDATE subscriptions SET status=?, next_plan_id=?, tries=0, next_at=NULL WHERE id=? AND status=?', [$status, $plan->id, $live->id, $live->status]);
+        $this->write('UPDATE subscriptions SET status=?, next_plan_id=?, next_price=?, next_extra_space=?, next_extra_price=?, tries=0, next_at=NULL WHERE id=? AND status=?', [$status, $plan->id, $price, $extra, $cost, $live->id, $live->status]);
     }
 
     private function cancel(?object $live): void

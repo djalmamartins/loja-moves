@@ -38,7 +38,8 @@ final class Models
     {
         $products = $plan->max_products === null ? 'produtos sem limite' : ((int)$plan->max_products === 1 ? '1 produto' : number_format((int)$plan->max_products, 0, ',', '.') . ' produtos');
         $team = $plan->max_team === null ? 'equipe sem limite' : ((int)$plan->max_team === 1 ? '1 pessoa' : number_format((int)$plan->max_team, 0, ',', '.') . ' pessoas');
-        return ucfirst("{$products}, {$team}");
+        $space = $plan->max_space === null ? 'espaço sem limite' : Disk::space((int)$plan->max_space) . ' de espaço';
+        return ucfirst("{$products}, {$team}, {$space}");
     }
 
     public static function name(?string $slug): string

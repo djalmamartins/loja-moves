@@ -18,7 +18,7 @@ final class Console extends Site
     private const PAGE = 50;
     public const STATUS = [Tenant::ACTIVE => ['No ar', 'active'], Tenant::SUSPENDED => ['Suspensa', 'error'], Tenant::CREATING => ['Incompleta', 'pending']];
     /** O que cada anotação do histórico quer dizer. */
-    public const EVENTS = ['created' => 'Loja criada', 'bringing' => 'Vinda de outra instalação', 'brought' => 'Loja trazida e conferida', 'active' => 'Loja no ar', 'suspended' => 'Loja suspensa', 'domain_added' => 'Endereço acrescentado', 'domain_primary' => 'Endereço principal trocado', 'plan' => 'Plano trocado', 'trial' => 'Prazo do teste mudado', 'hired' => 'Loja sem cobrança', 'trial_ended' => 'Teste encerrado, loja suspensa', 'subscribed' => 'Assinatura confirmada', 'unsubscribed' => 'Assinatura cancelada', 'invoice_paid' => 'Mensalidade paga', 'invoice_refused' => 'Mensalidade recusada', 'invoice_refunded' => 'Mensalidade devolvida', 'late' => 'Mensalidade em atraso', 'late_closed' => 'Suspensa por atraso'];
+    public const EVENTS = ['created' => 'Loja criada', 'bringing' => 'Vinda de outra instalação', 'brought' => 'Loja trazida e conferida', 'active' => 'Loja no ar', 'suspended' => 'Loja suspensa', 'domain_added' => 'Endereço acrescentado', 'domain_primary' => 'Endereço principal trocado', 'plan' => 'Plano trocado', 'space' => 'Espaço extra mudado', 'gift' => 'Espaço liberado pela Moves', 'trial' => 'Prazo do teste mudado', 'hired' => 'Loja sem cobrança', 'trial_ended' => 'Teste encerrado, loja suspensa', 'subscribed' => 'Assinatura confirmada', 'unsubscribed' => 'Assinatura cancelada', 'invoice_paid' => 'Mensalidade paga', 'invoice_refused' => 'Mensalidade recusada', 'invoice_refunded' => 'Mensalidade devolvida', 'late' => 'Mensalidade em atraso', 'late_closed' => 'Suspensa por atraso'];
 
     private Team $team;
     private ?object $admin = null;
@@ -129,7 +129,7 @@ final class Console extends Site
     private function shops(): void
     {
         $search = mb_substr(trim($this->query('q')), 0, 100);
-        $status = isset(self::STATUS[$this->query('situacao')]) || in_array($this->query('situacao'), ['teste', 'atraso'], true) ? $this->query('situacao') : '';
+        $status = isset(self::STATUS[$this->query('situacao')]) || in_array($this->query('situacao'), ['teste', 'atraso', 'espaco'], true) ? $this->query('situacao') : '';
         $plan = $this->query('plano');
         [$where, $values] = [['1=1'], []];
         if ($search !== '') {
@@ -140,6 +140,8 @@ final class Console extends Site
             $where[] = "t.trial_ends_on IS NOT NULL AND t.status='active'";
         } elseif ($status === 'atraso') {
             $where[] = "t.trial_ends_on IS NULL AND t.paid_until<CURDATE() AND (t.status='active' OR t.closed_by='late')";
+        } elseif ($status === 'espaco') {
+            $where[] = 't.space_used>=(SELECT (l.max_space+t.extra_space+t.gift_space)*' . Disk::MB * Disk::NEAR / 100 . ' FROM plans l WHERE l.id=t.plan_id)';
         } elseif ($status !== '') {
             $where[] = 't.status=?';
             $values[] = $status;
@@ -157,8 +159,9 @@ final class Console extends Site
         $counts = array_column($this->rows('SELECT status, COUNT(*) total FROM tenants GROUP BY status'), 'total', 'status');
         $this->view('shops', [
             'title' => 'Lojas', 'app' => 'shops', 'search' => $search, 'status' => $status, 'plan' => $plan, 'total' => $total, 'page' => $page, 'pages' => $pages, 'counts' => $counts, 'trials' => $this->rows("SELECT COUNT(*) total FROM tenants WHERE status='active' AND trial_ends_on IS NOT NULL")[0]->total,
-            'monthly' => $this->rows("SELECT COALESCE(SUM(p.price), 0) total FROM tenants t JOIN plans p ON p.id=t.plan_id WHERE t.status='active' AND t.trial_ends_on IS NULL")[0]->total,
-            'shops' => $this->rows('SELECT t.id, t.slug, t.name, t.status, t.model, t.owner_email, t.trial_ends_on, t.paid_until, t.created_at, p.name plan, (SELECT d.host FROM tenant_domains d WHERE d.tenant_id=t.id AND d.is_primary=1 LIMIT 1) host FROM tenants t LEFT JOIN plans p ON p.id=t.plan_id WHERE ' . $where . ' ORDER BY t.id DESC LIMIT ' . self::PAGE . ' OFFSET ' . ($page - 1) * self::PAGE, $values),
+            'monthly' => $this->rows("SELECT COALESCE(SUM(p.price + COALESCE(s.extra_price, 0)), 0) total FROM tenants t JOIN plans p ON p.id=t.plan_id LEFT JOIN subscriptions s ON s.live=t.id AND s.status IN ('active','changing') WHERE t.status='active' AND t.trial_ends_on IS NULL")[0]->total,
+            'disk' => (int)$this->rows('SELECT COALESCE(SUM(space_total), 0) total FROM tenants')[0]->total,
+            'shops' => $this->rows('SELECT t.id, t.slug, t.name, t.status, t.model, t.owner_email, t.trial_ends_on, t.paid_until, t.created_at, t.extra_space, t.gift_space, t.space_used, p.name plan, p.max_space, (SELECT d.host FROM tenant_domains d WHERE d.tenant_id=t.id AND d.is_primary=1 LIMIT 1) host FROM tenants t LEFT JOIN plans p ON p.id=t.plan_id WHERE ' . $where . ' ORDER BY t.id DESC LIMIT ' . self::PAGE . ' OFFSET ' . ($page - 1) * self::PAGE, $values),
             'plans' => $this->rows('SELECT id, name FROM plans ORDER BY price, name'), 'scheme' => Env::get('PLATFORM_SCHEME', 'https'),
         ] + $this->waiting());
     }
@@ -216,7 +219,7 @@ final class Console extends Site
 
     private function shop(string $slug, bool $post): void
     {
-        $shop = $this->rows('SELECT t.id, t.slug, t.name, t.status, t.model, t.owner_email, t.plan_id, t.trial_ends_on, t.paid_until, t.late_since, t.closed_by, t.created_at FROM tenants t WHERE t.slug=?', [$slug])[0] ?? null;
+        $shop = $this->rows('SELECT t.id, t.slug, t.name, t.status, t.model, t.owner_email, t.plan_id, t.trial_ends_on, t.paid_until, t.late_since, t.closed_by, t.created_at, t.extra_space, t.gift_space, t.space_used, t.space_total, t.space_at, p.max_space FROM tenants t LEFT JOIN plans p ON p.id=t.plan_id WHERE t.slug=?', [$slug])[0] ?? null;
         if (!$shop) {
             $this->missing();
             return;
@@ -254,6 +257,17 @@ final class Console extends Site
                 $this->write('INSERT INTO tenant_events (tenant_id, event, detail, actor) VALUES (?, ?, ?, ?)', [$shop->id, 'plan', $name, $this->admin->email]);
             }
             $this->back($here, 'Plano salvo.', 'success');
+        }
+        if ($action === 'space') {
+            $gift = self::megabytes($this->input('gift') ?: '0');
+            if ($gift === null) {
+                $this->back($here, 'Informe o espaço em GB, por exemplo 10 ou 0,5.');
+            }
+            // Sem assinatura viva, o que sobrou da anterior deixa de valer: quem decide é a equipe.
+            $paid = (bool)$this->rows("SELECT id FROM subscriptions WHERE tenant_id=? AND status NOT IN ('cancelled','failed')", [$shop->id]);
+            $this->write('UPDATE tenants SET gift_space=?, extra_space=IF(?, extra_space, 0) WHERE id=?', [$gift, $paid ? 1 : 0, $shop->id]);
+            $this->write('INSERT INTO tenant_events (tenant_id, event, detail, actor) VALUES (?, ?, ?, ?)', [$shop->id, 'gift', $gift ? Disk::space($gift) : 'Nenhum', $this->admin->email]);
+            $this->back($here, 'Espaço salvo.', 'success');
         }
         if ($action === 'trial' || $action === 'hired') {
             $date = $action === 'trial' ? \DateTimeImmutable::createFromFormat('!Y-m-d', $this->input('date')) : null;
@@ -312,6 +326,17 @@ final class Console extends Site
 
     private function plans(bool $post): void
     {
+        if ($post && $this->input('action') === 'pack') {
+            $this->attempt('/planos', function (): void {
+                $space = self::megabytes($this->input('pack_space'));
+                $price = self::price($this->input('pack_price'));
+                if (!$space || $price === null || (float)$price <= 0) {
+                    throw new PlatformException('Informe o tamanho do pacote em GB e o preço por mês, por exemplo 10 e 19,90.');
+                }
+                $this->write('UPDATE platform_settings SET pack_space=?, pack_price=? WHERE id=1', [$space, $price]);
+            });
+            $this->back('/planos', 'Espaço extra salvo.', 'success');
+        }
         if ($post) {
             $this->attempt('/planos', function (): void {
                 $name = mb_substr(trim($this->input('name')), 0, 60);
@@ -326,6 +351,10 @@ final class Console extends Site
                         throw new PlatformException('Os limites são números a partir de 1. Deixe vazio para não limitar.');
                     }
                 }
+                $limits[] = $space = trim($this->input('max_space')) === '' ? null : self::megabytes($this->input('max_space'));
+                if ($space === 0 || ($space === null && trim($this->input('max_space')) !== '')) {
+                    throw new PlatformException('O espaço é em GB, por exemplo 10 ou 0,5. Deixe vazio para não limitar.');
+                }
                 $ai = [];
                 foreach (['ai_products', 'ai_chats'] as $field) {
                     $ai[] = $limit = str_replace('.', '', trim($this->input($field))) ?: '0';
@@ -338,13 +367,13 @@ final class Console extends Site
                 if ($this->rows('SELECT id FROM plans WHERE name=? AND id<>?', [$name, $id])) {
                     throw new PlatformException('Já existe um plano com esse nome.');
                 }
-                $id ? $this->write('UPDATE plans SET name=?, price=?, max_products=?, max_team=?, ai_products=?, ai_chats=?, description=?, active=? WHERE id=?', [...$values, $id]) : $this->write('INSERT INTO plans (name, price, max_products, max_team, ai_products, ai_chats, description, active) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', $values);
+                $id ? $this->write('UPDATE plans SET name=?, price=?, max_products=?, max_team=?, max_space=?, ai_products=?, ai_chats=?, description=?, active=? WHERE id=?', [...$values, $id]) : $this->write('INSERT INTO plans (name, price, max_products, max_team, max_space, ai_products, ai_chats, description, active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', $values);
             });
             $this->back('/planos', 'Plano salvo.', 'success');
         }
         $plans = $this->rows('SELECT p.*, (SELECT COUNT(*) FROM tenants t WHERE t.plan_id=p.id) shops FROM plans p ORDER BY p.active DESC, p.price, p.name');
         $edit = current(array_filter($plans, fn(object $plan): bool => (string)$plan->id === $this->query('editar'))) ?: null;
-        $this->view('plans', ['title' => 'Planos', 'app' => 'plans', 'plans' => $plans, 'edit' => $edit]);
+        $this->view('plans', ['title' => 'Planos', 'app' => 'plans', 'plans' => $plans, 'edit' => $edit, 'settings' => $this->rows('SELECT pack_space, pack_price FROM platform_settings')[0]]);
     }
 
     /** Como veio da tela, 1.099,90, para o banco, 1099.90. Nulo quando não é um valor. */
@@ -352,6 +381,13 @@ final class Console extends Site
     {
         $price = str_replace(['.', ','], ['', '.'], trim($text));
         return preg_match('/^\d{1,6}(\.\d{1,2})?$/', $price) ? $price : null;
+    }
+
+    /** GB como a pessoa digita, 1,5, em MB. Nulo quando não é um tamanho. */
+    private static function megabytes(string $text): ?int
+    {
+        $space = str_replace(',', '.', trim($text));
+        return preg_match('/^\d{1,5}(\.\d{1,2})?$/', $space) ? (int)round((float)$space * 1024) : null;
     }
 
     /** Liga a cobrança, guarda as chaves da conta da Moves e mostra quem deve. */
