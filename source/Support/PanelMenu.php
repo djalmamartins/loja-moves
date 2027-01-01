@@ -28,6 +28,7 @@ final class PanelMenu
             ['loja-produtos', '/painel/loja/produtos', 'Produtos', 'shop.catalog'],
             ['loja-categorias', '/painel/loja/categorias', 'Categorias', 'shop.catalog'],
             ['loja-marcas', '/painel/loja/marcas', 'Marcas', 'shop.catalog'],
+            ['loja-tamanhos', '/painel/loja/tamanhos', 'Sugestão de tamanho', 'shop.catalog'],
             ['loja-etiquetas', '/painel/loja/produtos/etiquetas', 'Etiquetas de produto', 'shop.catalog'],
             ['loja-estoque', '/painel/loja/estoque/saida', 'Saída avulsa', 'shop.catalog'],
             ['loja-avaliacoes', '/painel/loja/avaliacoes', 'Avaliações', 'shop.marketing'],

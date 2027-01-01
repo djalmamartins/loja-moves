@@ -4,12 +4,14 @@ use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Pricing;
 use Source\Services\Shop\Promotions;
+use Source\Services\Shop\SizeGuide;
 use Source\Services\Shop\Store;
 
 /** Modelo completo: uma página de produto em que cada peça tem o seu tamanho. O preço daqui é uma prévia: carrinho e pedido calculam de novo. */
 $e = static fn($v): string => htmlspecialchars((string)$v);
 $json = static fn(mixed $value): string => $e(json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 $match = $kit->match_option;
+$guides = array_filter(array_combine(array_map(static fn(object $p): int => (int)$p->id, $kit->products), array_map(SizeGuide::of(...), $kit->products)));
 $picked = [];
 foreach ($kit->products as $piece) {
     foreach ($piece->variants as $variant) {
@@ -32,6 +34,7 @@ $away = static fn(array $photo): bool => $photo['value'] !== '' && $photo['value
 $main = array_values(array_filter($kit->photos, static fn(array $p): bool => $open === '' || $p['value'] === $open))[0] ?? $kit->photos[0] ?? null;
 ?>
 <link rel="stylesheet" href="<?= Layouts::asset('css/conjunto.css') ?>">
+<?php if ($guides) $this->insert('components/partials/size-assets') ?>
 <nav class="wrap trail" aria-label="Você está em"><a href="<?= url('/') ?>">Início</a><?php if ($shared): ?><a href="<?= url("/categoria/{$shared->slug}") ?>"><?= $e($shared->name) ?></a><?php else: ?><a href="<?= url('/kits') ?>">Kits</a><?php endif; ?></nav>
 <article class="wrap product whole">
     <div class="gallery"><div class="gallery__main"><?php if ($main): ?><img data-gallery-main src="<?= image($main['path'], 1200, $high = Layouts::height($main['path'], 1200)) ?>" alt="<?= $e($kit->name . ($main['value'] !== '' ? ", {$main['value']}" : '')) ?>" width="1200" height="<?= $high ?>" fetchpriority="high"><?php endif; ?></div>
@@ -44,9 +47,10 @@ $main = array_values(array_filter($kit->photos, static fn(array $p): bool => $op
             <?php if ((float)$kit->percent): ?><p class="whole__save"><?= Promotions::percentLabel($kit->percent) ?> de desconto levando as <?= count($kit->products) ?> peças</p><?php endif; ?>
             <?php if ($kit->values): $swatches = Store::profile("options.{$match}.swatches", []); ?><fieldset class="picker"><legend><?= $e($match) ?></legend><div class="choices"><?php foreach ($kit->values as $one): ?><label class="choice<?= in_array($one, $kit->sold, true) ? ' is-out' : '' ?>"><input type="radio" name="match" data-match value="<?= $e($one) ?>" <?= $one === $open ? 'checked' : '' ?>><?php if (isset($swatches[$one])): ?><i style="background:<?= $swatches[$one] ?>"></i><?php endif; ?><?= $e($one) ?></label><?php endforeach; ?></div></fieldset><?php endif; ?>
             <p class="whole__rest" data-whole-rest role="status"<?= $kit->out ? '' : ' hidden' ?>>Esgotado no momento.</p>
+            <?php if ($guides) $this->insert('components/partials/size-button') ?>
             <?php foreach ($kit->products as $piece): $id = (int)$piece->id; $names = [];
                 foreach ($piece->variants as $variant) foreach ($variant->options as $name => $one) if ($name !== $match) $names[$name][(string)$one] = (string)$one; ?>
-            <section class="whole__piece" data-piece="<?= $id ?>" data-label="<?= $e($piece->label) ?>"<?php if ($piece->status === 'active'): ?> data-href="<?= url("/produto/{$piece->slug}") ?>"<?php endif; ?> data-variants="<?= $json(array_map(static fn(object $v): array => ['id' => (int)$v->id, 'sku' => $v->sku, 'options' => (object)array_map('strval', $v->options), 'cents' => Money::cents($v->price), 'available' => $v->available], $piece->variants)) ?>" aria-labelledby="peca-<?= $id ?>">
+            <section class="whole__piece" data-piece="<?= $id ?>" data-label="<?= $e($piece->label) ?>"<?php if (isset($guides[$id])): ?> data-fit-label="<?= $e($piece->label) ?>" data-fit="<?= $json($guides[$id]) ?>"<?php endif; ?><?php if ($piece->status === 'active'): ?> data-href="<?= url("/produto/{$piece->slug}") ?>"<?php endif; ?> data-variants="<?= $json(array_map(static fn(object $v): array => ['id' => (int)$v->id, 'sku' => $v->sku, 'options' => (object)array_map('strval', $v->options), 'cents' => Money::cents($v->price), 'available' => $v->available], $piece->variants)) ?>" aria-labelledby="peca-<?= $id ?>">
                 <header><h2 id="peca-<?= $id ?>"><?= $e($piece->label) ?></h2><span class="price" data-piece-price><?= Money::format(Money::cents(Bundles::first($piece, $match, $open)->price)) ?></span></header>
                 <?php foreach ($names as $name => $ones): $swatches = Store::profile("options.{$name}.swatches", []); ?><fieldset class="picker"><legend><?= $e($name) ?><span class="visually-hidden">, <?= $e($piece->label) ?></span></legend><div class="choices"><?php foreach (\Source\Services\Shop\Catalog::sortOptions((string)$name, array_values($ones)) as $one): ?><label class="choice"><input type="radio" name="op[<?= $id ?>][<?= $e($name) ?>]" data-option="<?= $e($name) ?>" value="<?= $e($one) ?>" <?= count($ones) === 1 || (string)($picked[$id][$name] ?? '') === $one ? 'checked' : '' ?>><?php if (isset($swatches[$one])): ?><i style="background:<?= $swatches[$one] ?>"></i><?php endif; ?><?= $e($one) ?></label><?php endforeach; ?></div></fieldset><?php endforeach; ?>
                 <input type="hidden" name="variants[<?= $id ?>]" value="" data-variant><p class="whole__note" data-piece-note role="status"></p>

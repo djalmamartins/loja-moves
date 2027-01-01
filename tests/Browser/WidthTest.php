@@ -11,6 +11,7 @@ use Source\Services\Shop\HomePage;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\MailCampaigns;
 use Source\Services\Shop\SaleLinks;
+use Source\Services\Shop\Store;
 
 /**
  * Nenhuma página pode passar da largura da tela, porque aí aparece barra de rolagem embaixo.
@@ -91,7 +92,7 @@ final class WidthTest extends ShopTestCase
             $campaign = MailCampaigns::create(str_repeat('campanha', 9));
             $before = [['/painel/login', 'input[type=password]', ['email' => 'largura@example.com', 'password' => 'Senha-de-teste-123']]];
             $pages = array_map(static fn(string $page): string => "/painel/{$page}", ['dash', 'atendimento', 'blog/home', 'blog/post', 'pages', 'media', 'faqs', 'slides', 'users', 'user', 'settings', 'reports', 'notifications', 'seguranca', 'loja',
-                'loja/pedidos', 'loja/vendas', 'loja/venda', "loja/venda/{$sale->id}", 'loja/produtos', 'loja/produto', "loja/produto/{$product}", 'loja/categorias', 'loja/marcas', 'loja/clientes', 'loja/avaliacoes', 'loja/promocoes', 'loja/cupons', 'loja/ofertas', 'loja/metas', 'loja/carrinhos', 'loja/regras', 'loja/entregas',
+                'loja/pedidos', 'loja/vendas', 'loja/venda', "loja/venda/{$sale->id}", 'loja/produtos', 'loja/produto', "loja/produto/{$product}", 'loja/categorias', 'loja/marcas', 'loja/tamanhos', 'loja/clientes', 'loja/avaliacoes', 'loja/promocoes', 'loja/cupons', 'loja/ofertas', 'loja/metas', 'loja/carrinhos', 'loja/regras', 'loja/entregas',
                 'loja/pagamentos', 'loja/canais', 'loja/relatorios', 'loja/saidas', 'loja/produtos/etiquetas', 'loja/estoque/saida', 'loja/novidades', 'loja/roletas', 'loja/campanhas', "loja/campanha/{$campaign}", 'loja/redes', 'loja/politicas', 'loja/dados-pessoais', 'site/inicio', 'site/menus', 'site/aparencia', 'site/checkout', 'site/layouts', 'site/landing-pages']);
         } else {
             $layout = array_key_first(array_filter(Layouts::all(), static fn(array $item): bool => $item['structure'] === $area && !in_array($item['sale'], ['quote', 'price'], true)));
@@ -113,7 +114,9 @@ final class WidthTest extends ShopTestCase
         $image = 'images/2026/teste.jpg';
         $category = Db::insert('shop_categories', ['name' => $long, 'slug' => 'longa', 'active' => 1]);
         $product = Db::insert('shop_products', ['name' => "Conjunto {$long} de nome longo", 'slug' => 'longo', 'subtitle' => "{$long}{$long}", 'brand' => $long, 'status' => 'active',
-            'description' => "<p>{$long}{$long}</p><table><tr><td>{$long}</td><td>{$long}</td><td>{$long}</td></tr></table>"]);
+            'description' => "<p>{$long}{$long}</p><table><tr><td>{$long}</td><td>{$long}</td><td>{$long}</td></tr></table>", 'size_chart_json' => '[["Tamanho","Busto","Quadril"],["P","84","92"],["M","90","98"]]']);
+        Store::set('sizes.enabled', '1');
+        Store::set('sizes.label', 'Descubra o tamanho certo para você aqui');
         foreach (['P', 'M', 'G', 'Extra grande especial'] as $size) {
             $this->variant(9, '12345.67', ['Cor' => 'Azul-marinho profundo', 'Tamanho' => $size], $product);
         }
