@@ -200,7 +200,7 @@ final class SiteTest extends ShopTestCase
         self::assertStringContainsString(rawurlencode('fill="' . cms('color') . '"'), cms('icon'));
         foreach (['cms/studio/v1/assets/css/cms.css', 'cms/studio/v1/assets/studio.min.css', 'central/assets/central.css', 'central/assets/site.css'] as $file) {
             $css = strtolower((string)file_get_contents("{$root}/container/{$file}"));
-            foreach ([cms('color'), '#1f64d6', '#12397f', '#8fb6ff'] as $color) {
+            foreach ([cms('color'), '#9d00ff', '#1f64d6', '#12397f', '#8fb6ff'] as $color) {
                 self::assertStringNotContainsString($color, $css, "{$file}: use a variável da cor de destaque.");
             }
         }
