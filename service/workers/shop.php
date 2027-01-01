@@ -18,6 +18,7 @@ use Source\Services\Shop\CartReminders;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Instagram;
 use Source\Services\Shop\Jobs;
+use Source\Services\Shop\MailCampaigns;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\Redirects;
 use Source\Services\Shop\Reviews;
@@ -46,6 +47,9 @@ do {
         Store::forget();
         $jobs = Jobs::work();
         $mail = (new Email())->sendQueue(3, 30);
+        if (!CONF_TENANT_SUSPENDED) {
+            MailCampaigns::work();
+        }
         $expired = 0;
         if (time() - $lastSweep >= 60) {
             $lastSweep = time();

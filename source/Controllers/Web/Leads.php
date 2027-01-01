@@ -6,6 +6,7 @@ namespace Source\Controllers\Web;
 
 use Source\Services\Shop\Contacts;
 use Source\Services\Shop\Db;
+use Source\Services\Shop\MailCampaigns;
 use Source\Services\Shop\RateLimit;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Site;
@@ -61,9 +62,21 @@ class Leads extends Base
     public function leave(array $data): void
     {
         $contact = Contacts::byToken((string)$data['token']);
+        $send = is_scalar($_GET['e'] ?? null) ? (int)$_GET['e'] : 0;
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-            $this->submit($data, static function () use ($contact): array {
-                Contacts::leave((int)($contact ?? throw new ShopException('Este link não é válido.'))->id, 'Link de saída');
+            $leave = static function (string $how) use ($contact, $send): void {
+                $id = (int)($contact ?? throw new ShopException('Este link não é válido.'))->id;
+                Contacts::leave($id, $how);
+                MailCampaigns::exited($send, $id);
+            };
+            // O botão do Gmail chama direto, sem sessão. O link assinado já diz quem é.
+            if (($_POST['List-Unsubscribe'] ?? '') === 'One-Click') {
+                http_response_code($contact ? 200 : 404);
+                $contact && $leave('Botão do programa de e-mail');
+                return;
+            }
+            $this->submit($data, static function () use ($leave): array {
+                $leave('Link de saída');
                 return ['success' => 'Pronto. Você não recebe mais campanhas da loja.'];
             });
             return;
@@ -73,6 +86,30 @@ class Leads extends Base
             $this->error(['errcode' => '404']);
             return;
         }
-        $this->page('leave', ['title' => 'Sair da lista', 'index' => false], ['token' => (string)$data['token']]);
+        $this->page('leave', ['title' => 'Sair da lista', 'index' => false], ['token' => (string)$data['token'], 'send' => $send]);
+    }
+
+    /** Confirmar também pede um clique, pelo mesmo motivo. */
+    public function confirm(array $data): void
+    {
+        $token = (string)$data['token'];
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            $this->submit($data, static fn(): array => Contacts::confirm($token, true) ? ['success' => 'E-mail confirmado. Obrigado!'] : throw new ShopException('Este link não é válido.'));
+            return;
+        }
+        $this->privatePage();
+        if (!Contacts::confirm($token, false)) {
+            $this->error(['errcode' => '404']);
+            return;
+        }
+        $this->page('confirm', ['title' => 'Confirmar e-mail', 'index' => false], ['token' => $token]);
+    }
+
+    /** Clique num link de campanha. */
+    public function click(array $data): void
+    {
+        $this->privatePage();
+        $target = MailCampaigns::clicked((string)$data['token'], is_string($_GET['para'] ?? null) ? $_GET['para'] : '');
+        header('Location: ' . ($target ?? url('/')), true, 302);
     }
 }

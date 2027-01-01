@@ -1,0 +1,17 @@
+<?php
+use Source\Services\Shop\MailCampaigns;
+
+$this->layout('layouts/studio');
+$e = static fn($v): string => htmlspecialchars((string)$v);
+$post = url('/painel/loja/campanhas');
+$tones = ['done' => 'active', 'sending' => 'active', 'scheduled' => 'pending', 'paused' => 'pending'];
+$many = static fn(int $n): string => number_format($n, 0, ',', '.');
+?>
+<section class="studio-page-header"><div><p class="studio-eyebrow">Marketing</p><h1 class="studio-page-title">Campanhas de e-mail</h1><p class="studio-page-description">Ofertas e novidades para quem autorizou em <a href="<?= url('/painel/loja/novidades?situacao=autorizou') ?>">Contatos</a>.</p></div></section>
+<?php if (!$real): ?><div class="loja-note"><strong>Envio simulado.</strong> Dá para montar, agendar e ver o relatório, mas ninguém recebe. O envio real começa quando a Moveshop ligar um provedor de e-mail.</div><?php endif; ?>
+<div class="loja-kpis mail-kpis"><div><span><?= $real ? 'Podem receber' : 'Autorizaram' ?></span><strong><?= $many($people) ?></strong></div><div><span>Falta confirmar o e-mail</span><strong><?= $many($unconfirmed) ?></strong></div><div><span>Ainda dá para enviar neste mês</span><strong><?= $many($left) ?></strong></div></div>
+<section class="studio-panel"><header class="studio-panel-header"><div><h2 class="studio-panel-title">Criar</h2><p>Nasce em rascunho. Nada sai até você mandar.</p></div></header>
+    <form class="cms-new mail-new" method="post" action="<?= $post ?>"><?= csrf_input() ?><input type="hidden" name="action" value="create"><label class="studio-field studio-label">Nome<input class="studio-input" name="name" maxlength="80" placeholder="Novidades de janeiro" required></label><button class="studio-btn primary">Criar</button></form></section>
+<section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Suas campanhas</h2><?php if ($real && $unconfirmed): ?><form method="post" action="<?= $post ?>"><?= csrf_input() ?><input type="hidden" name="action" value="confirm"><button class="studio-btn" data-confirm-submit="Pedir a confirmação do e-mail a quem ainda não recebeu esse pedido?">Pedir confirmação</button></form><?php endif; ?></header>
+    <?php if (!$campaigns): ?><p class="loja-help">Nenhuma ainda.</p><?php else: ?><div class="studio-table-wrap"><table class="studio-table"><thead><tr><th>Nome</th><th>Público</th><th>Enviados</th><th>Clicaram</th><th>Situação</th><th class="studio-table-action">Ações</th></tr></thead><tbody>
+    <?php foreach ($campaigns as $c): $when = $c->status === 'scheduled' ? $c->send_at : $c->started_at; ?><tr><td><a href="<?= url("/painel/loja/campanha/{$c->id}") ?>"><strong><?= $e($c->name) ?></strong></a><small><?= $e($c->subject !== '' ? $c->subject : 'Sem assunto') ?></small></td><td><?= MailCampaigns::AUDIENCES[$c->audience] ?? '' ?></td><td><?= $many((int)$c->sent) ?><?php if ($c->started_at && $c->simulated): ?><small>Simulados</small><?php endif; ?></td><td><?= $many((int)$c->clicked) ?></td><td><span class="loja-status <?= $tones[$c->status] ?? '' ?>"><?= MailCampaigns::LABELS[$c->status] ?></span><?php if ($when): ?><small><?= date_fmt($when, 'd/m/Y H:i') ?></small><?php endif; ?></td><td class="studio-table-action"><div class="loja-actions"><a class="studio-btn sm" href="<?= url("/painel/loja/campanha/{$c->id}") ?>"><?= $c->status === 'draft' ? 'Editar' : 'Ver' ?></a></div></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?></section>
