@@ -198,7 +198,7 @@
     }
 
     /* Destaques: troca manual; avança sozinho só para quem não pediu menos movimento. */
-    const hero = $("[data-carousel]"), slides = hero ? $$(".hero__slide", hero) : [];
+    const hero = $("[data-carousel]"), slides = hero ? $$(".hero__slide,[data-slide]", hero) : [];
     if (slides.length > 1) {
         const dots = $$(".hero__dots button", hero);
         let current = 0, auto;
@@ -217,6 +217,21 @@
             auto = setInterval(() => show((current + 1) % slides.length), 7000);
             ["pointerenter", "focusin"].forEach((name) => hero.addEventListener(name, () => clearInterval(auto)));
         }
+        // Arrastar para o lado troca a imagem, com o dedo ou o mouse. O clique que termina o arraste não abre o link.
+        let from = null, dragged = false;
+        hero.addEventListener("dragstart", (event) => event.preventDefault());
+        hero.addEventListener("pointerdown", (event) => { from = event.button ? null : [event.clientX, event.clientY]; dragged = false; });
+        addEventListener("pointercancel", () => { from = null; });
+        addEventListener("pointerup", (event) => {
+            if (!from) return;
+            const x = event.clientX - from[0], y = event.clientY - from[1];
+            from = null;
+            if (Math.abs(x) < 40 || Math.abs(x) < Math.abs(y) * 1.5) return;
+            dragged = true;
+            clearInterval(auto);
+            show((current + (x < 0 ? 1 : -1) + slides.length) % slides.length);
+        });
+        hero.addEventListener("click", (event) => { if (dragged) { event.preventDefault(); event.stopPropagation(); dragged = false; } }, true);
     }
 
     /* Vitrine em carrossel: rola com o dedo, o teclado ou as setas, que só aparecem quando há o que rolar. */

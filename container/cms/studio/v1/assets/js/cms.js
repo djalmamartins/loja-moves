@@ -64,4 +64,26 @@ document.addEventListener("DOMContentLoaded", function () {
         // Escolher na biblioteca descarta o arquivo que estava para ser enviado.
         if (input.type === "hidden") input.closest("[data-picture]")?.querySelectorAll("[data-picture-file]").forEach(function (file) { file.value = ""; });
     });
+
+    /* Banner: avisa quanto da imagem a loja vai cortar no lugar escolhido. A conta é a mesma de Banners::cut. */
+    const banner = document.querySelector(".cms-banner[data-measures]");
+    if (banner) {
+        const measures = JSON.parse(banner.dataset.measures), free = JSON.parse(banner.dataset.free);
+        const check = function () {
+            const place = banner.elements.place.value;
+            banner.querySelectorAll("[data-cut]").forEach(function (note) {
+                const mobile = Number(note.dataset.cut), image = note.parentElement.querySelector("[data-picture] img"), [width, height] = measures[place][mobile];
+                note.hidden = true;
+                if (image.classList.contains("is-empty") || !image.naturalWidth) return;
+                const shape = image.naturalWidth / image.naturalHeight, whole = free && place === "home" && !mobile && !banner.elements.show_text.checked;
+                const wide = shape / (width / (whole ? Math.max(free[0], Math.min(free[1], 1920 / shape)) : height)), cut = Math.round(100 * (wide > 1 ? 1 - 1 / wide : 1 - wide));
+                if (cut <= 4) return;
+                note.hidden = false;
+                note.textContent = "A loja vai cortar cerca de " + cut + "% desta imagem, " + (wide > 1 ? "nos lados" : "em cima e embaixo") + ". Para aparecer inteira aqui, use " + width + " × " + height + " pixels.";
+            });
+        };
+        banner.addEventListener("change", check);
+        banner.querySelectorAll("[data-picture] img").forEach(function (image) { image.addEventListener("load", check); });
+        check();
+    }
 });

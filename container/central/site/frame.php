@@ -3,7 +3,7 @@
 require __DIR__ . '/parts.php';
 $images = '/container/cms/studio/v1/assets/images/';
 [$before, $after] = array_pad(explode($cms['name_accent'], $cms['name'], 2), 2, '');
-$brand = '<a class="brand" href="/"><img src="' . $images . $e($cms['symbol']) . '" alt="" width="36" height="36"><strong>' . $e($before) . '<b>' . $e($cms['name_accent']) . '</b>' . $e($after) . '</strong></a>';
+$brand = '<a class="brand" href="/"><img src="' . $e($cms['icon']) . '" alt="" width="36" height="36"><strong>' . $e($before) . '<b>' . $e($cms['name_accent']) . '</b>' . $e($after) . '</strong></a>';
 $links = ['layouts' => ['/layouts', 'Layouts'], 'plans' => ['/planos', 'Planos'], 'integrations' => ['/integracoes', 'Integrações']] + ($site['parceiros']['on'] ? ['partners' => ['/parceiros', 'Parceiros']] : []);
 $here = $page === 'layout' ? 'layouts' : $page;
 $contact = $site['contato'];
@@ -16,7 +16,7 @@ $digits = preg_replace('/\D/', '', $contact['whatsapp']);
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $title === '' ? $e("{$cms['name']}: {$site['inicio']['title']}") : $e("{$title} | {$cms['name']}") ?></title>
     <meta name="description" content="<?= $e($contact['description']) ?>">
-    <link rel="icon" href="<?= $images . $e($cms['symbol']) ?>">
+    <link rel="icon" href="<?= $e($cms['icon']) ?>">
     <link rel="preload" href="/container/cms/studio/v1/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?= $file('/container/central/assets/site.css') ?>">
     <script src="<?= $file('/container/central/assets/site.js') ?>" defer></script>

@@ -61,6 +61,36 @@ final class BannersTest extends ShopTestCase
         self::assertSame(['Geral'], $this->titles('category', $row($child)));
     }
 
+    public function testCategoryShowsAllItsOwnAndNeverMixesLevels(): void
+    {
+        $id = Db::insert('shop_categories', ['name' => 'Praia', 'slug' => 'praia-teste']);
+        foreach (['Um' => $id, 'Dois' => $id, 'Geral A' => 0, 'Geral B' => 0] as $title => $category) {
+            $this->banner(['title' => $title, 'place' => 'category', 'category_id' => $category]);
+        }
+        $row = Db::one('SELECT * FROM shop_categories WHERE id=:i', ['i' => $id]);
+        self::assertSame(['Um', 'Dois'], $this->titles('category', $row));
+        Db::run('UPDATE slides SET status="draft" WHERE category_id=:c', ['c' => $id]);
+        self::assertSame(['Geral A', 'Geral B'], $this->titles('category', $row));
+    }
+
+    public function testPanelKnowsHowMuchIsCut(): void
+    {
+        $file = dirname(__DIR__, 2) . '/' . CONF_UPLOAD_DIR . '/' . CONF_UPLOAD_IMAGE_DIR . '/corte-teste.png';
+        is_dir(dirname($file)) || mkdir(dirname($file), 0755, true);
+        imagepng(imagecreatetruecolor(192, 90), $file);
+        try {
+            $banner = (object)['place' => 'category', 'show_text' => 0, 'cover' => CONF_UPLOAD_IMAGE_DIR . '/corte-teste.png', 'cover_mobile' => null];
+            self::assertSame(-56, Banners::cut($banner));
+            self::assertSame(0, Banners::cut($banner, true), 'Sem imagem do celular não há o que medir.');
+            $banner->place = 'home';
+            self::assertSame(-6, Banners::cut($banner), 'No padrão, a arte mais alta que 850 perde o que passa.');
+            $banner->place = 'strip';
+            self::assertSame(-90, Banners::cut($banner));
+        } finally {
+            unlink($file);
+        }
+    }
+
     public function testIncompleteBannersAreRefused(): void
     {
         foreach ([['title' => ''], ['link' => 'javascript:alert(1)'], ['place' => 'category', 'category_id' => 999999], ['starts_at' => '2026-02-31T10:00'], ['starts_at' => '2027-01-02T10:00', 'ends_at' => '2027-01-01T10:00']] as $bad) {
