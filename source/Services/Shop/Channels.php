@@ -36,6 +36,11 @@ final class Channels
             return;
         }
         [$product, $variant] = self::target((int)$listing->variant_id);
+        // O pedido de anúncio espera na fila: nesse meio tempo o produto pode ter saído de venda ou passado a ser só do conjunto.
+        if ($product->status !== 'active') {
+            Db::update('shop_channel_listings', $listingId, ['status' => 'error', 'error' => $product->status === 'set' ? 'Esta peça só é vendida no conjunto, por isso não foi anunciada.' : 'O produto não está à venda na loja, por isso não foi anunciado.']);
+            return;
+        }
         try {
             $result = self::get($listing->channel)->publish($listing, $product, $variant);
         } catch (\Throwable $exception) {

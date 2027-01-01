@@ -842,6 +842,9 @@ class Shop extends Studio
                 if (!$price || !preg_match('/^MLB\d+$/', $category) || !Db::value('SELECT 1 FROM shop_variants WHERE id=:v', ['v' => $variantId])) {
                     throw new ShopException('Informe o preço e uma categoria no formato MLB1234.');
                 }
+                if (!Db::value("SELECT 1 FROM shop_variants v JOIN shop_products p ON p.id=v.product_id AND p.status='active' WHERE v.id=:v", ['v' => $variantId])) {
+                    throw new ShopException('Só dá para anunciar um produto à venda. Peça vendida só no conjunto fica fora do Mercado Livre.');
+                }
                 $attributes = [];
                 foreach (preg_split('/\R/', (string)($data['attributes'] ?? '')) as $line) {
                     if (preg_match('/^\s*([A-Z0-9_]+)\s*=\s*(.+)$/', $line, $match)) {

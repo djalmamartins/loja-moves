@@ -70,6 +70,22 @@ final class ChannelTest extends ShopTestCase
         self::assertStringContainsString('SIZE_GRID_ID', $row->error);
     }
 
+    public function testPecaVendidaSoNoConjuntoNaoFicaNoMercadoLivre(): void
+    {
+        [$waiting, $live, $gone] = [$this->variant(), $this->variant(5), $this->variant()];
+        $listings = [$this->listing($waiting, null), $this->listing($live)];
+        $draft = $this->listing($gone, null);
+        Db::run("UPDATE shop_products p JOIN shop_variants v ON v.product_id=p.id SET p.status=IF(v.id=:v, 'draft', 'set')", ['v' => $gone]);
+        $this->answer(static fn(): array => [200, []]);
+        Channels::publish($listings[0]);
+        Channels::publish($draft);
+        self::assertSame([], $this->requests, 'O anúncio que esperava na fila não sai.');
+        self::assertStringContainsString('só é vendida no conjunto', Db::value('SELECT error FROM shop_channel_listings WHERE id=:i', ['i' => $listings[0]]));
+        Channels::syncVariant($live);
+        self::assertSame(0, end($this->requests)['body']['available_quantity'], 'O anúncio que já existia fica sem estoque.');
+        self::assertSame('paused', Db::value('SELECT status FROM shop_channel_listings WHERE id=:i', ['i' => $listings[1]]));
+    }
+
     public function testRenewsAnExpiredToken(): void
     {
         Secrets::put('mercadolivre', ['expires_at' => time() - 10] + Secrets::get('mercadolivre'));

@@ -410,6 +410,8 @@ final class SetsTest extends ShopTestCase
         $ready = $this->productOf($this->piece($this->bottoms, '70.00'));
         $set = $this->register(['parts' => [7 => ['link' => (string)$ready]]]);
         self::assertSame([$ready, 'set'], [(int)$set->pieces[1]->id, $set->pieces[1]->status]);
+        $variant = (int)$set->pieces[1]->variants[0]->id;
+        self::assertSame(1, (int)Db::value('SELECT COUNT(*) FROM shop_jobs WHERE dedupe_key=:k', ['k' => "channel.sync:{$variant}"]), 'O anúncio da peça que saiu de venda sozinha é avisado.');
         $this->refuses('Escolha um produto diferente para cada parte.', fn() => $this->register(['grid' => '', 'variants' => [['id' => (string)$set->pieces[0]->variants[0]->id, 'sku' => 'A', 'price' => '9', 'active' => '1']], 'parts' => [7 => ['link' => (string)$set->pieces[0]->id]], 'set' => ['id' => (string)$set->id]], (int)$set->pieces[0]->id));
         $this->refuses('Dê um nome ao conjunto.', fn() => $this->register(['set' => ['name' => '']]));
 
