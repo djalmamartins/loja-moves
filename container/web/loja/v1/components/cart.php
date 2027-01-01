@@ -7,7 +7,7 @@ use Source\Services\Shop\WheelSpin;
 
 $this->layout('layouts/loja');
 $e = static fn($v): string => htmlspecialchars((string)$v);
-$missing = $freeOver ? $freeOver - $cart->total : 0;
+$missing = $freeOver ? $freeOver - $cart->reached : 0;
 ?>
 <div class="wrap page"><h1>Carrinho</h1>
 <?php if ($cart->notice): ?><p class="notice"><?= $e($cart->notice) ?></p><?php endif; ?>
