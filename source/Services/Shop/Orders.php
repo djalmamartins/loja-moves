@@ -58,8 +58,11 @@ final class Orders
 
             $items = $cart->items();
             foreach ($items as $item) {
-                if (!$item->active || $item->status !== 'active') {
+                if (!$item->active || !in_array($item->status, ['active', 'set'], true)) {
                     throw new ShopException("{$item->name} não está mais à venda.");
+                }
+                if ($item->loose) {
+                    throw new ShopException("{$item->name} só é vendido no conjunto. Volte ao carrinho e confira as peças.");
                 }
             }
             $summary = $cart->summary();

@@ -7,7 +7,7 @@ Tudo começa desligado, menos as avaliações e o avise-me, que só aparecem qua
 | Desconto no Pix | Pagamentos | Até 50%, sobre os produtos. Só aparece se a loja aceitar Pix |
 | Parcelas sem juros | Pagamentos | Aparece ao lado do preço, com parcela mínima. Só com o Mercado Pago ligado. O juro sai do valor que a loja recebe |
 | Kits e compre junto | Promoções | De 2 a 6 produtos. Página própria em `/kits` e bloco na página de cada produto. Some quando uma peça esgota |
-| Modelo completo | Promoções | Top e calcinha vendidos juntos, com a foto do biquíni inteiro e um tamanho para cada peça. Ver [abaixo](#modelo-completo) |
+| Conjunto pronto | Produtos ou Promoções | Top e calcinha vendidos juntos, com a foto do biquíni inteiro e um tamanho para cada peça. Ver [abaixo](#conjunto-pronto) |
 | Conjunto que o cliente monta | Promoções | De 2 a 4 partes, cada uma ligada a uma categoria. Ver [abaixo](#conjunto-que-o-cliente-monta) |
 | Desconto progressivo | Promoções | Por quantidade ou valor, na loja toda ou numa categoria. O carrinho diz quanto falta para o próximo desconto |
 | Avaliações | Avaliações | Só quem recebeu o pedido avalia, uma vez por produto. Aparece depois de aprovada. O e-mail pedindo avaliação é opcional |
@@ -19,15 +19,27 @@ Tudo começa desligado, menos as avaliações e o avise-me, que só aparecem qua
 
 Kit e desconto progressivo não somam: vale o maior. O cupom incide sobre o que sobra e o Pix sobre o que sobra do cupom. O frete não entra em nenhum. O frete grátis olha o total antes do desconto do Pix.
 
-## Modelo completo
+## Conjunto pronto
 
-É um kit pronto com cara de produto: uma página com as fotos do modelo inteiro, a cor escolhida uma vez e o tamanho escolhido para cada peça. Em **Promoções**, no formulário de kit, marque "Modelo completo, com um tamanho para cada peça".
+É um kit com cara de produto: uma página com as fotos do conjunto inteiro, a cor escolhida uma vez e o tamanho escolhido para cada parte, como o busto e a calcinha de um biquíni. Também serve para pijama, agasalho, jogo de mesa ou o que mais se vender em partes.
 
-- Cada peça continua sendo um produto, com estoque, preço e venda separados. O modelo não tem estoque próprio: cor sem estoque em uma das peças aparece riscada, e sem nenhuma cor para vender ele sai da loja.
-- "Igual em todas as peças" é a opção escolhida uma vez só, como a cor. Só aparecem as que existem em todas. Quem quiser misturar cores usa o conjunto que o cliente monta ou as peças separadas.
-- Foto com cor só aparece com ela escolhida. Sem foto do modelo naquela cor, entram as de cada peça.
+**Cadastrar tudo junto.** Em **Produtos**, toque em **Novo conjunto**, ou comece um produto e toque em **Criar conjunto** no fim da página:
+
+1. Preencha a primeira parte. Em "Variações", escreva as cores e os tamanhos separados por vírgula, o preço e o estoque, e toque em **Criar linhas**. Sem SKU, a loja cria um.
+2. Dê o nome do conjunto e o da primeira parte ("Parte de cima"). O desconto é opcional. Envie as fotos do conjunto inteiro.
+3. Preencha a outra parte ("Parte de baixo") do mesmo jeito. Se ela já tem cadastro, escolha o produto em "Cadastro". Cabem até 4 partes.
+4. Escolha se cada parte também se vende separada e salve.
+
+Abrir qualquer parte em Produtos abre o conjunto inteiro. A peça que está em mais de um conjunto abre sozinha, com o endereço de cada um.
+
+- **Só no conjunto.** Com "Vender cada parte também separada" desmarcado, a peça não aparece sozinha na loja, na busca, no "monte o seu" nem nos marketplaces, e o endereço dela leva ao conjunto. Se o cliente tirar uma parte do carrinho, a compra para até ele escolher de novo ou remover a outra. Conta como produto no limite do plano. No atacado não há conjuntos, então essas peças não ficam à venda para revendedores.
+- **Desfazer** não apaga as partes. As que só se vendiam no conjunto voltam como rascunho.
+- Em **Promoções**, no formulário de kit, "Conjunto pronto, com um tamanho para cada parte" faz o mesmo com produtos já cadastrados.
+- Cada peça continua sendo um produto, com estoque e preço próprios. O conjunto não tem estoque próprio: cor sem estoque em uma das peças aparece riscada, e sem nenhuma cor para vender ele sai da loja.
+- "Igual em todas as partes" é a opção escolhida uma vez só, como a cor. Só aparecem as que existem em todas. Quem quiser misturar cores usa o conjunto que o cliente monta ou as peças separadas.
+- Foto com cor só aparece com ela escolhida. Sem foto do conjunto naquela cor, entram as de cada peça.
 - Nenhum tamanho vem marcado, e faltando um a compra para com um aviso.
-- Aparece em Kits, no alto da categoria em que estão todas as peças, na busca pelo nome, na página de cada peça e, na página inicial, numa vitrine com "Modelos completos".
+- Aparece em Kits, no alto da categoria em que estão todas as peças, na busca pelo nome, na página de cada peça e, na página inicial, numa vitrine com "Conjuntos".
 - O desconto é o do kit e não soma com o de outros conjuntos. O endereço pode abrir numa cor: `/kit/nome-do-modelo?opcao=Preto`.
 
 ## Conjunto que o cliente monta
@@ -44,7 +56,7 @@ Kit e desconto progressivo não somam: vale o maior. O cupom incide sobre o que 
 - Se a categoria de uma parte for excluída, o conjunto sai da loja até ser corrigido.
 - No editor da página inicial, o conjunto aparece entre os destinos de botões e banners como "Kit: nome".
 
-Em loja já instalada, rode a migração 018 (`moveshop.php atualizar` na plataforma).
+Em loja já instalada, rode as migrações 018, 070 e 071 (`moveshop.php atualizar` na plataforma).
 
 ## Antes de ligar
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace LojaTests\Integration;
 
+use Source\Controllers\Studio\Shop;
+use Source\Core\Controller;
 use Source\Services\Shop\Bundles;
 use Source\Services\Shop\Cart;
 use Source\Services\Shop\Catalog;
@@ -14,6 +16,7 @@ use Source\Services\Shop\Orders;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Stock;
 use Source\Services\Shop\Store;
+use Source\Support\Message;
 
 /** Conjunto montado pelo cliente: uma peça de cada categoria. */
 final class SetsTest extends ShopTestCase
@@ -334,5 +337,84 @@ final class SetsTest extends ShopTestCase
         self::assertSame([['path' => 'inteiro-preto.webp', 'value' => 'Preto'], ['path' => 'top-azul.webp', 'value' => 'Azul']], $kit->photos);
         $card = Bundles::card($kit);
         self::assertSame(['inteiro-preto.webp', 'top-azul.webp', "/kit/{$kit->slug}"], [$card->image, $card->image_hover, $card->href]);
+    }
+
+    /** O cadastro do painel: a tela manda a primeira parte nos campos do produto e as outras em "parts". */
+    private function register(array $change = [], ?int $product = null): object
+    {
+        $screen = (new \ReflectionClass(Shop::class))->newInstanceWithoutConstructor();
+        (new \ReflectionProperty(Controller::class, 'message'))->setValue($screen, new Message());
+        $grid = [];
+        foreach (['variants' => ['P', 'M'], 'parts[7][variants]' => ['M', 'G', 'GG']] as $prefix => $sizes) {
+            foreach ($sizes as $i => $size) {
+                foreach (["[options][Cor]" => 'Preto', "[options][Tamanho]" => $size, '[price]' => $prefix === 'variants' ? '100,00' : '80,00', '[stock]' => (string)($i + 2), '[active]' => '1'] as $field => $value) {
+                    $grid[] = ["{$prefix}[{$i}]{$field}", $value];
+                }
+            }
+        }
+        $data = array_replace_recursive([
+            'name' => '', 'status' => 'active', 'brand' => 'Sal', 'categories' => [(string)$this->tops], 'grid' => json_encode($grid),
+            'set' => ['on' => '1', 'name' => 'Biquíni Sol', 'label' => 'Parte de cima', 'percent' => '10', 'match_option' => 'Cor'],
+            'parts' => [7 => ['label' => 'Parte de baixo', 'categories' => [(string)$this->bottoms]]],
+        ], $change);
+        $data = (new \ReflectionMethod(Shop::class, 'unpackGrid'))->invoke(null, $data);
+        (new \ReflectionMethod(Shop::class, 'saveSet'))->invoke($screen, $data, $product ? Catalog::productById($product) : null, 1);
+        $set = Db::one('SELECT * FROM shop_bundles ORDER BY id DESC LIMIT 1');
+        $set->pieces = array_map(static fn(object $r): object => Catalog::productById((int)$r->product_id), Db::all('SELECT product_id FROM shop_bundle_items WHERE bundle_id=:b ORDER BY position', ['b' => $set->id]));
+        return $set;
+    }
+
+    public function testUmCadastroSoCriaAsDuasPartesEOConjunto(): void
+    {
+        $set = $this->register(['set' => ['apart' => '1']]);
+        [$top, $bottom] = $set->pieces;
+        self::assertSame(['Parte de cima Biquíni Sol', 'Parte de baixo Biquíni Sol', 'active', 'active', 'Sal'], [$top->name, $bottom->name, $top->status, $bottom->status, $bottom->brand]);
+        self::assertSame([[2, 3], [2, 3, 4]], array_map(static fn(object $p): array => array_map(static fn(object $v): int => (int)$v->stock, $p->variants), $set->pieces));
+        self::assertSame(['M', 'G', 'GG'], array_map(static fn(object $v): string => $v->options['Tamanho'], $bottom->variants));
+        self::assertCount(5, array_unique(array_column([...$top->variants, ...$bottom->variants], 'sku')), 'Sem SKU, a loja cria um para cada linha.');
+        $kit = Bundles::find($set->slug);
+        self::assertSame([16200, ['Parte de cima', 'Parte de baixo']], [$kit->price, array_column($kit->products, 'label')]);
+        self::assertNotNull(Catalog::product($top->slug));
+
+        Bundles::addToCart((int)$set->id, $this->choice((int)$top->variants[0]->id, (int)$bottom->variants[2]->id), $cart = Cart::current());
+        self::assertSame([16200, true], [$cart->summary()->total, $cart->summary()->sellable]);
+    }
+
+    public function testParteSoDoConjuntoNaoSeVendeSozinha(): void
+    {
+        $set = $this->register();
+        [$top, $bottom] = $set->pieces;
+        self::assertSame(['set', 'set'], [$top->status, $bottom->status]);
+        self::assertNull(Catalog::product($top->slug));
+        self::assertSame($set->slug, Bundles::slugOf($top->slug));
+        self::assertSame(0, Catalog::listing([], 'novidades', 10)['total']);
+        self::assertCount(1, Bundles::wholes(null), 'Aparece em "Todos os produtos", onde as partes não estão.');
+
+        $cart = Cart::current();
+        [$topId, $bottomId] = [(int)$top->variants[1]->id, (int)$bottom->variants[0]->id];
+        $this->refuses('Esta peça só é vendida no conjunto.', static fn() => $cart->add($topId, 1));
+        Bundles::addToCart((int)$set->id, $this->choice($topId, $bottomId), $cart);
+        self::assertTrue($cart->summary()->sellable);
+        $cart->set($topId, 2);
+        self::assertSame([true, false], array_map(static fn(int $v): bool => array_column($cart->items(), 'loose', 'variant_id')[$v], [$topId, $bottomId]), 'Dois de cima e um de baixo não fecham dois conjuntos.');
+        $cart->set($bottomId, 2);
+        self::assertTrue($cart->summary()->sellable);
+        $quote = Freight::quotes('30130010', $cart->summary())[0];
+        $cart->set($bottomId, 0);
+        self::assertSame([false, 'Biquíni Sol'], [$cart->summary()->sellable, $cart->items()[0]->set->name]);
+        $this->refuses('Parte de cima Biquíni Sol só é vendido no conjunto. Volte ao carrinho e confira as peças.', static fn() => Orders::place($cart, self::customer(), $quote, bin2hex(random_bytes(16)), null));
+    }
+
+    public function testEditarOConjuntoAproveitaProdutoExistenteEDesfazerVoltaARascunho(): void
+    {
+        $ready = $this->productOf($this->piece($this->bottoms, '70.00'));
+        $set = $this->register(['parts' => [7 => ['link' => (string)$ready]]]);
+        self::assertSame([$ready, 'set'], [(int)$set->pieces[1]->id, $set->pieces[1]->status]);
+        $this->refuses('Escolha um produto diferente para cada parte.', fn() => $this->register(['grid' => '', 'variants' => [['id' => (string)$set->pieces[0]->variants[0]->id, 'sku' => 'A', 'price' => '9', 'active' => '1']], 'parts' => [7 => ['link' => (string)$set->pieces[0]->id]], 'set' => ['id' => (string)$set->id]], (int)$set->pieces[0]->id));
+        $this->refuses('Dê um nome ao conjunto.', fn() => $this->register(['set' => ['name' => '']]));
+
+        Db::run('DELETE FROM shop_bundles WHERE id=:b', ['b' => $set->id]);
+        Bundles::release();
+        self::assertSame(['draft', 'draft'], array_map(static fn(object $p): string => Catalog::productById((int)$p->id)->status, $set->pieces));
     }
 }

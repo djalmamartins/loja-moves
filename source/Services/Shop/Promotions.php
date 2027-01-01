@@ -45,6 +45,44 @@ final class Promotions
         return $best;
     }
 
+    /**
+     * Unidades de peças vendidas só no conjunto que estão no carrinho sem as outras partes.
+     *
+     * @param list<object> $items
+     * @return array<int,?object> variação => o conjunto dela, com name e slug, ou null se ele saiu da loja
+     */
+    public static function loose(array $items): array
+    {
+        $only = array_filter($items, static fn(object $i): bool => $i->status === 'set');
+        if (!$only) {
+            return [];
+        }
+        $products = array_fill_keys(array_map(static fn(object $i): int => (int)$i->product_id, $only), null);
+        $units = [];
+        foreach ($items as $item) {
+            array_push($units, ...array_fill(0, (int)$item->quantity, $item));
+        }
+        foreach (array_filter(self::bundles(), static fn(object $b): bool => (bool)$b->whole) as $bundle) {
+            $mine = array_intersect_key($products, array_replace(...$bundle->parts));
+            if (!$mine) {
+                continue;
+            }
+            foreach (array_keys($mine) as $id) {
+                $products[$id] ??= $bundle;
+            }
+            while ($picked = self::match($units, $bundle)) {
+                $units = array_diff_key($units, array_flip($picked));
+            }
+        }
+        $loose = [];
+        foreach ($units as $unit) {
+            if ($unit->status === 'set') {
+                $loose[(int)$unit->variant_id] = $products[(int)$unit->product_id];
+            }
+        }
+        return $loose;
+    }
+
     private static function assemble(array $items, array $bundles, bool $scarceFirst): array
     {
         $discount = 0;

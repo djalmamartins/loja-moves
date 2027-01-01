@@ -37,7 +37,12 @@ final class Bundles
         return self::ready($rows, $limit, $mine, $productId);
     }
 
-    /** Os modelos completos de uma categoria, com todas as peças dentro dela, ou os que têm as palavras da busca no nome. @return list<object> */
+    /**
+     * Os modelos completos de uma categoria, com todas as peças dentro dela, ou os que têm as palavras da busca no nome.
+     * Sem categoria e sem busca, os que têm peça vendida só no conjunto, que não apareceria na loja de outro jeito.
+     *
+     * @return list<object>
+     */
     public static function wholes(?int $categoryId, string $search = '', int $limit = 60): array
     {
         if (self::closed()) {
@@ -52,7 +57,23 @@ final class Bundles
             $where[] = "b.name LIKE :w{$i}";
             $params["w{$i}"] = '%' . addcslashes($word, '%_\\') . '%';
         }
-        return $where ? self::ready(Db::all('SELECT b.* FROM shop_bundles b WHERE b.active=1 AND b.whole=1 AND ' . implode(' AND ', $where) . ' ORDER BY b.id DESC', $params), $limit) : [];
+        $where = $where ?: ["EXISTS (SELECT 1 FROM shop_bundle_items i JOIN shop_products p ON p.id=i.product_id AND p.status='set' WHERE i.bundle_id=b.id)"];
+        return self::ready(Db::all('SELECT b.* FROM shop_bundles b WHERE b.active=1 AND b.whole=1 AND ' . implode(' AND ', $where) . ' ORDER BY b.id DESC', $params), $limit);
+    }
+
+    /** O conjunto de uma peça que não se vende sozinha: o endereço da peça leva para ele. */
+    public static function slugOf(string $product): ?string
+    {
+        return Db::value(
+            "SELECT b.slug FROM shop_products p JOIN shop_bundle_items i ON i.product_id=p.id JOIN shop_bundles b ON b.id=i.bundle_id AND b.active=1 AND b.whole=1 WHERE p.slug=:s AND p.status='set' ORDER BY b.id DESC LIMIT 1",
+            ['s' => $product]
+        ) ?: null;
+    }
+
+    /** Peça vendida só no conjunto que ficou sem nenhum volta a ser rascunho, em vez de sumir sem explicação. */
+    public static function release(): void
+    {
+        Db::run("UPDATE shop_products p SET p.status='draft' WHERE p.status='set' AND NOT EXISTS (SELECT 1 FROM shop_bundle_items i JOIN shop_bundles b ON b.id=i.bundle_id AND b.whole=1 WHERE i.product_id=p.id)");
     }
 
     /** @return list<object> os que dá para comprar. Uma peça que está em vários kits é lida uma vez só. */
@@ -206,7 +227,7 @@ final class Bundles
                 $read[(int)$item->product_id] ??= Catalog::productById((int)$item->product_id, true);
                 $product = clone $read[(int)$item->product_id];
                 $product->label = (string)$item->label ?: $product->name;
-                if ($product->status !== 'active' || !array_filter($product->variants, static fn(object $v): bool => $v->available > 0)) {
+                if (!($product->status === 'active' || ($bundle->whole && $product->status === 'set')) || !array_filter($product->variants, static fn(object $v): bool => $v->available > 0)) {
                     return null;
                 }
                 $bundle->products[] = $product;
@@ -285,7 +306,7 @@ final class Bundles
         $photos = array_column(array_filter($bundle->photos, static fn(array $p): bool => $p['value'] === '' || $p['value'] === $bundle->open), 'path');
         $more = array_column($bundle->photos, 'path');
         return (object)[
-            'id' => -(int)$bundle->id, 'set' => true, 'href' => "/kit/{$bundle->slug}", 'name' => $bundle->name, 'slug' => $bundle->slug, 'subtitle' => implode(' + ', array_map(static fn(object $p): string => $p->label, $bundle->products)),
+            'id' => -(int)$bundle->id, 'set' => true, 'href' => "/kit/{$bundle->slug}", 'name' => $bundle->name, 'slug' => $bundle->slug, 'subtitle' => 'Conjunto: ' . mb_strtolower(implode(' + ', array_map(static fn(object $p): string => $p->label, $bundle->products))),
             'image' => $photos[0] ?? $more[0] ?? null, 'image_hover' => $photos[1] ?? array_values(array_diff($more, $photos))[0] ?? null, 'created_at' => $bundle->created_at,
             'price_min' => Money::decimal($bundle->price), 'price_max' => Money::decimal($bundle->price), 'compare_at' => Money::decimal($bundle->full),
             'available' => 1, 'variants' => 2, 'variant_id' => 0, 'sku' => '', 'min_quantity' => 1, 'rating' => null, 'reviews' => 0,

@@ -49,14 +49,15 @@ final class Cart
         return $this->row->zipcode ?? null;
     }
 
-    public function add(int $variantId, int $quantity): void
+    public function add(int $variantId, int $quantity, bool $inSet = false): void
     {
         $this->persist();
         $current = (int)Db::value('SELECT quantity FROM shop_cart_items WHERE cart_id=:c AND variant_id=:v', ['c' => $this->id(), 'v' => $variantId]);
-        $this->set($variantId, $current + max(1, $quantity));
+        $this->set($variantId, $current + max(1, $quantity), $inSet);
     }
 
-    public function set(int $variantId, int $quantity): void
+    /** Peça vendida só no conjunto entra com $inSet, junto das outras. Depois a quantidade dela muda como a de qualquer item. */
+    public function set(int $variantId, int $quantity, bool $inSet = false): void
     {
         if ($quantity > 0 && Wholesale::hidden()) {
             throw new ShopException('Entre com sua conta de revendedor para comprar.');
@@ -67,9 +68,12 @@ final class Cart
             return;
         }
         $variant = Db::one(
-            "SELECT v.stock-v.reserved available FROM shop_variants v JOIN shop_products p ON p.id=v.product_id WHERE v.id=:v AND v.active=1 AND p.status='active'",
+            "SELECT v.stock-v.reserved available, p.status FROM shop_variants v JOIN shop_products p ON p.id=v.product_id WHERE v.id=:v AND v.active=1 AND p.status IN ('active','set')",
             ['v' => $variantId]
         );
+        if ($variant && $variant->status === 'set' && !$inSet && !Db::value('SELECT 1 FROM shop_cart_items WHERE cart_id=:c AND variant_id=:v', ['c' => $this->id(), 'v' => $variantId])) {
+            throw new ShopException('Esta peça só é vendida no conjunto.');
+        }
         if (!$variant || $variant->available < 1) {
             throw new ShopException('Este item está sem estoque.');
         }
@@ -113,7 +117,7 @@ final class Cart
             }
             foreach ($pieces as [$variantId, $name]) {
                 try {
-                    $this->add($variantId, 1);
+                    $this->add($variantId, 1, true);
                 } catch (ShopException) {
                     throw new ShopException("Não temos mais uma unidade de {$name} nesta opção.");
                 }
@@ -150,7 +154,7 @@ final class Cart
             foreach (Db::all('SELECT variant_id, quantity FROM shop_cart_items WHERE cart_id=:c ORDER BY added_at', ['c' => $fromId]) as $item) {
                 $current = (int)Db::value('SELECT quantity FROM shop_cart_items WHERE cart_id=:c AND variant_id=:v', ['c' => $this->id(), 'v' => $item->variant_id]);
                 try {
-                    $this->set((int)$item->variant_id, max($current, (int)$item->quantity));
+                    $this->set((int)$item->variant_id, max($current, (int)$item->quantity), true);
                 } catch (ShopException) {
                     continue;
                 }
@@ -172,7 +176,7 @@ final class Cart
         $this->row->zipcode = $zipcode;
     }
 
-    /** @return list<object> itens com preço atual; "sellable" indica se ainda dá para comprar a quantidade pedida */
+    /** @return list<object> itens com preço atual; "sellable" indica se ainda dá para comprar a quantidade pedida; "loose", a peça de conjunto que está sem as outras */
     public function items(): array
     {
         if (!$this->row || Wholesale::hidden()) {
@@ -182,16 +186,22 @@ final class Cart
             "SELECT ci.variant_id, ci.quantity, v.sku, v.options_json, v.price, v.weight_g, v.length_cm, v.width_cm, v.height_cm,
                     GREATEST(CAST(v.stock AS SIGNED)-v.reserved,0) available, v.active, p.id product_id, p.name, p.slug, p.status,
                     (SELECT path FROM shop_product_images i WHERE i.product_id=p.id
-                     ORDER BY (i.option_value IS NOT NULL AND JSON_SEARCH(v.options_json, 'one', i.option_value) IS NOT NULL) DESC, position, id LIMIT 1) image
+                     ORDER BY (i.option_value IS NOT NULL AND JSON_SEARCH(v.options_json, 'one', i.option_value) IS NOT NULL) DESC, position, id LIMIT 1) image,
+                    (SELECT g.path FROM shop_bundle_items m JOIN shop_bundle_images g ON g.bundle_id=m.bundle_id WHERE m.product_id=p.id
+                     ORDER BY (g.option_value IS NOT NULL AND JSON_SEARCH(v.options_json, 'one', g.option_value) IS NOT NULL) DESC, g.position, g.id LIMIT 1) set_image
              FROM shop_cart_items ci JOIN " . Campaigns::offers() . " v ON v.id=ci.variant_id JOIN shop_products p ON p.id=v.product_id
              WHERE ci.cart_id=:c ORDER BY ci.added_at, ci.variant_id",
             ['c' => $this->id()]
         );
+        $loose = Promotions::loose($items);
         foreach ($items as $item) {
+            $item->loose = array_key_exists((int)$item->variant_id, $loose);
+            $item->set = $loose[(int)$item->variant_id] ?? null;
+            $item->image ??= $item->set_image; // parte cadastrada só com a foto do conjunto
             $item->unit = Money::cents($item->price);
             $item->total = $item->unit * (int)$item->quantity;
             $item->options_label = Catalog::optionsLabel($item->options_json);
-            $item->sellable = $item->active && $item->status === 'active' && $item->available >= $item->quantity;
+            $item->sellable = $item->active && in_array($item->status, ['active', 'set'], true) && !$item->loose && $item->available >= $item->quantity;
         }
         return $items;
     }

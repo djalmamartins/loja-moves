@@ -19,8 +19,6 @@ use Source\Support\Audit;
 class Marketing extends Shop
 {
     public const KIT_LIMIT = 6;
-    /** Partes de um conjunto montado pelo cliente. */
-    public const SLOT_LIMIT = 4;
 
     public function promotions(?array $data): void
     {
@@ -56,7 +54,7 @@ class Marketing extends Shop
         }
         echo $this->view->render('components/loja/promotions', $this->viewData('Promoções', 'loja-promocoes', $user, [
             'kits' => $kits, 'editing' => array_values(array_filter($kits, static fn(object $k): bool => (int)$k->id === (int)($_GET['editar'] ?? 0)))[0] ?? null,
-            'products' => Db::all("SELECT id, name FROM shop_products WHERE status='active' ORDER BY name"), 'categories' => Catalog::categories(), 'optionNames' => array_map('strval', array_keys(Catalog::optionValues())),
+            'products' => Db::all("SELECT id, name, status FROM shop_products WHERE status IN ('active','set') ORDER BY name"), 'categories' => Catalog::categories(), 'optionNames' => array_map('strval', array_keys(Catalog::optionValues())),
             'tiers' => Db::all('SELECT t.*, c.name category FROM shop_discount_tiers t LEFT JOIN shop_categories c ON c.id=t.category_id ORDER BY t.active DESC, t.kind, t.minimum'),
         ]));
     }
@@ -180,7 +178,7 @@ class Marketing extends Shop
         if (!$slots && count($products) < 2) {
             throw new ShopException('Escolha pelo menos dois produtos diferentes.');
         }
-        if ($products && (int)Db::value("SELECT COUNT(*) FROM shop_products WHERE status='active' AND id IN (" . implode(',', $products) . ')') !== count($products)) {
+        if ($products && (int)Db::value("SELECT COUNT(*) FROM shop_products WHERE status IN ('active'" . ($whole ? ",'set'" : '') . ") AND id IN (" . implode(',', $products) . ')') !== count($products)) {
             throw new ShopException('Um dos produtos não está à venda.');
         }
         $row = ['name' => $name, 'percent' => $percent, 'description' => $this->text($data, 'description', 500) ?: null, 'whole' => (int)$whole, 'match_option' => $whole ? $this->text($data, 'match_option', 60) ?: null : null];
@@ -206,6 +204,7 @@ class Marketing extends Shop
             }
             return $id;
         });
+        Bundles::release();
         if ($whole) {
             $this->storeWholePhotos($id, $data, $photos);
         }
@@ -227,32 +226,6 @@ class Marketing extends Shop
             }
         }
         return $pieces;
-    }
-
-    /** @return list<string> fotos enviadas agora */
-    private function wholePhotos(): array
-    {
-        $paths = [];
-        foreach (array_keys((array)($_FILES['photos']['name'] ?? [])) as $i) {
-            if ($path = $this->uploadedImage('photos', 'modelo', $i, 1600)) {
-                $paths[] = $path;
-            }
-        }
-        return $paths;
-    }
-
-    private function storeWholePhotos(int $id, array $data, array $new): void
-    {
-        foreach (array_map('intval', (array)($data['remove_photos'] ?? [])) as $photo) {
-            Db::run('DELETE FROM shop_bundle_images WHERE id=:i AND bundle_id=:b', ['i' => $photo, 'b' => $id]);
-        }
-        foreach ((array)($data['photo_position'] ?? []) as $photo => $position) {
-            Db::run('UPDATE shop_bundle_images SET position=:o, option_value=:v WHERE id=:i AND bundle_id=:b', ['o' => (int)$position, 'v' => $this->text((array)($data['photo_option'] ?? []), (string)$photo, 120) ?: null, 'i' => (int)$photo, 'b' => $id]);
-        }
-        $next = (int)Db::value('SELECT COALESCE(MAX(position),0) FROM shop_bundle_images WHERE bundle_id=:b', ['b' => $id]);
-        foreach ($new as $path) {
-            Db::insert('shop_bundle_images', ['bundle_id' => $id, 'path' => $path, 'option_value' => $this->text($data, 'photos_option', 120) ?: null, 'position' => ++$next]);
-        }
     }
 
     /** @return list<array{label:string,category_id:int}> partes do conjunto; sem nome, vale o da categoria */
@@ -358,15 +331,6 @@ class Marketing extends Shop
         ]));
     }
 
-    private function percent(mixed $typed, bool $zero = false): string
-    {
-        $value = Money::parse(is_scalar($typed) ? (string)$typed : null) ?? 0;
-        if ($value > 9000 || $value < 0 || (!$zero && $value === 0)) {
-            throw new ShopException('Informe um desconto de até 90%.');
-        }
-        return Money::decimal($value);
-    }
-
     private function toggle(string $table, int $id): void
     {
         Db::run("UPDATE {$table} SET active=1-active WHERE id=:id", ['id' => $id]);
@@ -377,6 +341,7 @@ class Marketing extends Shop
     private function remove(string $table, int $id): void
     {
         Db::run("DELETE FROM {$table} WHERE id=:id", ['id' => $id]);
+        Bundles::release();
         Audit::record('delete', $table, $id);
     }
 }

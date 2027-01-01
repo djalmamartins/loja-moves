@@ -33,7 +33,7 @@ final class HomePage
     /** Só um dos dois abre cada página: os banners da loja são da inicial; a capa, de uma landing page. */
     private const ONLY = ['hero' => false, 'cover' => true];
     public const LIMIT = 20;
-    public const SOURCES = ['featured' => 'Em destaque', 'latest' => 'Mais novos, sem repetir os em destaque', 'offers' => 'Em oferta', 'sold' => 'Mais vendidos', 'sets' => 'Modelos completos'];
+    public const SOURCES = ['featured' => 'Em destaque', 'latest' => 'Mais novos, sem repetir os em destaque', 'offers' => 'Em oferta', 'sold' => 'Mais vendidos', 'sets' => 'Conjuntos'];
     public const VIDEOS = 10;
     /** Quantas notícias cabem na seção. */
     public const NEWS = [3, 4, 6, 8];
@@ -374,7 +374,7 @@ final class HomePage
                     // Só conta como visto o que cabe na tela sem passar a fileira.
                     $seen += Layouts::varied() ? array_fill_keys(array_column(array_slice($section['items'], 0, 4), 'id'), true) : [];
                     $section['more'] = $category ? "/categoria/{$category->slug}" : (['offers' => '/ofertas', 'sets' => '/kits'][$section['source']] ?? '/loja');
-                    $section['title'] = $section['title'] !== '' ? $section['title'] : ($category->name ?? ['featured' => 'Destaques', 'offers' => 'Ofertas', 'sold' => 'Mais vendidos', 'sets' => 'Modelos completos'][$section['source']] ?? 'Novidades');
+                    $section['title'] = $section['title'] !== '' ? $section['title'] : ($category->name ?? ['featured' => 'Destaques', 'offers' => 'Ofertas', 'sold' => 'Mais vendidos', 'sets' => 'Conjuntos'][$section['source']] ?? 'Novidades');
                     break;
                 case 'tiles':
                     $chosen = $section['categories']

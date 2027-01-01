@@ -6,6 +6,7 @@ namespace Source\Controllers\Studio;
 
 use Source\Core\Session;
 use Source\Services\Shop\Brands;
+use Source\Services\Shop\Bundles;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Channel\MercadoLivre;
 use Source\Services\Shop\Channels;
@@ -33,6 +34,9 @@ use Source\Support\Upload;
 /** Área da loja no painel. Reaproveita sessão, permissões, auditoria e layout do Organic Code. */
 class Shop extends Studio
 {
+    /** Partes de um conjunto. */
+    public const SLOT_LIMIT = 4;
+
     private const SECRET_FIELDS = [
         'mercadopago' => ['access_token', 'webhook_secret'],
         'asaas' => ['api_key'],
@@ -65,7 +69,7 @@ class Shop extends Studio
             'waiting' => (int)Db::value("SELECT COUNT(*) FROM shop_orders WHERE status='pending'"),
             'series' => $series,
             'recent' => Db::all('SELECT * FROM shop_orders ORDER BY id DESC LIMIT 6'),
-            'low' => Db::all("SELECT v.sku, v.options_json, v.stock-v.reserved available, p.id product_id, p.name FROM shop_variants v JOIN shop_products p ON p.id=v.product_id AND p.status='active' WHERE v.active=1 AND v.stock-v.reserved<=3 ORDER BY available, p.name LIMIT 8"),
+            'low' => Db::all("SELECT v.sku, v.options_json, v.stock-v.reserved available, p.id product_id, p.name FROM shop_variants v JOIN shop_products p ON p.id=v.product_id AND p.status IN ('active','set') WHERE v.active=1 AND v.stock-v.reserved<=3 ORDER BY available, p.name LIMIT 8"),
             'attention' => Db::all("SELECT e.*, o.number FROM shop_order_events e JOIN shop_orders o ON o.id=e.order_id WHERE e.type='attention' ORDER BY e.id DESC LIMIT 5"),
             'failedJobs' => (int)Db::value("SELECT COUNT(*) FROM shop_jobs WHERE status='failed'"),
         ]));
@@ -75,7 +79,7 @@ class Shop extends Studio
     {
         $user = $this->guard('shop.catalog');
         $search = trim((string)($_GET['q'] ?? ''));
-        $status = in_array($_GET['status'] ?? '', ['draft', 'active', 'archived'], true) ? $_GET['status'] : '';
+        $status = in_array($_GET['status'] ?? '', ['draft', 'active', 'archived', 'set'], true) ? $_GET['status'] : '';
         $where = ['1=1'];
         $params = [];
         if ($search !== '') {
@@ -90,12 +94,13 @@ class Shop extends Studio
         $pager = $this->pagination('/painel/loja/produtos', (int)Db::value("SELECT COUNT(*) FROM shop_products p WHERE {$where}", $params));
         echo $this->view->render('components/loja/products', $this->viewData('Produtos', 'loja-produtos', $user, [
             'products' => Db::all(
-                "SELECT p.*, (SELECT path FROM shop_product_images i WHERE i.product_id=p.id ORDER BY position, id LIMIT 1) image, COUNT(v.id) variants,
+                "SELECT p.*, COALESCE((SELECT path FROM shop_product_images i WHERE i.product_id=p.id ORDER BY position, id LIMIT 1),
+                        (SELECT g.path FROM shop_bundle_items m JOIN shop_bundle_images g ON g.bundle_id=m.bundle_id WHERE m.product_id=p.id ORDER BY g.position, g.id LIMIT 1)) image, COUNT(v.id) variants,
                         MIN(v.price) price_min, MAX(v.price) price_max, COALESCE(SUM(v.stock-v.reserved),0) available
                  FROM shop_products p LEFT JOIN shop_variants v ON v.product_id=p.id WHERE {$where} GROUP BY p.id ORDER BY p.id DESC LIMIT {$pager->limit()} OFFSET {$pager->offset()}",
                 $params
             ),
-            'search' => $search, 'status' => $status, 'paginator' => $pager->render('studio-pagination'),
+            'sets' => self::setsOf(), 'search' => $search, 'status' => $status, 'paginator' => $pager->render('studio-pagination'),
         ]));
     }
 
@@ -112,23 +117,227 @@ class Shop extends Studio
                 if ($data['action'] === 'delete' && $product) {
                     return $this->deleteProduct($product);
                 }
-                $productId = Db::transaction(fn(): int => $this->saveProduct($data, $product, (int)$user->id));
-                $this->storeImages($productId, $data);
+                if ($data['action'] === 'ungroup' && $product) {
+                    return $this->ungroup((int)($data['set'] ?? 0), $product);
+                }
+                $data = self::unpackGrid($data);
+                if (!empty($data['set']['on'])) {
+                    return $this->saveSet($data, $product, (int)$user->id);
+                }
+                $paths = $this->uploadImages('images', $data);
+                $productId = Db::transaction(function () use ($data, $product, $user): int {
+                    $id = $this->saveProduct($data, $product, (int)$user->id);
+                    Bundles::release();
+                    return $id;
+                });
+                $this->storeImages($productId, $data, $paths);
                 Audit::record($product ? 'update' : 'create', 'shop_products', $productId, ['name' => $product->name ?? null, 'status' => $product->status ?? null], ['name' => $data['name'], 'status' => $data['status'] ?? 'draft']);
                 $this->message->success('Produto salvo.')->flash();
-                return ['redirect' => url("/painel/loja/produto/{$productId}")];
+                return ['redirect' => url("/painel/loja/produto/{$productId}" . ($product && self::setsOf($productId) ? '?conjunto=0' : ''))];
             });
             return;
         }
-        echo $this->view->render('components/loja/product', $this->viewData($product ? 'Editar produto' : 'Novo produto', 'loja-produtos', $user, [
+        $sets = $id ? self::setsOf($id) : [];
+        $asked = (string)($_GET['conjunto'] ?? (count($sets) === 1 ? array_key_first($sets) : ''));
+        $set = $sets[(int)$asked] ?? null;
+        if ($set && (int)$set->pieces[0]->id !== $id) {
+            redirect("/painel/loja/produto/{$set->pieces[0]->id}?conjunto={$set->id}");
+        }
+        $parts = [];
+        foreach ($set ? array_slice($set->pieces, 1) : [] as $piece) {
+            $part = Catalog::productById((int)$piece->id);
+            $part->label = (string)$piece->label;
+            $part->others = array_diff(array_column(self::setsOf((int)$piece->id), 'name', 'id'), [$set->name]);
+            $parts[] = $part;
+        }
+        echo $this->view->render('components/loja/product', $this->viewData($set ? 'Editar conjunto' : ($product ? 'Editar produto' : 'Novo produto'), 'loja-produtos', $user, [
+            'sets' => $sets, 'set' => $set, 'parts' => $parts, 'starting' => $asked === 'novo' && !$set, 'setPhotos' => $set ? Db::all('SELECT * FROM shop_bundle_images WHERE bundle_id=:b ORDER BY position, id', ['b' => $set->id]) : [], 'shown' => $set && Bundles::find($set->slug),
             'product' => $product, 'categories' => Catalog::categories(false), 'options' => Store::profile('options', []), 'attributes' => Store::profile('attributes', []),
             'suggested' => $product ? Suggestions::chosen($id) : [], 'others' => Db::all("SELECT id, name FROM shop_products WHERE status<>'archived' AND id<>:id ORDER BY name", ['id' => $id]),
             'moves' => $product ? Db::all('SELECT m.*, v.sku FROM shop_stock_moves m JOIN shop_variants v ON v.id=m.variant_id WHERE v.product_id=:p ORDER BY m.id DESC LIMIT 10', ['p' => $product->id]) : [],
         ]));
     }
 
+    /**
+     * Um cadastro só para o conjunto: esta tela é a primeira parte e "parts" traz as outras, novas ou já cadastradas.
+     * Por baixo, cada parte é um produto, com a própria grade e o próprio estoque.
+     */
+    private function saveSet(array $data, ?object $product, int $userId): array
+    {
+        $typed = (array)$data['set'];
+        $id = is_scalar($typed['id'] ?? null) ? (int)$typed['id'] : 0;
+        $name = $this->text($typed, 'name', 160) ?: throw new ShopException('Dê um nome ao conjunto.');
+        $percent = $this->percent($typed['percent'] ?? null, true);
+        $rows = array_slice(array_filter((array)($data['parts'] ?? []), 'is_array'), 0, self::SLOT_LIMIT - 1, true) ?: throw new ShopException('O conjunto precisa de pelo menos duas partes.');
+        // À venda sem a venda separada, a peça só aparece dentro do conjunto.
+        $status = ($data['status'] ?? '') === 'active' && empty($typed['apart']) ? 'set' : (string)($data['status'] ?? 'draft');
+        $title = fn(array $from, string $label): string => $this->text($from, 'name', 180) ?: mb_substr(trim("{$label} {$name}"), 0, 180);
+        $labels = [$this->text($typed, 'label', 60) ?: 'Parte 1'];
+        $main = ['status' => $status, 'name' => $title($data, $labels[0])] + $data;
+        $others = [];
+        foreach ($rows as $key => $row) {
+            $labels[] = $label = $this->text($row, 'label', 60) ?: 'Parte ' . (count($labels) + 1);
+            $linked = is_scalar($row['link'] ?? null) ? (int)$row['link'] : 0;
+            $partId = $linked ?: (is_scalar($row['id'] ?? null) ? (int)$row['id'] : 0);
+            $part = $partId ? Catalog::productById($partId) : null;
+            if ($partId && !$part) {
+                throw new ShopException("O produto de {$label} não existe mais.");
+            }
+            $others[$key] = [$linked ? null : $this->partData($row, $main, $part, $title($row, $label)), $part];
+        }
+        // As fotos entram antes de gravar, para uma imagem inválida não deixar o conjunto pela metade.
+        $photos = $this->wholePhotos();
+        $paths = [$this->uploadImages('images', $data)];
+        foreach ($others as $key => [$fields]) {
+            $paths[] = $fields ? $this->uploadImages("part_images_{$key}") : [];
+        }
+        $bundle = ['name' => $name, 'percent' => $percent, 'whole' => 1, 'match_option' => $this->text($typed, 'match_option', 60) ?: null];
+        [$id, $pieces] = Db::transaction(function () use ($id, $bundle, $main, $product, $others, $labels, $status, $userId): array {
+            $pieces = [$this->saveProduct($main, $product, $userId)];
+            foreach ($others as [$fields, $part]) {
+                $pieces[] = $fields ? $this->saveProduct($fields, $part, $userId) : $this->linkPart($part, $status);
+            }
+            if (count(array_unique($pieces)) !== count($pieces)) {
+                throw new ShopException('Escolha um produto diferente para cada parte.');
+            }
+            if ($id && Db::value('SELECT 1 FROM shop_bundles WHERE id=:id AND whole=1', ['id' => $id])) {
+                Db::update('shop_bundles', $id, $bundle);
+                Db::run('DELETE FROM shop_bundle_items WHERE bundle_id=:id', ['id' => $id]);
+            } else {
+                $id = Db::insert('shop_bundles', $bundle + ['slug' => Catalog::uniqueSlug('shop_bundles', $bundle['name'])]);
+            }
+            foreach ($pieces as $position => $piece) {
+                Db::run('INSERT INTO shop_bundle_items (bundle_id, product_id, position, label) VALUES (:b, :p, :n, :l)', ['b' => $id, 'p' => $piece, 'n' => $position, 'l' => $labels[$position]]);
+            }
+            Bundles::release();
+            return [$id, $pieces];
+        });
+        $this->storeWholePhotos($id, $data, $photos);
+        $this->storeImages($pieces[0], $data, $paths[0]);
+        foreach (array_values($others) as $i => [$fields]) {
+            if ($fields) {
+                $this->storeImages($pieces[$i + 1], $fields, $paths[$i + 1]);
+            }
+        }
+        Audit::record('update', 'shop_bundles', $id, [], $bundle + ['products' => $pieces, 'status' => $status]);
+        $this->message->success('Conjunto salvo.')->flash();
+        return ['redirect' => url("/painel/loja/produto/{$pieces[0]}?conjunto={$id}")];
+    }
+
+    /** O que a tela do conjunto não pergunta para a parte vem do cadastro dela ou, se for nova, do da primeira. */
+    private function partData(array $row, array $main, ?object $part, string $name): array
+    {
+        $keep = $part ? [
+            'subtitle' => $part->subtitle, 'description' => $part->description, 'brand' => $part->brand, 'ncm' => $part->ncm, 'featured' => $part->featured,
+            'min_quantity' => $part->min_quantity, 'max_quantity' => $part->max_quantity, 'attributes' => $part->attributes, 'suggestions' => Suggestions::chosen((int)$part->id),
+        ] : array_intersect_key($main, array_flip(['brand', 'ncm', 'attributes', 'min_quantity', 'max_quantity']));
+        return ['name' => $name, 'status' => $main['status']] + array_intersect_key($row, array_flip(['categories', 'size_chart', 'variants', 'image_position', 'image_option', 'remove_images'])) + $keep;
+    }
+
+    private function linkPart(object $part, string $status): int
+    {
+        if ($part->status === 'archived') {
+            throw new ShopException("{$part->name} está arquivado.");
+        }
+        if (in_array($status, ['active', 'set'], true) && $part->status !== $status) {
+            Db::update('shop_products', (int)$part->id, ['status' => $status]);
+            self::tellChannels($part);
+        }
+        return (int)$part->id;
+    }
+
+    private static function tellChannels(object $product): void
+    {
+        foreach ($product->variants as $variant) {
+            Jobs::push('channel.sync', ['variant_id' => (int)$variant->id], "channel.sync:{$variant->id}");
+        }
+    }
+
+    private function ungroup(int $id, object $product): array
+    {
+        $set = self::setsOf((int)$product->id)[$id] ?? throw new ShopException('Este conjunto não existe mais.');
+        Db::run('DELETE FROM shop_bundles WHERE id=:id', ['id' => $id]);
+        Bundles::release();
+        Audit::record('delete', 'shop_bundles', $id, ['name' => $set->name]);
+        $this->message->success('Conjunto desfeito. As partes continuam em Produtos.')->flash();
+        return ['redirect' => url("/painel/loja/produto/{$product->id}")];
+    }
+
+    /** @return array<int,object> conjuntos com esta peça, ou todos, com as partes em "pieces" */
+    private static function setsOf(?int $productId = null): array
+    {
+        $sets = [];
+        foreach (Db::all(
+            'SELECT b.id, b.name, b.slug, b.percent, b.match_option, b.active, i.product_id, i.label FROM shop_bundles b JOIN shop_bundle_items i ON i.bundle_id=b.id WHERE b.whole=1'
+            . ($productId ? ' AND EXISTS (SELECT 1 FROM shop_bundle_items m WHERE m.bundle_id=b.id AND m.product_id=:p)' : '') . ' ORDER BY b.id DESC, i.position, i.product_id',
+            $productId ? ['p' => $productId] : []
+        ) as $row) {
+            $sets[(int)$row->id] ??= (object)['id' => (int)$row->id, 'name' => $row->name, 'slug' => $row->slug, 'percent' => $row->percent, 'match_option' => $row->match_option, 'active' => (bool)$row->active, 'pieces' => []];
+            $sets[(int)$row->id]->pieces[] = (object)['id' => (int)$row->product_id, 'label' => $row->label];
+        }
+        return $sets;
+    }
+
+    /** As variações chegam juntas num campo só: o PHP ignora, sem avisar, os campos depois do milésimo. */
+    private static function unpackGrid(array $data): array
+    {
+        $pairs = is_string($data['grid'] ?? null) ? json_decode($data['grid'], true) : null;
+        foreach (is_array($pairs) ? $pairs : [] as $pair) {
+            if (!is_array($pair) || !is_string($pair[0] ?? null) || !is_string($pair[1] ?? null) || !preg_match('/^(variants|parts\[\w+\]\[variants\])\[/', $pair[0])) {
+                continue;
+            }
+            preg_match_all('/[^\[\]]+/', $pair[0], $keys);
+            $place = &$data;
+            foreach ($keys[0] as $key) {
+                $place = is_array($place) ? $place : [];
+                $place = &$place[$key];
+            }
+            $place = $pair[1];
+            unset($place);
+        }
+        return $data;
+    }
+
+    /** @return list<string> fotos enviadas agora */
+    protected function wholePhotos(): array
+    {
+        $paths = [];
+        foreach (array_keys((array)($_FILES['photos']['name'] ?? [])) as $i) {
+            if ($path = $this->uploadedImage('photos', 'modelo', $i, 1600)) {
+                $paths[] = $path;
+            }
+        }
+        return $paths;
+    }
+
+    protected function storeWholePhotos(int $id, array $data, array $new): void
+    {
+        foreach (array_map('intval', (array)($data['remove_photos'] ?? [])) as $photo) {
+            Db::run('DELETE FROM shop_bundle_images WHERE id=:i AND bundle_id=:b', ['i' => $photo, 'b' => $id]);
+        }
+        foreach ((array)($data['photo_position'] ?? []) as $photo => $position) {
+            Db::run('UPDATE shop_bundle_images SET position=:o, option_value=:v WHERE id=:i AND bundle_id=:b', ['o' => (int)$position, 'v' => $this->text((array)($data['photo_option'] ?? []), (string)$photo, 120) ?: null, 'i' => (int)$photo, 'b' => $id]);
+        }
+        $next = (int)Db::value('SELECT COALESCE(MAX(position),0) FROM shop_bundle_images WHERE bundle_id=:b', ['b' => $id]);
+        foreach ($new as $path) {
+            Db::insert('shop_bundle_images', ['bundle_id' => $id, 'path' => $path, 'option_value' => $this->text($data, 'photos_option', 120) ?: null, 'position' => ++$next]);
+        }
+    }
+
+    protected function percent(mixed $typed, bool $zero = false): string
+    {
+        $value = Money::parse(is_scalar($typed) ? (string)$typed : null) ?? 0;
+        if ($value > 9000 || $value < 0 || (!$zero && $value === 0)) {
+            throw new ShopException('Informe um desconto de até 90%.');
+        }
+        return Money::decimal($value);
+    }
+
     private function deleteProduct(object $product): array
     {
+        if ($sets = self::setsOf((int)$product->id)) {
+            throw new ShopException('Este produto faz parte de um conjunto: ' . implode(', ', array_column($sets, 'name')) . '. Desfaça o conjunto antes.');
+        }
         if (Db::value('SELECT 1 FROM shop_order_items WHERE product_id=:p LIMIT 1', ['p' => $product->id])) {
             throw new ShopException('Este produto já foi vendido. Arquive em vez de excluir, para manter o histórico.');
         }
@@ -165,7 +374,7 @@ class Shop extends Studio
         $row = [
             'name' => $name, 'subtitle' => $this->text($data, 'subtitle', 255) ?: null, 'description' => $this->html((string)($data['description'] ?? '')),
             'brand' => $this->text($data, 'brand', 120) ?: null, 'ncm' => $ncm ?: null,
-            'status' => in_array($data['status'] ?? '', ['draft', 'active', 'archived'], true) ? $data['status'] : 'draft', 'featured' => empty($data['featured']) ? 0 : 1,
+            'status' => in_array($data['status'] ?? '', ['draft', 'active', 'archived', 'set'], true) ? $data['status'] : 'draft', 'featured' => empty($data['featured']) ? 0 : 1,
             'attributes_json' => json_encode($attributes, JSON_UNESCAPED_UNICODE), 'size_chart_json' => json_encode($chart, JSON_UNESCAPED_UNICODE),
         ];
         foreach (['min_quantity', 'max_quantity'] as $limit) {
@@ -191,9 +400,7 @@ class Shop extends Studio
         Suggestions::save($id, (array)($data['suggestions'] ?? []));
         $this->saveVariants($id, (array)($data['variants'] ?? []), $userId);
         if ($product && $product->status !== $row['status']) {
-            foreach ($product->variants as $variant) {
-                Jobs::push('channel.sync', ['variant_id' => (int)$variant->id], "channel.sync:{$variant->id}");
-            }
+            self::tellChannels($product);
         }
         return $id;
     }
@@ -205,10 +412,10 @@ class Shop extends Studio
         $position = 0;
         foreach ($rows as $row) {
             $sku = mb_strtoupper($this->text($row, 'sku', 80));
-            if ($sku === '') {
+            $price = Money::parse($row['price'] ?? null);
+            if ($sku === '' && !$price) {
                 continue;
             }
-            $price = Money::parse($row['price'] ?? null);
             if ($price === null || $price <= 0) {
                 throw new ShopException("Informe o preço do SKU {$sku}.");
             }
@@ -218,6 +425,7 @@ class Shop extends Studio
                     $options[$option] = $value;
                 }
             }
+            $sku = $sku ?: self::newSku($productId, $options);
             $signature = json_encode($options, JSON_UNESCAPED_UNICODE);
             if (isset($seen[$signature])) {
                 throw new ShopException('Há duas variações iguais: ' . (Catalog::optionsLabel($options) ?: 'sem opções') . '.');
@@ -260,7 +468,34 @@ class Shop extends Studio
         }
     }
 
-    private function storeImages(int $productId, array $data): void
+    /** SKU de quem deixou o campo vazio: o começo de cada palavra do nome e das opções, como TOP-SOL-PRE-M. */
+    private static function newSku(int $productId, array $options): string
+    {
+        $short = static fn(string $text, int $words): array => array_map(static fn(string $w): string => substr($w, 0, 3), array_slice(array_values(array_diff(explode('-', str_slug($text)), ['de', 'da', 'do', 'e', ''])), 0, $words));
+        $name = (string)Db::value('SELECT name FROM shop_products WHERE id=:p', ['p' => $productId]);
+        $parts = [...$short($name, 6), ...array_merge(...array_map(static fn(string $v): array => [implode('', $short($v, 2))], array_values($options)))];
+        $base = mb_strtoupper(substr(implode('-', array_filter($parts)), 0, 70)) ?: "P{$productId}";
+        for ($n = 1, $sku = $base; Db::value('SELECT 1 FROM shop_variants WHERE sku=:s', ['s' => $sku]); $sku = $base . '-' . ++$n);
+        return $sku;
+    }
+
+    /** @return list<string> fotos enviadas agora e, com $data, a escolhida na biblioteca */
+    private function uploadImages(string $field, array $data = []): array
+    {
+        $paths = [];
+        if ($selected = $this->safeMediaSelection((string)($data['library_cover'] ?? ''))) {
+            $paths[] = $selected;
+        }
+        foreach (array_keys((array)($_FILES[$field]['name'] ?? [])) as $i) {
+            if ($path = $this->uploadedImage($field, 'produto', $i, 1600)) {
+                $paths[] = $path;
+            }
+        }
+        return $paths;
+    }
+
+    /** @param list<string> $paths fotos novas */
+    private function storeImages(int $productId, array $data, array $paths): void
     {
         foreach (array_map('intval', (array)($data['remove_images'] ?? [])) as $imageId) {
             $image = Db::one('SELECT * FROM shop_product_images WHERE id=:i AND product_id=:p', ['i' => $imageId, 'p' => $productId]);
@@ -275,22 +510,6 @@ class Shop extends Studio
             Db::run('UPDATE shop_product_images SET position=:o, option_value=:v WHERE id=:i AND product_id=:p', [
                 'o' => (int)$position, 'v' => $this->text((array)($data['image_option'] ?? []), (string)$imageId, 60) ?: null, 'i' => (int)$imageId, 'p' => $productId,
             ]);
-        }
-        $paths = [];
-        if ($selected = $this->safeMediaSelection((string)($data['library_cover'] ?? ''))) {
-            $paths[] = $selected;
-        }
-        $files = $_FILES['images'] ?? null;
-        foreach ($files ? array_keys((array)$files['name']) : [] as $i) {
-            if (empty($files['tmp_name'][$i])) {
-                continue;
-            }
-            $upload = new Upload();
-            $path = $upload->image(['name' => $files['name'][$i], 'type' => $files['type'][$i], 'tmp_name' => $files['tmp_name'][$i], 'error' => $files['error'][$i], 'size' => $files['size'][$i]], "produto-{$productId}-" . bin2hex(random_bytes(4)), 1600);
-            if (!$path) {
-                throw new ShopException('O produto foi salvo, mas uma das imagens não é válida. Use JPG, PNG ou WebP.');
-            }
-            $paths[] = $path;
         }
         $next = 1 + (int)Db::value('SELECT COALESCE(MAX(position),0) FROM shop_product_images WHERE product_id=:p', ['p' => $productId]);
         foreach ($paths as $path) {

@@ -43,7 +43,7 @@ $fields = ['price' => 'Preço', 'compare_at' => 'Preço antigo', 'cost' => 'Cust
         <label class="for-price for-sale">Centavos<select class="studio-select" name="rounding"><?= $options(BulkEdit::ROUNDING, $rule['rounding']) ?></select></label>
         <label class="for-stock">Como<select class="studio-select" name="mode"><?= $options(['set' => 'Deixar igual a', 'add' => 'Somar', 'remove' => 'Tirar'], $rule['mode']) ?></select></label>
         <label class="for-stock">Quantidade<input class="studio-input" name="quantity" inputmode="numeric" value="<?= $e($rule['quantity']) ?>"></label>
-        <label class="for-status">Nova situação<select class="studio-select" name="status_to"><?= $options(BulkEdit::STATUS, $rule['status_to']) ?></select></label>
+        <label class="for-status">Nova situação<select class="studio-select" name="status_to"><?= $options(array_diff_key(BulkEdit::STATUS, ['set' => 1]), $rule['status_to']) ?></select></label>
         <label class="for-category">Categoria<select class="studio-select" name="category_to"><?= $options($categoryList, $rule['category_to']) ?></select></label>
     </div>
     <p class="loja-help for-sale-help">O desconto parte do preço cheio, que fica riscado na loja. Para voltar, use Encerrar promoção.</p>

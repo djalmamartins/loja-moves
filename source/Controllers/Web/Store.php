@@ -170,7 +170,7 @@ class Store extends Base
             'brand' => !$category && !$offers && $search === '' ? Brands::find($brand) : null,
             'title' => $title, 'category' => $category, 'banner' => $category ? (Banners::shown('category', $category)[0] ?? null) : null, 'products' => $found['items'], 'total' => $found['total'], 'available' => $available, 'options' => $options,
             // Os modelos completos abrem a categoria ou a busca, antes das peças separadas.
-            'wholes' => $page === 1 && ($category || $search !== '') && !array_diff_key($query, ['q' => 1]) && !Layouts::quotes() ? Bundles::wholes($category ? (int)$category->id : null, $search, self::WHOLES + 1) : [],
+            'wholes' => $page === 1 && ($category || $search !== '' || $path === '/loja') && !array_diff_key($query, ['q' => 1]) && !Layouts::quotes() ? Bundles::wholes($category ? (int)$category->id : null, $search, $found['total'] ? self::WHOLES + 1 : 60) : [],
             'sort' => $sort, 'search' => $search, 'path' => $path, 'query' => $query, 'pageNumber' => $page, 'pages' => $pages,
         ]);
     }
@@ -178,6 +178,9 @@ class Store extends Base
     public function product(array $data): void
     {
         $product = Catalog::product((string)$data['slug']);
+        if (!$product && $set = Bundles::slugOf((string)$data['slug'])) {
+            redirect("/kit/{$set}");
+        }
         if (!$product || !$product->variants) {
             $this->error(['errcode' => '404']);
             return;

@@ -58,6 +58,7 @@
 }
 /* Modelo completo: página de produto com um tamanho para cada peça, e o convite na página de uma peça. */
 .whole .price--big{margin-bottom:6px}
+.whole__tag{margin:0 0 6px;color:var(--muted);font-size:.9rem;font-weight:600}
 .whole__save{margin:0 0 22px;color:var(--primary);font-weight:600}
 .whole__piece{padding:20px 0;border-top:1px solid var(--line)}
 .whole__piece header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:10px}

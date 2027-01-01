@@ -84,7 +84,7 @@ final class CartReminders
     {
         $rows = Db::all(
             "SELECT p.name, v.options_json, i.quantity FROM shop_cart_items i JOIN shop_variants v ON v.id=i.variant_id AND v.active=1 AND v.stock>v.reserved
-             JOIN shop_products p ON p.id=v.product_id AND p.status='active' WHERE i.cart_id=:c ORDER BY i.added_at",
+             JOIN shop_products p ON p.id=v.product_id AND p.status IN ('active','set') WHERE i.cart_id=:c ORDER BY i.added_at",
             ['c' => $cartId]
         );
         return array_map(static fn(object $r): object => (object)['name' => "{$r->quantity}x {$r->name}", 'detail' => Catalog::optionsLabel($r->options_json)], $rows);
