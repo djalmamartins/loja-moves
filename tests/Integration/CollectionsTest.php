@@ -78,8 +78,10 @@ final class CollectionsTest extends ShopTestCase
         self::assertSame([$link], $page['sections'][0]['picks']);
         self::assertSame([], HomePage::problems($page));
         self::assertSame([], HomePage::ready($page)[0]['items']);
+        self::assertSame([true, false, false], [Picks::soon($link), Picks::soon('/produto/nao-existe'), Picks::soon('/categoria/x')]);
         self::assertSame('Maiô Coleção (rascunho)', Picks::choices()['/produto/maio-colecao']);
         Db::run("UPDATE shop_products SET status='active' WHERE id=:i", ['i' => $id]);
+        self::assertFalse(Picks::soon($link));
         self::assertSame(['Maiô Coleção'], array_column(HomePage::ready($page)[0]['items'], 'name'));
     }
 

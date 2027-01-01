@@ -113,6 +113,15 @@ final class Picks
         return $card;
     }
 
+    /** A peça está sendo preparada: é um rascunho, ou um conjunto com uma parte em rascunho. */
+    public static function soon(string $link): bool
+    {
+        $pick = self::read($link);
+        return $pick !== null && (bool)Db::value($pick['kind'] === 'kit'
+            ? "SELECT 1 FROM shop_bundles b JOIN shop_bundle_items i ON i.bundle_id=b.id JOIN shop_products p ON p.id=i.product_id WHERE b.slug=:s AND b.active=1 AND p.status='draft' LIMIT 1"
+            : "SELECT 1 FROM shop_products WHERE slug=:s AND status='draft' LIMIT 1", ['s' => $pick['slug']]);
+    }
+
     /** @return list<object> variações que têm o valor em qualquer uma das opções */
     private static function inOption(array $variants, string $value): array
     {

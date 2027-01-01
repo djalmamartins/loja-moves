@@ -425,7 +425,10 @@ final class HomePage
                     $section['title'] = $section['title'] !== '' ? $section['title'] : ($category->name ?? ['featured' => 'Destaques', 'offers' => 'Ofertas', 'sold' => 'Mais vendidos', 'sets' => 'Conjuntos'][$section['source']] ?? 'Novidades');
                     break;
                 case 'looks':
-                    $section['rows'] = Picks::rows(array_map(static fn(array $item): array => $item + ['card' => $item['product'] === '' ? null : Picks::card($item['product'])], $section['items']));
+                    $section['rows'] = Picks::rows(array_map(static function (array $item): array {
+                        $card = $item['product'] === '' ? null : Picks::card($item['product']);
+                        return $item + ['card' => $card, 'soon' => !$card && $item['product'] !== '' && Picks::soon($item['product'])];
+                    }, $section['items']));
                     break;
                 case 'collections':
                     $section['items'] = Landings::collections($page['meta']['slug'] ?? '');

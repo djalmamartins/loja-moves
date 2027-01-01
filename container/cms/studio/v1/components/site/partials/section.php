@@ -45,7 +45,7 @@ $items = function (string $partial, string $add, int $max, string $class = '') u
             <?= $input('button', 'Botão no fim da vitrine', 40, 'Ver a coleção completa') ?><?= $input('link', 'Botão leva para', 255, 'Vazio não mostra o botão', ' list="site-destinos"') ?>
         <?php break; case 'looks': ?>
             <?= $input('title', 'Título', 80, 'Vazio não mostra', ' data-summary') ?><label class="studio-field studio-label">Texto<textarea class="studio-input" name="<?= $base ?>[text]" rows="3" maxlength="300"><?= $e($s['text']) ?></textarea></label>
-            <p class="cms-hint">Fotos em pé, a partir de 1000 × 1430 pixels. Uma foto deitada ocupa o lugar de duas. Sem produto, ou com um que ainda é rascunho, a foto aparece sem o botão.</p><?php $items('look', 'Adicionar foto', HomePage::PHOTOS); ?>
+            <p class="cms-hint">Fotos em pé, a partir de 1000 × 1430 pixels. Uma foto deitada ocupa o lugar de duas. Sem produto, a foto aparece sozinha. Com um que ainda é rascunho, ela mostra Em breve até você publicar.</p><?php $items('look', 'Adicionar foto', HomePage::PHOTOS); ?>
         <?php break; case 'collections': ?>
             <?= $input('title', 'Título', 80, 'Vazio não mostra', ' data-summary') ?><label class="studio-field studio-label">Texto<textarea class="studio-input" name="<?= $base ?>[text]" rows="3" maxlength="300"><?= $e($s['text']) ?></textarea></label>
             <p class="cms-hint">Entram sozinhas as páginas do tipo Coleção que estão no ar e têm capa, da mais nova para a mais antiga. Numa página de coleção, entram as outras. <a href="<?= url('/painel/site/landing-pages') ?>">Ver as páginas</a></p>
