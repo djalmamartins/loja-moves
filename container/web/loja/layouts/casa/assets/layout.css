@@ -68,7 +68,7 @@ body{font-size:1.04rem}
     .hero--split .hero__text{padding:20px 0 24px}
     .hero--split h1,.hero--split h2{font-size:2.6rem}
     .hero--split .hero__slide .hero__picture{aspect-ratio:1}
-    .hero--split:has(.hero__dots){padding-bottom:36px}
+    .hero--split:has(.hero__dots){--below:36px;padding-bottom:36px}
     .hero--split .hero__dots{bottom:0;left:0}
     .tiles,.tiles:has(a:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-top:44px}
     .tiles a,.tiles:has(a:nth-child(2):last-child) a{min-height:180px}

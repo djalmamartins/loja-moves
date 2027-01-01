@@ -74,7 +74,7 @@ document.addEventListener("DOMContentLoaded", function () {
             banner.querySelectorAll("[data-cut]").forEach(function (note) {
                 const mobile = Number(note.dataset.cut), image = note.parentElement.querySelector("[data-picture] img"), [width, height] = measures[place][mobile];
                 note.hidden = true;
-                if (image.classList.contains("is-empty") || !image.naturalWidth) return;
+                if (image.classList.contains("is-empty") || !image.naturalWidth || (place === "home" && "staged" in banner.dataset)) return;
                 const shape = image.naturalWidth / image.naturalHeight, whole = free && place === "home" && !mobile && !banner.elements.show_text.checked;
                 const wide = shape / (width / (whole ? Math.max(free[0], Math.min(free[1], 1920 / shape)) : height)), cut = Math.round(100 * (wide > 1 ? 1 - 1 / wide : 1 - wide));
                 if (cut <= 4) return;
@@ -82,6 +82,47 @@ document.addEventListener("DOMContentLoaded", function () {
                 note.textContent = "A loja vai cortar cerca de " + cut + "% desta imagem, " + (wide > 1 ? "nos lados" : "em cima e embaixo") + ". Para aparecer inteira aqui, use " + width + " × " + height + " pixels.";
             });
         };
+        /* Ponto de foco: um clique na foto marca; as setas do teclado ajustam. Guarda "x y" em %. */
+        banner.querySelectorAll("[data-focus-for]").forEach(function (input) {
+            const image = document.getElementById(input.dataset.focusFor), pad = document.createElement("button");
+            pad.type = "button";
+            pad.className = "cms-focus";
+            pad.innerHTML = "<i></i>";
+            image.after(pad);
+            const spot = function () { return input.value ? input.value.split(" ").map(Number) : [50, 50]; };
+            const paint = function () {
+                // A foto aparece inteira dentro da moldura: a marca conta só a parte com foto.
+                const home = banner.elements.place.value === "home", size = Math.min(image.clientWidth / image.naturalWidth, image.clientHeight / image.naturalHeight) || 0, at = spot();
+                pad.hidden = !home || !size || image.classList.contains("is-empty");
+                pad.style.width = image.naturalWidth * size + "px";
+                pad.style.height = image.naturalHeight * size + "px";
+                pad.style.left = image.offsetLeft + (image.clientWidth - image.naturalWidth * size) / 2 + "px";
+                pad.style.top = image.offsetTop + (image.clientHeight - image.naturalHeight * size) / 2 + "px";
+                pad.firstChild.style.left = at[0] + "%";
+                pad.firstChild.style.top = at[1] + "%";
+                pad.classList.toggle("is-set", input.value !== "");
+                pad.setAttribute("aria-label", "Ponto que não pode ser cortado: " + at[0] + "% da largura, " + at[1] + "% da altura. Use as setas para ajustar.");
+            };
+            const mark = function (x, y) {
+                input.value = [x, y].map(function (value) { return Math.max(0, Math.min(100, Math.round(value))); }).join(" ");
+                paint();
+            };
+            pad.addEventListener("click", function (event) {
+                if (!event.detail) return;
+                const box = pad.getBoundingClientRect();
+                mark(100 * (event.clientX - box.left) / box.width, 100 * (event.clientY - box.top) / box.height);
+            });
+            pad.addEventListener("keydown", function (event) {
+                const step = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -2], ArrowDown: [0, 2] }[event.key];
+                if (!step) return;
+                event.preventDefault();
+                mark(spot()[0] + step[0], spot()[1] + step[1]);
+            });
+            let source = image.src;
+            image.addEventListener("load", function () { if (image.src !== source) { source = image.src; input.value = ""; } paint(); });
+            banner.addEventListener("change", paint);
+            new ResizeObserver(paint).observe(image);
+        });
         banner.addEventListener("change", check);
         banner.querySelectorAll("[data-picture] img").forEach(function (image) { image.addEventListener("load", check); });
         check();

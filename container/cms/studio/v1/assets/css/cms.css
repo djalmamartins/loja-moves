@@ -412,6 +412,25 @@ html .studio-v2 .cms-look-form .cms-block__body{padding:0}
 .studio-v2 .cms-motion .studio-panel-title{font-size:1rem}
 .cms-motion>div p{margin:2px 0 0;color:var(--studio-muted);font-size:.8125rem;line-height:1.5}
 .cms-motion .studio-check{align-self:center}
+.cms-heights{display:grid;grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;min-width:0;padding:0 0 8px;border:0}
+.cms-heights legend{position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%)}
+.cms-heights label{position:relative;display:grid;align-content:start;gap:2px;padding:14px;border:1px solid var(--studio-border-strong);border-radius:8px;cursor:pointer}
+.cms-heights label:has(:checked){border-color:var(--studio-primary);box-shadow:inset 0 0 0 1px var(--studio-primary)}
+.cms-heights label:has(:focus-visible){outline:2px solid var(--studio-primary);outline-offset:2px}
+.cms-heights input{position:absolute;opacity:0}
+.cms-heights strong{color:var(--studio-ink);font-size:.875rem;font-weight:600}
+.cms-heights small{color:var(--studio-muted);font-size:.8125rem;line-height:1.4}
+.cms-heights__screen{display:block;width:96px;height:60px;margin-bottom:10px;padding-top:6px;overflow:hidden;border:1px solid var(--studio-border-strong);border-radius:5px;background:linear-gradient(var(--studio-border-strong),var(--studio-border-strong)) 0 0/100% 5px no-repeat,var(--studio-field-bg)}
+.cms-heights__screen i{display:block;height:44%;background:var(--studio-muted);opacity:.55}
+.cms-heights__screen.is-full i{height:100%}
+.cms-heights__screen.is-tall i{height:80%}
+.cms-heights__screen.is-medium i{height:60%}
+:checked+.cms-heights__screen i{background:var(--studio-primary);opacity:1}
+@media(max-width:900px){.cms-heights{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cms-banner .cms-picture{position:relative}
+.cms-focus{position:absolute;padding:0;border:0;background:none;cursor:crosshair}
+.cms-focus i{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1.5px rgb(0 0 0/.65),inset 0 0 0 1.5px rgb(0 0 0/.35);opacity:.6}
+.cms-focus.is-set i{background:color-mix(in srgb,var(--studio-primary) 55%,transparent);opacity:1}
 .cms-motion .studio-check small{display:block;margin-top:2px;color:var(--studio-muted);font-weight:400}
 .cms-motion:not(:has([name=auto]:checked)) .studio-field{opacity:.55}
 @media(max-width:760px){.cms-motion{grid-template-columns:minmax(0,1fr)}}

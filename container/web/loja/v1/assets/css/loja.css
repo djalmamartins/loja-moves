@@ -129,13 +129,36 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hero__melt,.hero__back{position:absolute;overflow:hidden;pointer-events:none}
 .hero__back{inset:0}
 :is(.hero__melt,.hero__back) canvas{display:block;width:100%;height:100%;object-fit:cover;filter:blur(18px);transform:scale(1.12)}
+.is-level .hero__back canvas{width:calc(100% + 80px);height:calc(100% + 80px);max-width:none;margin:-40px;object-fit:fill;transform:none}
 /* Mesma altura em todos os banners do carrossel; loja.js mede e diz qual. */
-.is-level>:is(.hero__slide,[data-slide]){height:var(--stage)!important;min-height:0!important;aspect-ratio:auto!important}
+.is-level>:is(.hero__slide,[data-slide]){height:var(--level)!important;min-height:0!important;aspect-ratio:auto!important}
+/* Altura escolhida no painel. --above é o que a tela já gastou acima do topo; svh conta com a barra do navegador do celular à vista, então nada pula ao rolar. */
+[data-stage]{--room:calc(100vh - var(--above,120px) - var(--below,0px))}
+@supports(height:1svh){[data-stage]{--room:calc(100svh - var(--above,120px) - var(--below,0px))}}
+[data-stage=full]{--stage:clamp(340px,var(--room),min(1200px,225vw))}
+[data-stage=tall]{--stage:clamp(320px,var(--room)*.8,min(960px,180vw))}
+[data-stage=medium]{--stage:clamp(300px,var(--room)*.6,min(720px,135vw))}
+[data-stage].hero--whole{--below:56px}
+.hero[data-stage]:not(.is-level)>.hero__slide{height:var(--stage)!important;min-height:0!important;aspect-ratio:auto!important}
+.hero[data-stage].hero>.hero__slide.is-free{height:auto!important}
 .hero .hero__slide.is-free{min-height:0!important;aspect-ratio:auto!important}
+.hero__slide[data-focus]{--spot:var(--focus,50% 50%)}
+.hero.hero .hero__slide[data-focus][data-focus] img{object-position:var(--spot)}
+/* Onde o menu fica por cima da foto, --menu é a altura dele. */
+.hero.hero[data-stage] .hero__slide[data-fit=below] img{top:var(--menu,0px);height:calc(100% - var(--menu,0px))}
 .is-level>.is-framed:not(.is-under){position:relative}
 .is-level>.is-framed :is(.page-banner,picture,img){position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;aspect-ratio:auto;background:none!important}
 /* Alguns layouts cortam a foto com regra mais forte; aqui a arte precisa aparecer inteira. */
-.is-level>.is-framed img{top:0!important;height:100%!important;object-fit:contain!important;object-position:50%!important}
+.is-level>.is-framed img{top:0!important;height:100%!important;object-fit:contain!important;object-position:var(--spot,50% 50%)!important}
+@media(max-width:900px){
+    .hero__slide[data-focus]{--spot:var(--focus-mobile,var(--focus,50% 50%))}
+    /* Foto do tamanho do espaço, e não com altura própria, nos layouts em que ela fica acima ou abaixo do texto. */
+    .hero--split[data-stage] .hero__slide:not(.hero__slide--whole){grid-template-rows:auto minmax(200px,1fr)}
+    .hero--split[data-stage] .hero__slide .hero__picture{aspect-ratio:auto!important}
+    .hero--split.hero[data-stage] .hero__slide--whole .hero__picture{position:absolute;inset:0}
+    .hero--split[data-stage] .hero__slide .hero__picture img{position:absolute;inset:0;height:100%}
+}
+@media(max-width:900px) and (orientation:landscape){[data-stage] .hero__slide[data-focus]{--spot:var(--focus,50% 50%)}}
 .benefits{background:var(--paper)}
 .benefits .wrap{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:24px;padding-block:32px}
 .benefits .wrap>div{display:flex;align-items:center;gap:18px}
@@ -651,7 +674,9 @@ body.is-bare .site-header .wrap{display:flex;min-height:88px;gap:22px;padding-bl
     .hero__slide--whole.hero__slide--tall{aspect-ratio:1080/1350}
     .hero:has(.hero__slide--whole) .hero__slide--tall{min-height:auto;aspect-ratio:1080/1350}
     .page-banner--strip img{max-height:none}
-    .page-banner--category img{min-height:150px}
+    .page-banner--category:has(source) img{min-height:150px}
+    /* Arte sem versão de celular aparece inteira, menor que as outras: o lugar já nasce com a altura delas. */
+    .page-banners:not(.is-read):has(.page-banner--category source)>[data-slide]{aspect-ratio:1080/600}
 }
 
 /* Menu grande: barra abaixo do cabeçalho. Só usa as cores e cantos do tema, para servir em qualquer layout. */

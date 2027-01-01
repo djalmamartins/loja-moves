@@ -35,6 +35,7 @@ final class Banners
 
     public static function saveMotion(array $data): void
     {
+        $height = $data['height'] ?? null;
         $auto = !empty($data['auto']);
         $typed = filter_var($data['seconds'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => self::SECONDS[0], 'max_range' => self::SECONDS[1]]]);
         if ($auto && $typed === false) {
@@ -44,12 +45,68 @@ final class Banners
         if ($typed !== false) {
             Store::set('banners.seconds', (string)$typed);
         }
+        if (is_string($height) && isset(self::HEIGHTS[$height])) {
+            Store::set('banners.height', $height);
+        }
     }
 
     /** Atributo que liga a troca automática no carrossel da página. */
     public static function auto(): string
     {
         return ($seconds = self::seconds()) ? " data-auto=\"{$seconds}\"" : '';
+    }
+
+    /** Altura do topo da página inicial, igual para todos os banners. 'image' é a do layout, como sempre foi. */
+    public const HEIGHTS = [
+        'image' => ['Pela imagem', 'Segue a medida da arte.'],
+        'full' => ['Tela inteira', 'Ocupa o que sobra da tela, sem rolar.'],
+        'tall' => ['Alta', 'Quatro quintos da tela.'],
+        'medium' => ['Média', 'Três quintos da tela.'],
+    ];
+
+    public const FITS = ['auto' => 'Automático', 'cover' => 'Preencher o espaço', 'whole' => 'Mostrar a arte inteira', 'below' => 'Começar abaixo do menu'];
+
+    public static function height(): string
+    {
+        $height = (string)Store::setting('banners.height', 'image');
+        return isset(self::HEIGHTS[$height]) ? $height : 'image';
+    }
+
+    /** Atributo do carrossel da página inicial com a altura escolhida. A capa de landing page e o topo da categoria seguem a própria medida. */
+    public static function stage(array $slides): string
+    {
+        return ($slides[0]->place ?? '') === 'home' && self::height() !== 'image' ? ' data-stage="' . self::height() . '"' : '';
+    }
+
+    /** Diz ao CSS, antes de a página aparecer, quanto da tela já está ocupado acima do topo. */
+    public static function ruler(array $slides): string
+    {
+        return self::stage($slides) === '' ? '' : '<script>(s=>s.style.setProperty("--above",s.getBoundingClientRect().top+scrollY+"px"))(document.currentScript.parentElement)</script>';
+    }
+
+    /** Atributos do banner: ponto de foco, como a arte ocupa o espaço e o estilo que o layout já usa. */
+    public static function frame(object $slide, string $style = ''): string
+    {
+        $spot = static fn(string $focus): string => str_replace(' ', '% ', $focus) . '%';
+        $marked = !empty($slide->focus) || !empty($slide->focus_mobile);
+        $styles = array_filter([
+            $style,
+            empty($slide->focus) ? '' : '--focus:' . $spot($slide->focus),
+            $marked && !empty($slide->cover_mobile) ? '--focus-mobile:' . $spot($slide->focus_mobile ?: '50 50') : '',
+        ]);
+        return ($styles ? ' style="' . implode(';', $styles) . '"' : '') . ($marked ? ' data-focus' : '') . ' data-fit="' . ($slide->fit ?? 'auto') . '"';
+    }
+
+    /** Quando entra a imagem do celular. Com altura escolhida, celular deitado usa a do computador, que é larga como ele. */
+    public static function media(array $slides): string
+    {
+        return '(max-width:900px)' . (self::stage($slides) === '' ? '' : ' and (orientation:portrait)');
+    }
+
+    /** Ponto de foco digitado, "50 30", ou nulo. */
+    private static function spot(mixed $typed): ?string
+    {
+        return is_string($typed) && preg_match('/\A(\d{1,3}) (\d{1,3})\z/', $typed, $at) && $at[1] <= 100 && $at[2] <= 100 ? (int)$at[1] . ' ' . (int)$at[2] : null;
     }
 
     /** Os que o cliente vê agora. Na categoria e no menu: os dela; sem eles, os da categoria acima; sem eles, os gerais. */
@@ -125,6 +182,8 @@ final class Banners
             'title' => $title, 'subtitle' => Site::text($data['subtitle'] ?? '', 300) ?: null, 'button' => Site::text($data['button'] ?? '', 60) ?: null, 'link' => $link === '' ? null : Site::link($link),
             'place' => $place, 'category_id' => $category, 'show_text' => (int)($place === 'home' && !empty($data['show_text'])), 'starts_at' => $from, 'ends_at' => $to,
             'position' => in_array($data['position'] ?? '', ['left', 'center', 'right'], true) ? $data['position'] : 'left', 'cover' => $cover, 'cover_mobile' => $mobile, 'status' => $status, 'author' => $userId,
+            'focus' => self::spot($data['focus'] ?? null), 'focus_mobile' => $mobile ? self::spot($data['focus_mobile'] ?? null) : null,
+            'fit' => is_string($data['fit'] ?? null) && isset(self::FITS[$data['fit']]) ? $data['fit'] : 'auto',
         ];
         if (!$banner || $banner->place !== $place) {
             $row['sort_order'] = 1 + (int)Db::value('SELECT COALESCE(MAX(sort_order),0) FROM slides WHERE place=:p', ['p' => $place]);
@@ -192,7 +251,8 @@ final class Banners
     public static function cut(object $banner, bool $mobile = false): int
     {
         $size = Site::size((string)($mobile ? $banner->cover_mobile : $banner->cover));
-        if (!$size) {
+        // Com altura escolhida, o corte depende da tela de cada um: quem cuida é o ponto de foco.
+        if (!$size || ($banner->place === 'home' && self::height() !== 'image')) {
             return 0;
         }
         [$width, $height] = self::measure($banner->place, $mobile);
@@ -206,7 +266,7 @@ final class Banners
     }
 
     /** Altura para mostrar inteira, em 1920 de largura, uma arte do topo que já traz o texto. */
-    public static function height(string $cover): int
+    public static function artHeight(string $cover): int
     {
         $size = Site::size($cover);
         // Mais alta que a medida padrão, a arte empurraria a loja para fora da tela; baixa demais, viraria uma tira.
