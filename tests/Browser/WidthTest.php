@@ -117,6 +117,7 @@ final class WidthTest extends ShopTestCase
         self::assertSame(count($pages) * count(self::WIDTHS), $result['screens']);
         self::assertSame(15, $result['bar'], 'A barra vertical não apareceu, então a medida não vale.');
         self::assertSame([], $result['wide'], 'Alguma tela passa da largura e mostra barra de rolagem embaixo.');
+        self::assertSame([], $result['broken'], 'O menu do topo precisa ficar em uma linha no computador, ou atrás do botão de menu.');
     }
 
     /** Uma loja com palavras compridas em todo lugar onde alguém pode escrever. Devolve o número do produto. */
@@ -128,6 +129,9 @@ final class WidthTest extends ShopTestCase
         $product = Db::insert('shop_products', ['name' => "Conjunto {$long} de nome longo", 'slug' => 'longo', 'subtitle' => "{$long}{$long}", 'brand' => $long, 'status' => 'active',
             'description' => "<p>{$long}{$long}</p><table><tr><td>{$long}</td><td>{$long}</td><td>{$long}</td></tr></table>", 'size_chart_json' => '[["Tamanho","Busto","Quadril"],["P","84","92"],["M","90","98"]]']);
         Store::set('sizes.enabled', '1');
+        // Um menu que não cabe em uma linha nas telas menores.
+        $labels = ['Biquínis', 'Maiôs', 'Saídas de praia', 'Acessórios', 'Coleções', 'Conjuntos', 'Novidades', 'Promoções', 'Vale-presente'];
+        Store::set('site.menus', json_encode(['items' => [...array_map(static fn(string $label): array => [$label, '/loja', [['Ver tudo', '/loja']]], $labels), [$long, '/categoria/longa', []]]], JSON_THROW_ON_ERROR));
         Store::set('sizes.label', 'Descubra o tamanho certo para você aqui');
         foreach (['P', 'M', 'G', 'Extra grande especial'] as $size) {
             $this->variant(9, '12345.67', ['Cor' => 'Azul-marinho profundo', 'Tamanho' => $size], $product);

@@ -16,6 +16,7 @@
             const from = pieces.map(place), height = bar.offsetHeight * new DOMMatrix(getComputedStyle(bar, "::before").transform).d;
             slides.forEach((slide) => slide.cancel());
             header.classList.toggle("is-slim", on);
+            header.dispatchEvent(new Event("menu:fit"));
             if (calm) return;
             // Na ida o logo sai da frente antes de o menu subir; na volta o menu desce antes de o logo chegar.
             slides = pieces.flatMap((piece, i) => {

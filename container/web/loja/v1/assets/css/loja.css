@@ -63,6 +63,20 @@ button,input,select,textarea{font:inherit;color:inherit}
 .menu__sub a{display:block;padding:11px 20px;border:0;font-weight:600;text-transform:none}
 .menu__sub a:hover,.menu__sub a[aria-current]{background:var(--wash);color:var(--primary)}
 @media(hover:hover) and (min-width:901px){.menu__item:hover .menu__sub{display:block}}
+/* Itens demais para uma linha (menu.js mede): letra um pouco menor e, se ainda não couber, um painel aberto pelo botão de menu. */
+@media(min-width:901px){
+    .menu.is-tight.is-tight :is(a,.menu__label):not(.menu__sub *){font-size:var(--menu-font)}
+    .is-folded .menu-button{display:inline-flex;margin-left:-10px}
+    .is-folded .site-header__actions{margin-left:auto}
+    .is-folded .menu.menu.menu{display:none}
+    .is-folded .menu.menu.menu.is-open{position:absolute;inset:100% 0 auto;z-index:6;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));align-items:start;gap:18px 32px;max-height:calc(100dvh - 140px);overflow-y:auto;margin:0;padding:26px var(--menu-edge,24px) 32px;border-block:1px solid var(--line);background:var(--paper);color:var(--ink);box-shadow:0 22px 40px rgb(0 0 0/.18)}
+    .is-folded .menu.menu>*{filter:none}
+    .is-folded .menu.menu :is(a,.menu__label){display:block;padding:6px 0;border:0;text-align:left;white-space:normal}
+    .is-folded .menu.menu :is(a:hover,a[aria-current]){background:none;color:inherit;text-decoration:underline;text-underline-offset:4px}
+    .is-folded .menu.menu .menu__item{display:block}
+    .is-folded .menu.menu .menu__item>button:not(.menu__label),.is-folded .menu.menu .menu__label svg{display:none}
+    .is-folded .menu.menu .menu__sub{position:static;display:block;min-width:0;padding:0;border:0;background:none;box-shadow:none}
+}
 .search{display:flex;width:252px;background:var(--wash);border-radius:var(--radius)}
 .search input{flex:1;min-width:0;padding:11px 0 11px 16px}
 .search input::placeholder{color:var(--muted)}

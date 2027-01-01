@@ -32,13 +32,16 @@ const measure = async (url, result) => {
         result.screens++;
         result.bar = Math.max(result.bar, view.innerWidth - root.clientWidth);
         const extra = root.scrollWidth - root.clientWidth;
+        const menu = [...view.document.querySelectorAll('nav.menu>a,nav.menu>.menu__item')].filter((el) => el.offsetWidth).map((el) => el.getBoundingClientRect());
+        if (width > 900 && new Set(menu.map((box) => Math.round(box.top + box.height / 2))).size > 1) result.broken.push(`${url} em ${width} px`);
+        if (width > 900 && !menu.length && view.document.querySelector('nav.menu') && !view.document.querySelector('.menu-button')?.offsetWidth) result.broken.push(`${url} em ${width} px ficou sem menu`);
         if (extra > 0) result.wide.push(`${url} em ${width} px passa ${extra} px: ${offenders(view, root.clientWidth).join(', ')}`);
     }
     frame.remove();
 };
 addEventListener('load', async () => {
     const sent = [];
-    const result = { screens: 0, bar: 0, wide: [], lost: [] };
+    const result = { screens: 0, bar: 0, wide: [], broken: [], lost: [] };
     try {
         for (const step of PLAN.before) sent.push(await send(...step));
         const queue = [...PLAN.pages];
