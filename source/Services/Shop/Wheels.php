@@ -358,6 +358,15 @@ final class Wheels
         ];
     }
 
+    /** O que a loja deixou fora das promoções e, por isso, não ganha o desconto do cupom. @return array{names:list<string>,products:bool} */
+    public static function out(): array
+    {
+        return [
+            'names' => array_column(Db::all('SELECT name FROM shop_categories WHERE no_promo=1 AND active=1 ORDER BY position, name'), 'name'),
+            'products' => (bool)Db::value("SELECT 1 FROM shop_products WHERE no_promo=1 AND status IN ('active','set') LIMIT 1"),
+        ];
+    }
+
     /** Regras mostradas ao cliente, montadas com o que está valendo agora. @param list<object> $odds saída de WheelSpin::odds() @return list<string> */
     public static function rules(object $wheel, array $odds): array
     {
@@ -367,6 +376,10 @@ final class Wheels
             ($wheel->settings->repeat ? self::REPEATS[$wheel->settings->repeat] : 'Uma vez') . ' por pessoa. O mesmo e-mail e o mesmo CPF não valem duas vezes.',
             'O cupom só vale na compra feita com o e-mail informado aqui. Não vira dinheiro, e cada compra aceita um cupom.',
         ];
+        ['names' => $names, 'products' => $products] = self::out();
+        if ($names || $products) {
+            $rules[] = 'O desconto não vale para ' . ($names ? 'produtos de ' . implode(', ', $names) : '') . ($names && $products ? ' nem para ' : '') . ($products ? 'produtos marcados pela loja como fora das promoções' : '') . '.';
+        }
         if ($wheel->starts_at || $wheel->ends_at) {
             $rules[] = 'Vale' . ($wheel->starts_at ? ' de ' . $day($wheel->starts_at) : '') . ($wheel->ends_at ? ' até ' . $day($wheel->ends_at) : '') . '.';
         }

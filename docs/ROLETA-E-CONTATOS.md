@@ -37,6 +37,7 @@ Em **Marketing, Roleta de descontos**, dê um nome, escolha o tipo e edite ao la
 - A mesma pessoa não joga de novo trocando `+algo` ou pontos do Gmail, nem no mesmo navegador. Há limite por conexão. Isso dificulta o abuso; não o elimina.
 - Quem já participou não vê de novo: a loja reconhece o navegador e, para quem entrou na conta, o e-mail, mesmo em outro aparelho. Quem apaga os dados do navegador e não entra na conta pode ver a roleta outra vez, mas não ganha outro cupom com o mesmo e-mail.
 - Essa lembrança não depende do aviso de cookies. Ela usa o cookie `roleta_{número}`, que guarda só um código, e a memória do navegador, e serve apenas para a promoção funcionar. Não mede visitas nem vai para terceiros.
+- Categoria ou produto marcado como fora das promoções não ganha o desconto do cupom. As regras dizem isso ao cliente, e o editor mostra quais categorias estão de fora.
 - O brinde entra no pedido e sai do estoque quando a compra é fechada. Sem estoque, o cliente é avisado e o cupom continua valendo.
 - O e-mail digitado não é confirmado. O cupom aparece na tela, não vai por e-mail.
 

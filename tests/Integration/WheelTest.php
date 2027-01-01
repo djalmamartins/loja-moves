@@ -207,6 +207,23 @@ final class WheelTest extends ShopTestCase
         self::assertNotSame([], preg_grep('/difícil de ler/', Wheels::warnings($bad, Wheels::prizes((int)$bad->id))));
     }
 
+    public function testCategoryOutOfPromotionsGetsNoDiscountAndTheRulesSaySo(): void
+    {
+        $wheel = self::wheel([self::prize('10%', 'percent', '10', '100')], 'same');
+        $said = static fn(): string => implode(' ', Wheels::rules($wheel, WheelSpin::odds($wheel)));
+        self::assertStringNotContainsString('não vale para', str_replace('não valem', '', $said()));
+        $sale = Db::insert('shop_categories', ['name' => 'Liquidação', 'slug' => 'liquidacao', 'no_promo' => 1]);
+        $inSale = $this->variant(5, '100.00');
+        Db::insert('shop_product_categories', ['product_id' => Db::value('SELECT product_id FROM shop_variants WHERE id=:v', ['v' => $inSale]), 'category_id' => $sale]);
+        self::assertStringContainsString('O desconto não vale para produtos de Liquidação.', $said());
+        $code = self::play($wheel, 'ana@example.com')['code'];
+        $cart = Cart::current();
+        $cart->add($inSale, 1);
+        $cart->add($this->variant(5, '50.00'), 1);
+        $cart->applyCoupon($code);
+        self::assertSame(500, $cart->summary()->coupon_discount);
+    }
+
     public function testConnectionHasALimit(): void
     {
         $wheel = self::wheel([self::prize('10%', 'percent', '10', '')], 'same');

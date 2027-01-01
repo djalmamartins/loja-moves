@@ -88,7 +88,7 @@ class Leads extends Marketing
         }
         $prizes = Wheels::prizes((int)$wheel->id);
         echo $this->view->render('components/loja/wheel', $this->viewData($wheel->name, 'loja-roletas', $user, [
-            'wheel' => $wheel, 'prizes' => $prizes, 'problems' => Wheels::problems($wheel, $prizes), 'warnings' => Wheels::warnings($wheel, $prizes), 'results' => Wheels::results((int)$wheel->id), 'look' => Wheels::look($wheel), 'destinations' => Site::destinations(),
+            'wheel' => $wheel, 'prizes' => $prizes, 'problems' => Wheels::problems($wheel, $prizes), 'warnings' => Wheels::warnings($wheel, $prizes), 'results' => Wheels::results((int)$wheel->id), 'look' => Wheels::look($wheel), 'out' => Wheels::out(), 'destinations' => Site::destinations(),
             'variants' => Db::all("SELECT v.id, v.sku, v.options_json, p.name, p.status FROM shop_variants v JOIN shop_products p ON p.id=v.product_id WHERE v.active=1 AND p.status<>'archived' ORDER BY p.name, v.position, v.id"),
         ]));
     }
