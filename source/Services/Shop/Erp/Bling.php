@@ -22,6 +22,7 @@ final class Bling implements Erp
     private const LOGIN = 'https://www.bling.com.br/Api/v3/oauth/authorize';
     /** Situações que toda conta do Bling traz de fábrica. */
     private const CANCELLED = 12;
+    private const DRAFTING = 21;
     private const PAYMENT_TYPES = ['pix' => 17, 'boleto' => 15, 'credit' => 3];
 
     /** O Bling aceita três chamadas por segundo. Os testes zeram a pausa. */
@@ -57,6 +58,7 @@ final class Bling implements Erp
     public function describe(): void
     {
         $company = $this->call('GET', '/empresas/me/dados-basicos')['data'] ?? [];
+        $types = [];
         $pick = static fn(array $rows, callable $keep): array => array_column(array_map(static fn(array $row): array => ['id' => (string)$row['id'], 'name' => (string)($row['descricao'] ?? '')], array_values(array_filter($rows, $keep))), 'name', 'id');
         $rows = $this->call('GET', '/depositos?limite=100')['data'] ?? [];
         $deposits = $pick($rows, static fn(array $row): bool => (int)($row['situacao'] ?? 1) === 1);
@@ -65,12 +67,14 @@ final class Bling implements Erp
             $default = !empty($row['padrao']) ? (string)$row['id'] : $default;
         }
         try {
-            $channels = $pick($this->call('GET', '/canais-venda?limite=100')['data'] ?? [], static fn(array $row): bool => (int)($row['situacao'] ?? 1) === 1);
+            $rows = $this->call('GET', '/canais-venda?limite=100')['data'] ?? [];
+            $types = array_column(array_map(static fn(array $row): array => ['id' => (string)$row['id'], 'type' => (string)($row['tipo'] ?? '')], $rows), 'type', 'id');
+            $channels = $pick($rows, static fn(array $row): bool => (int)($row['situacao'] ?? 1) === 1);
         } catch (ErpException) {
             // Sem esse acesso no aplicativo, os pedidos entram sem canal de venda.
             $channels = [];
         }
-        Secrets::exchange('bling', static fn(array $current): array => ['company' => (string)($company['nome'] ?? ''), 'deposits' => $deposits, 'deposit' => $default ?: (string)array_key_first($deposits), 'channels' => $channels] + $current);
+        Secrets::exchange('bling', static fn(array $current): array => ['company' => (string)($company['nome'] ?? ''), 'deposits' => $deposits, 'deposit' => $default ?: (string)array_key_first($deposits), 'channels' => $channels, 'channel_types' => $types] + $current);
     }
 
     /** Apaga o acesso. O aplicativo fica salvo, para reconectar sem digitar de novo. */
@@ -95,10 +99,10 @@ final class Bling implements Erp
 
     public function customer(object $order): string
     {
-        $document = preg_replace('/[^0-9A-Z]/', '', strtoupper((string)$order->customer_document));
+        $document = clean_document($order->customer_document);
         if ($document !== '') {
             foreach ($this->call('GET', '/contatos?' . http_build_query(['numeroDocumento' => $document, 'limite' => 10]))['data'] ?? [] as $row) {
-                if (preg_replace('/[^0-9A-Z]/', '', strtoupper((string)($row['numeroDocumento'] ?? ''))) === $document && ($row['situacao'] ?? 'A') !== 'E') {
+                if (clean_document((string)($row['numeroDocumento'] ?? '')) === $document && ($row['situacao'] ?? 'A') !== 'E') {
                     return (string)$row['id'];
                 }
             }
@@ -185,11 +189,73 @@ final class Bling implements Erp
     public function order(string $orderId): object
     {
         $order = $this->call('GET', "/pedidos/vendas/{$orderId}")['data'] ?? [];
-        $tracking = '';
+        $state = self::state($order);
+        return (object)['invoice' => self::invoiceOf($order), 'shipped' => $state === 'done', 'cancelled' => $state === 'cancelled', 'tracking' => self::tracking($order)];
+    }
+
+    public function sales(string $channelId, string $from, int $page): object
+    {
+        $rows = $this->call('GET', '/pedidos/vendas?' . http_build_query(['pagina' => $page, 'limite' => 100, 'idLoja' => $channelId, 'dataAlteracaoInicial' => $from . ' 00:00:00']))['data'] ?? [];
+        return (object)['more' => count($rows) >= 100, 'items' => array_map(static fn(array $row): object => (object)[
+            'id' => (string)$row['id'], 'number' => self::number($row), 'day' => (string)($row['data'] ?? ''), 'state' => self::state($row),
+        ], $rows)];
+    }
+
+    public function sale(string $orderId): object
+    {
+        $order = $this->call('GET', "/pedidos/vendas/{$orderId}")['data'] ?? [];
+        $place = $order['transporte']['etiqueta'] ?? [];
+        $cut = static fn(string $field, int $size): ?string => mb_substr(trim((string)($place[$field] ?? '')), 0, $size) ?: null;
+        $zipcode = preg_replace('/\D/', '', (string)($place['cep'] ?? ''));
+        return (object)[
+            'id' => $orderId, 'number' => self::number($order), 'day' => (string)($order['data'] ?? ''), 'state' => self::state($order), 'channel' => (string)($order['loja']['id'] ?? ''),
+            'items' => array_map(static fn(array $item): array => [
+                'id' => !empty($item['produto']['id']) ? (string)$item['produto']['id'] : null, 'sku' => trim((string)($item['codigo'] ?? '')), 'name' => trim((string)($item['descricao'] ?? '')) ?: 'Item sem nome',
+                'quantity' => max(1, (int)round((float)($item['quantidade'] ?? 1))), 'unit' => (int)Money::cents($item['valor'] ?? 0),
+            ], $order['itens'] ?? []),
+            'shipping' => (int)Money::cents($order['transporte']['frete'] ?? 0), 'total' => (int)Money::cents($order['total'] ?? 0), 'invoice' => self::invoiceOf($order), 'tracking' => self::tracking($order),
+            // Só o que serve para separar e achar o pedido. Documento, e-mail e telefone ficam no Bling, e a loja não fala com cliente de canal.
+            'customer' => [
+                'customer_name' => $cut('nome', 200) ?? (mb_substr(trim((string)($order['contato']['nome'] ?? '')), 0, 200) ?: 'Cliente do canal'),
+                'ship_zipcode' => strlen($zipcode) === 8 ? $zipcode : null, 'ship_street' => $cut('endereco', 255), 'ship_number' => $cut('numero', 30), 'ship_complement' => $cut('complemento', 120),
+                'ship_district' => $cut('bairro', 120), 'ship_city' => $cut('municipio', 120), 'ship_state' => $cut('uf', 2),
+            ],
+        ];
+    }
+
+    /**
+     * Situações criadas pelo lojista herdam o valor de uma de fábrica. Em aberto e em digitação ainda não contam como venda paga:
+     * é assim que o Bling recebe o pedido da Shopee que aguarda pagamento.
+     */
+    private static function state(array $order): string
+    {
+        $status = $order['situacao'] ?? [];
+        return match (true) {
+            (int)($status['valor'] ?? 0) === 2 || (int)($status['id'] ?? 0) === self::CANCELLED => 'cancelled',
+            (int)($status['valor'] ?? 0) === 0 || (int)($status['id'] ?? 0) === self::DRAFTING => 'waiting',
+            (int)$status['valor'] === 1 => 'done',
+            default => 'open',
+        };
+    }
+
+    private static function number(array $order): string
+    {
+        return mb_substr(trim((string)($order['numeroLoja'] ?? '')), 0, 80);
+    }
+
+    private static function invoiceOf(array $order): ?string
+    {
+        return !empty($order['notaFiscal']['id']) ? (string)$order['notaFiscal']['id'] : null;
+    }
+
+    private static function tracking(array $order): ?string
+    {
         foreach ($order['transporte']['volumes'] ?? [] as $volume) {
-            $tracking = $tracking ?: trim((string)($volume['codigoRastreamento'] ?? ''));
+            if ($code = trim((string)($volume['codigoRastreamento'] ?? ''))) {
+                return mb_substr($code, 0, 80);
+            }
         }
-        return (object)['invoice' => !empty($order['notaFiscal']['id']) ? (string)$order['notaFiscal']['id'] : null, 'shipped' => (int)($order['situacao']['valor'] ?? 0) === 1, 'tracking' => $tracking ?: null];
+        return null;
     }
 
     public function draftInvoice(string $orderId): string

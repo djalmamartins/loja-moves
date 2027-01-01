@@ -14,7 +14,7 @@ final class Searches
     {
         $term = mb_strtolower(trim(preg_replace('/\s+/u', ' ', $typed)));
         // Quem cola um e-mail, CPF ou telefone na busca não deixa isso guardado.
-        if (mb_strlen($term) < 2 || str_contains($term, '@') || strlen(preg_replace('/\D/', '', $term)) >= 8 || self::bot() || RateLimit::exceeded('search-log', 60, 3600)) {
+        if (mb_strlen($term) < 2 || str_contains($term, '@') || strlen(preg_replace('/\D/', '', $term)) >= 8 || is_document($term) || self::bot() || RateLimit::exceeded('search-log', 60, 3600)) {
             return;
         }
         Db::run(

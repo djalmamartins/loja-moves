@@ -96,7 +96,9 @@ final class Sync
             $until = microtime(true) + self::BUDGET;
             self::enqueue();
             self::follow($until);
+            self::fromErp() && self::seed($erp, $until);
             self::link($erp, $until);
+            Sales::sweep($erp, $until);
             self::fromErp() ? self::pull($erp, $until) : self::push($erp, $until);
             self::problem('');
         } catch (\Throwable $exception) {
@@ -112,13 +114,13 @@ final class Sync
         $scope = Store::enabled('erp.marketplaces') ? '' : " AND o.channel IN ('site','conversa')";
         $rows = Db::all(
             'SELECT o.id FROM shop_orders o LEFT JOIN shop_erp_orders l ON l.order_id=o.id AND l.provider=:p
-             WHERE o.voucher=0 AND o.status IN ' . self::PAID . " AND o.paid_at>=:s{$scope} AND (l.order_id IS NULL OR (l.status='queued' AND l.updated_at<DATE_SUB(NOW(), INTERVAL 3 HOUR))) ORDER BY o.paid_at LIMIT 50",
+             WHERE o.stock_elsewhere=0 AND o.voucher=0 AND o.status IN ' . self::PAID . " AND o.paid_at>=:s{$scope} AND (l.order_id IS NULL OR (l.status='queued' AND l.updated_at<DATE_SUB(NOW(), INTERVAL 3 HOUR))) ORDER BY o.paid_at LIMIT 50",
             ['p' => self::provider(), 's' => self::since()]
         );
         foreach ($rows as $row) {
             self::queue((int)$row->id);
         }
-        foreach (Db::all("SELECT l.order_id FROM shop_erp_orders l JOIN shop_orders o ON o.id=l.order_id WHERE l.provider=:p AND l.status IN ('queued','sent','error') AND o.status='refunded' AND o.shipped_at IS NULL LIMIT 50", ['p' => self::provider()]) as $row) {
+        foreach (Db::all("SELECT l.order_id FROM shop_erp_orders l JOIN shop_orders o ON o.id=l.order_id WHERE l.provider=:p AND l.status IN ('queued','sent','error') AND o.stock_elsewhere=0 AND o.status='refunded' AND o.shipped_at IS NULL LIMIT 50", ['p' => self::provider()]) as $row) {
             Jobs::push('erp.cancel', ['order_id' => (int)$row->order_id], "erp.cancel:{$row->order_id}");
         }
     }
@@ -255,6 +257,9 @@ final class Sync
         if (!$order || !in_array($order->status, ['paid', 'processing', 'shipped', 'delivered'], true)) {
             throw new ShopException('A nota fiscal só pode ser emitida com o pedido pago.');
         }
+        if ($order->stock_elsewhere) {
+            throw new ShopException('A nota desta venda sai pelo ' . self::label() . ', que também a envia ao canal. Ela aparece aqui sozinha.');
+        }
         if (Invoices::find($orderId)) {
             throw new ShopException('Este pedido já tem nota fiscal.');
         }
@@ -313,6 +318,10 @@ final class Sync
             self::apply($orderId, $erp->invoice($state->invoice));
         }
         $order = Orders::find($orderId);
+        if ($order->stock_elsewhere) {
+            Sales::follow($order, $state);
+            return;
+        }
         // Quem posta pela etiqueta da loja já tem o rastreio certo.
         if ($state->shipped && $state->tracking && in_array($order->status, ['paid', 'processing'], true) && !Shipments::current($order)) {
             Orders::transition($orderId, 'shipped', null, ['tracking_code' => mb_substr($state->tracking, 0, 80)]);
@@ -360,7 +369,7 @@ final class Sync
             // Um SKU que o ERP não tem volta a ser procurado a cada seis horas.
             $ids = array_column(Db::all(
                 "SELECT v.id FROM shop_variants v JOIN shop_products p ON p.id=v.product_id LEFT JOIN shop_erp_products l ON l.variant_id=v.id AND l.provider=:p
-                 WHERE p.status<>'archived' AND v.active=1 AND l.external_id IS NULL AND (l.synced_at IS NULL OR l.synced_at<DATE_SUB(NOW(), INTERVAL 6 HOUR)) ORDER BY v.id LIMIT 50",
+                 WHERE p.status<>'archived' AND v.active=1 AND l.external_id IS NULL AND COALESCE(l.seed,0)=0 AND (l.synced_at IS NULL OR l.synced_at<DATE_SUB(NOW(), INTERVAL 6 HOUR)) ORDER BY v.id LIMIT 50",
                 ['p' => self::provider()]
             ), 'id');
             if (!$ids) {
@@ -408,6 +417,73 @@ final class Sync
             }
         }
         return $linked;
+    }
+
+    /** Leva ao ERP, com o saldo de agora, os produtos que ele ainda não tem. Só para quem controla o estoque por lá. */
+    public static function export(): int
+    {
+        if (!self::active() || !self::fromErp()) {
+            throw new ShopException('Ligue primeiro a sincronização com o estoque controlado no ' . self::label() . '.');
+        }
+        $ids = array_column(Db::all(
+            "SELECT v.id FROM shop_variants v JOIN shop_products p ON p.id=v.product_id LEFT JOIN shop_erp_products l ON l.variant_id=v.id AND l.provider=:p
+             WHERE p.status<>'archived' AND v.active=1 AND l.external_id IS NULL AND COALESCE(l.seed,0)=0",
+            ['p' => self::provider()]
+        ), 'id');
+        foreach ($ids as $id) {
+            Db::run('INSERT INTO shop_erp_products (provider, variant_id, seed) VALUES (:p, :v, 1) ON DUPLICATE KEY UPDATE seed=1, error=NULL, synced_at=NULL', ['p' => self::provider(), 'v' => $id]);
+        }
+        return count($ids);
+    }
+
+    /**
+     * Cadastro e saldo são dois passos no ERP. Entre um e outro o produto existe lá com zero, e receber esse zero tiraria a peça de
+     * venda aqui: enquanto seed não volta a zero, o saldo do ERP não é lido.
+     */
+    private static function seed(Erp $erp, float $until): void
+    {
+        while (microtime(true) < $until && ($rows = Db::all(
+            'SELECT l.variant_id, l.external_id, l.seed, v.*, p.name product_name, p.brand, p.ncm FROM shop_erp_products l JOIN shop_variants v ON v.id=l.variant_id JOIN shop_products p ON p.id=v.product_id WHERE l.provider=:p AND l.seed<>0 AND (l.error IS NULL OR l.synced_at<DATE_SUB(NOW(), INTERVAL 1 HOUR)) ORDER BY v.id LIMIT 50',
+            ['p' => self::provider()]
+        ))) {
+            $found = $erp->products(array_column($rows, 'sku'));
+            foreach ($rows as $row) {
+                if (microtime(true) > $until) {
+                    return;
+                }
+                self::plant($erp, $row, $row->external_id ?? $found[mb_strtoupper($row->sku)]->id ?? null);
+            }
+        }
+    }
+
+    private static function plant(Erp $erp, object $row, ?string $id): void
+    {
+        $variant = (int)$row->variant_id;
+        if ($id && (int)$row->seed === 1) {
+            // Já existia lá: vale o saldo de lá.
+            self::note($variant, ['external_id' => $id, 'seed' => 0, 'stock' => null, 'error' => null, 'synced_at' => null]);
+            return;
+        }
+        try {
+            if (!$id) {
+                self::note($variant, ['seed' => 2]);
+                $row->label = Catalog::optionsLabel($row->options_json);
+                $id = $erp->createProduct($row);
+            }
+            self::note($variant, ['external_id' => $id]);
+            // Venda paga que ainda não chegou lá vai ser descontada pelo ERP quando chegar.
+            $erp->setBalance($id, max(0, (int)Db::value('SELECT stock FROM shop_variants WHERE id=:v', ['v' => $variant])) + self::waiting($variant));
+        } catch (ErpException $exception) {
+            // Criado lá sem o saldo, o produto segue marcado: ler o zero dele tiraria a peça de venda aqui.
+            self::note($variant, ['seed' => $id ? 2 : 0, 'error' => mb_substr($exception->getMessage(), 0, 500), 'synced_at' => date('Y-m-d H:i:s')]);
+            return;
+        }
+        self::note($variant, ['seed' => 0, 'stock' => null, 'error' => null, 'synced_at' => null]);
+    }
+
+    private static function waiting(int $variantId): int
+    {
+        return (int)Db::value(self::unposted(':v', 'COALESCE(SUM(oi.quantity),0)'), ['v' => $variantId, 'p2' => self::provider(), 's' => self::since()]);
     }
 
     /** A loja manda: grava no ERP o saldo físico e o preço que mudaram. */
@@ -476,7 +552,12 @@ final class Sync
             self::active() && self::fromErp() && Jobs::push('erp.stock', ['external_id' => $id], "erp.stock:{$id}");
         } elseif (in_array($subject, ['order', 'invoice'], true)) {
             $order = Db::value('SELECT order_id FROM shop_erp_orders WHERE provider=:p AND ' . ($subject === 'order' ? 'external_id' : 'invoice_id') . '=:x LIMIT 1', ['p' => self::provider(), 'x' => $id]);
-            $order && Jobs::push('erp.refresh', ['order_id' => (int)$order], "erp.refresh:{$order}");
+            if ($order) {
+                Jobs::push('erp.refresh', ['order_id' => (int)$order], "erp.refresh:{$order}");
+            } elseif ($subject === 'order' && Sales::active()) {
+                // Pode ser venda de um canal. Quem decide é a leitura do pedido, e não o aviso.
+                Jobs::push('erp.sale', ['external_id' => $id], "erp.sale:{$id}");
+            }
         }
     }
 
@@ -484,7 +565,7 @@ final class Sync
     public static function stockChanged(string $externalId): void
     {
         if (self::active() && self::fromErp()) {
-            $rows = Db::all('SELECT l.*, v.sku FROM shop_erp_products l JOIN shop_variants v ON v.id=l.variant_id WHERE l.provider=:p AND l.external_id=:x', ['p' => self::provider(), 'x' => $externalId]);
+            $rows = Db::all('SELECT l.*, v.sku FROM shop_erp_products l JOIN shop_variants v ON v.id=l.variant_id WHERE l.provider=:p AND l.external_id=:x AND l.seed=0', ['p' => self::provider(), 'x' => $externalId]);
             $rows && self::receive(self::client(), $rows);
         }
     }
@@ -516,8 +597,7 @@ final class Sync
     {
         return Db::transaction(static function () use ($variantId, $available): int {
             Db::one('SELECT id FROM shop_variants WHERE id=:v FOR UPDATE', ['v' => $variantId]);
-            $waiting = (int)Db::value(self::unposted(':v', 'COALESCE(SUM(oi.quantity),0)'), ['v' => $variantId, 'p2' => self::provider(), 's' => self::since()]);
-            $stock = max(0, $available - $waiting);
+            $stock = max(0, $available - self::waiting($variantId));
             Stock::adjust($variantId, $stock, null, self::provider());
             return $stock;
         });
@@ -528,7 +608,7 @@ final class Sync
     {
         $scope = Store::enabled('erp.marketplaces') ? '' : " AND o.channel IN ('site','conversa')";
         return "SELECT {$select} FROM shop_order_items oi JOIN shop_orders o ON o.id=oi.order_id LEFT JOIN shop_erp_orders e ON e.order_id=o.id AND e.provider=:p2
-            WHERE oi.variant_id={$variant} AND o.status IN " . self::PAID . " AND o.paid_at>=:s{$scope} AND (e.order_id IS NULL OR (e.stock_posted=0 AND e.status IN ('queued','sent','error')))";
+            WHERE o.stock_elsewhere=0 AND oi.variant_id={$variant} AND o.status IN " . self::PAID . " AND o.paid_at>=:s{$scope} AND (e.order_id IS NULL OR (e.stock_posted=0 AND e.status IN ('queued','sent','error')))";
     }
 
     /** @return iterable<list<object>> grupos de até cem ligações para conferir */
@@ -536,7 +616,7 @@ final class Sync
     {
         do {
             $rows = Db::all(
-                "SELECT l.*, v.sku FROM shop_erp_products l JOIN shop_variants v ON v.id=l.variant_id WHERE l.provider=:p AND l.external_id IS NOT NULL{$where} AND (l.synced_at IS NULL OR l.synced_at<DATE_SUB(NOW(), INTERVAL {$minutes} MINUTE)) ORDER BY l.synced_at LIMIT 100",
+                "SELECT l.*, v.sku FROM shop_erp_products l JOIN shop_variants v ON v.id=l.variant_id WHERE l.provider=:p AND l.external_id IS NOT NULL AND l.seed=0{$where} AND (l.synced_at IS NULL OR l.synced_at<DATE_SUB(NOW(), INTERVAL {$minutes} MINUTE)) ORDER BY l.synced_at LIMIT 100",
                 ['p' => self::provider()]
             );
             if ($rows) {

@@ -106,6 +106,14 @@ foreach (["pedidos" => "orders", "pedidos/planilha.csv" => "ordersFile", "relato
 }
 $route->get("/produtos/lote", "Operations:bulk");
 $route->post("/produtos/lote", "Operations:bulk");
+$route->post("/importar/envio", "Importing:upload");
+$route->get("/importar/modelo.xlsx", "Importing:templateSheet");
+$route->get("/importar/modelo.csv", "Importing:templateText");
+$route->get("/importar/{id}/avisos.csv", "Importing:report");
+foreach (["importar" => "index", "importar/{id}" => "review"] as $path => $action) {
+    $route->get("/{$path}", "Importing:{$action}");
+    $route->post("/{$path}", "Importing:{$action}");
+}
 $route->post("/produtos/texto", "Ai:product");
 $route->get("/conversas", "Ai:chats");
 $route->post("/conversas", "Ai:chats");
@@ -122,12 +130,6 @@ foreach (["vales/regras" => "settings", "vale/{id}" => "one"] as $path => $actio
     $route->get("/{$path}", "Vouchers:{$action}");
     $route->post("/{$path}", "Vouchers:{$action}");
 }
-$route->get("/trocas", "Returns:list");
-$route->get("/troca/{id}/foto/{photo}", "Returns:photo");
-foreach (["trocas/regras" => "settings", "troca/{id}" => "one"] as $path => $action) {
-    $route->get("/{$path}", "Returns:{$action}");
-    $route->post("/{$path}", "Returns:{$action}");
-}
 foreach (["venda/produtos.json" => "findProducts", "venda/clientes.json" => "findCustomers"] as $path => $action) {
     $route->get("/{$path}", "Sales:{$action}");
 }
@@ -135,6 +137,12 @@ $route->post("/venda/conta.json", "Sales:preview");
 foreach (["vendas" => "links", "venda" => "create", "venda/{id}" => "link"] as $path => $action) {
     $route->get("/{$path}", "Sales:{$action}");
     $route->post("/{$path}", "Sales:{$action}");
+}
+$route->get("/trocas", "Returns:list");
+$route->get("/troca/{id}/foto/{photo}", "Returns:photo");
+foreach (["trocas/regras" => "settings", "troca/{id}" => "one"] as $path => $action) {
+    $route->get("/{$path}", "Returns:{$action}");
+    $route->post("/{$path}", "Returns:{$action}");
 }
 $route->get("/novidades/lista.csv", "Leads:contactsFile");
 foreach (["novidades" => "contacts", "roletas" => "wheels", "roleta/{id}" => "wheel", "campanhas" => "campaignList", "campanha/{id}" => "campaign"] as $path => $action) {
@@ -150,6 +158,8 @@ foreach (["clientes" => "customers", "clientes/planilha.csv" => "customersFile",
 }
 $route->post("/cliente/{ref}", "Customers:customer");
 $route->get("/emails/previa/{type}", "Care:mailPreview");
+$route->get("/tamanhos", "Sizes:screen");
+$route->post("/tamanhos", "Sizes:screen");
 $route->get("/indicacoes", "Referrals:screen");
 $route->post("/indicacoes", "Referrals:screen");
 $route->get("/metas", "Rewards:screen");
@@ -168,6 +178,8 @@ foreach (["promocoes" => "promotions", "ofertas" => "campaigns", "avaliacoes" =>
 }
 $route->get("/canais/mercadolivre/conectar", "Shop:mercadoLivreConnect");
 $route->get("/canais/mercadolivre/retorno", "Shop:mercadoLivreReturn");
+$route->get("/canais/bling", "Erp:sales");
+$route->post("/canais/bling", "Erp:sales");
 $route->get("/integracoes/bling", "Erp:bling");
 $route->post("/integracoes/bling", "Erp:bling");
 $route->get("/integracoes/bling/conectar", "Erp:blingConnect");

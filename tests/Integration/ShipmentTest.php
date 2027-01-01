@@ -92,6 +92,16 @@ final class ShipmentTest extends ShopTestCase
         $this->refused(static fn() => Shipments::prepare($id, '', 1), 'já tem uma etiqueta');
     }
 
+    public function testCompanyNumberWithLettersGoesWhole(): void
+    {
+        Store::set('store.document', '12.ABC.345/01DE-35');
+        $id = $this->paidOrder();
+        Db::update('shop_orders', $id, ['customer_document' => '12ABC34501DE35']);
+        Shipments::prepare($id, '', 1);
+        $body = $this->calls('/me/cart')[0]['body'];
+        self::assertSame(['12ABC34501DE35', '12ABC34501DE35'], [$body['from']['company_document'], $body['to']['company_document']]);
+    }
+
     public function testInvoiceKeyMakesTheShipmentCommercial(): void
     {
         $id = $this->paidOrder();

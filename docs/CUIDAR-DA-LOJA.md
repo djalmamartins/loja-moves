@@ -10,7 +10,7 @@ A loja guarda a palavra, a contagem do dia e quantos produtos apareceram, por 18
 
 ## Endereços antigos
 
-Para quem trouxe a loja de outra plataforma. O endereço antigo responde com redirecionamento permanente (301) para a página nova.
+Para quem trouxe a loja de outra plataforma. A [importação](IMPORTAR-LOJA.md) já cadastra os endereços dos produtos que trouxer. O endereço antigo responde com redirecionamento permanente (301) para a página nova.
 
 - **Só este endereço**: vale com ou sem o que vem depois de `?`. Se o endereço cadastrado tiver `?id=12`, só ele com esse final.
 - **Ele e tudo dentro dele**: `/blog` leva também `/blog/2020/texto`, mas não `/blogueiras`. Um endereço cadastrado sozinho vence a regra geral.

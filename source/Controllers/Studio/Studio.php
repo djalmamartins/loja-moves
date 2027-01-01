@@ -976,7 +976,9 @@ class Studio extends Controller
         if ($search !== "") {
             $terms[] = "(first_name LIKE :q1 OR last_name LIKE :q2 OR email LIKE :q3 OR document LIKE :q4)";
             $like = urlencode("%{$search}%");
-            $params[] = "q1={$like}&q2={$like}&q3={$like}&q4={$like}";
+            // O documento é guardado sem pontos.
+            $document = preg_match("/\d/", $search) ? urlencode("%" . clean_document($search) . "%") : $like;
+            $params[] = "q1={$like}&q2={$like}&q3={$like}&q4={$document}";
         }
         if ($status !== "") {
             $terms[] = "status=:status";
@@ -1052,7 +1054,7 @@ class Studio extends Controller
                 $targetUser->first_name = trim(strip_tags($data["first_name"] ?? ""));
                 $targetUser->last_name = trim(strip_tags($data["last_name"] ?? ""));
                 $targetUser->email = trim(strip_tags($data["email"] ?? ""));
-                $targetUser->document = preg_replace("/\D/", "", $data["document"] ?? "");
+                $targetUser->document = clean_document($data["document"] ?? "");
                 $phone = trim((string)($data["phone_cell"] ?? ""));
                 $digits = preg_replace("/\D/", "", $phone);
                 if ($phone !== "" && (strlen($digits) < 10 || strlen($digits) > 13)) { $this->jsonMessage("Confira o telefone: use o DDD e o número, ou deixe vazio.", "warning"); return; }
@@ -1120,7 +1122,7 @@ class Studio extends Controller
                 trim(strip_tags($data["first_name"] ?? "")),
                 trim(strip_tags($data["last_name"] ?? "")),
                 trim(strip_tags($data["email"] ?? "")),
-                preg_replace("/\D/", "", $data["document"] ?? ""),
+                clean_document($data["document"] ?? ""),
                 $data["password"] ?? ""
             );
             $newUser->level = (int)$role->level;

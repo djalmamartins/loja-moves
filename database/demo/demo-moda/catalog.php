@@ -25,7 +25,7 @@ return [
         ['name' => 'Acessórios', 'image' => 'cat-chapeu.webp'],
     ],
     'products' => [
-        ['name' => 'Vestido Serena', 'subtitle' => 'Midi de alças, com laço na cintura', 'brand' => 'Alinhavo', 'categories' => ['Vestidos'], 'featured' => true, 'ncm' => '62044400', 'attributes' => ['material' => '70% viscose, 30% linho', 'caimento' => 'Ajustado em cima, solto na saia', 'cuidados' => 'Lavar à mão e secar na sombra'], 'size_chart' => $chart, 'package' => $clothes,
+        ['name' => 'Vestido Serena', 'subtitle' => 'Midi de alças, com laço na cintura', 'brand' => 'Alinhavo', 'categories' => ['Vestidos'], 'featured' => true, 'ncm' => '62044400', 'attributes' => ['material' => '70% viscose, 30% linho', 'caimento' => 'Ajustado em cima, solto na saia', 'cuidados' => 'Lavar à mão e secar na sombra'], 'size_chart' => $chart, 'size_guide' => 'body', 'package' => $clothes,
             'description' => '<p>Decote em V, alças que regulam e uma saia que abre ao andar. O laço marca a cintura sem apertar.</p>', 'images' => ['Vinho' => 'vestido-vinho.webp', 'Marinho' => 'vestido-poa.webp'], 'variants' => $grade('VES-SER', ['VIN' => 'Vinho', 'MAR' => 'Marinho'], $sizes, '389.90')],
         ['name' => 'Bolsa Marcela', 'subtitle' => 'Couro com fecho dourado', 'brand' => 'Alinhavo', 'categories' => ['Bolsas'], 'featured' => true, 'ncm' => '42022100', 'attributes' => ['material' => 'Couro bovino e forro de algodão', 'medidas' => '26 x 18 x 9 cm'], 'package' => $bag,
             'description' => '<p>Firme, com aba e fecho de girar. Cabe o celular, a carteira, os óculos e um livro fino.</p>', 'images' => ['Caramelo' => 'bolsa-caramelo.webp', 'Vinho' => 'bolsa-vinho.webp'], 'variants' => $grade('BOL-MAR', ['CAR' => 'Caramelo', 'VIN' => 'Vinho'], ['Único'], '459.90', '549.90', 8)],
@@ -43,7 +43,7 @@ return [
             'description' => '<p>Leve, oca por dentro. O par pesa oito gramas.</p>', 'images' => ['argola.webp'], 'variants' => $one('ARG-SOL', '79.90')],
         ['name' => 'Colar Medalha', 'subtitle' => 'Corrente de 45 cm com pedra', 'brand' => 'Alinhavo', 'categories' => ['Acessórios'], 'ncm' => '71171900', 'attributes' => ['material' => 'Latão com banho de ouro e zircônia', 'medidas' => 'Corrente de 45 cm'], 'package' => $small,
             'description' => '<p>Medalha lisa com uma pedra vinho no centro.</p>', 'images' => ['colar.webp'], 'variants' => $one('COL-MED', '119.90')],
-        ['name' => 'Vestido Serena poá', 'subtitle' => 'Midi de alças em poá', 'brand' => 'Alinhavo', 'categories' => ['Vestidos'], 'ncm' => '62044400', 'attributes' => ['material' => '100% viscose', 'caimento' => 'Ajustado em cima, solto na saia'], 'size_chart' => $chart, 'package' => $clothes,
+        ['name' => 'Vestido Serena poá', 'subtitle' => 'Midi de alças em poá', 'brand' => 'Alinhavo', 'categories' => ['Vestidos'], 'ncm' => '62044400', 'attributes' => ['material' => '100% viscose', 'caimento' => 'Ajustado em cima, solto na saia'], 'size_chart' => $chart, 'size_guide' => 'body', 'package' => $clothes,
             'description' => '<p>O mesmo corte do Serena, em viscose estampada.</p>', 'images' => ['vestido-poa.webp'], 'variants' => $grade('VES-POA', ['MAR' => 'Marinho'], $sizes, '389.90', null, 0)],
     ],
     'slides' => [

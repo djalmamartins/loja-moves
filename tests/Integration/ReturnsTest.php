@@ -6,6 +6,7 @@ namespace LojaTests\Integration;
 
 use Source\Services\Shop\Cart;
 use Source\Services\Shop\Credits;
+use Source\Services\Shop\Customers;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Freight;
 use Source\Services\Shop\Money;
@@ -14,6 +15,7 @@ use Source\Services\Shop\Payments;
 use Source\Services\Shop\ReturnMath;
 use Source\Services\Shop\ReturnRules;
 use Source\Services\Shop\Returns;
+use Source\Services\Shop\SaleLinks;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Store;
 
@@ -139,6 +141,44 @@ final class ReturnsTest extends ShopTestCase
         self::assertSame('10.00', Db::value('SELECT used FROM shop_credits WHERE order_id=:o', ['o' => $old->id]), 'O saldo usado na peça voltou.');
         self::assertSame($promised - 630, Money::cents(Db::value("SELECT amount FROM shop_credits WHERE order_id=:o AND source='cashback'", ['o' => $order->id])));
         self::assertSame('delivered', Orders::find((int)$order->id)->status);
+    }
+
+    public function testTheAgreedDiscountOfAConversationIsSharedByEveryPiece(): void
+    {
+        [$a, $b] = [$this->variant(5, '150.00'), $this->variant(5, '50.00')];
+        Db::run('UPDATE shop_products SET no_promo=1 WHERE id=(SELECT product_id FROM shop_variants WHERE id=:v)', ['v' => $b]);
+        $link = SaleLinks::create(['form_key' => bin2hex(random_bytes(16)), 'items' => [$a => 1, $b => 1], 'mode' => 'link', 'origin' => 'whatsapp', 'delivery' => 'agreed', 'agreed_label' => 'Motoboy', 'agreed_price' => '10,00', 'hours' => '24', 'discount' => '20,00', 'discount_kind' => 'fixed'], self::WHO, 'Bia', true);
+        $cart = SaleLinks::cart($link);
+        $order = Orders::place($cart, self::customer(), SaleLinks::quoteOf($link), $link->form_key, null, null, $cart->summary()->total, $link);
+        foreach (['paid', 'processing', 'shipped', 'delivered'] as $step) {
+            Orders::transition((int)$order->id, $step);
+        }
+        $order = Orders::find((int)$order->id);
+        $first = $this->ask($order, [$b => 1]);
+        self::assertSame(['45.00', '0.00'], [$first->money, $first->shipping]);
+        $second = $this->ask($order, [$a => 1]);
+        self::assertSame(['135.00', '10.00'], [$second->money, $second->shipping]);
+        // No balcão o cliente viu a peça: a desistência da lei é só para compra à distância. Defeito e tamanho continuam.
+        $order->sale_origin = 'balcao';
+        self::assertSame(['size', 'defect', 'wrong'], array_keys(Returns::reasons($order)));
+    }
+
+    public function testErasingTheCustomerWaitsForTheReturnAndDropsPhotosAndNotes(): void
+    {
+        $user = $this->user();
+        $variant = $this->variant(5);
+        $order = $this->bought([$variant => 1], 'delivered', null, $user);
+        $image = imagecreatetruecolor(20, 20);
+        ob_start();
+        imagepng($image);
+        $return = $this->ask($order, [$variant => 1], 'refund', 'defect', ['note' => 'Rasgou na minha mão', 'pay_key' => 'ana@troca.test'], [(string)ob_get_clean()]);
+        $this->refuses('ainda está em andamento', static fn() => Customers::erase($user));
+        $this->arrive($return, false);
+        Returns::finish((int)$return->id, ['paid_by' => 'pix'], self::WHO);
+        Customers::erase($user);
+        $return = Returns::find((int)$return->id);
+        self::assertSame([null, null, []], [$return->note, $return->pay_key, Returns::photos((int)$return->id)]);
+        self::assertSame('done', $return->status);
     }
 
     public function testRepeatedPiecesNeverReturnMoreThanWasPaid(): void

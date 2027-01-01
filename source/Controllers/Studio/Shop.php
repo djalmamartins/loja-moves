@@ -26,11 +26,13 @@ use Source\Services\Shop\Shipments;
 use Source\Services\Shop\Shipping\CarrierException;
 use Source\Services\Shop\Shipping\MelhorEnvio;
 use Source\Services\Shop\ShopException;
+use Source\Services\Shop\SizeGuide;
 use Source\Services\Shop\Stock;
 use Source\Services\Shop\Store;
 use Source\Services\Shop\Suggestions;
 use Source\Support\Audit;
 use Source\Support\Pager;
+use Source\Support\SafeHtml;
 use Source\Support\Upload;
 
 /** Área da loja no painel. Reaproveita sessão, permissões, auditoria e layout do Organic Code. */
@@ -239,7 +241,7 @@ class Shop extends Studio
             'subtitle' => $part->subtitle, 'description' => $part->description, 'brand' => $part->brand, 'ncm' => $part->ncm, 'featured' => $part->featured,
             'min_quantity' => $part->min_quantity, 'max_quantity' => $part->max_quantity, 'attributes' => $part->attributes, 'suggestions' => Suggestions::chosen((int)$part->id), 'no_promo' => $part->no_promo,
         ] : array_intersect_key($main, array_flip(['brand', 'ncm', 'attributes', 'min_quantity', 'max_quantity', 'no_promo']));
-        return ['name' => $name, 'status' => $main['status']] + array_intersect_key($row, array_flip(['categories', 'size_chart', 'variants', 'image_position', 'image_option', 'remove_images'])) + $keep;
+        return ['name' => $name, 'status' => $main['status']] + array_intersect_key($row, array_flip(['categories', 'size_chart', 'size_guide', 'variants', 'image_position', 'image_option', 'remove_images'])) + $keep;
     }
 
     private function linkPart(object $part, string $status): int
@@ -380,11 +382,14 @@ class Shop extends Studio
             }
         }
         $row = [
-            'name' => $name, 'subtitle' => $this->text($data, 'subtitle', 255) ?: null, 'description' => $this->html((string)($data['description'] ?? '')),
+            'name' => $name, 'subtitle' => $this->text($data, 'subtitle', 255) ?: null, 'description' => SafeHtml::clean((string)($data['description'] ?? '')),
             'brand' => $this->text($data, 'brand', 120) ?: null, 'ncm' => $ncm ?: null,
             'status' => in_array($data['status'] ?? '', ['draft', 'active', 'archived', 'set'], true) ? $data['status'] : 'draft', 'featured' => empty($data['featured']) ? 0 : 1, 'no_promo' => empty($data['no_promo']) ? 0 : 1,
             'attributes_json' => json_encode($attributes, JSON_UNESCAPED_UNICODE), 'size_chart_json' => json_encode($chart, JSON_UNESCAPED_UNICODE),
         ];
+        if (isset(SizeGuide::MODES[$mode = $this->text($data, 'size_guide', 10)])) {
+            $row['size_guide'] = $mode;
+        }
         // As outras partes de um conjunto não trazem estes campos, e o que já têm fica.
         foreach (['seo_title' => 70, 'seo_description' => 160] as $field => $length) {
             if (isset($data[$field])) {
@@ -917,28 +922,6 @@ class Shop extends Studio
             }
         }
         redirect('/painel/loja/integracoes');
-    }
-
-    /** Mantém a formatação do editor e tira o que executa código. */
-    private function html(string $html): string
-    {
-        $html = strip_tags($html, '<p><br><strong><b><em><i><u><ul><ol><li><h2><h3><h4><a><table><thead><tbody><tr><th><td><blockquote>');
-        if (trim($html) === '') {
-            return '';
-        }
-        $document = new \DOMDocument();
-        @$document->loadHTML('<?xml encoding="utf-8"?><div>' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
-        foreach ((new \DOMXPath($document))->query('//@*') as $attribute) {
-            $safe = $attribute->nodeName === 'href' && preg_match('~^(https?://|/|mailto:)~i', trim($attribute->nodeValue));
-            if (!$safe) {
-                $attribute->ownerElement->removeAttribute($attribute->nodeName);
-            }
-        }
-        $clean = '';
-        foreach ($document->getElementsByTagName('div')->item(0)->childNodes as $node) {
-            $clean .= $document->saveHTML($node);
-        }
-        return $clean;
     }
 
     protected function pagination(string $path, int $total): Pager

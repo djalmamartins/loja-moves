@@ -75,7 +75,7 @@ class Account extends Base
         $this->submit($data, function () use ($data): array {
             $person = [
                 'name' => preg_replace('/\s+/u', ' ', trim(strip_tags($this->field($data, 'name')))), 'email' => mb_strtolower(trim($this->field($data, 'email'))),
-                'document' => preg_replace('/\D/', '', $this->field($data, 'document')), 'phone' => preg_replace('/\D/', '', $this->field($data, 'phone')) ?: null,
+                'document' => clean_document($this->field($data, 'document')), 'phone' => preg_replace('/\D/', '', $this->field($data, 'phone')) ?: null,
             ];
             $errors = [];
             if (!preg_match('/^\S{2,}\s+\S/u', $person['name'])) {

@@ -14,6 +14,7 @@ No painel: **Pagamentos** para o Mercado Pago, o Asaas e o Pix, **Entregas** par
 | Mercado Livre | Respostas simuladas de anúncio, estoque e pedido | Conectar uma conta, publicar um anúncio de teste e receber uma venda |
 | Instagram | Conexão, busca, renovação e desconexão com respostas simuladas. Ver [INSTAGRAM.md](INSTAGRAM.md) | Criar o aplicativo na Meta e conectar uma conta de teste |
 | Bling | Conexão, produtos, estoque, pedidos, reembolso e nota fiscal com respostas simuladas. Ver [BLING.md](BLING.md) | Conectar uma conta de teste e emitir uma nota em homologação |
+| Shopee e TikTok Shop | Entrada, cancelamento, estoque e envio de produtos pelo Bling, com respostas simuladas. Ver [SHOPEE-E-TIKTOK.md](SHOPEE-E-TIKTOK.md) | Conectar um Bling com os dois canais e fazer uma venda barata em cada um |
 | Consulta de CEP | Falha tratada: o cliente digita o endereço | Conferir o preenchimento automático com internet liberada |
 
 Nenhuma chamada foi feita às contas reais desses serviços. O conector do Mercado Livre foi escrito sem acesso à documentação durante o desenvolvimento e é o que mais precisa de conferência.
@@ -74,10 +75,24 @@ No pedido pago, **Preparar etiqueta** mostra o preço sem gastar nada. **Comprar
 
 Webhooks não chegam em `loja.lab`, que só existe na sua máquina. Para testá-los, use um endereço público com HTTPS.
 
+## CNPJ com letras
+
+Desde julho de 2026 um CNPJ novo pode ter letras nas 12 primeiras posições. Os dois últimos são sempre números, e os CNPJs antigos não mudam ([Receita Federal](https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/cnpj/cnpj-alfanumerico.pdf)). A loja aceita os dois e envia sem pontos, com letras maiúsculas.
+
+| Serviço | O que ele informa, consultado em 01/01/2027 |
+| --- | --- |
+| Bling | [Aceita](https://ajuda.bling.com.br/hc/pt-br/articles/40642498366103-CNPJ-Alfanum%C3%A9rico-Entenda-o-que-muda-e-como-o-Bling-est%C3%A1-preparado) em cadastros e notas. Não fala da API |
+| Asaas | [Diz que já atualizou os sistemas](https://blog.asaas.com/release/mudancas-no-cnpj-alfanumerico/). O campo da API é texto, mas a documentação não fala de letras |
+| Melhor Envio | [Aceita](https://centraldeajuda.melhorenvio.com.br/hc/pt-br/articles/52468112969876-Novo-CNPJ-Alfanum%C3%A9rico-o-que-%C3%A9-e-como-funciona-no-Melhor-Envio) em cadastros e etiquetas, com as transportadoras dele. Não fala da API |
+| Mercado Pago | Sem confirmação na documentação lida. Teste antes de depender dele |
+
+Nenhum foi testado com uma conta real.
+
 ## O que ainda não existe
 
 - Emissão de NF-e pela própria loja. Ela sai pelo Bling conectado ou é feita no emissor do lojista e registrada no pedido. Ver [BLING.md](BLING.md).
-- Shopee, Amazon e Magalu. A estrutura de canais está pronta para recebê-los.
+- Shopee e TikTok Shop sem o Bling. Pelo Bling, ver [SHOPEE-E-TIKTOK.md](SHOPEE-E-TIKTOK.md).
+- Amazon e Magalu. A estrutura de canais está pronta para recebê-los.
 - Disparo de campanhas. A lista de novidades sai em CSV para a ferramenta de envio.
 - Contrato direto com os Correios. Eles entram pelo Melhor Envio.
 - Contrato direto com a Jadlog. Um conector próprio implementa `Shipping/LabelCarrier`, sem mudar pedido nem painel.
@@ -90,5 +105,6 @@ Webhooks não chegam em `loja.lab`, que só existe na sua máquina. Para testá-
 - [ ] SMTP configurado e e-mail de pedido recebido
 - [ ] Backup diário do banco e de `storage/images`
 - [ ] CNPJ, endereço e canais de atendimento preenchidos
+- [ ] Registros de acesso do servidor guardados por 6 meses; ver [como fazer](PLATAFORMA.md#registros-de-acesso)
 - [ ] Textos de troca, privacidade e termos revisados por um profissional
 - [ ] Uma compra real, do pagamento ao reembolso

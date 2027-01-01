@@ -82,7 +82,7 @@ final class Returns
     /** Por que este pedido não aceita pedido de troca. Null quando aceita. */
     public static function blocked(object $order): ?string
     {
-        if ($order->channel !== 'site') {
+        if (!in_array($order->channel, Channels::OWN, true)) {
             return 'Esta compra foi feita em outro site. Peça a troca por lá.';
         }
         if (!in_array($order->status, ['paid', 'processing', 'shipped', 'delivered'], true)) {
@@ -112,10 +112,10 @@ final class Returns
         return array_filter(self::REASONS, static fn(string $reason): bool => $open[$reason], ARRAY_FILTER_USE_KEY);
     }
 
-    /** Dentro do prazo de arrependimento, o cliente tem direito ao dinheiro e ao frete da ida, seja qual for o motivo marcado. Revenda não é consumo. */
+    /** Dentro do prazo de arrependimento, o cliente tem direito ao dinheiro e ao frete da ida, seja qual for o motivo marcado. Revenda não é consumo, e a venda no balcão não é compra à distância. */
     private static function protects(object $order): bool
     {
-        return !$order->wholesale && ReturnRules::open($order, ReturnRules::regretDays());
+        return !$order->wholesale && $order->sale_origin !== 'balcao' && ReturnRules::open($order, ReturnRules::regretDays());
     }
 
     /** @return array<string,string> o que pode ser escolhido para o motivo */
@@ -641,6 +641,21 @@ final class Returns
     public static function leftAnyway(int $orderId): void
     {
         Db::run("UPDATE shop_returns SET unsent=0 WHERE order_id=:o AND unsent=1 AND status='requested'", ['o' => $orderId]);
+    }
+
+    /** Número de uma devolução em andamento deste cliente, comprada com ou sem conta. */
+    public static function openOf(int $userId, string $email): ?string
+    {
+        return Db::value("SELECT r.number FROM shop_returns r JOIN shop_orders o ON o.id=r.order_id WHERE (o.user_id=:u OR o.customer_email=:e) AND r.status IN ('requested','approved','posted','received') LIMIT 1", ['u' => $userId, 'e' => $email]);
+    }
+
+    /** O cliente pediu para sair: as fotos e o recado somem. Peças e valores ficam com o pedido, pelo prazo fiscal. */
+    public static function forget(int $userId, string $email): void
+    {
+        foreach (Db::all('SELECT r.id FROM shop_returns r JOIN shop_orders o ON o.id=r.order_id WHERE o.user_id=:u OR o.customer_email=:e', ['u' => $userId, 'e' => $email]) as $return) {
+            Db::run('DELETE FROM shop_return_photos WHERE return_id=:r', ['r' => $return->id]);
+            Db::update('shop_returns', (int)$return->id, ['note' => null, 'pay_key' => null]);
+        }
     }
 
     // Painel

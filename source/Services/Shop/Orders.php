@@ -184,7 +184,9 @@ final class Orders
     public static function nextStatuses(object $order): array
     {
         // Só um pagamento que chegou tarde reabre um pedido cancelado; não é uma escolha do painel.
-        return $order->status === 'cancelled' ? [] : self::FLOW[$order->status];
+        $next = $order->status === 'cancelled' ? [] : self::FLOW[$order->status];
+        // O dinheiro desta venda está no canal, e é lá que ela é desfeita.
+        return $order->stock_elsewhere ? array_values(array_diff($next, ['refunded'])) : $next;
     }
 
     /**
@@ -218,7 +220,8 @@ final class Orders
                     $quantities[(int)$item->variant_id] = ($quantities[(int)$item->variant_id] ?? 0) + (int)$item->quantity;
                 }
             }
-            if ($quantities) {
+            // Venda de canal ligado ao ERP: as peças saem e voltam por lá, e a loja recebe o saldo.
+            if ($quantities && !$order->stock_elsewhere) {
                 if ($to === 'cancelled') {
                     Stock::release($quantities);
                 } elseif ($to === 'paid' && $order->status === 'pending') {

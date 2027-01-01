@@ -8,12 +8,13 @@ use LojaTests\Integration\ShopTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\HomePage;
+use Source\Services\Shop\Import\Imports;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\MailCampaigns;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\Returns;
-use Source\Services\Shop\Store;
 use Source\Services\Shop\SaleLinks;
+use Source\Services\Shop\Store;
 use Source\Services\Shop\Vouchers;
 
 /**
@@ -90,20 +91,23 @@ final class WidthTest extends ShopTestCase
             self::markTestSkipped('Precisa do Chrome instalado ou de CHROME_BIN com o caminho dele.');
         }
         $product = $this->longStore();
-        [$token, $return, $other] = $this->longReturn($product);
         $sale = $this->longSale();
         $voucher = $this->longVoucher();
+        [$token, $return, $other] = $this->longReturn($product);
         if ($area === 'painel') {
             $campaign = MailCampaigns::create(str_repeat('campanha', 9));
+            $sheet = tempnam(sys_get_temp_dir(), 'largura');
+            file_put_contents($sheet, 'Nome;Preço;' . self::LONG . ';Valor ' . self::LONG . "\n" . self::LONG . self::LONG . ';10;x;y');
+            $import = Imports::read($sheet, self::LONG . self::LONG . '.csv', 'products', null);
             $before = [['/painel/login', 'input[type=password]', ['email' => 'largura@example.com', 'password' => 'Senha-de-teste-123']]];
             $pages = array_map(static fn(string $page): string => "/painel/{$page}", ['dash', 'atendimento', 'blog/home', 'blog/post', 'pages', 'media', 'faqs', 'slides', 'users', 'user', 'settings', 'reports', 'notifications', 'seguranca', 'loja',
-                'loja/pedidos', 'loja/vendas', 'loja/venda', "loja/venda/{$sale->id}", 'loja/produtos', 'loja/produto', "loja/produto/{$product}", 'loja/categorias', 'loja/marcas', 'loja/clientes', 'loja/avaliacoes', 'loja/promocoes', 'loja/cupons', 'loja/ofertas', 'loja/metas', 'loja/indicacoes', 'loja/carrinhos', 'loja/regras', 'loja/entregas',
-                'loja/pagamentos', 'loja/canais', 'loja/relatorios', 'loja/saidas', 'loja/trocas', 'loja/trocas/regras', 'loja/vales', 'loja/vales/regras', "loja/vale/{$voucher->id}", "loja/pedido/{$voucher->order_id}", "loja/troca/{$return->id}", "loja/pedido/{$return->order_id}", 'loja/produtos/etiquetas', 'loja/estoque/saida', 'loja/novidades', 'loja/roletas', 'loja/campanhas', "loja/campanha/{$campaign}", 'loja/redes', 'loja/politicas', 'loja/dados-pessoais', 'site/inicio', 'site/menus', 'site/aparencia', 'site/checkout', 'site/layouts', 'site/landing-pages']);
+                'loja/pedidos', 'loja/vendas', 'loja/venda', "loja/venda/{$sale->id}", 'loja/produtos', 'loja/produto', "loja/produto/{$product}", 'loja/categorias', 'loja/marcas', 'loja/tamanhos', 'loja/clientes', 'loja/avaliacoes', 'loja/promocoes', 'loja/cupons', 'loja/ofertas', 'loja/metas', 'loja/indicacoes', 'loja/carrinhos', 'loja/regras', 'loja/entregas',
+                'loja/pagamentos', 'loja/canais', 'loja/canais/bling', 'loja/relatorios', 'loja/saidas', 'loja/trocas', 'loja/trocas/regras', 'loja/vales', 'loja/vales/regras', "loja/vale/{$voucher->id}", "loja/pedido/{$voucher->order_id}", "loja/troca/{$return->id}", "loja/pedido/{$return->order_id}", 'loja/produtos/etiquetas', 'loja/estoque/saida', 'loja/novidades', 'loja/roletas', 'loja/campanhas', "loja/campanha/{$campaign}", 'loja/redes', 'loja/importar', "loja/importar/{$import}", 'loja/politicas', 'loja/dados-pessoais', 'site/inicio', 'site/menus', 'site/aparencia', 'site/checkout', 'site/layouts', 'site/landing-pages']);
         } else {
             $layout = array_key_first(array_filter(Layouts::all(), static fn(array $item): bool => $item['structure'] === $area && !in_array($item['sale'], ['quote', 'price'], true)));
             self::assertNotNull($layout, "Nenhum layout com carrinho usa a estrutura {$area}.");
             $before = [['/produto/longo', '[data-buy]', []]];
-            $pages = array_map(static fn(string $page): string => "{$page}?_layout={$layout}", ['/', '/loja', '/categoria/longa', '/produto/longo', '/kits', '/kit/longo', '/kit/monte', '/marcas', '/carrinho', '/finalizar', "/comprar/{$sale->token}", '/favoritos', '/diario', '/diario/noticia-longa', '/conta/entrar', '/ajuda', '/rastrear', '/meus-dados', '/indique', '/indique/ana-teste', '/p/cookies', "/pedido/{$token}", "/pedido/{$other}/troca", '/vale-presente', '/vale/' . basename(Vouchers::link($voucher)), "/pedido/{$voucher->public_token}", "/pedido/{$voucher->public_token}/troca"]);
+            $pages = array_map(static fn(string $page): string => "{$page}?_layout={$layout}", ['/', '/loja', '/categoria/longa', '/produto/longo', '/kits', '/kit/longo', '/kit/monte', '/marcas', '/carrinho', '/finalizar', "/comprar/{$sale->token}", '/favoritos', '/diario', '/diario/noticia-longa', '/conta/entrar', '/ajuda', '/rastrear', "/pedido/{$token}", "/pedido/{$other}/troca", '/meus-dados', '/indique', '/indique/ana-teste', '/p/cookies', '/vale-presente', '/vale/' . basename(Vouchers::link($voucher)), "/pedido/{$voucher->public_token}", "/pedido/{$voucher->public_token}/troca"]);
         }
         $result = $this->browse($chrome, ['widths' => self::WIDTHS, 'before' => $before, 'pages' => $pages]);
         self::assertSame([], $result['lost'], 'Alguma tela não abriu, então não foi medida.');
@@ -119,7 +123,9 @@ final class WidthTest extends ShopTestCase
         $image = 'images/2026/teste.jpg';
         $category = Db::insert('shop_categories', ['name' => $long, 'slug' => 'longa', 'active' => 1]);
         $product = Db::insert('shop_products', ['name' => "Conjunto {$long} de nome longo", 'slug' => 'longo', 'subtitle' => "{$long}{$long}", 'brand' => $long, 'status' => 'active',
-            'description' => "<p>{$long}{$long}</p><table><tr><td>{$long}</td><td>{$long}</td><td>{$long}</td></tr></table>"]);
+            'description' => "<p>{$long}{$long}</p><table><tr><td>{$long}</td><td>{$long}</td><td>{$long}</td></tr></table>", 'size_chart_json' => '[["Tamanho","Busto","Quadril"],["P","84","92"],["M","90","98"]]']);
+        Store::set('sizes.enabled', '1');
+        Store::set('sizes.label', 'Descubra o tamanho certo para você aqui');
         foreach (['P', 'M', 'G', 'Extra grande especial'] as $size) {
             $this->variant(9, '12345.67', ['Cor' => 'Azul-marinho profundo', 'Tamanho' => $size], $product);
         }
@@ -162,6 +168,13 @@ final class WidthTest extends ShopTestCase
         return $product;
     }
 
+    private function longSale(): object
+    {
+        $piece = (int)Db::value('SELECT MIN(id) FROM shop_variants');
+        return SaleLinks::create(['form_key' => bin2hex(random_bytes(16)), 'items' => [$piece => 2], 'mode' => 'link', 'origin' => 'whatsapp', 'delivery' => 'agreed', 'agreed_label' => 'Entrega ' . self::LONG, 'agreed_price' => '1234,56',
+            'hours' => '24', 'hold' => '1', 'discount' => '1234,56', 'discount_kind' => 'fixed', 'name' => 'Ana ' . self::LONG, 'email' => strtolower(self::LONG) . '@example.com', 'message' => self::LONG . self::LONG, 'internal' => self::LONG . self::LONG], 1, 'Bia', true);
+    }
+
     /** Um pedido com troca aprovada e outro ainda sem pedido de troca. @return array{string,object,string} */
     private function longReturn(int $product): array
     {
@@ -190,13 +203,6 @@ final class WidthTest extends ShopTestCase
         $order = Vouchers::order($row, $who, 'largura', null);
         Orders::transition((int)$order->id, 'paid');
         return Vouchers::ofOrder((int)$order->id);
-    }
-
-    private function longSale(): object
-    {
-        $piece = (int)Db::value('SELECT MIN(id) FROM shop_variants');
-        return SaleLinks::create(['form_key' => bin2hex(random_bytes(16)), 'items' => [$piece => 2], 'mode' => 'link', 'origin' => 'whatsapp', 'delivery' => 'agreed', 'agreed_label' => 'Entrega ' . self::LONG, 'agreed_price' => '1234,56',
-            'hours' => '24', 'hold' => '1', 'discount' => '1234,56', 'discount_kind' => 'fixed', 'name' => 'Ana ' . self::LONG, 'email' => strtolower(self::LONG) . '@example.com', 'message' => self::LONG . self::LONG, 'internal' => self::LONG . self::LONG], 1, 'Bia', true);
     }
 
     private function browse(string $chrome, array $plan): array

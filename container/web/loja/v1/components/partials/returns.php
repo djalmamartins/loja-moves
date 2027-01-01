@@ -1,5 +1,6 @@
 <?php
 /** Trocas e devoluções na página do pedido: o que está em andamento e o caminho para pedir outra. */
+use Source\Services\Shop\Channels;
 use Source\Services\Shop\Credits;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Money;
@@ -8,7 +9,7 @@ use Source\Services\Shop\Returns;
 $returns = Returns::of((int)$order->id);
 $why = Returns::blocked($order);
 $sent = !$order->voucher && in_array($order->status, ['shipped', 'delivered'], true);
-if (!$returns && ($why !== null && (!$sent || $order->channel !== 'site'))) return;
+if (!$returns && ($why !== null && (!$sent || !in_array($order->channel, Channels::OWN, true)))) return;
 $e = static fn($v): string => htmlspecialchars((string)$v);
 $loose = Credits::unclaimed((int)$order->id);
 $next = [

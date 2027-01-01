@@ -20,7 +20,7 @@ Ficam em Trocas e devoluções > Prazos e regras, e a política da loja lê os m
 | Defeito ou peça errada | 90 dias | nunca menos de 90 | troca, vale ou dinheiro | loja |
 | Tamanho ou cor | 30 dias | zero desliga | troca ou vale | a loja escolhe |
 
-Dentro dos dias de arrependimento, trocar o tamanho também permite dinheiro. No atacado não há arrependimento nem vale. Compras de marketplace são resolvidas lá.
+Dentro dos dias de arrependimento, trocar o tamanho também permite dinheiro. No atacado não há arrependimento nem vale. Venda pela conversa entra como a da loja, e a marcada como Balcão não tem arrependimento, porque a lei fala de compra à distância. Compras de marketplace são resolvidas lá.
 
 ## A conta
 
@@ -40,6 +40,7 @@ Exemplo: top de R$ 120 e calcinha de R$ 80 num conjunto com 10%, mais uma canga 
 | Situação | Regra |
 |---|---|
 | Cupom e Pix | Divididos entre as peças. |
+| Desconto combinado na conversa | Dividido entre todas as peças, na proporção do que cada uma custou. |
 | Peça fora das promoções | Não recebeu desconto, então volta pelo preço cheio. O pedido guarda isso no dia da compra. |
 | Cashback ou vale usado | Volta para o saldo, na parte da peça. Nunca vira dinheiro. A entrega paga com vale volta para o vale. |
 | Cashback que a peça geraria | Deixa de valer. O que já foi gasto não é cobrado. |
@@ -61,6 +62,7 @@ Exemplo: top de R$ 120 e calcinha de R$ 80 num conjunto com 10%, mais uma canga 
 
 - As fotos são refeitas em JPEG, sem a localização que o celular grava, e só abrem pelo endereço do pedido ou no painel. Elas ficam no banco.
 - A chave Pix do cliente é apagada quando a devolução termina.
+- Com devolução aberta, a conta do cliente não pode ser apagada. Ao apagar depois, as fotos e o recado somem; peças e valores ficam com o pedido.
 - Desistência dentro do prazo não pode ser recusada no pedido. Depois da chegada, a loja pode contestar o que recebeu.
 
 ## Para um advogado conferir

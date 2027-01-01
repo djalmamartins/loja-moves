@@ -171,7 +171,7 @@ final class MelhorEnvio implements LabelCarrier
 
     private function sender(bool $commercial): array
     {
-        $document = preg_replace('/\D/', '', (string)Store::setting('store.document'));
+        $document = clean_document(Store::setting('store.document'));
         $register = preg_replace('/[^\dA-Za-z]/', '', (string)Store::setting('store.state_register'));
         $from = [
             'name' => CONF_SITE_NAME, 'phone' => preg_replace('/\D/', '', CONF_SITE_PHONE), 'email' => CONF_MAIL_SUPPORT,
@@ -210,7 +210,7 @@ final class MelhorEnvio implements LabelCarrier
 
     private static function document(string $document): array
     {
-        $document = preg_replace('/\D/', '', $document);
+        $document = clean_document($document);
         return strlen($document) === 14 ? ['company_document' => $document] : ['document' => $document];
     }
 

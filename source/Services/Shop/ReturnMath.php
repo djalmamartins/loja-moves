@@ -28,9 +28,11 @@ final class ReturnMath
         $promo = Money::cents($order->promo_discount);
         $pix = Money::cents($order->pix_discount);
         $credit = Money::cents($order->credit_used);
+        $manual = Money::cents($order->manual_discount);
         self::promo($units, $order, $promo);
         $open = array_keys(array_filter($units, static fn(array $u): bool => $u['promo'])); // a peça fora das promoções não recebeu desconto
-        self::cut($units, $open ?: array_keys($units), Money::cents($order->discount) - $promo - $pix - $credit);
+        self::cut($units, $open ?: array_keys($units), Money::cents($order->discount) - $promo - $pix - $credit - $manual);
+        self::cut($units, array_keys($units), $manual); // o combinado com o vendedor vale para a venda toda
         foreach ($units as $key => $unit) {
             $units[$key]['base'] = $unit['promo'] ? $unit['money'] + $unit['tier'] : 0;
         }

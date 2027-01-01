@@ -28,7 +28,7 @@ Em **Clientes, Atacado**. O cliente cria a conta, manda os dados da empresa em `
 - Kits, desconto progressivo, cupons, brindes e cashback não valem no atacado. O Pix continua valendo.
 - O mínimo do atacado é próprio, e o máximo de peças do varejo não se aplica.
 
-A loja confere só os números do CNPJ. A situação da empresa precisa ser vista na Receita Federal.
+A loja confere só se o CNPJ foi digitado certo, inclusive os novos, com letras. A situação da empresa precisa ser vista na Receita Federal.
 
 ## Login em duas etapas
 
