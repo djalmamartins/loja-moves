@@ -15,7 +15,7 @@ final class OrderMailer
     /** Um e-mail que não entra na fila nunca pode derrubar a venda. */
     public static function send(object $order, string $moment): void
     {
-        if (!in_array($moment, self::MOMENTS, true) || !$order->customer_email || $order->channel !== 'site') {
+        if (!in_array($moment, self::MOMENTS, true) || !$order->customer_email || !in_array($order->channel, Channels::OWN, true)) {
             return;
         }
         try {

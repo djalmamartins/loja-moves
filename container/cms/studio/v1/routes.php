@@ -114,6 +114,14 @@ foreach (["saidas" => "queue", "pedido/{id}/conferir" => "check", "produtos/etiq
     $route->get("/{$path}", "Dispatching:{$action}");
     $route->post("/{$path}", "Dispatching:{$action}");
 }
+foreach (["venda/produtos.json" => "findProducts", "venda/clientes.json" => "findCustomers"] as $path => $action) {
+    $route->get("/{$path}", "Sales:{$action}");
+}
+$route->post("/venda/conta.json", "Sales:preview");
+foreach (["vendas" => "links", "venda" => "create", "venda/{id}" => "link"] as $path => $action) {
+    $route->get("/{$path}", "Sales:{$action}");
+    $route->post("/{$path}", "Sales:{$action}");
+}
 $route->get("/novidades/lista.csv", "Leads:contactsFile");
 foreach (["novidades" => "contacts", "roletas" => "wheels", "roleta/{id}" => "wheel", "campanhas" => "campaignList", "campanha/{id}" => "campaign"] as $path => $action) {
     $route->get("/{$path}", "Leads:{$action}");

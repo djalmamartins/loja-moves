@@ -323,7 +323,7 @@ class Marketing extends Shop
             'carts' => Db::all(
                 "SELECT c.email, c.updated_at, c.reminded_at, SUM(i.quantity) quantity, SUM(i.quantity*v.price) total, GROUP_CONCAT(DISTINCT p.name ORDER BY p.name SEPARATOR ', ') names
                  FROM shop_carts c JOIN shop_cart_items i ON i.cart_id=c.id JOIN shop_variants v ON v.id=i.variant_id JOIN shop_products p ON p.id=v.product_id
-                 WHERE c.updated_at<DATE_SUB(NOW(), INTERVAL 1 HOUR) GROUP BY c.id, c.email, c.updated_at, c.reminded_at ORDER BY (c.email IS NOT NULL) DESC, c.updated_at DESC LIMIT 50"
+                 WHERE c.updated_at<DATE_SUB(NOW(), INTERVAL 1 HOUR) AND NOT EXISTS (SELECT 1 FROM shop_sale_links l WHERE l.cart_id=c.id) GROUP BY c.id, c.email, c.updated_at, c.reminded_at ORDER BY (c.email IS NOT NULL) DESC, c.updated_at DESC LIMIT 50"
             ),
             'reminded' => (int)Db::value('SELECT COUNT(*) FROM shop_carts WHERE reminded_at>DATE_SUB(NOW(), INTERVAL 30 DAY)'),
             'recovered' => Db::one("SELECT COUNT(*) orders, COALESCE(SUM(total),0) total FROM shop_orders WHERE recovered=1 AND {$paid} AND paid_at>DATE_SUB(NOW(), INTERVAL 30 DAY)"),

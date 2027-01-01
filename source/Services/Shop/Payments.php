@@ -224,6 +224,14 @@ final class Payments
         self::apply((int)$payment->id, new PaymentResult('approved', null, Money::cents($payment->amount), detail: 'Confirmado no painel'), $userId);
     }
 
+    /** Venda que o lojista já recebeu por fora. O Pix leva o mesmo desconto que teria na loja. */
+    public static function receive(object $order, string $method, string $detail, int $userId): void
+    {
+        $amount = Orders::due($order, "manual:{$method}");
+        $id = Db::insert('shop_payments', ['order_id' => $order->id, 'provider' => 'manual', 'method' => $method, 'idempotency_key' => self::uuid(), 'amount' => Money::decimal($amount)]);
+        self::apply($id, new PaymentResult('approved', null, $amount, detail: mb_substr($detail, 0, 255)), $userId);
+    }
+
     /** @return bool true quando o provedor devolveu o dinheiro; false quando o lojista precisa devolver por fora */
     public static function refund(int $orderId, int $userId): bool
     {

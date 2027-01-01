@@ -124,7 +124,7 @@ class Care extends Shop
         }
         $order = (object)[
             'number' => '000123', 'customer_name' => 'Ana Exemplo', 'expires_at' => date('Y-m-d H:i:s', time() + 86400), 'public_token' => 'exemplo', 'shipping_provider' => $type === 'pickup' ? 'retirada' : 'tabela',
-            'tracking_code' => $type === 'shipped' ? 'AA123456789BR' : '', 'discount' => '0.00', 'promo_discount' => '0.00', 'promo_label' => '', 'credit_used' => '0.00',
+            'tracking_code' => $type === 'shipped' ? 'AA123456789BR' : '', 'discount' => '0.00', 'promo_discount' => '0.00', 'promo_label' => '', 'manual_discount' => '0.00', 'credit_used' => '0.00',
             'coupon_code' => null, 'pix_discount' => '0.00', 'pix_offer' => '0.00', 'shipping' => '18.00', 'total' => '147.90',
         ];
         echo OrderMailer::render($order, [$item('Produto de exemplo', 'Tamanho M')], $type === 'pickup' ? 'shipped' : $type)[1];

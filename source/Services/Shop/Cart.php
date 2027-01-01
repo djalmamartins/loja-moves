@@ -27,6 +27,69 @@ final class Cart
         return new self($row);
     }
 
+    /**
+     * Carrinho de uma venda montada pela equipe, sem cookie nem navegador.
+     *
+     * @param array<int,int> $quantities variação => quantidade
+     */
+    public static function draft(array $quantities): self
+    {
+        $id = Db::insert('shop_carts', ['token_hash' => hash('sha256', random_bytes(32))]);
+        foreach ($quantities as $variantId => $quantity) {
+            Db::insert('shop_cart_items', ['cart_id' => $id, 'variant_id' => $variantId, 'quantity' => $quantity]);
+        }
+        return self::open($id);
+    }
+
+    public static function open(int $id): self
+    {
+        return new self(Db::one('SELECT * FROM shop_carts WHERE id=:id', ['id' => $id]) ?? throw new ShopException('Este pedido não existe mais.'));
+    }
+
+    public function discard(): void
+    {
+        Db::run('DELETE FROM shop_carts WHERE id=:id', ['id' => $this->id()]);
+        $this->row = null;
+    }
+
+    /** Valor dos produtos combinado com o cliente, em centavos. Se os preços subirem, a diferença vira desconto. */
+    public function agree(?int $products): void
+    {
+        $value = $products === null ? null : Money::decimal($products);
+        Db::update('shop_carts', $this->id(), ['agreed_total' => $value]);
+        $this->row->agreed_total = $value;
+    }
+
+    /** Reserva as peças deste carrinho antes de existir pedido. Exige transação aberta. */
+    public function hold(): void
+    {
+        if (empty($this->row->held)) {
+            Stock::reserve($this->quantities());
+            $this->mark(1);
+        }
+    }
+
+    /** Devolve a reserva feita por hold(). Exige transação aberta e o carrinho travado, para não devolver duas vezes. */
+    public function unhold(): void
+    {
+        if (Db::value('SELECT held FROM shop_carts WHERE id=:id FOR UPDATE', ['id' => $this->id()])) {
+            Stock::release($this->quantities());
+        }
+        $this->mark(0);
+    }
+
+    private function mark(int $held): void
+    {
+        Db::update('shop_carts', $this->id(), ['held' => $held]);
+        $this->row->held = $held;
+    }
+
+    /** @return array<int,int> */
+    private function quantities(): array
+    {
+        return array_map('intval', array_column(Db::all('SELECT variant_id, quantity FROM shop_cart_items WHERE cart_id=:c', ['c' => $this->id()]), 'quantity', 'variant_id'));
+    }
+
     /** Resumo de uma unidade fora do carrinho, para simular o frete na página do produto. */
     public static function preview(int $variantId): object
     {
@@ -195,6 +258,8 @@ final class Cart
         );
         $loose = Promotions::loose($items);
         foreach ($items as $item) {
+            // A reserva deste carrinho é dele: as peças continuam livres para quem tem o link.
+            $item->available += empty($this->row->held) ? 0 : (int)$item->quantity;
             $item->loose = array_key_exists((int)$item->variant_id, $loose);
             $item->set = $loose[(int)$item->variant_id] ?? null;
             $item->image ??= $item->set_image; // parte cadastrada só com a foto do conjunto
@@ -242,11 +307,13 @@ final class Cart
         }
         $byCoupon = $coupon ? Coupons::discount($coupon, $subtotal - $promo['discount']) : 0;
         $total = $subtotal - $promo['discount'] - $byCoupon;
+        $blocks = PurchaseRules::blocks($items, $total);
+        $manual = isset($this->row->agreed_total) ? max(0, $total - Money::cents($this->row->agreed_total)) : 0;
+        $total -= $manual;
         $gifts = $wholesale ? ['gift' => null, 'hint' => null] : Gifts::match($items, $total, ($coupon->type ?? '') === 'gift' ? (int)$coupon->gift_variant_id : null);
         if (($coupon->type ?? '') === 'gift' && $items && (int)($gifts['gift']->variant_id ?? 0) !== (int)$coupon->gift_variant_id) {
             $notice = 'O brinde do seu cupom está sem estoque agora. Fale com a gente antes de fechar a compra para não perder o brinde.';
         }
-        $blocks = PurchaseRules::blocks($items, $total);
         $balance = $items ? Credits::balance((int)(Auth::user()->id ?? 0)) : 0;
         $credit = empty($this->row->use_credit) ? 0 : min($balance, $total);
         $total -= $credit;
@@ -254,10 +321,12 @@ final class Cart
             'items' => $items,
             'count' => array_sum(array_map(static fn(object $item): int => (int)$item->quantity, $items)),
             'subtotal' => $subtotal,
-            'discount' => $promo['discount'] + $byCoupon + $credit,
+            'discount' => $promo['discount'] + $byCoupon + $manual + $credit,
             'total' => $total,
             'coupon' => $coupon,
             'coupon_discount' => $byCoupon,
+            'manual' => $manual,
+            'held' => !empty($this->row->held),
             'promo' => (object)$promo,
             'credit' => $credit,
             'credit_balance' => $balance,
@@ -277,7 +346,7 @@ final class Cart
     {
         if ($this->row) {
             Db::run('DELETE FROM shop_cart_items WHERE cart_id=:c', ['c' => $this->id()]);
-            Db::update('shop_carts', $this->id(), ['coupon_code' => null, 'email' => null, 'recover_hash' => null, 'recovered' => 0, 'use_credit' => 0]);
+            Db::update('shop_carts', $this->id(), ['coupon_code' => null, 'email' => null, 'recover_hash' => null, 'recovered' => 0, 'use_credit' => 0, 'agreed_total' => null, 'held' => 0]);
         }
     }
 

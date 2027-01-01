@@ -28,6 +28,7 @@ Uma loja da versão 1 vem para a versão 2 com um comando, sem perder produtos, 
 - **Landing pages**: páginas de campanha com endereço próprio, montadas com o mesmo editor, com rascunho, publicação e topo sem menu quando for o caso. Ver [como funciona](docs/LANDING-PAGES.md).
 - **Roleta de descontos e contatos**: cupom em troca do e-mail, com valor que varia ou igual para todos, página de captação e lista com autorização de cada contato. Começa desligado; ver [como funciona](docs/ROLETA-E-CONTATOS.md).
 - **Campanhas de e-mail**: montagem com prévia, público, agendamento, fila e relatório. O envio nasce simulado; ver [como funciona](docs/CAMPANHAS.md).
+- **Venda pela conversa**: a equipe monta o pedido fechado no WhatsApp, no Instagram ou no balcão e manda um link de pagamento com prazo e reserva, ou registra o que já recebeu, com limite de desconto por perfil. Ver [como funciona](docs/VENDA-PELA-CONVERSA.md).
 - **Visão geral**: vendas, pedidos, visitas e conversão no Início, contra o período anterior, com a data de início à escolha. Ver [como funciona](docs/VISAO-GERAL.md).
 - **Visual com prévia**: cores, letras e logo da loja e do checkout são editados ao lado da página pronta e só mudam a loja ao publicar. Dá para guardar vários visuais e trocar. Ver [como funciona](docs/VISUAL.md).
 - **Banners com data**: carrossel da página inicial, faixa em todas as páginas e topo da categoria, com imagem para celular e dia para entrar e sair. Ver [como funciona](docs/BANNERS.md).

@@ -21,6 +21,7 @@ final class PanelMenu
         'vendas' => ['label' => 'Vendas', 'icon' => 'receipt-outline', 'section' => 'Gestão', 'items' => [
             ['loja', '/painel/loja', 'Resumo de vendas', 'shop.orders'],
             ['loja-pedidos', '/painel/loja/pedidos', 'Pedidos', 'shop.orders'],
+            ['loja-vendas', '/painel/loja/vendas', 'Vender pela conversa', 'shop.sales'],
             ['loja-saidas', '/painel/loja/saidas', 'Separação e saída', 'shop.orders'],
         ]],
         'produtos' => ['label' => 'Produtos', 'icon' => 'shirt-outline', 'section' => 'Gestão', 'items' => [

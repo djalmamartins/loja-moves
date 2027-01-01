@@ -54,6 +54,11 @@ $route->get("/cep/{zipcode}", "Shopping:address");
 $route->get("/finalizar", "Shopping:checkout");
 $route->post("/finalizar", "Shopping:place");
 
+/** VENDA PELA CONVERSA */
+$route->get("/comprar/{token}", "SaleLink:show");
+$route->post("/comprar/{token}", "SaleLink:order");
+$route->post("/comprar/{token}/frete", "SaleLink:quotes");
+
 /** PEDIDO */
 $route->get("/rastrear", "Purchases:track");
 $route->post("/rastrear", "Purchases:track");
