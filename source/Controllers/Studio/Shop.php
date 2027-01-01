@@ -45,7 +45,7 @@ class Shop extends Studio
     ];
 
     private const SETTING_FIELDS = [
-        'pagamento' => ['payment.pix.key', 'payment.pix.name', 'payment.pix.city', 'payment.pix.discount', 'payment.installments', 'payment.installments_free', 'payment.installment_min', 'payment.pix.enabled', 'payment.mercadopago.enabled', 'payment.asaas.enabled', 'payment.demo.enabled', 'order.pending_hours'],
+        'pagamento' => ['payment.pix.key', 'payment.pix.name', 'payment.pix.city', 'payment.pix.discount', 'payment.pix.promo_only.enabled', 'payment.installments', 'payment.installments_free', 'payment.installment_min', 'payment.pix.enabled', 'payment.mercadopago.enabled', 'payment.asaas.enabled', 'payment.demo.enabled', 'order.pending_hours'],
         'entrega' => ['shipping.origin_zipcode', 'shipping.free_over', 'shipping.handling_days', 'shipping.pickup.label', 'store.document', 'store.state_register', 'shipping.table.enabled', 'shipping.pickup.enabled', 'shipping.melhorenvio.enabled', 'shipping.melhorenvio.sandbox'],
         'mercadolivre' => ['channel.mercadolivre.fee_percent', 'channel.mercadolivre.fee_fixed'],
     ];
@@ -234,8 +234,8 @@ class Shop extends Studio
     {
         $keep = $part ? [
             'subtitle' => $part->subtitle, 'description' => $part->description, 'brand' => $part->brand, 'ncm' => $part->ncm, 'featured' => $part->featured,
-            'min_quantity' => $part->min_quantity, 'max_quantity' => $part->max_quantity, 'attributes' => $part->attributes, 'suggestions' => Suggestions::chosen((int)$part->id),
-        ] : array_intersect_key($main, array_flip(['brand', 'ncm', 'attributes', 'min_quantity', 'max_quantity']));
+            'min_quantity' => $part->min_quantity, 'max_quantity' => $part->max_quantity, 'attributes' => $part->attributes, 'suggestions' => Suggestions::chosen((int)$part->id), 'no_promo' => $part->no_promo,
+        ] : array_intersect_key($main, array_flip(['brand', 'ncm', 'attributes', 'min_quantity', 'max_quantity', 'no_promo']));
         return ['name' => $name, 'status' => $main['status']] + array_intersect_key($row, array_flip(['categories', 'size_chart', 'variants', 'image_position', 'image_option', 'remove_images'])) + $keep;
     }
 
@@ -379,7 +379,7 @@ class Shop extends Studio
         $row = [
             'name' => $name, 'subtitle' => $this->text($data, 'subtitle', 255) ?: null, 'description' => $this->html((string)($data['description'] ?? '')),
             'brand' => $this->text($data, 'brand', 120) ?: null, 'ncm' => $ncm ?: null,
-            'status' => in_array($data['status'] ?? '', ['draft', 'active', 'archived', 'set'], true) ? $data['status'] : 'draft', 'featured' => empty($data['featured']) ? 0 : 1,
+            'status' => in_array($data['status'] ?? '', ['draft', 'active', 'archived', 'set'], true) ? $data['status'] : 'draft', 'featured' => empty($data['featured']) ? 0 : 1, 'no_promo' => empty($data['no_promo']) ? 0 : 1,
             'attributes_json' => json_encode($attributes, JSON_UNESCAPED_UNICODE), 'size_chart_json' => json_encode($chart, JSON_UNESCAPED_UNICODE),
         ];
         foreach (['min_quantity', 'max_quantity'] as $limit) {
@@ -543,7 +543,7 @@ class Shop extends Studio
                         throw new ShopException('Uma categoria não pode ficar dentro dela mesma.');
                     }
                 }
-                $row = ['name' => $name, 'parent_id' => $parent ?: null, 'description' => $this->text($data, 'description', 500) ?: null, 'position' => (int)($data['position'] ?? 0), 'active' => empty($data['active']) ? 0 : 1];
+                $row = ['name' => $name, 'parent_id' => $parent ?: null, 'description' => $this->text($data, 'description', 500) ?: null, 'position' => (int)($data['position'] ?? 0), 'active' => empty($data['active']) ? 0 : 1, 'no_promo' => empty($data['no_promo']) ? 0 : 1];
                 $image = $this->uploadedImage('image', 'categoria', null, 1200) ?? $this->safeMediaSelection((string)($data['library_image'] ?? ''));
                 if ($image || !empty($data['remove_image'])) {
                     $row['image'] = $image;

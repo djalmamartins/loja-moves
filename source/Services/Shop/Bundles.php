@@ -121,6 +121,10 @@ final class Bundles
                 continue;
             }
             if ($bundle = self::hydrate($row, read: $read)) {
+                // Na página de uma peça fora das promoções, não convida para um desconto que ela não recebe.
+                if ($slots && (float)$bundle->percent && Exclusions::has((int)$productId)) {
+                    continue;
+                }
                 if ($bundle->out) {
                     $gone[] = $bundle;
                 } else {
@@ -253,6 +257,7 @@ final class Bundles
         $bundle->products = [];
         $bundle->out = false;
         $bundle->slots = self::slots((int)$bundle->id);
+        $out = Exclusions::products();
         if ($bundle->slots) {
             $bundle->full = 0;
             foreach ($bundle->slots as $slot) {
@@ -260,6 +265,15 @@ final class Bundles
                 if (!$slot->products) {
                     return null;
                 }
+            }
+            // O conjunto com desconto só oferece peças que participam. Se uma parte ficar vazia, ele vende sem desconto.
+            $open = array_map(static fn(object $s): array => array_values(array_filter($s->products, static fn(object $p): bool => !isset($out[(int)$p->id]))), (float)$bundle->percent ? $bundle->slots : []);
+            if (in_array([], $open, true)) {
+                $bundle->percent = '0.00';
+                $open = [];
+            }
+            foreach ($bundle->slots as $i => $slot) {
+                $slot->products = $open[$i] ?? $slot->products;
                 $bundle->full += min(array_map(static fn(object $p): int => Money::cents($p->price), $slot->products));
             }
             if ($full) {
@@ -274,6 +288,9 @@ final class Bundles
                     return null;
                 }
                 $bundle->products[] = $product;
+            }
+            if (array_filter($bundle->products, static fn(object $p): bool => isset($out[(int)$p->id]))) {
+                $bundle->percent = '0.00';
             }
             if ($bundle->whole && !self::dress($bundle)) {
                 return null;

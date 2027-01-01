@@ -7,7 +7,7 @@ use Source\Services\Shop\Wholesale;
 $hidden = Wholesale::hidden();
 $price = Money::cents($item->price_min);
 $compare = Money::cents($item->compare_at);
-$offer = Pricing::labels($price);
+$offer = Pricing::labels($price, (int)$item->id);
 $new = strtotime((string)$item->created_at) > strtotime('-30 days');
 // Foto em pé preenche o quadro; quadrada ou deitada aparece inteira, sem cortar a peça.
 $photo = static fn(string $path, string $class = ''): string => '<img class="' . trim($class . (Layouts::upright($path) ? '' : ' is-whole')) . '" src="' . image($path, 900) . '" alt="" loading="lazy">';

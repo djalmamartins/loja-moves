@@ -22,8 +22,8 @@ final class ProductPage
             }
         }
         $chosen ??= array_values(array_filter($product->variants, static fn(object $v): bool => $v->available > 0))[0] ?? $product->variants[0];
-        $variants = array_map(static fn(object $v): array => ['id' => (int)$v->id, 'sku' => $v->sku, 'options' => (object)$v->options, 'price' => Money::format(Money::cents($v->price)), 'compare' => Money::cents($v->compare_at) > Money::cents($v->price) ? Money::format(Money::cents($v->compare_at)) : '', 'available' => $v->available] + Pricing::labels(Money::cents($v->price)), $product->variants);
-        return ['chosen' => $chosen, 'offer' => Pricing::labels(Money::cents($chosen->price)), 'variants' => $variants, 'total' => (int)array_sum(array_column($variants, 'available'))];
+        $variants = array_map(static fn(object $v): array => ['id' => (int)$v->id, 'sku' => $v->sku, 'options' => (object)$v->options, 'price' => Money::format(Money::cents($v->price)), 'compare' => Money::cents($v->compare_at) > Money::cents($v->price) ? Money::format(Money::cents($v->compare_at)) : '', 'available' => $v->available] + Pricing::labels(Money::cents($v->price), (int)$product->id), $product->variants);
+        return ['chosen' => $chosen, 'offer' => Pricing::labels(Money::cents($chosen->price), (int)$product->id), 'variants' => $variants, 'total' => (int)array_sum(array_column($variants, 'available'))];
     }
 
     /** @return array<string,list<string>> nome da opção => valores, na ordem da loja */
