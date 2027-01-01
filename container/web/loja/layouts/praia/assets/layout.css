@@ -12,7 +12,7 @@ b,strong{font-weight:500}
 .script{text-transform:none}
 
 /* Aviso que corre: repetido até encher a tela. Parado para quem pediu menos movimento. */
-.praia-notice{position:relative;overflow:hidden;background:var(--primary);color:var(--on-primary);font-size:.875rem;line-height:30px;white-space:nowrap}
+.praia-notice{position:relative;overflow:hidden;background:var(--primary);color:var(--on-primary);font-size:.875rem;line-height:36px;white-space:nowrap}
 .praia-notice__track{display:flex;width:max-content;animation:praia-notice 90s linear infinite}
 .praia-notice:hover .praia-notice__track{animation-play-state:paused}
 .praia-notice b{display:inline-block;padding-right:200px;font-weight:400}
@@ -476,7 +476,10 @@ legend,.freight>label,.fold summary,.quantity,.field{font-weight:400}
     .gallery__thumbs button{width:64px}
     .listing{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:28px}
 }
-@media(max-width:900px){.hero{--menu:58px}}
+@media(max-width:900px){
+    .hero{--menu:58px;--foot:132px}
+    .hero[data-stage] h1,.hero[data-stage] h2{font-size:clamp(1.9rem,9.4vw,4.2rem)}
+}
 /* Altura escolhida no painel, com o celular deitado: o texto fica ao lado, como no computador, e não por cima do rosto. */
 @media(max-width:900px) and (orientation:landscape){
     .hero[data-stage] .hero__text{width:44%;padding-bottom:52px}
