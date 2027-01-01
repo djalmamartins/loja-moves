@@ -269,7 +269,9 @@ final class MailCampaignTest extends ShopTestCase
     {
         $folder = sys_get_temp_dir() . '/campanha-' . bin2hex(random_bytes(4));
         mkdir($folder);
-        $port = random_int(20000, 40000);
+        $free = stream_socket_server('tcp://127.0.0.1:0');
+        $port = (int)substr(strrchr((string)stream_socket_get_name($free, false), ':'), 1);
+        fclose($free);
         $server = proc_open([PHP_BINARY, dirname(__DIR__) . '/Platform/smtp.php', (string)$port, $folder], [], $pipes);
         $keys = ['CAMPAIGN_MAIL_HOST' => '127.0.0.1', 'CAMPAIGN_MAIL_PORT' => $port, 'CAMPAIGN_MAIL_SECURE' => 'none', 'CAMPAIGN_MAIL_FROM' => 'ofertas@loja.test'];
         try {
