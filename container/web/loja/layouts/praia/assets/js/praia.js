@@ -44,6 +44,29 @@
         search.addEventListener("keydown", (event) => { if (event.key === "Escape") { toggle(false); opener.focus(); } });
         if (menu) new MutationObserver(paint).observe(menu, { attributes: true, attributeFilter: ["class"] });
         addEventListener("scroll", paint, { passive: true });
+
+        /* Arte do topo clara atrás do menu: as letras passam a escuras. Mede a faixa do cabeçalho na própria foto, quando ela carrega. */
+        const arts = header.classList.contains("is-over") ? $$(".hero__slide--whole") : [];
+        const measure = (slide) => {
+            const img = slide.querySelector("img");
+            if (!img?.complete || !img.naturalWidth) return;
+            const canvas = document.createElement("canvas"), width = canvas.width = 64, height = canvas.height = 10, pen = canvas.getContext("2d");
+            try {
+                pen.drawImage(img, img.naturalWidth * .18, 0, img.naturalWidth * .64, img.naturalHeight * .15, 0, 0, width, height);
+                const data = pen.getImageData(0, 0, width, height).data, light = [];
+                for (let i = 0; i < data.length; i += 4) light.push((.2126 * data[i] + .7152 * data[i + 1] + .0722 * data[i + 2]) / 255);
+                light.sort((a, b) => a - b);
+                // Clara quase por inteiro: um céu com folhas ou cabelo na frente continua com letra branca.
+                slide.classList.toggle("hero__slide--bright", light[Math.floor(light.length * .1)] > .6);
+            } catch { /* Foto de outro endereço não pode ser medida: fica a letra branca. */ }
+        };
+        const ink = () => header.classList.toggle("is-bright", Boolean($$(".hero__slide").find((slide) => !slide.hidden)?.classList.contains("hero__slide--bright")));
+        arts.forEach((slide) => {
+            const check = () => { measure(slide); ink(); };
+            slide.querySelector("img")?.addEventListener("load", check);
+            check();
+        });
+        if (arts.length) $$(".hero__slide").forEach((slide) => new MutationObserver(ink).observe(slide, { attributes: true, attributeFilter: ["hidden"] }));
     }
 
     const top = document.querySelector("[data-top]");
