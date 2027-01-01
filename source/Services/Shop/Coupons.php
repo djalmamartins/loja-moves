@@ -18,7 +18,7 @@ final class Coupons
             'SELECT *, (starts_at IS NOT NULL AND starts_at>NOW()) not_started, (ends_at IS NOT NULL AND ends_at<NOW()) ended FROM shop_coupons WHERE code=:c AND active=1' . ($lock ? ' FOR UPDATE' : ''),
             ['c' => self::normalize($code)]
         );
-        if (!$coupon || $coupon->not_started) {
+        if (!$coupon || $coupon->not_started || ($coupon->referrer_id !== null && !Referrals::terms($coupon))) {
             throw new ShopException('Cupom não encontrado.');
         }
         if ($coupon->ended || ($coupon->max_uses !== null && $coupon->used >= $coupon->max_uses)) {
@@ -26,6 +26,9 @@ final class Coupons
         }
         if ($subtotal < Money::cents($coupon->min_subtotal)) {
             throw new ShopException('Este cupom vale para compras a partir de ' . Money::format(Money::cents($coupon->min_subtotal)) . '.');
+        }
+        if ($coupon->referrer_id !== null && $email === null) {
+            Referrals::early($coupon); // no fechamento, quem confere é Referrals::start()
         }
         if ($email !== null && $coupon->max_per_customer !== null) {
             $used = (int)Db::value(

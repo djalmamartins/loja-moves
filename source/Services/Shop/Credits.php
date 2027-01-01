@@ -14,6 +14,8 @@ namespace Source\Services\Shop;
  */
 final class Credits
 {
+    /** Saldo dado pela loja. O resto é vale, dinheiro que o cliente já pagou. */
+    private const GIVEN = "('cashback','" . Referrals::SOURCE . "')";
     private const OPEN = 'cancelled=0 AND available_at<=NOW() AND expires_at>NOW() AND amount>used';
 
     /** Porcentagem que as compras de agora devolvem. No atacado não há cashback. */
@@ -35,7 +37,7 @@ final class Credits
     /** A parte do saldo que é vale. @param list<int> $except créditos já contados, como os digitados no carrinho */
     public static function vouchers(?int $userId, array $except = []): int
     {
-        return $userId ? Money::cents(Db::value("SELECT COALESCE(SUM(amount-used),0) FROM shop_credits WHERE user_id=:u AND source<>'cashback' AND " . self::OPEN . self::without($except), ['u' => $userId])) : 0;
+        return $userId ? Money::cents(Db::value("SELECT COALESCE(SUM(amount-used),0) FROM shop_credits WHERE user_id=:u AND source NOT IN " . self::GIVEN . ' AND ' . self::OPEN . self::without($except), ['u' => $userId])) : 0;
     }
 
     /** @param list<int> $ids */
@@ -60,7 +62,7 @@ final class Credits
      */
     public static function spend(?int $userId, int $orderId, int $cents, ?bool $vouchers = null, array $typed = [], bool $account = true): int
     {
-        $mine = 'user_id=' . ($account ? (int)$userId : 0) . ($vouchers === null ? '' : ' AND source' . ($vouchers ? '<>' : '=') . "'cashback'");
+        $mine = 'user_id=' . ($account ? (int)$userId : 0) . ($vouchers === null ? '' : ' AND source ' . ($vouchers ? 'NOT ' : '') . 'IN ' . self::GIVEN);
         $codes = $typed ? 'id IN (' . implode(',', array_map('intval', $typed)) . ') AND (user_id IS NULL OR user_id=' . (int)$userId . ')' : '0';
         // Trava todos numa ordem só, para dois pedidos não esperarem um pelo outro. Depois gasta: códigos primeiro, e o que vence antes.
         $credits = Db::all("SELECT id, amount, used, expires_at, {$codes} typed FROM shop_credits WHERE (({$mine}) OR ({$codes})) AND " . self::OPEN . ' ORDER BY id FOR UPDATE');
@@ -88,7 +90,7 @@ final class Credits
     /** Um crédito vencido no meio do caminho ganha mais sete dias, e o vale, que foi comprado, mais trinta. */
     private static function restore(object $use, int $cents): void
     {
-        Db::run("UPDATE shop_credits SET used=GREATEST(used-:v,0), expires_at=GREATEST(expires_at, DATE_ADD(NOW(), INTERVAL IF(source='cashback',7,30) DAY)) WHERE id=:id", ['v' => Money::decimal($cents), 'id' => $use->credit_id]);
+        Db::run("UPDATE shop_credits SET used=GREATEST(used-:v,0), expires_at=GREATEST(expires_at, DATE_ADD(NOW(), INTERVAL IF(source IN " . self::GIVEN . ",7,30) DAY)) WHERE id=:id", ['v' => Money::decimal($cents), 'id' => $use->credit_id]);
         Db::run('UPDATE shop_credit_uses SET amount=amount-:v, returned=returned+:v WHERE id=:id', ['v' => Money::decimal($cents), 'id' => $use->id]);
     }
 
@@ -98,7 +100,7 @@ final class Credits
         $userId = (int)$order->user_id ?: null;
         $vouchers = Money::cents($order->voucher_products) + Money::cents($order->voucher_shipping);
         $cashback = Money::cents($order->credit_used) - Money::cents($order->voucher_products);
-        $before = array_map('intval', array_column(Db::all("SELECT DISTINCT u.credit_id FROM shop_credit_uses u JOIN shop_credits c ON c.id=u.credit_id WHERE u.order_id=:o AND c.source<>'cashback'", ['o' => $order->id]), 'credit_id'));
+        $before = array_map('intval', array_column(Db::all("SELECT DISTINCT u.credit_id FROM shop_credit_uses u JOIN shop_credits c ON c.id=u.credit_id WHERE u.order_id=:o AND c.source NOT IN " . self::GIVEN, ['o' => $order->id]), 'credit_id'));
         return ($cashback ? self::spend($userId, (int)$order->id, $cashback, false) : 0) + ($vouchers ? self::spend($userId, (int)$order->id, $vouchers, true, $before) : 0);
     }
 
@@ -161,9 +163,26 @@ final class Credits
         if ($cents <= 0) {
             return;
         }
+        self::give(self::owner($order), (int)$order->id, $source, $cents, $days);
+    }
+
+    /** Crédito que já pode ser usado. $userId vazio espera a conta de quem comprou. */
+    public static function give(?int $userId, int $orderId, string $source, int $cents, int $days): void
+    {
         Db::insert('shop_credits', [
-            'user_id' => self::owner($order), 'order_id' => $order->id, 'source' => $source, 'amount' => Money::decimal($cents), 'available_at' => date('Y-m-d H:i:s'), 'expires_at' => date('Y-m-d H:i:s', time() + $days * 86400),
+            'user_id' => $userId, 'order_id' => $orderId, 'source' => $source, 'amount' => Money::decimal($cents), 'available_at' => date('Y-m-d H:i:s'), 'expires_at' => date('Y-m-d H:i:s', time() + $days * 86400),
         ]);
+    }
+
+    /** De onde veio o crédito, para o cliente. Na indicação, o pedido é de outra pessoa e não aparece. */
+    public static function label(object $credit): string
+    {
+        return match ($credit->source) {
+            'cashback' => "Cashback do pedido {$credit->number}",
+            Referrals::SOURCE => 'Indicação de amigo',
+            Vouchers::SOURCE => 'Vale-presente',
+            default => "Vale da devolução {$credit->source}",
+        };
     }
 
     /** Vale que ainda não está em nenhuma conta, porque a compra foi feita sem entrar. */

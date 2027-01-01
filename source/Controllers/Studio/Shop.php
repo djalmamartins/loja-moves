@@ -707,7 +707,7 @@ class Shop extends Studio
             });
             return;
         }
-        echo $this->view->render('components/loja/coupons', $this->viewData('Cupons', 'loja-cupons', $user, ['coupons' => Db::all('SELECT * FROM shop_coupons WHERE wheel_id IS NULL ORDER BY active DESC, id DESC')]));
+        echo $this->view->render('components/loja/coupons', $this->viewData('Cupons', 'loja-cupons', $user, ['coupons' => Db::all('SELECT * FROM shop_coupons WHERE wheel_id IS NULL AND referrer_id IS NULL ORDER BY active DESC, id DESC')]));
     }
 
     public function payments(?array $data): void

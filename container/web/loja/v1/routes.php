@@ -92,6 +92,8 @@ $route->get("/pedido/{token}/troca/{id}/foto/{photo}", "Returns:photo");
 /** CONTA */
 $route->get("/conta", "Account:home");
 $route->post("/conta", "Account:update");
+$route->get("/indique", "Referrals:home");
+$route->get("/indique/{code}", "Referrals:arrive");
 $route->get("/atacado", "Account:reseller");
 $route->post("/atacado", "Account:reseller");
 $route->get("/conta/entrar", "Account:login");

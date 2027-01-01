@@ -513,7 +513,8 @@
     $("[data-copy]")?.addEventListener("click", async (event) => {
         const source = $("[data-copy-source]");
         try { await navigator.clipboard.writeText(source.value); } catch { source.select(); document.execCommand("copy"); }
-        event.target.textContent = "Código copiado";
-        setTimeout(() => { event.target.textContent = "Copiar código"; }, 4000);
+        const label = event.target.dataset.label ??= event.target.textContent;
+        event.target.textContent = event.target.dataset.copy || "Código copiado";
+        setTimeout(() => { event.target.textContent = label; }, 4000);
     });
 })();

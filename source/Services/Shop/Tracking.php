@@ -26,7 +26,7 @@ final class Tracking
     public const NONE = ['ga4' => '', 'ads' => '', 'ads_label' => '', 'gtm' => '', 'pixel' => '', 'tiktok' => '', 'pinterest' => ''];
 
     /** Endereços que levam a chave de um pedido ou de uma conta: a parte secreta nunca sai da loja. */
-    private const SECRET = ['/pedido' => '/pedido', '/comprar' => '/comprar', '/vale' => '/vale', '/conta/nova-senha' => '/conta/nova-senha', '/carrinho/retomar' => '/carrinho', '/lembretes' => '/lembretes', '/contato/sair' => '/contato', '/contato/confirmar' => '/contato'];
+    private const SECRET = ['/pedido' => '/pedido', '/comprar' => '/comprar', '/vale' => '/vale', '/conta/nova-senha' => '/conta/nova-senha', '/carrinho/retomar' => '/carrinho', '/lembretes' => '/lembretes', '/contato/sair' => '/contato', '/contato/confirmar' => '/contato', '/indique' => '/indique'];
 
     /** O código salvo, ou vazio quando não está no formato. */
     public static function code(string $name): string
@@ -152,6 +152,6 @@ final class Tracking
         return self::event('purchase', Money::cents($order->total), array_map(
             static fn(object $i): array => self::item((string)$i->sku, $i->name, Money::cents($i->unit_price), (int)$i->quantity, (string)$i->options_label),
             $items
-        ), array_filter(['transaction_id' => $order->number, 'shipping' => (float)$order->shipping, 'coupon' => $order->coupon_code]));
+        ), array_filter(['transaction_id' => $order->number, 'shipping' => (float)$order->shipping, 'coupon' => Db::value('SELECT 1 FROM shop_referrals WHERE order_id=:o', ['o' => $order->id]) ? Referrals::SOURCE : $order->coupon_code])); // o código de quem indicou leva o nome da pessoa
     }
 }

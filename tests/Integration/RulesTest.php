@@ -86,7 +86,7 @@ final class RulesTest extends ShopTestCase
 
         $second = $this->buy($variant, $user, 1, true);
         self::assertSame(['90.00', '110.00', '10.00'], [Money::decimal(Money::cents($second->subtotal) - Money::cents($second->discount)), $second->total, $second->credit_used]);
-        self::assertSame(['Cashback usado' => 1000], Orders::discounts($second));
+        self::assertSame(['Saldo usado' => 1000], Orders::discounts($second));
         self::assertSame(0, Credits::balance($user));
         Orders::transition((int)$second->id, 'cancelled');
         self::assertSame(1000, Credits::balance($user), 'o cancelamento devolve');

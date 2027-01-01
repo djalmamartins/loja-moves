@@ -739,6 +739,8 @@ body.is-bare .site-header .wrap{display:flex;min-height:88px;gap:22px;padding-bl
 .kits__part>h2+.grid,.kits__part>.hint+.grid{margin-top:20px}
 .kits__part+.kits__part{margin-top:64px}
 @media(max-width:900px){.listing__wholes,.kits__part{margin-bottom:0}.listing__wholes+h2,.kits__part+.kits__part{margin-top:44px}}
+.summary--account>*+h2{margin-top:28px}
+.mini+.hint{margin-top:12px}
 /* Venda pela conversa */
 .checkout h1+.notice{margin:0 0 24px}
 .checkout .notice+.notice{margin:-8px 0 24px}

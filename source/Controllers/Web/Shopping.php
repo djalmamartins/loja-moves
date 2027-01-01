@@ -22,6 +22,7 @@ use Source\Services\Shop\Payments;
 use Source\Services\Shop\Pricing;
 use Source\Services\Shop\RateLimit;
 use Source\Services\Shop\ReelNumbers;
+use Source\Services\Shop\Referrals;
 use Source\Services\Shop\Shipping\Quote;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\StoreMailer;
@@ -41,6 +42,7 @@ class Shopping extends Base
         $this->privatePage();
         $cart = Cart::current();
         $this->contact($cart);
+        Referrals::apply($cart);
         $summary = $cart->summary();
         $before = $_SESSION['goals'] ?? [];
         $won = $_SESSION['goals'] = Goals::won($summary->goals);
@@ -188,6 +190,7 @@ class Shopping extends Base
                 return ['reload' => true];
             }
             Cart::current()->applyCoupon($code === '' ? null : $code);
+            $_SESSION['referral_off'] = $code === ''; // quem tirou o desconto de indicação não o recebe de volta sozinho
             return ['reload' => true];
         });
     }
@@ -259,6 +262,7 @@ class Shopping extends Base
     {
         $this->privatePage();
         $cart = Cart::current();
+        Referrals::apply($cart);
         $summary = $cart->summary();
         if (!$summary->sellable) {
             redirect('/carrinho');

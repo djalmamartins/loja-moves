@@ -44,6 +44,7 @@ final class PanelMenu
             ['loja-ofertas', '/painel/loja/ofertas', 'Ofertas com data', 'shop.marketing'],
             ['loja-metas', '/painel/loja/metas', 'Metas e brindes', 'shop.marketing'],
             ['loja-cupons', '/painel/loja/cupons', 'Cupons', 'shop.marketing'],
+            ['loja-indicacoes', '/painel/loja/indicacoes', 'Indique e ganhe', 'shop.marketing'],
             ['loja-regras', '/painel/loja/regras', 'Regras de venda', 'shop.marketing'],
         ]],
         'marketing' => ['label' => 'Marketing', 'icon' => 'megaphone-outline', 'section' => 'Gestão', 'items' => [

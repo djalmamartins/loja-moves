@@ -108,6 +108,10 @@ final class Orders
                 'expires_at' => date('Y-m-d H:i:s', time() + $hours * 3600),
             ]);
             Db::update('shop_orders', $id, ['number' => self::number($id)]);
+            if (isset($coupon->referrer_id)) {
+                $products = $summary->total + $summary->credit;
+                Referrals::start($coupon, $id, $customer, $userId, array_sum(array_column(Exclusions::open($items), 'total')), (int)round($products * $summary->share));
+            }
             $cashback = $summary->credit - $summary->voucher;
             $typed = array_column($summary->vouchers, 'id');
             if (($cashback && Credits::spend($userId, $id, $cashback, false)) || ($summary->voucher + $byVoucher && Credits::spend($userId, $id, $summary->voucher + $byVoucher, true, $typed, $summary->by_account))) {
@@ -231,6 +235,7 @@ final class Orders
             if (in_array($to, ['cancelled', 'refunded'], true)) {
                 Credits::giveBack($orderId);
                 Credits::revoke($orderId);
+                Referrals::undo($orderId);
                 Returns::settle($orderId);
             } elseif ($to === 'paid') {
                 // Um pagamento que chegou depois do cancelamento usa o cashback de novo.
@@ -238,6 +243,7 @@ final class Orders
                     self::event($orderId, 'attention', 'O pagamento chegou depois do cancelamento e faltaram ' . Money::format($short) . ' no saldo do cliente.', null, false);
                 }
                 Credits::grant($order);
+                Referrals::reopen($order);
             }
             $stamp = ['paid' => 'paid_at', 'shipped' => 'shipped_at', 'delivered' => 'delivered_at', 'cancelled' => 'cancelled_at'][$to] ?? null;
             $now = $order->voucher && $to === 'paid' ? ['status' => 'delivered', 'delivered_at' => date('Y-m-d H:i:s')] : ['status' => $to]; // o vale é entregue na hora, por e-mail
@@ -307,7 +313,7 @@ final class Orders
             (string)($order->promo_label ?: 'Promoção') => $promo,
             trim('Cupom ' . $order->coupon_code) => Money::cents($order->discount) - $promo - $pix - $credit - $manual,
             'Desconto combinado' => $manual,
-            'Cashback usado' => $credit - Money::cents($order->voucher_products),
+            'Saldo usado' => $credit - Money::cents($order->voucher_products),
             'Vale usado' => Money::cents($order->voucher_products) + Money::cents($order->voucher_shipping),
             'Desconto no Pix' => $pix,
         ]);

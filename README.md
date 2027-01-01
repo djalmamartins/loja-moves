@@ -23,6 +23,7 @@ Uma loja da versão 1 vem para a versão 2 com um comando, sem perder produtos, 
 - **Cuidar da loja**: buscas que terminam sem produto, redirecionamento de endereços antigos e textos dos e-mails, com prévia. Ver [como funciona](docs/CUIDAR-DA-LOJA.md).
 - **Trocas e devoluções**: o cliente pede na página do pedido, com fotos e a conta na hora, e a loja aprova, recebe, devolve ao estoque e conclui com troca, vale ou dinheiro. Ver [como funciona](docs/TROCAS-E-DEVOLUCOES.md).
 - **Regras de venda**: cashback, atacado com aprovação de revendedores, pedido mínimo e outros limites, e login do painel em duas etapas. Tudo começa desligado; ver [como funciona](docs/REGRAS-DE-VENDA.md).
+- **Indique e ganhe**: cada cliente tem um link; quem chega por ele tem desconto na primeira compra e quem indicou ganha crédito depois do prazo de desistência. Começa desligado; ver [como funciona](docs/INDIQUE-E-GANHE.md).
 - **Nota fiscal e Bling**: número, chave e arquivos da nota no pedido, e conexão opcional com o Bling do lojista para emitir a nota e manter pedidos e estoque iguais. Ver [como funciona](docs/BLING.md).
 - **Editor da página inicial**: monte a página vendo a loja ao lado, com seções que podem ser adicionadas, repetidas e ordenadas, rascunho e versões anteriores. Ver [como funciona](docs/PAGINA-INICIAL.md).
 - **Reels**: vídeos em pé enviados pelo painel, que tocam na página inicial, abrem em tela cheia e levam ao produto. Ver [como funciona](docs/REELS.md).
