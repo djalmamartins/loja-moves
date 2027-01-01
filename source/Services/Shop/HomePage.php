@@ -24,6 +24,7 @@ final class HomePage
         'collections' => ['Coleções', 'As páginas de coleção que estão no ar, com a capa de cada uma.', 'layers-outline', 1],
         'banners' => ['Chamadas com imagem', 'Imagens grandes que levam para uma categoria ou página.', 'image-outline', 0],
         'tiles' => ['Atalhos de categoria', 'As categorias da loja, com foto.', 'grid-outline', 0],
+        'finder' => ['Busca por opção', 'O cliente escolhe o aparelho, o carro ou outra opção e vê só o que serve.', 'search-outline', 0],
         'text' => ['Texto', 'Título, parágrafo e botão sobre a cor da loja.', 'document-text-outline', 0],
         'benefits' => ['Vantagens da loja', 'Até quatro frases curtas com ícone.', 'shield-checkmark-outline', 0],
         'video' => ['Reels e vídeos', 'Os vídeos em pé da tela Reels, ou vídeos do YouTube, do Vimeo e arquivos .mp4, cada um com o produto que aparece nele.', 'play-circle-outline', 0],
@@ -209,6 +210,8 @@ final class HomePage
                 return ['title' => Site::text($row['title'] ?? '', 80), 'text' => Site::text($row['text'] ?? '', 300)];
             case 'tiles':
                 return ['title' => Site::text($row['title'] ?? '', 80), 'categories' => array_slice(array_values(array_unique(array_filter(array_map('intval', array_filter((array)($row['categories'] ?? []), 'is_scalar'))))), 0, Layouts::tiles())];
+            case 'finder':
+                return ['title' => Site::text($row['title'] ?? '', 80), 'text' => Site::text($row['text'] ?? '', 160), 'option' => Site::text($row['option'] ?? '', 60), 'button' => Site::text($row['button'] ?? '', 40)];
             case 'text':
                 return ['title' => Site::text($row['title'] ?? '', 80), 'text' => Site::text($row['text'] ?? '', 600), 'button' => Site::text($row['button'] ?? '', 40), 'link' => $link($row['link'] ?? '')];
             case 'benefits':
@@ -319,6 +322,8 @@ final class HomePage
                 $problems[] = "em {$name}, escolha os produtos ou troque a lista.";
             } elseif (($wrong = self::unreadable($section)) !== null) {
                 $problems[] = "em {$name}, o endereço \"{$wrong}\" não é de um produto. Escreva o nome e escolha na lista.";
+            } elseif ($section['type'] === 'finder' && !isset(Store::profile('options', [])[$section['option']])) {
+                $problems[] = "em {$name}, escolha a opção que o cliente vai procurar.";
             } elseif ($section['type'] === 'text' && ($bad($section['link']) || ($section['button'] !== '' && $section['link'] === ''))) {
                 $problems[] = "em {$name}, confira para onde leva o botão. Use um endereço que começa com / ou https://.";
             } elseif ($section['type'] === 'video' && ($section['source'] ?? '') !== 'reels') {
@@ -438,6 +443,9 @@ final class HomePage
                         ? array_filter(array_map(static fn(int $id): ?object => $categories[$id] ?? null, $section['categories']))
                         : array_filter($categories, static fn(object $c): bool => $c->parent_id === null);
                     $section['items'] = array_slice(array_values(array_filter($chosen, static fn(object $c): bool => (bool)$c->image)), 0, Layouts::tiles());
+                    break;
+                case 'finder':
+                    $section['groups'] = $section['option'] === '' ? [] : Catalog::grouped($section['option']);
                     break;
                 case 'banners':
                     $section['items'] = array_values(array_filter($section['items'], static fn(array $item): bool => $item['image'] !== '' && $item['title'] !== ''));

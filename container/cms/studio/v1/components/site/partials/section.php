@@ -4,6 +4,7 @@ use Source\Services\Shop\HomePage;
 use Source\Services\Shop\Instagram;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Site;
+use Source\Services\Shop\Store;
 use Source\Services\Shop\Wheels;
 
 $e = static fn(mixed $v): string => htmlspecialchars((string)$v);
@@ -52,6 +53,10 @@ $items = function (string $partial, string $add, int $max, string $class = '') u
         <?php break; case 'tiles': ?>
             <?= $input('title', 'Título', 80, 'Vazio não mostra', ' data-summary') ?><fieldset class="home-checks"><legend>Categorias, até <?= Layouts::tiles() ?></legend><?php foreach ($categories as $category): ?><label class="studio-check"><input type="checkbox" name="<?= $base ?>[categories][]" value="<?= $category->id ?>" <?= in_array((int)$category->id, $s['categories'], true) ? 'checked' : '' ?>><?= $e($category->name) ?><?= $category->image ? '' : ' (sem foto)' ?></label><?php endforeach; ?></fieldset>
             <p class="cms-hint">Sem nenhuma marcada, entram as primeiras do menu. Só aparecem as que têm foto. <a href="<?= url('/painel/loja/categorias') ?>">Editar as categorias</a></p>
+        <?php break; case 'finder': $options = array_keys(Store::profile('options', [])); ?>
+            <label class="studio-field studio-label">O que o cliente escolhe<select class="studio-select" name="<?= $base ?>[option]"><option value="">Escolha uma opção de produto</option><?php foreach (array_unique([...$options, ...array_filter([$s['option']])]) as $option): ?><option <?= $s['option'] === $option ? 'selected' : '' ?>><?= $e($option) ?></option><?php endforeach; ?></select></label>
+            <?= $input('title', 'Título', 80, 'Escolha o seu aparelho', ' data-summary') ?><?= $input('text', 'Texto', 160) ?><?= $input('button', 'Botão', 40, 'Ver o que serve') ?>
+            <p class="cms-hint">A lista vem dos produtos à venda. Produto sem essa opção também entra, quando a ficha dele traz os mesmos nomes em “Compatível com”, separados por vírgula.</p>
         <?php break; case 'text': ?>
             <?= $input('title', 'Título', 80, '', ' data-summary') ?><label class="studio-field studio-label">Texto<textarea class="studio-input" name="<?= $base ?>[text]" rows="5" maxlength="600" placeholder="Vazio não mostra a seção"><?= $e($s['text']) ?></textarea></label>
             <?= $input('button', 'Botão', 40, 'Vazio não mostra') ?><?= $input('link', 'Botão leva para', 255, '/p/sobre', ' list="site-destinos"') ?>

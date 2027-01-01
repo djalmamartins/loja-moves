@@ -6,12 +6,17 @@ namespace Source\Services\Shop;
 
 final class Catalog
 {
+    /** Campo da ficha que diz em que o produto serve, com nomes separados por vírgula. Vale nos filtros como se fosse a opção. */
+    public const FITS = 'compatibilidade';
+    /** Com mais valores que isto, a lista de escolha é separada pelo começo do nome. */
+    private const GROUP_FROM = 9;
+
     // O preço riscado é o da variação mais barata: o maior de todas mostraria um desconto que não existe.
     private const CARD = "SELECT p.id, p.name, p.slug, p.subtitle, p.created_at,
         (SELECT path FROM shop_product_images i WHERE i.product_id=p.id ORDER BY position, id LIMIT 1) image,
         (SELECT path FROM shop_product_images i WHERE i.product_id=p.id ORDER BY position, id LIMIT 1 OFFSET 1) image_hover,
         MIN(v.price) price_min, MAX(v.price) price_max, SUBSTRING_INDEX(GROUP_CONCAT(COALESCE(v.compare_at,0) ORDER BY v.price, v.compare_at DESC),',',1) compare_at,
-        SUM(GREATEST(v.stock-v.reserved,0)) available, COUNT(v.id) variants, MIN(v.id) variant_id, MIN(v.sku) sku, p.min_quantity,
+        SUM(GREATEST(v.stock-v.reserved,0)) available, COUNT(v.id) variants, SUBSTRING_INDEX(GROUP_CONCAT(v.id ORDER BY v.stock>v.reserved DESC, v.price, v.position, v.id),',',1) fit_id, MIN(v.id) variant_id, MIN(v.sku) sku, p.min_quantity,
         (SELECT AVG(r.rating) FROM shop_reviews r WHERE r.product_id=p.id AND r.status='approved') rating,
         (SELECT COUNT(*) FROM shop_reviews r WHERE r.product_id=p.id AND r.status='approved') reviews
         FROM shop_products p JOIN ";
@@ -51,7 +56,8 @@ final class Catalog
         $i = 0;
         foreach ($filters['options'] ?? [] as $name => $value) {
             // JSON_VALUE com caminho fixado entre aspas: nomes de opção têm acento e espaço.
-            $where[] = "JSON_UNQUOTE(JSON_EXTRACT(v.options_json, :op{$i}))=:ov{$i}";
+            // Quem não tem a opção, como um carregador, entra quando a ficha diz que serve nesse valor.
+            $where[] = "(JSON_UNQUOTE(JSON_EXTRACT(v.options_json, :op{$i}))=:ov{$i} OR (JSON_EXTRACT(v.options_json, :op{$i}) IS NULL AND JSON_VALID(p.attributes_json) AND FIND_IN_SET(:ov{$i}, REPLACE(JSON_UNQUOTE(JSON_EXTRACT(p.attributes_json, '$." . self::FITS . "')), ', ', ','))))";
             $params["op{$i}"] = '$."' . str_replace(['"', '\\'], '', $name) . '"';
             $params["ov{$i}"] = $value;
             $i++;
@@ -82,10 +88,40 @@ final class Catalog
         }
         $sql = self::card() . ' WHERE ' . implode(' AND ', $where) . ' GROUP BY p.id' . ($having ? ' HAVING ' . implode(' AND ', $having) : '');
         $order = (self::SORTS[$sort] ?? self::SORTS['novidades'])[1];
-        return [
-            'total' => (int)Db::value("SELECT COUNT(*) FROM ({$sql}) counted", $params),
-            'items' => Db::all("SELECT * FROM ({$sql}) listed ORDER BY (available>0) DESC, {$order} LIMIT " . max(1, $limit) . ' OFFSET ' . max(0, $offset), $params),
-        ];
+        $items = Db::all("SELECT * FROM ({$sql}) listed ORDER BY (available>0) DESC, {$order} LIMIT " . max(1, $limit) . ' OFFSET ' . max(0, $offset), $params);
+        return ['total' => (int)Db::value("SELECT COUNT(*) FROM ({$sql}) counted", $params), 'items' => empty($filters['options']) ? $items : self::opened($items)];
+    }
+
+    /** Quem filtrou por uma opção abre o produto já com ela marcada, para não comprar a do aparelho errado. */
+    private static function opened(array $items): array
+    {
+        $ids = implode(',', array_map(static fn(object $item): int => (int)$item->fit_id, $items));
+        $skus = $ids === '' ? [] : array_column(Db::all("SELECT id, sku FROM shop_variants WHERE id IN ({$ids})"), 'sku', 'id');
+        foreach ($items as $item) {
+            $item->href = "/produto/{$item->slug}?sku=" . rawurlencode($skus[$item->fit_id] ?? '');
+        }
+        return $items;
+    }
+
+    /**
+     * Os valores à venda de uma opção, para o cliente escolher o dele. Com muitos, vêm separados pelo começo do nome:
+     * iPhone, iPad. O que não faz grupo fica em "Outros".
+     *
+     * @return array<string,list<string>> grupo => valores; '' quando não há grupos
+     */
+    public static function grouped(string $option): array
+    {
+        $values = self::optionValues(null, $option);
+        $groups = [];
+        foreach ($values as $value) {
+            $groups[strtok($value, ' ')][] = $value;
+        }
+        $many = array_filter($groups, static fn(array $group): bool => count($group) > 1);
+        if (count($values) < self::GROUP_FROM || count($many) < 2) {
+            return $values ? ['' => $values] : [];
+        }
+        $rest = array_merge([], ...array_values(array_diff_key($groups, $many)));
+        return $many + ($rest ? ['Outros' => $rest] : []);
     }
 
     /** Os produtos com mais unidades vendidas em pedidos pagos, do que mais saiu para o que menos saiu. @return list<object> */
@@ -149,8 +185,8 @@ final class Catalog
         return Db::one('SELECT * FROM shop_categories WHERE slug=:s AND active=1', ['s' => $slug]);
     }
 
-    /** Valores de variação existentes nos produtos ativos, para montar os filtros. */
-    public static function optionValues(?int $categoryId = null): array
+    /** Valores de variação existentes nos produtos ativos, para montar os filtros. Com $only, só a lista daquela opção. */
+    public static function optionValues(?int $categoryId = null, ?string $only = null): array
     {
         $sql = "SELECT DISTINCT v.options_json FROM shop_variants v JOIN shop_products p ON p.id=v.product_id AND p.status='active' WHERE v.active=1";
         if ($categoryId) {
@@ -161,6 +197,9 @@ final class Catalog
             foreach (json_decode($row->options_json, true) ?: [] as $name => $value) {
                 $values[$name][$value] = true;
             }
+        }
+        if ($only !== null) {
+            return self::sortOptions($only, array_map('strval', array_keys($values[$only] ?? [])));
         }
         $ordered = [];
         foreach ($values as $name => $set) {

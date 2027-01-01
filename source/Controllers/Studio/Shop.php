@@ -371,7 +371,7 @@ class Shop extends Studio
         }
         $attributes = [];
         foreach (Store::profile('attributes', []) as $key => $definition) {
-            if (($value = $this->text((array)($data['attributes'] ?? []), $key, 255)) !== '') {
+            if (($value = $this->text((array)($data['attributes'] ?? []), $key, $key === Catalog::FITS ? 900 : 255)) !== '') {
                 $attributes[$key] = $value;
             }
         }
