@@ -25,6 +25,28 @@ final class IsolationTest extends PlatformCase
         self::assertStringNotContainsString('Loja de beto', $ana);
     }
 
+    public function testEachStoreDrawsAndKeepsItsOwnPhotoSizes(): void
+    {
+        $ana = self::tenant('ana')->db_name;
+        self::$pdo->exec("INSERT INTO `{$ana}`.shop_products (id, name, slug, status) VALUES (900, 'Com foto', 'com-foto', 'active')");
+        self::$pdo->exec("INSERT INTO `{$ana}`.shop_variants (product_id, sku, price, stock) VALUES (900, 'FOTO-1', 10, 5)");
+        self::$pdo->exec("INSERT INTO `{$ana}`.shop_product_images (product_id, path) VALUES (900, 'images/foto.jpg')");
+        imagejpeg(imagecreatetruecolor(1200, 1200), self::$root . '/storage/lojas/' . self::slug('ana') . '/images/foto.jpg');
+
+        self::assertSame(1, preg_match('~/foto/\d+x\d+/[a-f0-9]{24}/[\w-]+\.webp~', self::get('ana', '/produto/com-foto')[2], $found), 'A página oferece tamanhos a desenhar.');
+        $made = static fn (string $who): int => count(glob(self::$root . '/storage/lojas/' . self::slug($who) . '/images/cache/*.webp') ?: []);
+        [$ana, $beto] = [$made('ana'), $made('beto')];
+
+        [$status, , $photo] = self::get('ana', $found[0]);
+        self::assertSame(200, $status);
+        self::assertSame('image/webp', getimagesizefromstring($photo)['mime'] ?? '');
+        self::assertSame($ana + 1, $made('ana'));
+
+        // A assinatura é da chave de cada loja: o endereço de uma não serve na outra.
+        self::assertSame(404, self::get('beto', $found[0])[0]);
+        self::assertSame($beto, $made('beto'));
+    }
+
     public function testAnUnknownAddressOpensNoStore(): void
     {
         foreach (['ninguem.lab', '127.0.0.1', 'localhost', self::domain('ana') . '.evil.lab', '../' . self::domain('ana')] as $host) {
