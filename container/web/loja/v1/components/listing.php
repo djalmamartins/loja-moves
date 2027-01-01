@@ -16,7 +16,7 @@ $toggle = static function (string $name, string $value) use ($options, $link): s
 $filtered = (bool)array_diff_key($query, ['marca' => 1]);
 ?>
 <?php if ($brand) $this->insert('components/partials/brand-head', ['brand' => $brand, 'e' => $e]) ?>
-<?php if ($banner) $this->insert('components/partials/banner', ['banner' => $banner]) ?>
+<?php $this->insert('components/partials/banners', ['banners' => $banners]) ?>
 <div class="wrap listing">
     <header class="listing__head"><div><?php if (!$brand): ?><h1><?= $e($title) ?></h1><?php endif; ?><?php if ($category?->description): ?><p><?= $e($category->description) ?></p><?php endif; ?></div>
         <form method="get" action="<?= url($path) ?>"><?php foreach ($query as $key => $value): if ($key === 'ordem') continue; foreach (is_array($value) ? $value : [null => $value] as $k => $v): ?><input type="hidden" name="<?= $e(is_array($value) ? "{$key}[{$k}]" : $key) ?>" value="<?= $e($v) ?>"><?php endforeach; endforeach; ?>

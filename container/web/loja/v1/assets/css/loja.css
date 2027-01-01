@@ -586,6 +586,8 @@ body.is-bare .site-header .wrap{display:flex;min-height:88px;gap:22px;padding-bl
 .hero__link{position:absolute;inset:0;z-index:1}
 .hero__link:focus-visible{outline-offset:-4px}
 .page-banner{display:block}
+.page-banners{position:relative}
+[data-carousel]{touch-action:pan-y}
 .page-banner img{display:block;width:100%;height:auto;object-fit:cover}
 .page-banner--strip img{min-height:44px;max-height:90px}
 @media(max-width:900px){

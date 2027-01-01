@@ -410,6 +410,8 @@ html .studio-v2 .cms-look-form .cms-block__body{padding:0}
 .cms-banners__item>span:first-child{display:block;height:43px;overflow:hidden;border-radius:6px;background:var(--studio-field-bg)}
 .cms-banners__item img{display:block;width:100%;height:100%;object-fit:cover}
 .cms-banners__item small{display:block;overflow-wrap:anywhere}
+.cms-banners__item em,.cms-banner__cut{color:var(--studio-warning,#9a5b00);font-size:.8125rem;font-style:normal;line-height:1.4}
+.cms-banners__item em{display:block}
 html .studio-v2 .cms-banners .studio-table{table-layout:fixed;min-width:0}
 .studio-v2 .cms-banners th:nth-child(2){width:190px}
 .studio-v2 .cms-banners th:nth-child(3){width:130px}

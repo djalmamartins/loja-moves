@@ -11,14 +11,14 @@ final class Banners
     public const PLACES = [
         'home' => ['Topo da página inicial', 'O carrossel grande, na ordem da lista.', 12, [1920, 850], [1080, 1350]],
         'strip' => ['Faixa em todas as páginas', 'Uma faixa fina acima do menu. Vale a primeira da lista que estiver no ar.', 1, [1920, 90], [1080, 160]],
-        'category' => ['Topo da categoria', 'Acima dos produtos. O da própria categoria passa na frente do geral.', 1, [1920, 400], [1080, 600]],
+        'category' => ['Topo da categoria', 'Acima dos produtos. Com mais de um, vira carrossel. Os da própria categoria passam na frente dos gerais.', 6, [1920, 400], [1080, 600]],
         'menu' => ['Menu grande', 'Ao lado das subcategorias, só no computador. Aparece quando o menu grande está ligado em Menus.', 1, [600, 720], [600, 720]],
     ];
 
     /** Lugares em que o banner pode ser de uma categoria só. */
     public const BY_CATEGORY = ['category', 'menu'];
 
-    /** Os que o cliente vê agora. Na categoria e no menu: primeiro o dela, depois o da categoria acima, depois o geral. */
+    /** Os que o cliente vê agora. Na categoria e no menu: os dela; sem eles, os da categoria acima; sem eles, os gerais. */
     public static function shown(string $place, ?object $category = null): array
     {
         $order = 'sort_order, id';
@@ -28,11 +28,13 @@ final class Banners
             $where = ' AND category_id IN (' . implode(',', $near) . ')';
             $order = 'FIELD(category_id,' . implode(',', $near) . '), ' . $order;
         }
-        return Db::all(
+        $found = Db::all(
             "SELECT * FROM slides WHERE status='post' AND deleted_at IS NULL AND place=:p{$where}
              AND (starts_at IS NULL OR starts_at<=:a) AND (ends_at IS NULL OR ends_at>:b) ORDER BY {$order} LIMIT " . self::PLACES[$place][2],
             ['p' => $place, 'a' => $now = date('Y-m-d H:i:s'), 'b' => $now]
         );
+        // Os de uma categoria não se misturam com os da categoria acima nem com os gerais.
+        return $where === '' ? $found : array_values(array_filter($found, static fn(object $b): bool => (int)$b->category_id === (int)$found[0]->category_id));
     }
 
     /** @return 'draft'|'waiting'|'running'|'ended' */
@@ -137,6 +139,36 @@ final class Banners
             throw new ShopException('Confira as datas digitadas.');
         }
         return $date->format('Y-m-d H:i:s');
+    }
+
+    /** Medida do lugar em pixels, no computador ou no celular. O layout em uso pode ter a sua para o topo da página inicial. @return array{int,int} */
+    public static function measure(string $place, bool $mobile = false): array
+    {
+        $fixed = $place === 'home' && !$mobile ? Layouts::hero() : null;
+        return $fixed ? [1920, $fixed] : self::PLACES[$place][$mobile ? 4 : 3];
+    }
+
+    /** No topo da página inicial, a arte que já traz o texto aparece inteira nestas alturas, para 1920 de largura. Nulo: o layout usa uma medida só. */
+    public static function free(): ?array
+    {
+        return Layouts::hero() ? null : [480, 850];
+    }
+
+    /** Parte da imagem, em %, que a loja corta para caber no lugar. Negativo: em cima e embaixo. Positivo: dos lados. */
+    public static function cut(object $banner, bool $mobile = false): int
+    {
+        $size = Site::size((string)($mobile ? $banner->cover_mobile : $banner->cover));
+        if (!$size) {
+            return 0;
+        }
+        [$width, $height] = self::measure($banner->place, $mobile);
+        if ($banner->place === 'home' && !$mobile && !$banner->show_text && ($free = self::free())) {
+            $height = max($free[0], min($free[1], 1920 * $size[1] / $size[0]));
+        }
+        $wide = ($size[0] / $size[1]) / ($width / $height);
+        $cut = $wide > 1 ? 100 * (1 - 1 / $wide) : -100 * (1 - $wide);
+        // Até 4% é arredondamento de medida, não corte que se perceba.
+        return abs($cut) > 4 ? (int)round($cut) : 0;
     }
 
     /** Altura para mostrar inteira, em 1920 de largura, uma arte do topo que já traz o texto. */

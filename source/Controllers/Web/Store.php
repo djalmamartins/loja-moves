@@ -168,7 +168,7 @@ class Store extends Base
             'index' => !$query,
         ], [
             'brand' => !$category && !$offers && $search === '' ? Brands::find($brand) : null,
-            'title' => $title, 'category' => $category, 'banner' => $category ? (Banners::shown('category', $category)[0] ?? null) : null, 'products' => $found['items'], 'total' => $found['total'], 'available' => $available, 'options' => $options,
+            'title' => $title, 'category' => $category, 'banners' => $category ? Banners::shown('category', $category) : [], 'products' => $found['items'], 'total' => $found['total'], 'available' => $available, 'options' => $options,
             // Os modelos completos abrem a categoria ou a busca, antes das peças separadas.
             'wholes' => $page === 1 && ($category || $search !== '' || $path === '/loja') && !array_diff_key($query, ['q' => 1]) && !Layouts::quotes() ? Bundles::wholes($category ? (int)$category->id : null, $search, $found['total'] ? self::WHOLES + 1 : 60) : [],
             'sort' => $sort, 'search' => $search, 'path' => $path, 'query' => $query, 'pageNumber' => $page, 'pages' => $pages,
