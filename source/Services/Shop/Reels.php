@@ -199,6 +199,24 @@ final class Reels
         return url('/' . CONF_UPLOAD_DIR . "/{$video}");
     }
 
+    /** O vídeo tem áudio? null quando o arquivo não está nesta loja e não dá para saber. */
+    public static function sound(string $address): ?bool
+    {
+        $folder = '/' . CONF_UPLOAD_DIR . '/';
+        $path = str_starts_with($address, url($folder)) ? substr($address, strlen(url(''))) : $address;
+        $path = rawurldecode((string)strtok($path, '?'));
+        if (!str_starts_with($path, $folder) || str_contains($path, '..')) {
+            return null;
+        }
+        return Mp4::read(dirname(__DIR__, 3) . $path)['sound'] ?? null;
+    }
+
+    /** De quantos em quantos segundos, no máximo, o carrossel passa sozinho. 0 é só quando a pessoa mexe. */
+    public static function pace(): int
+    {
+        return Store::enabled('reels.auto') ? max(3, min(60, (int)Store::setting('reels.auto_seconds', '8'))) : 0;
+    }
+
     /** @param ?string $cover imagem nova, ou null para manter a que está */
     public static function save(?object $reel, array $data, ?string $cover, int $userId): int
     {

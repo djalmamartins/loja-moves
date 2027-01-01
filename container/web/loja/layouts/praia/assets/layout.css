@@ -170,30 +170,14 @@ a.card>span:last-child{font-size:.9rem;line-height:20px}
     .card:hover .card__image:has(.card__hover) img:first-child{opacity:0}
 }
 
-/* Vídeos de ponta a ponta, o do meio maior */
-.praia-reels{position:relative;padding-top:52px}
-.praia-reels__row{--reel:248px;position:relative;display:flex;min-height:565px;align-items:flex-start;gap:16px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding-inline:calc(50% - 144px)}
-.praia-reels__row::-webkit-scrollbar{display:none}
-.praia-reels .praia-reels__row.is-few{justify-content:center;padding-inline:0}
+/* Vídeos de ponta a ponta. O desenho do carrossel é o da loja, em reels.css. */
+main .reels.section.wrap{width:100%}
 main .reels-themes{justify-content:safe center;margin-left:0}
-.praia-reel{flex:0 0 var(--reel);min-width:0;margin-top:51px;transition:flex-basis .25s,margin .25s}
-.praia-reel.is-center{flex-basis:288px;margin-top:0}
-.praia-reel__frame{position:relative;overflow:hidden;aspect-ratio:248/424;border-radius:16px;background:var(--wash)}
-.praia-reel__frame :is(video,img,iframe){display:block;width:100%;height:100%;border:0;object-fit:cover}
-.praia-reel__frame button{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;border-radius:inherit;background:none;cursor:pointer}
-.praia-reel__frame button:focus-visible{outline-offset:-4px}
-.praia-reel__frame i{position:absolute;top:50%;left:50%;display:grid;width:56px;height:56px;margin:-28px;place-items:center;border-radius:50%;background:rgb(255 255 255/.8);color:var(--ink)}
-.praia-reel__frame svg{width:26px;height:26px}
-.praia-reel__product{display:flex;align-items:center;gap:12px;height:64px;margin:8px 8px 0;padding:4px;border:1px solid var(--line);border-radius:8px;font-size:.8rem;line-height:20px;text-decoration:none}
-.praia-reel__product img{width:54px;height:54px;flex:none;border-radius:4px;object-fit:cover}
-.praia-reel__product span{overflow:hidden;min-width:0;color:var(--muted);font-weight:400;text-overflow:ellipsis;white-space:nowrap}
-.praia-reel__product b{display:block;color:var(--ink);font-weight:600}
-.praia-reel.is-center .praia-reel__product{font-size:.88rem}
-.praia-reels__arrow{position:absolute;bottom:260px;z-index:2;display:grid;width:44px;height:44px;padding:0;place-items:center;border:0;background:none;color:var(--ink);cursor:pointer}
-.praia-reels__arrow[data-reel="-1"]{left:0}
-.praia-reels__arrow[data-reel="1"]{right:0}
-.praia-reels__arrow:disabled{opacity:.25;cursor:default}
-.praia-reels__arrow svg{width:22px;height:22px}
+main .reel{border-radius:16px}
+main .reels__product{gap:12px;height:64px;margin-top:10px;padding:4px;border:1px solid var(--line);border-radius:8px;font-size:.84rem;line-height:20px}
+main .reels__product img{width:54px;height:54px;border-radius:4px}
+main .reels__product span{display:block;color:var(--muted);text-overflow:ellipsis;white-space:nowrap}
+main .reels__product b{color:var(--ink);font-weight:600}
 
 /* Chamada larga com caixa de texto */
 .praia-banners{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;padding-bottom:0}
@@ -341,7 +325,6 @@ legend,.freight>label,.fold summary,.quantity,.field{font-weight:400}
 .listing__head h1{font-size:1.9rem}
 .listing .grid{gap:36px 14px}
 
-@media(max-width:1900px){.praia-reels__arrow{margin-inline:8px;border-radius:50%;background:rgb(255 255 255/.86)}}
 @media(max-width:1380px){
     .site-header .menu{gap:0 clamp(18px,2.6vw,36px)}
     .benefits .wrap>div,.benefits .wrap>div+div{gap:20px}
@@ -428,9 +411,6 @@ legend,.freight>label,.fold summary,.quantity,.field{font-weight:400}
     .praia-voices blockquote{margin-block:10px 16px;font-size:1.3rem}
     .praia-sale{padding-block:40px 44px}
     .praia-sale>.button{margin-top:28px}
-    .praia-reels__row{--reel:216px;min-height:0;gap:12px;padding-inline:calc(50% - 126px)}
-    .praia-reel.is-center{flex-basis:252px}
-    .praia-reels__arrow{display:none}
     .praia-banners{gap:32px}
     .praia-banner{display:block;aspect-ratio:auto;padding:0;background:none}
     .praia-banner>img{position:static;height:auto;aspect-ratio:4/3;object-position:20% 50%}

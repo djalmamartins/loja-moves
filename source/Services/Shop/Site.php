@@ -227,10 +227,10 @@ final class Site
     {
         $value = trim($value);
         if (preg_match('~^(?:https?://)?(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|embed/|live/)|youtu\.be/)([\w-]{11})(?![\w-])~', $value, $id)) {
-            return "https://www.youtube-nocookie.com/embed/{$id[1]}?autoplay=1&playsinline=1&rel=0";
+            return "https://www.youtube-nocookie.com/embed/{$id[1]}?autoplay=1&mute=1&playsinline=1&rel=0";
         }
         if (preg_match('~^(?:https?://)?(?:www\.)?vimeo\.com/(?:video/)?(\d{6,12})(?:/([a-f0-9]{8,12}))?(?![\w])~', $value, $id)) {
-            return "https://player.vimeo.com/video/{$id[1]}?autoplay=1&dnt=1" . (isset($id[2]) ? "&h={$id[2]}" : '');
+            return "https://player.vimeo.com/video/{$id[1]}?autoplay=1&muted=1&dnt=1" . (isset($id[2]) ? "&h={$id[2]}" : '');
         }
         return self::clip($value) ? self::href($value) : null;
     }
