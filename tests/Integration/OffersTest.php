@@ -98,10 +98,10 @@ final class OffersTest extends ShopTestCase
         Db::insert('shop_gifts', ['variant_id' => $sticker, 'minimum' => '150.00']);
         $cart = Cart::current();
         $cart->add($shirt, 1);
-        self::assertNull($cart->summary()->gift);
-        self::assertStringContainsString('R$ 50,00', $cart->summary()->gift_hint);
+        self::assertSame([], $cart->summary()->gifts);
+        self::assertSame(5000, $cart->summary()->goals[0]['missing']);
         $cart->set($shirt, 2);
-        self::assertSame($sticker, (int)$cart->summary()->gift->variant_id);
+        self::assertSame($sticker, (int)$cart->summary()->gifts[0]->variant_id);
         self::assertSame(20000, $cart->summary()->total);
         $order = Orders::place($cart, self::customer(), Freight::quotes('01310100', $cart->summary())[0], bin2hex(random_bytes(16)), null);
         $items = Orders::items((int)$order->id);
@@ -110,9 +110,9 @@ final class OffersTest extends ShopTestCase
 
         $cart = Cart::current();
         $cart->add($shirt, 2);
-        self::assertNull($cart->summary()->gift, 'a última peça já está reservada');
+        self::assertSame([], $cart->summary()->gifts, 'a última peça já está reservada');
         Orders::transition((int)$order->id, 'cancelled');
-        self::assertNotNull($cart->summary()->gift);
+        self::assertCount(1, $cart->summary()->gifts);
     }
 
     public function testGiftUsesTheHighestReachedAndSkipsThePieceBeingBought(): void
@@ -123,9 +123,9 @@ final class OffersTest extends ShopTestCase
         Db::insert('shop_gifts', ['variant_id' => $shirt, 'minimum' => '200.00']);
         $cart = Cart::current();
         $cart->add($shirt, 2);
-        self::assertSame($shirt, (int)$cart->summary()->gift->variant_id);
+        self::assertSame($shirt, (int)$cart->summary()->gifts[0]->variant_id);
         $cart->set($shirt, 3);
-        self::assertSame($small, (int)$cart->summary()->gift->variant_id);
+        self::assertSame($small, (int)$cart->summary()->gifts[0]->variant_id);
         $order = Orders::place($cart, self::customer(), Freight::quotes('01310100', $cart->summary())[0], bin2hex(random_bytes(16)), null);
         self::assertSame(3, (int)Db::value('SELECT reserved FROM shop_variants WHERE id=:v', ['v' => $shirt]));
         self::assertSame(Money::cents($order->subtotal), 30000);

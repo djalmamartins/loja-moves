@@ -27,7 +27,7 @@
     });
 
     let timer;
-    const toast = (text, link, products = []) => {
+    const toast = (text, link, products = [], goals = "") => {
         const box = $(".toast");
         box.replaceChildren(document.createTextNode(text));
         if (link) {
@@ -36,6 +36,8 @@
             a.textContent = link[1];
             box.append(a);
         }
+        // A barra de metas vem pronta do servidor, a mesma do carrinho.
+        if (goals) box.append(document.createRange().createContextualFragment(goals));
         if (products.length) {
             const list = document.createElement("ul");
             products.forEach((product) => {
@@ -96,7 +98,7 @@
             else if (data.added) {
                 $$("[data-cart-count]").forEach((badge) => { badge.textContent = data.count; badge.hidden = false; });
                 if (data.event) document.dispatchEvent(new CustomEvent("loja:evento", { detail: data.event }));
-                toast("Está no carrinho.", [`${base}/carrinho`, "Ver carrinho"], data.suggestions);
+                toast("Está no carrinho.", [`${base}/carrinho`, "Ver carrinho"], data.suggestions, data.goals);
             } else if (data.message) {
                 showErrors(form);
                 if (note) note.textContent = data.message; else toast(data.message);

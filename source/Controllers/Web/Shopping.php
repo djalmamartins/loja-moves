@@ -14,6 +14,7 @@ use Source\Services\Shop\CheckoutForm;
 use Source\Services\Shop\CheckoutLook;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Freight;
+use Source\Services\Shop\Goals;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Orders;
@@ -23,7 +24,6 @@ use Source\Services\Shop\RateLimit;
 use Source\Services\Shop\ReelNumbers;
 use Source\Services\Shop\Shipping\Quote;
 use Source\Services\Shop\ShopException;
-use Source\Services\Shop\Store as Profile;
 use Source\Services\Shop\StoreMailer;
 use Source\Services\Shop\Suggestions;
 use Source\Services\Shop\Tracking;
@@ -41,7 +41,9 @@ class Shopping extends Base
         $cart = Cart::current();
         $this->contact($cart);
         $summary = $cart->summary();
-        $this->page('cart', ['title' => 'Carrinho', 'index' => false], ['cart' => $summary, 'suggestions' => $this->suggest($summary->items, 5), 'zipcode' => $cart->zipcode(), 'freeOver' => Money::parse(Profile::setting('shipping.free_over'))]);
+        $before = $_SESSION['goals'] ?? [];
+        $won = $_SESSION['goals'] = Goals::won($summary->goals);
+        $this->page('cart', ['title' => 'Carrinho', 'index' => false], ['cart' => $summary, 'lost' => $summary->items ? Goals::lost($before, $summary->goals) : [], 'fresh' => array_keys(array_diff_key($won, $before)), 'suggestions' => $this->suggest($summary->items, 5), 'zipcode' => $cart->zipcode()]);
     }
 
     public function add(?array $data): void
@@ -52,7 +54,7 @@ class Shopping extends Base
             $id = (int)($data['variant_id'] ?? 0);
             $quantity = max(1, min(Cart::limit(), (int)($data['quantity'] ?? 1)));
             $cart->add($id, $quantity);
-            return ['count' => $cart->count(), 'added' => true, 'event' => $this->added([$id], $quantity), 'suggestions' => array_map(static fn(object $card): array => [
+            return ['count' => $cart->count(), 'added' => true, 'goals' => $this->goals($cart), 'event' => $this->added([$id], $quantity), 'suggestions' => array_map(static fn(object $card): array => [
                 'name' => $card->name, 'price' => ($card->price_max > $card->price_min ? 'a partir de ' : '') . Money::format(Money::cents($card->price_min)),
                 'url' => url("/produto/{$card->slug}"), 'image' => $card->image ? image($card->image, 200, Layouts::height($card->image, 200)) : '',
             ], $this->suggest($cart->items(), 3))];
@@ -71,8 +73,13 @@ class Shopping extends Base
             if ($replace) {
                 return ['redirect' => url('/carrinho')];
             }
-            return ['count' => $cart->count(), 'added' => true, 'event' => $this->added(array_map('intval', array_values($chosen)), 1)];
+            return ['count' => $cart->count(), 'added' => true, 'goals' => $this->goals($cart), 'event' => $this->added(array_map('intval', array_values($chosen)), 1)];
         });
+    }
+
+    private function goals(Cart $cart): string
+    {
+        return $this->view->render('components/partials/goals', ['bar' => Goals::bar($cart->summary()->goals), 'short' => true]);
     }
 
     /** Nos modelos de serviço só com orçamento, nada entra no carrinho, nem por um endereço antigo. */
@@ -272,7 +279,7 @@ class Shopping extends Base
         $payments = Payments::options() ?: ['exemplo:pix' => ['label' => 'Pix', 'hint' => 'Exemplo: nenhuma forma de pagamento está ligada']];
         $this->page('checkout', ['title' => 'Finalizar compra', 'index' => false, 'quiet' => true], [
             'look' => $look, 'bare' => $look['header'] === 'simple', 'customer' => null, 'cartCount' => count($items),
-            'cart' => (object)['items' => $items, 'gift' => null, 'subtotal' => $total, 'promo' => (object)['discount' => 0, 'label' => null], 'coupon' => null, 'coupon_discount' => 0, 'credit' => 0, 'pix_offer' => Pricing::pixDiscount($total), 'total' => $total],
+            'cart' => (object)['items' => $items, 'gifts' => [], 'subtotal' => $total, 'promo' => (object)['discount' => 0, 'label' => null], 'coupon' => null, 'coupon_discount' => 0, 'credit' => 0, 'pix_offer' => Pricing::pixDiscount($total), 'total' => $total],
             'payments' => CheckoutLook::sort($payments, $look), 'zipcode' => '', 'address' => null, 'checkoutKey' => '', 'reminder' => false,
             'tracking' => self::SILENT,
         ]);
@@ -317,7 +324,8 @@ class Shopping extends Base
                 if ((int)($data['expected_total'] ?? -1) !== $total) {
                     throw new ShopException('O total mudou para ' . Money::format($total) . '. Atualize a página para conferir antes de fechar.');
                 }
-                $order = Orders::place($cart, $form->customer, $quote, $key, $this->customer()?->id ? (int)$this->customer()->id : null);
+                $order = Orders::place($cart, $form->customer, $quote, $key, $this->customer()?->id ? (int)$this->customer()->id : null, $data['expected_gifts'] ?? null);
+                unset($_SESSION['goals']);
                 $this->rememberAddress($form->customer);
                 if (ReelNumbers::on() && is_array($_SESSION['reel_path'] ?? null)) {
                     ReelNumbers::sold((int)$order->id, $_SESSION['reel_path']);
