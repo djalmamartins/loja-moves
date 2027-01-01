@@ -26,6 +26,7 @@ use Source\Services\Shop\MailCampaigns;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\Payments;
 use Source\Services\Shop\Redirects;
+use Source\Services\Shop\Referrals;
 use Source\Services\Shop\Requests;
 use Source\Services\Shop\Reviews;
 use Source\Services\Shop\SaleLinks;
@@ -33,6 +34,7 @@ use Source\Services\Shop\Searches;
 use Source\Services\Shop\Shipments;
 use Source\Services\Shop\StockAlerts;
 use Source\Services\Shop\Store;
+use Source\Services\Shop\WhatsApp\Notices as WhatsAppNotices;
 use Source\Support\AppLogger;
 use Source\Support\Email;
 
@@ -56,6 +58,7 @@ do {
         $mail = (new Email())->sendQueue(3, 30);
         if (!CONF_TENANT_SUSPENDED) {
             MailCampaigns::work();
+            WhatsAppNotices::work();
         }
         $expired = 0;
         if (time() - $lastSweep >= 60) {
@@ -63,11 +66,14 @@ do {
             $expired = Orders::expire();
             SaleLinks::expire();
             Payments::tidy();
+            Referrals::sweep();
             Shipments::poll();
             ErpSync::sweep();
             // Loja suspensa ainda confirma o que já foi pago, mas não chama ninguém para uma página fechada.
             if (!CONF_TENANT_SUSPENDED) {
                 StockAlerts::notify();
+                // Antes do e-mail: quem é lembrado pelo WhatsApp não recebe os dois.
+                WhatsAppNotices::sweep();
                 CartReminders::send();
                 Reviews::ask();
                 Instagram::refresh();
@@ -79,6 +85,7 @@ do {
             Consents::prune();
             Requests::prune();
             Attendant::prune();
+            WhatsAppNotices::prune();
             Redirects::prune();
             Imports::prune();
         }

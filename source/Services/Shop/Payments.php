@@ -236,6 +236,9 @@ final class Payments
     /** @return bool true quando o provedor devolveu o dinheiro; false quando o lojista precisa devolver por fora */
     public static function refund(int $orderId, int $userId): bool
     {
+        if (Orders::find($orderId)?->stock_elsewhere) {
+            throw new ShopException('Cancele esta venda no canal em que ela foi feita. O cancelamento chega aqui sozinho.');
+        }
         if ($why = Returns::refundBlock($orderId)) {
             throw new ShopException($why);
         }

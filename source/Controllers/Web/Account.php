@@ -8,6 +8,7 @@ use Source\Models\Auth;
 use Source\Services\Shop\Credits;
 use Source\Services\Shop\Customers;
 use Source\Services\Shop\Db;
+use Source\Services\Shop\Referrals;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Wholesale;
 
@@ -21,8 +22,9 @@ class Account extends Base
         if (!$customer) {
             redirect('/conta/entrar');
         }
+        $refer = Referrals::active() && !Wholesale::active() ? Referrals::rules() : null;
         $this->page('account', ['title' => 'Minha conta', 'index' => false], [
-            'orders' => Db::all('SELECT * FROM shop_orders WHERE user_id=:u ORDER BY id DESC LIMIT 50', ['u' => $customer->id]),
+            'refer' => $refer, 'orders' => Db::all('SELECT * FROM shop_orders WHERE user_id=:u ORDER BY id DESC LIMIT 50', ['u' => $customer->id]),
             'balance' => Credits::balance((int)$customer->id), 'credits' => Credits::of((int)$customer->id), 'reseller' => Wholesale::mode() === 'off' ? null : (Wholesale::request((int)$customer->id) ?? false),
         ]);
     }
@@ -59,12 +61,12 @@ class Account extends Base
                 redirect('/conta');
             }
             $this->privatePage();
-            $this->page('login', ['title' => 'Entrar', 'index' => false], ['next' => in_array($_GET['ir'] ?? '', ['finalizar', 'atacado'], true) ? $_GET['ir'] : '']);
+            $this->page('login', ['title' => 'Entrar', 'index' => false], ['next' => in_array($_GET['ir'] ?? '', ['finalizar', 'atacado', 'indique'], true) ? $_GET['ir'] : '']);
             return;
         }
         $this->submit($data, function () use ($data): array {
             Customers::login($this->field($data, 'email'), $this->field($data, 'password'));
-            return ['redirect' => url(['finalizar' => '/finalizar', 'atacado' => '/atacado'][$this->field($data, 'next')] ?? '/conta')];
+            return ['redirect' => url(['finalizar' => '/finalizar', 'atacado' => '/atacado', 'indique' => '/indique'][$this->field($data, 'next')] ?? '/conta')];
         });
     }
 
@@ -89,7 +91,7 @@ class Account extends Base
                 return ['errors' => $errors];
             }
             Customers::register($person, $this->field($data, 'password'));
-            return ['redirect' => url($this->field($data, 'next') === 'atacado' ? '/atacado' : '/conta')];
+            return ['redirect' => url(['atacado' => '/atacado', 'indique' => '/indique'][$this->field($data, 'next')] ?? '/conta')];
         });
     }
 

@@ -403,8 +403,11 @@ final class Bundles
         foreach (count($rows) <= self::PHOTOS ? $rows : [] as $row) {
             $photos[(int)$row->product_id][$row->option_value] = $row->path;
         }
+        $charts = array_column(Db::all("SELECT id, size_chart_json, size_guide FROM shop_products WHERE id IN ({$in})"), null, 'id');
         foreach ($slots as $slot) {
             foreach ($slot->products as $product) {
+                $product->size_chart = json_decode((string)$charts[$product->id]->size_chart_json, true) ?: [];
+                $product->size_guide = $charts[$product->id]->size_guide;
                 $product->variants = $variants[(int)$product->id];
                 $product->photos = $photos[(int)$product->id] ?? [];
                 $product->choices = [];

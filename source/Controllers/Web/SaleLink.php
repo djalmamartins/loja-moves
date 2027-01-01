@@ -14,6 +14,7 @@ use Source\Services\Shop\Pricing;
 use Source\Services\Shop\RateLimit;
 use Source\Services\Shop\SaleLinks;
 use Source\Services\Shop\ShopException;
+use Source\Services\Shop\WhatsApp\Contacts as WhatsAppContacts;
 use Source\Services\Shop\Wholesale;
 use Source\Services\Shop\Zipcodes;
 
@@ -44,6 +45,8 @@ class SaleLink extends Shopping
             $this->page('sale', ['title' => 'Seu pedido', 'description' => 'Confira os produtos e pague com segurança.', 'index' => false], [
                 'bare' => 'sale', 'look' => $look, 'link' => $link, 'cart' => $cart, 'quote' => $quote, 'known' => SaleLinks::customerOf($link), 'hint' => SaleLinks::documentHint(SaleLinks::customerOf($link)['document']),
                 'payments' => CheckoutLook::sort(Payments::options($cart->total), $look),
+                // O lembrete de carrinho fica de fora: aqui não há carrinho para esquecer.
+                'whatsapp' => array_intersect_key(WhatsAppContacts::questions(), ['orders' => true]),
             ]);
         });
     }
@@ -108,6 +111,10 @@ class SaleLink extends Shopping
         if ($summary->total > 0 && !isset(Payments::options($summary->total)[$payment])) {
             $form->errors['payment'] = 'Escolha a forma de pagamento.';
         }
+        $notices = ($data['whatsapp_orders'] ?? '') === '1';
+        if ($notices && empty($form->errors['phone']) && !WhatsAppContacts::phone($form->customer['customer_phone'])) {
+            $form->errors['phone'] = 'Para receber avisos no WhatsApp, informe um celular.';
+        }
         if ($form->errors) {
             return ['errors' => $form->errors];
         }
@@ -119,6 +126,7 @@ class SaleLink extends Shopping
         // Quem abre o link pode estar na conta de outra pessoa: o pedido só entra nela quando o e-mail é o mesmo.
         $account = $link->user_id ?? ($this->customer() && mb_strtolower($this->customer()->email) === $form->customer['customer_email'] ? $this->customer()->id : null);
         $order = Orders::place($cart, $form->customer, $quote, $link->form_key, $account ? (int)$account : null, $data['expected_gifts'] ?? null, $summary->total, $link);
+        WhatsAppContacts::order($order, $notices);
         return ['redirect' => $this->charge($order, $payment)];
     }
 

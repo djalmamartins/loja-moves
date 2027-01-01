@@ -24,14 +24,17 @@ Uma loja da versão 1 vem para a versão 2 com um comando, sem perder produtos, 
 - **Cuidar da loja**: buscas que terminam sem produto, redirecionamento de endereços antigos e textos dos e-mails, com prévia. Ver [como funciona](docs/CUIDAR-DA-LOJA.md).
 - **Trocas e devoluções**: o cliente pede na página do pedido, com fotos e a conta na hora, e a loja aprova, recebe, devolve ao estoque e conclui com troca, vale ou dinheiro. Ver [como funciona](docs/TROCAS-E-DEVOLUCOES.md).
 - **Regras de venda**: cashback, atacado com aprovação de revendedores, pedido mínimo e outros limites, e login do painel em duas etapas. Tudo começa desligado; ver [como funciona](docs/REGRAS-DE-VENDA.md).
+- **Indique e ganhe**: cada cliente tem um link; quem chega por ele tem desconto na primeira compra e quem indicou ganha crédito depois do prazo de desistência. Começa desligado; ver [como funciona](docs/INDIQUE-E-GANHE.md).
 - **Nota fiscal e Bling**: número, chave e arquivos da nota no pedido, e conexão opcional com o Bling do lojista para emitir a nota e manter pedidos e estoque iguais. Ver [como funciona](docs/BLING.md).
 - **Editor da página inicial**: monte a página vendo a loja ao lado, com seções que podem ser adicionadas, repetidas e ordenadas, rascunho e versões anteriores. Ver [como funciona](docs/PAGINA-INICIAL.md).
 - **Reels**: vídeos em pé enviados pelo painel, que tocam na página inicial, abrem em tela cheia e levam ao produto. Ver [como funciona](docs/REELS.md).
 - **Landing pages**: páginas de campanha com endereço próprio, montadas com o mesmo editor, com rascunho, publicação e topo sem menu quando for o caso. Ver [como funciona](docs/LANDING-PAGES.md).
 - **Roleta de descontos e contatos**: cupom em troca do e-mail, com valor que varia ou igual para todos, página de captação e lista com autorização de cada contato. Começa desligado; ver [como funciona](docs/ROLETA-E-CONTATOS.md).
 - **Políticas, cookies e dados pessoais**: privacidade, cookies, trocas e termos preenchidos com os dados da loja, aviso de cookies por finalidade e pedidos de clientes sobre os próprios dados. Ver [como funciona](docs/POLITICAS.md).
+- **Sugestão de tamanho**: o cliente informa as medidas do corpo e a loja indica o tamanho pela tabela do produto, também nos conjuntos. A conta é feita no aparelho dele. Ver [como funciona](docs/TAMANHOS.md).
 - **Campanhas de e-mail**: montagem com prévia, público, agendamento, fila e relatório. O envio nasce simulado; ver [como funciona](docs/CAMPANHAS.md).
 - **Venda pela conversa**: a equipe monta o pedido fechado no WhatsApp, no Instagram ou no balcão e manda um link de pagamento com prazo e reserva, ou registra o que já recebeu, com limite de desconto por perfil. Ver [como funciona](docs/VENDA-PELA-CONVERSA.md).
+- **Avisos no WhatsApp**: Pix pendente, pagamento aprovado, envio com rastreio e carrinho esquecido, só para quem aceitou. O envio nasce simulado; ver [como funciona](docs/WHATSAPP.md).
 - **Criar produto com IA**: foto e texto curto viram nome, descrição e texto do Google, para a pessoa revisar. Nasce simulado; ver [como funciona](docs/IA.md).
 - **Atendente com IA**: responde no site com os produtos, o estoque, o frete e as regras da loja, e passa para uma pessoa quando não sabe. Nasce desligado e simulado; ver [como funciona](docs/IA.md#atendente-do-site).
 - **Visão geral**: vendas, pedidos, visitas e conversão no Início, contra o período anterior, com a data de início à escolha. Ver [como funciona](docs/VISAO-GERAL.md).
@@ -43,6 +46,7 @@ Uma loja da versão 1 vem para a versão 2 com um comando, sem perder produtos, 
 - **Pagamento**: Pix na chave da loja com QR Code, Mercado Pago (Pix, cartão e boleto) e um meio de demonstração que nunca aparece em produção.
 - **Entrega**: tabela própria por estado e peso, retirada no local e Melhor Envio (Correios, Jadlog e outras).
 - **Mercado Livre**: conexão da conta, publicação de anúncios, estoque único com a loja e entrada dos pedidos no mesmo painel.
+- **Shopee e TikTok Shop**: pelo Bling do lojista, com as vendas na lista de pedidos e estoque único. Começa desligado; ver [como funciona](docs/SHOPEE-E-TIKTOK.md).
 - **Moveshop** em `/painel`: produtos, pedidos, estoque, cupons, integrações, usuários, permissões e registro de atividades.
 - **Plataforma**: muitas lojas no mesmo código, cada uma com endereço, painel e banco próprios, um painel da Moves com todos os clientes, um site de vendas que a equipe edita e uma página em que o lojista cria a própria loja em teste e paga a mensalidade. Ver [como funciona](docs/PLATAFORMA.md).
 - **Site editável pelo Moveshop**: ordem, textos e imagens da página inicial, banners, menus do topo (com submenus) e do rodapé, páginas, blog, perguntas frequentes, logo e cores da loja.

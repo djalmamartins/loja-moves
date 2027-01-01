@@ -426,13 +426,19 @@
         $$("[name=payment]", checkout).forEach((input) => input.addEventListener("change", sum));
         sum();
         if (checkout.dataset.remember) {
-            field("email").addEventListener("change", () => {
-                if (!field("email").validity.valid || !field("email").value) return;
+            const remember = (values) => {
                 const body = new FormData();
-                body.set("csrf", field("csrf").value);
-                body.set("email", field("email").value);
+                Object.entries({ csrf: field("csrf").value, ...values }).forEach(([name, value]) => body.set(name, value));
                 fetch(checkout.dataset.remember, { method: "POST", body, keepalive: true }).catch(() => {});
+            };
+            field("email").addEventListener("change", () => {
+                if (field("email").validity.valid && field("email").value) remember({ email: field("email").value });
             });
+            // O celular só vai para quem marcou o lembrete pelo WhatsApp, ou acabou de desmarcar.
+            const accept = field("whatsapp_cart");
+            const phone = () => remember({ phone: field("phone").value, whatsapp_cart: accept.checked ? "1" : "0" });
+            accept?.addEventListener("change", phone);
+            field("phone").addEventListener("change", () => accept?.checked && phone());
         }
         if (fixed) total(Number(checkout.dataset.shipping));
         const choose = (quote) => { total(quote.cents); address.hidden = quote.pickup; };
@@ -510,7 +516,8 @@
     $("[data-copy]")?.addEventListener("click", async (event) => {
         const source = $("[data-copy-source]");
         try { await navigator.clipboard.writeText(source.value); } catch { source.select(); document.execCommand("copy"); }
-        event.target.textContent = "Código copiado";
-        setTimeout(() => { event.target.textContent = "Copiar código"; }, 4000);
+        const label = event.target.dataset.label ??= event.target.textContent;
+        event.target.textContent = event.target.dataset.copy || "Código copiado";
+        setTimeout(() => { event.target.textContent = label; }, 4000);
     });
 })();

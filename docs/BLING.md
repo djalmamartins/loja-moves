@@ -33,7 +33,7 @@ Para emitir nota, a conta do Bling precisa de certificado digital, dados da empr
 | Produto que falta | É cadastrado no Bling, um por variação | Aparece como pendência. **Trazer produtos novos** cria rascunhos dos produtos simples |
 
 - Produtos são reconhecidos pelo **SKU**, que no Bling é o código.
-- **Ao ligar, o saldo do lado escolhido substitui o do outro.** Quem vende em outros canais ligados ao Bling deve controlar o estoque no Bling.
+- **Ao ligar, o saldo do lado escolhido substitui o do outro.** Quem vende em outros canais ligados ao Bling deve controlar o estoque no Bling. Para Shopee e TikTok Shop, ver [SHOPEE-E-TIKTOK.md](SHOPEE-E-TIKTOK.md).
 - Entram os pedidos pagos depois de ligar. O cliente é procurado pelo CPF ou CNPJ; se já existir, o cadastro dele não é alterado.
 - O reembolso antes do envio cancela o pedido no Bling e devolve o estoque. Se a nota já saiu, a loja não mexe e avisa: a nota é cancelada por uma pessoa.
 - O brinde vai por R$ 0,01, devolvido no desconto, porque a nota não aceita item de graça.

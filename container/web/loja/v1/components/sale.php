@@ -26,7 +26,7 @@ $first = explode(' ', $known['name'])[0];
             <?= $field('name', 'Nome e sobrenome', $known['name'], 'autocomplete="name" required') ?>
             <?= $field('email', 'E-mail', $known['email'], 'type="email" autocomplete="email" inputmode="email" required') ?>
             <?= $field('document', 'CPF ou CNPJ', '', 'autocapitalize="characters" autocomplete="off" spellcheck="false" data-mask="document" ' . ($hint !== '' ? 'placeholder="Já informado: ' . $hint . '"' : 'required')) ?>
-            <?= $field('phone', 'Celular com DDD', $known['phone'], 'type="tel" autocomplete="tel-national" data-mask="phone" required') ?></div></section>
+            <?= $field('phone', 'Celular com DDD', $known['phone'], 'type="tel" autocomplete="tel-national" data-mask="phone" required') ?></div><?php $this->insert('components/partials/whatsapp', ['questions' => $whatsapp, 'cart' => false]) ?></section>
         <section><h2>Entrega</h2>
             <?php if ($quote): ?><p class="sale-delivery"><span><strong><?= $e($quote->label) ?></strong><small><?= $e($quote->label === 'Entregue na hora' ? '' : $quote->deadline()) ?></small></span><b><?= $quote->price ? Money::format($quote->price) : 'Grátis' ?></b></p><?php endif; ?>
             <?php if (!$pickup): ?><div class="fields fields--address"><?= $field('zipcode', 'CEP', $known['zipcode'], 'inputmode="numeric" autocomplete="postal-code" data-mask="cep" ' . ($link->delivery === 'quoted' ? 'readonly' : 'required')) ?></div>

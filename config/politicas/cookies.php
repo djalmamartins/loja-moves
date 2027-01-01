@@ -3,11 +3,14 @@
 use Source\Services\Shop\Consents;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Policies;
+use Source\Services\Shop\Referrals;
+use Source\Services\Shop\SizeGuide;
 
 $services = Consents::services();
 $purposes = Consents::purposes();
 $addresses = Policies::addresses();
 $wheel = (bool)Db::value('SELECT 1 FROM shop_wheels WHERE active=1 LIMIT 1');
+$kept = array_keys(array_filter(['seus favoritos' => true, 'sua escolha de cookies' => $services, 'suas medidas (se você marcar essa opção)' => SizeGuide::on(), 'quando a roleta apareceu' => $wheel]));
 ?>
 <p>Cookies são pequenos arquivos que o site guarda no seu navegador. Aqui está o que a loja guarda, para quê e por quanto tempo.</p>
 <?php if ($services): ?><p>Você pode aceitar tudo, recusar tudo ou escolher por finalidade. A loja funciona igual nos três casos, e nenhum cookie que depende da sua autorização é usado antes da sua escolha.</p>
@@ -18,9 +21,10 @@ $wheel = (bool)Db::value('SELECT 1 FROM shop_wheels WHERE active=1 LIMIT 1');
 <ul>
 <li><strong>Sessão:</strong> mantém sua conta aberta e protege os formulários. Dura até você fechar o navegador.</li>
 <li><strong>cart:</strong> lembra o que está no carrinho. Dura 30 dias.</li>
-<li><strong>access:</strong> conta quantas pessoas visitaram a loja no dia. Guarda só o número 1, igual para todos, e não identifica você. Dura 1 dia.</li>
+<?php if (Referrals::active()): ?><li><strong>indicacao:</strong> só para quem abre o link de um amigo. Lembra quem indicou, para dar o desconto. Dura 30 dias.</li>
+<?php endif; ?><li><strong>access:</strong> conta quantas pessoas visitaram a loja no dia. Guarda só o número 1, igual para todos, e não identifica você. Dura 1 dia.</li>
 <?php if ($wheel): ?><li><strong>roleta:</strong> evita mostrar a roleta de novo para quem já participou. Dura até 1 ano.</li>
-<?php endif; ?><li><strong>Memória do navegador:</strong> guarda seus favoritos<?= $services ? ($wheel ? ', ' : ' e ') . 'sua escolha de cookies' : '' ?><?= $wheel ? ' e quando a roleta apareceu' : '' ?> no seu próprio aparelho, até você limpar.</li>
+<?php endif; ?><li><strong>Memória do navegador:</strong> guarda <?= count($kept) > 1 ? implode(', ', array_slice($kept, 0, -1)) . ' e ' . end($kept) : $kept[0] ?> no seu próprio aparelho, até você limpar.</li>
 </ul>
 <?php foreach ($purposes as $purpose => $_): ?><h2><?= Consents::PURPOSES[$purpose][0] ?></h2>
 <p><?= Consents::PURPOSES[$purpose][1] ?> Só funciona se você aceitar.</p>

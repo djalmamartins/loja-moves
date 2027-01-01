@@ -14,6 +14,7 @@ No painel: **Pagamentos** para o Mercado Pago, o Asaas e o Pix, **Entregas** par
 | Mercado Livre | Respostas simuladas de anúncio, estoque e pedido | Conectar uma conta, publicar um anúncio de teste e receber uma venda |
 | Instagram | Conexão, busca, renovação e desconexão com respostas simuladas. Ver [INSTAGRAM.md](INSTAGRAM.md) | Criar o aplicativo na Meta e conectar uma conta de teste |
 | Bling | Conexão, produtos, estoque, pedidos, reembolso e nota fiscal com respostas simuladas. Ver [BLING.md](BLING.md) | Conectar uma conta de teste e emitir uma nota em homologação |
+| Shopee e TikTok Shop | Entrada, cancelamento, estoque e envio de produtos pelo Bling, com respostas simuladas. Ver [SHOPEE-E-TIKTOK.md](SHOPEE-E-TIKTOK.md) | Conectar um Bling com os dois canais e fazer uma venda barata em cada um |
 | Consulta de CEP | Falha tratada: o cliente digita o endereço | Conferir o preenchimento automático com internet liberada |
 
 Nenhuma chamada foi feita às contas reais desses serviços. O conector do Mercado Livre foi escrito sem acesso à documentação durante o desenvolvimento e é o que mais precisa de conferência.
@@ -74,6 +75,10 @@ No pedido pago, **Preparar etiqueta** mostra o preço sem gastar nada. **Comprar
 
 Webhooks não chegam em `loja.lab`, que só existe na sua máquina. Para testá-los, use um endereço público com HTTPS.
 
+## WhatsApp
+
+Avisos automáticos pela API oficial da Meta, simulados até serem ligados no servidor e na loja. Ver [WHATSAPP.md](WHATSAPP.md).
+
 ## CNPJ com letras
 
 Desde julho de 2026 um CNPJ novo pode ter letras nas 12 primeiras posições. Os dois últimos são sempre números, e os CNPJs antigos não mudam ([Receita Federal](https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/cnpj/cnpj-alfanumerico.pdf)). A loja aceita os dois e envia sem pontos, com letras maiúsculas.
@@ -90,7 +95,8 @@ Nenhum foi testado com uma conta real.
 ## O que ainda não existe
 
 - Emissão de NF-e pela própria loja. Ela sai pelo Bling conectado ou é feita no emissor do lojista e registrada no pedido. Ver [BLING.md](BLING.md).
-- Shopee, Amazon e Magalu. A estrutura de canais está pronta para recebê-los.
+- Shopee e TikTok Shop sem o Bling. Pelo Bling, ver [SHOPEE-E-TIKTOK.md](SHOPEE-E-TIKTOK.md).
+- Amazon e Magalu. A estrutura de canais está pronta para recebê-los.
 - Disparo de campanhas. A lista de novidades sai em CSV para a ferramenta de envio.
 - Contrato direto com os Correios. Eles entram pelo Melhor Envio.
 - Contrato direto com a Jadlog. Um conector próprio implementa `Shipping/LabelCarrier`, sem mudar pedido nem painel.

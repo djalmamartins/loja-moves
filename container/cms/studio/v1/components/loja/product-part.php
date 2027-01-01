@@ -18,7 +18,7 @@ $field = "parts[{$key}]";
             <label class="studio-field studio-label">Fotos só desta parte (opcional)<input class="studio-input" type="file" name="part_images_<?= $key ?>[]" accept="image/jpeg,image/png,image/webp" multiple></label>
             <h3 class="loja-subtitle">Tamanhos, preço e estoque desta parte</h3>
             <?= $this->fetch('components/loja/product-grid', ['options' => $options, 'prefix' => "{$field}[variants]", 'variants' => $part->variants ?? []]) ?>
-            <details class="loja-details"><summary>Tabela de medidas desta parte</summary><textarea class="studio-input" name="<?= $field ?>[size_chart]" rows="5" aria-label="Tabela de medidas" placeholder="Tamanho; Quadril&#10;P; 92 cm"><?= $e(implode("\n", array_map(static fn(array $line): string => implode('; ', $line), $part->size_chart ?? []))) ?></textarea></details>
+            <details class="loja-details"><summary>Tabela de medidas desta parte</summary><textarea class="studio-input" name="<?= $field ?>[size_chart]" rows="5" aria-label="Tabela de medidas" placeholder="Tamanho; Quadril&#10;P; 92 cm"><?= $e(implode("\n", array_map(static fn(array $line): string => implode('; ', $line), $part->size_chart ?? []))) ?></textarea><label class="studio-field studio-label loja-chart-kind">O que a tabela mostra<select class="studio-select" name="<?= $field ?>[size_guide]"><?php foreach (\Source\Services\Shop\SizeGuide::MODES as $keyMode => $label): ?><option value="<?= $keyMode ?>" <?= ($part->size_guide ?? 'auto') === $keyMode ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></label></details>
         </div>
     </div>
 </section>
