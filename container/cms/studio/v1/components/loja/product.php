@@ -6,7 +6,7 @@ $chosen = array_map(static fn(object $c): int => (int)$c->id, $product->categori
 $chart = implode("\n", array_map(static fn(array $row): string => implode('; ', $row), $product->size_chart ?? []));
 $group = $set || $starting;
 $apart = !$set || in_array('active', array_map(static fn(object $p): string => $p->status, [$product, ...$parts]), true) || $product->status !== 'set';
-$match = $set ? (string)$set->match_option : (string)(array_key_first($options) ?? '');
+$match = $set ? (string)$set->match_option : (isset($options['Cor']) ? 'Cor' : '');
 // O conjunto novo nasce embaixo da primeira parte; o que já existe abre com o nome dele no alto.
 ob_start(); ?>
     <section class="studio-panel set-only" data-set><header class="studio-panel-header"><h2 class="studio-panel-title">Conjunto</h2><?php if (!$set): ?><button class="studio-btn" type="button" data-cancel-set><ion-icon name="close-outline"></ion-icon>Desistir do conjunto</button><?php endif; ?></header>
