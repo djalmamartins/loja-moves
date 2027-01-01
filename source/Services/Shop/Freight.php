@@ -60,7 +60,7 @@ final class Freight
         usort($quotes, static fn(Quote $a, Quote $b): int => [$a->price, $a->days] <=> [$b->price, $b->days]);
 
         $freeOver = Money::parse(Store::setting('shipping.free_over'));
-        $free = ($freeOver && $summary->total >= $freeOver) || ($summary->coupon->type ?? null) === 'free_shipping';
+        $free = ($freeOver && $summary->reached >= $freeOver) || ($summary->coupon->type ?? null) === 'free_shipping';
         if ($free && $quotes) {
             $quotes[0] = $quotes[0]->withPrice(0);
         }

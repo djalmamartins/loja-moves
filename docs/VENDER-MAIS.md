@@ -19,6 +19,19 @@ Tudo começa desligado, menos as avaliações e o avise-me, que só aparecem qua
 
 Kit e desconto progressivo não somam: vale o maior. O cupom incide sobre o que sobra e o Pix sobre o que sobra do cupom. O frete não entra em nenhum. O frete grátis olha o total antes do desconto do Pix.
 
+## Fora das promoções
+
+Marque "Não participa de promoções" numa categoria (Produtos, Categorias) ou num produto só. Vale para ofertas com data, desconto progressivo, conjuntos, cupons (também os da roleta), brindes, frete grátis por valor e cashback.
+
+- Basta uma das categorias do produto estar marcada. A marca vale para as categorias que ficam dentro dela.
+- No carrinho com outros itens, só os outros recebem a vantagem e só eles contam para atingir um valor mínimo. O item de fora aparece com o aviso "Não participa de promoções".
+- Cupom num carrinho só com itens de fora é recusado, com a explicação.
+- Kit pronto com uma peça de fora continua à venda, sem desconto. No conjunto que o cliente monta, com desconto, as peças de fora não são oferecidas.
+- O preço promocional do cadastro do produto continua valendo.
+- O desconto no Pix é do meio de pagamento e continua. Para tirar também, marque a opção em Integrações, Pagamento.
+
+Para quem programa: a regra mora em `Source\Services\Shop\Exclusions`. `products()` devolve o que está fora, `has($id)` responde por um produto, e `open($itens)` deixa só os itens do carrinho que participam. Cupom novo não precisa de nada: `Cart` já entrega ao `Coupons::check()` só o valor que participa.
+
 ## Conjunto pronto
 
 É um kit com cara de produto: uma página com as fotos do conjunto inteiro, a cor escolhida uma vez e o tamanho escolhido para cada parte, como o busto e a calcinha de um biquíni. Também serve para pijama, agasalho, jogo de mesa ou o que mais se vender em partes.
