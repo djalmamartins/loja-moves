@@ -20,10 +20,10 @@ $busy = (bool)$requests;
 <div class="columns">
     <div class="columns__side">
         <section class="card"><header class="card__head"><h2>Cadastro</h2></header>
-            <dl class="facts"><div><dt>Lojista</dt><dd><?= $e($shop->owner_email) ?></dd></div><div><dt>Nome curto</dt><dd><?= $e($shop->slug) ?></dd></div><div><dt>Layout de origem</dt><dd><?= $e(Models::name($shop->model)) ?></dd></div><div><dt>Desde</dt><dd><?= $date($shop->created_at) ?></dd></div></dl>
+            <dl class="facts"><div><dt>Lojista</dt><dd><?= $soft($shop->owner_email) ?></dd></div><div><dt>Nome curto</dt><dd><?= $e($shop->slug) ?></dd></div><div><dt>Layout de origem</dt><dd><?= $e(Models::name($shop->model)) ?></dd></div><div><dt>Desde</dt><dd><?= $date($shop->created_at) ?></dd></div></dl>
         </section>
         <section class="card"><header class="card__head"><h2>Endereços</h2></header>
-            <ul class="list"><?php foreach ($domains as $domain): ?><li><span><?= $e($domain->host) ?></span><?php if ($domain->is_primary): ?><small>Principal</small><?php elseif (!$busy): ?><form method="post" action="<?= $here ?>"><?= $csrf ?><input type="hidden" name="host" value="<?= $e($domain->host) ?>"><button class="button" name="action" value="primary" data-ask="Os clientes passam a ver <?= $e($domain->host) ?>. Trocar?">Tornar principal</button></form><?php endif; ?></li><?php endforeach; ?></ul>
+            <ul class="list"><?php foreach ($domains as $domain): ?><li><span><?= $soft($domain->host) ?></span><?php if ($domain->is_primary): ?><small>Principal</small><?php elseif (!$busy): ?><form method="post" action="<?= $here ?>"><?= $csrf ?><input type="hidden" name="host" value="<?= $e($domain->host) ?>"><button class="button" name="action" value="primary" data-ask="Os clientes passam a ver <?= $e($domain->host) ?>. Trocar?">Tornar principal</button></form><?php endif; ?></li><?php endforeach; ?></ul>
             <form class="inline" method="post" action="<?= $here ?>"><?= $csrf ?><label>Novo endereço<input name="host" maxlength="190" placeholder="www.minhaloja.com.br" autocapitalize="none" required></label><button class="button" name="action" value="domain" <?= $busy ? 'disabled' : '' ?>>Acrescentar</button></form>
         </section>
     </div>
@@ -54,12 +54,12 @@ $busy = (bool)$requests;
 <?php $bills = ['paid' => ['Paga', 'active'], 'pending' => ['A cobrar', 'pending'], 'refused' => ['Recusada', 'error'], 'refunded' => ['Devolvida', '']]; if ($invoices): ?>
 <section class="card"><header class="card__head"><h2>Mensalidades</h2></header>
     <table class="table"><thead><tr><th>Cobrança</th><th>Valor</th><th>Por onde</th><th>Situação</th></tr></thead><tbody>
-    <?php foreach ($invoices as $bill): ?><tr><td><strong><?= $date($bill->due_on) ?></strong></td><td data-label="Valor"><?= $money($bill->amount) ?></td><td data-label="Por onde"><?= $e($bill->actor) ?></td><td data-label="Situação"><span class="status <?= $bills[$bill->status][1] ?>"><?= $bills[$bill->status][0] ?></span></td></tr><?php endforeach; ?>
+    <?php foreach ($invoices as $bill): ?><tr><td class="nowrap"><strong><?= $date($bill->due_on) ?></strong></td><td class="nowrap" data-label="Valor"><?= $money($bill->amount) ?></td><td data-label="Por onde"><?= $soft($bill->actor) ?></td><td data-label="Situação"><span class="status <?= $bills[$bill->status][1] ?>"><?= $bills[$bill->status][0] ?></span></td></tr><?php endforeach; ?>
     </tbody></table>
 </section>
 <?php endif; ?>
 <section class="card"><header class="card__head"><h2>Histórico</h2></header>
     <table class="table"><thead><tr><th>O que mudou</th><th>Detalhe</th><th>Quem</th><th>Quando</th></tr></thead><tbody>
-    <?php foreach ($events as $event): ?><tr><td><strong><?= $e($words[$event->event] ?? $event->event) ?></strong></td><td data-label="Detalhe"><?= $e($event->detail ?: 'Sem detalhe') ?></td><td data-label="Quem"><?= $e($event->actor ?: 'Não registrado') ?></td><td data-label="Quando"><?= $date($event->created_at, 'd/m/Y H:i') ?></td></tr><?php endforeach; ?>
+    <?php foreach ($events as $event): ?><tr><td><strong><?= $e($words[$event->event] ?? $event->event) ?></strong></td><td data-label="Detalhe"><?= $soft($event->detail ?: 'Sem detalhe') ?></td><td data-label="Quem"><?= $soft($event->actor ?: 'Não registrado') ?></td><td class="nowrap" data-label="Quando"><?= $date($event->created_at, 'd/m/Y H:i') ?></td></tr><?php endforeach; ?>
     </tbody></table>
 </section>

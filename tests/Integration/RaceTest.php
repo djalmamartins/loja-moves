@@ -10,6 +10,7 @@ use Source\Services\Shop\Db;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\SaleLinks;
 use Source\Services\Shop\Store;
+use Source\Services\Shop\Vouchers;
 
 /**
  * Compradores reais, em processos separados, fechando no mesmo instante.
@@ -122,6 +123,23 @@ final class RaceTest extends ShopTestCase
         self::assertSame(['feito' => 2, 'sem saldo' => 4], $tally);
         self::assertSame('40.00', Db::value('SELECT used FROM shop_credits WHERE id=:c', ['c' => $credit]));
         Db::run('DELETE FROM users WHERE id=:u', ['u' => $user]);
+    }
+
+    /** Seis pessoas com o mesmo código fecham juntas: o saldo paga uma compra, e as outras são avisadas. */
+    #[DataProvider('snapshots')]
+    public function testAGiftVoucherIsNeverSpentTwice(int $snapshot): void
+    {
+        Store::set('voucher.enabled', '1');
+        $who = array_filter(self::customer(), static fn(string $key): bool => str_starts_with($key, 'customer_'), ARRAY_FILTER_USE_KEY);
+        $gift = Vouchers::order(Vouchers::check(['value' => '5000', 'to_name' => 'Carla', 'from_name' => 'Ana', 'send' => 'me'])[0], $who, 'vale', null);
+        Orders::transition((int)$gift->id, 'paid');
+        $voucher = Vouchers::ofOrder((int)$gift->id);
+        $tally = $this->race($snapshot, 6, '$cart = Cart::current(); $cart->add((int)$argv[2], 1); $cart->addVoucher($argv[3]); $seen = $cart->summary(); $quote = Freight::quotes("30130010", $seen)[0]; $wait();
+            Orders::place($cart, $customer, $quote, uniqid("", true), null, null, $seen->total, null, $seen->cover);', $this->variant(50, '30.00'), Vouchers::code($voucher));
+        self::assertSame(1, $tally['feito'] ?? 0, json_encode($tally, JSON_UNESCAPED_UNICODE));
+        self::assertCount(0, preg_grep('/Exception|Error|SQLSTATE/', array_keys($tally)));
+        self::assertSame(['50.00', '50.00'], [Db::value('SELECT used FROM shop_credits WHERE id=:c', ['c' => $voucher->credit_id]), Db::value('SELECT SUM(amount) FROM shop_credit_uses')]);
+        self::assertSame(1, (int)Db::value('SELECT COUNT(*) FROM shop_orders WHERE voucher=0'));
     }
 
     #[DataProvider('snapshots')]

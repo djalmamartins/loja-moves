@@ -16,6 +16,7 @@ use Source\Services\Shop\Policies;
 use Source\Services\Shop\Referrals;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Store;
+use Source\Services\Shop\Vouchers;
 use Source\Services\Shop\Tracking;
 
 /** Indique e ganhe: link, desconto na primeira compra, crédito depois do prazo e as tentativas de burlar. */
@@ -76,6 +77,32 @@ final class ReferralTest extends ShopTestCase
             $cart->applyCoupon($code ?? $this->code);
         }
         return Orders::place($cart, $customer ?? self::friend(), Freight::quotes('30130010', $cart->summary())[0], bin2hex(random_bytes(16)), $user);
+    }
+
+    /** Um vale-presente pago. */
+    private function gift(array $customer, ?int $user = null): object
+    {
+        $who = array_filter($customer, static fn(string $key): bool => str_starts_with($key, 'customer_'), ARRAY_FILTER_USE_KEY);
+        $order = Vouchers::order(['amount' => 10000, 'months' => 0, 'to_name' => 'Carla', 'from_name' => 'Bia', 'to_email' => null, 'message' => null], $who, bin2hex(random_bytes(16)), $user);
+        Orders::transition((int)$order->id, 'paid');
+        return Vouchers::ofOrder((int)$order->id);
+    }
+
+    public function testAGiftVoucherNeitherSpendsTheFirstPurchaseNorChangesTheReward(): void
+    {
+        $voucher = $this->gift(self::friend());
+        $plain = $this->buy($this->variant(), self::friend());
+        $promised = $this->referral($plain)->reward;
+        Orders::transition((int)$plain->id, 'cancelled');
+        $_COOKIE = $_SESSION = [];
+        $cart = Cart::current();
+        $cart->add($this->variant(), 1);
+        $cart->applyCoupon($this->code);
+        $cart->addVoucher(Vouchers::code($voucher));
+        $sum = $cart->summary();
+        $order = Orders::place($cart, self::friend(), Freight::quotes('30130010', $sum)[0], bin2hex(random_bytes(16)), null, null, $sum->total, null, $sum->cover);
+        self::assertGreaterThan(0, (float)$order->voucher_products);
+        self::assertSame($promised, $this->referral($order)->reward);
     }
 
     private function deliver(object $order, int $days): void
@@ -286,6 +313,8 @@ final class ReferralTest extends ShopTestCase
     public function testWhoMayReferAndTheSameLinkAlways(): void
     {
         self::assertFalse(Referrals::may($this->ana), 'ainda não comprou');
+        $this->gift(self::friend('ana', '11144477735', '31911110000'), $this->ana);
+        self::assertFalse(Referrals::may($this->ana), 'só comprou um vale-presente');
         $order = $this->buy($this->variant(), self::friend('ana', '11144477735', '31911110000'), '', 1, $this->ana);
         Orders::transition((int)$order->id, 'paid');
         self::assertTrue(Referrals::may($this->ana));

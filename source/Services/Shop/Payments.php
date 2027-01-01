@@ -242,6 +242,13 @@ final class Payments
         if ($why = Returns::refundBlock($orderId)) {
             throw new ShopException($why);
         }
+        $order = Orders::find($orderId);
+        if ($order && $order->voucher) {
+            if ($why = Vouchers::refundBlock($order)) {
+                throw new ShopException($why);
+            }
+            Vouchers::hold($orderId);
+        }
         $payment = Db::one("SELECT * FROM shop_payments WHERE order_id=:o AND status='approved' ORDER BY id DESC LIMIT 1", ['o' => $orderId]);
         $automatic = false;
         if ($payment && isset(self::gateways()[$payment->provider])) {
@@ -249,6 +256,7 @@ final class Payments
                 $automatic = self::gateways()[$payment->provider]->refund($payment, self::uuid($payment->idempotency_key . '|refund'));
             } catch (\Throwable $exception) {
                 AppLogger::exception($exception, 'shop', ['event_type' => 'refund_failed', 'payment_id' => (int)$payment->id]);
+                Vouchers::release($orderId);
                 throw new ShopException('O provedor não aceitou o reembolso. Nada foi alterado: ' . $exception->getMessage());
             }
         }

@@ -114,7 +114,7 @@ final class Sync
         $scope = Store::enabled('erp.marketplaces') ? '' : " AND o.channel IN ('site','conversa')";
         $rows = Db::all(
             'SELECT o.id FROM shop_orders o LEFT JOIN shop_erp_orders l ON l.order_id=o.id AND l.provider=:p
-             WHERE o.stock_elsewhere=0 AND o.status IN ' . self::PAID . " AND o.paid_at>=:s{$scope} AND (l.order_id IS NULL OR (l.status='queued' AND l.updated_at<DATE_SUB(NOW(), INTERVAL 3 HOUR))) ORDER BY o.paid_at LIMIT 50",
+             WHERE o.stock_elsewhere=0 AND o.voucher=0 AND o.status IN ' . self::PAID . " AND o.paid_at>=:s{$scope} AND (l.order_id IS NULL OR (l.status='queued' AND l.updated_at<DATE_SUB(NOW(), INTERVAL 3 HOUR))) ORDER BY o.paid_at LIMIT 50",
             ['p' => self::provider(), 's' => self::since()]
         );
         foreach ($rows as $row) {

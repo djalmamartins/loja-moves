@@ -79,7 +79,9 @@ final class SalesReport
     public function returned(): int
     {
         [$where, $params] = $this->range("o.status IN ('paid','processing','shipped','delivered') AND r.status='done' AND r.resolution<>'exchange'", 'r.done_at');
-        return Money::cents(Db::value("SELECT COALESCE(SUM(r.money+r.shipping+r.adjustment),0) FROM shop_returns r JOIN shop_orders o ON o.id=r.order_id WHERE {$where}", $params));
+        $returned = Money::cents(Db::value("SELECT COALESCE(SUM(r.money+r.shipping+r.adjustment),0) FROM shop_returns r JOIN shop_orders o ON o.id=r.order_id WHERE {$where}", $params));
+        [$where, $params] = $this->range("o.status='delivered' AND v.closed_paid IS NOT NULL", 'v.closed_at');
+        return $returned + Money::cents(Db::value("SELECT COALESCE(SUM(v.closed_amount),0) FROM shop_vouchers v JOIN shop_orders o ON o.id=v.order_id WHERE {$where}", $params));
     }
 
     /** O que já vendeu, mais o ritmo até ontem nos dias que faltam. Só com três dias completos e alguma venda neles. */

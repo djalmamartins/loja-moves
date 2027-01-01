@@ -6,8 +6,8 @@
  * Moves e Shop dividem o mesmo S. Para trocar o nome, basta mudar aqui: login, menu, rodapé, títulos e e-mails leem deste arquivo.
  */
 
-// A cor da marca sai só daqui: ícone, painel da loja, painel da Moves, site de vendas e e-mails. O azul usado até 31/12/2026 é #1f64d6.
-$color = '#9d00ff';
+// A cor da marca sai só daqui: ícone, painel da loja, painel da Moves, site de vendas e e-mails. Antes: azul #1f64d6, depois roxo #9d00ff.
+$color = '#6425c9';
 $icon = (string)file_get_contents(dirname(__DIR__) . '/container/cms/studio/v1/assets/images/moves/moveshop.svg');
 
 return [

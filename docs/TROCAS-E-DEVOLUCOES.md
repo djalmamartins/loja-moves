@@ -42,7 +42,7 @@ Exemplo: top de R$ 120 e calcinha de R$ 80 num conjunto com 10%, mais uma canga 
 | Cupom e Pix | Divididos entre as peças. |
 | Desconto combinado na conversa | Dividido entre todas as peças, na proporção do que cada uma custou. |
 | Peça fora das promoções | Não recebeu desconto, então volta pelo preço cheio. O pedido guarda isso no dia da compra. |
-| Cashback ou vale usado | Volta para o saldo, na parte da peça. Nunca vira dinheiro. |
+| Cashback ou vale usado | Volta para o saldo, na parte da peça. Nunca vira dinheiro. A entrega paga com vale volta para o vale. |
 | Cashback que a peça geraria | Deixa de valer. O que já foi gasto não é cobrado. |
 | Brinde | Volta junto se o que ficou não chega ao valor mínimo dele. Em defeito ou erro da loja, só se tudo voltar. |
 | Frete da ida | Volta quando o pedido inteiro volta, mesmo em dois pedidos. |

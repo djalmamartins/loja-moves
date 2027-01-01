@@ -413,7 +413,11 @@
         let freight = null;
         const sum = () => {
             const pix = /:pix$/.test($("[name=payment]:checked", checkout)?.value || "") ? Number(checkout.dataset.pix) : 0;
-            const cents = subtotal + (freight || 0) - pix;
+            // O vale que sobrou dos produtos paga a entrega.
+            const covered = Math.min(freight || 0, Number(checkout.dataset.cover || 0));
+            const cents = subtotal + (freight || 0) - covered - pix;
+            if ($("[data-voucher-used]")) $("[data-voucher-used]").textContent = `-${money(Number(checkout.dataset.voucher) + covered)}`;
+            $("[data-payment]")?.toggleAttribute("hidden", freight !== null && cents === 0);
             $$("[data-pix-row]").forEach((row) => { row.hidden = !pix; });
             $("[data-total]").textContent = money(cents);
             field("expected_total").value = cents;

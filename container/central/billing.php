@@ -16,8 +16,8 @@
         <?php if ($troubles): ?><section class="card"><header class="card__head"><h2>Precisam de atenção</h2></header><ul class="requests"><?php foreach ($troubles as $item): ?><li class="requests__plain"><p><strong><a href="/loja/<?= $e($item->slug) ?>"><?= $e($item->name) ?></a></strong><small><?= $e($item->message) ?></small></p></li><?php endforeach; ?></ul></section><?php endif; ?>
         <section class="card"><header class="card__head"><h2>Em atraso</h2></header>
             <?php if (!$late): ?><p class="empty">Nenhuma loja em atraso.</p><?php else: ?>
-            <table class="table"><thead><tr><th>Loja</th><th>Pago até</th><th>Situação</th></tr></thead><tbody>
-            <?php foreach ($late as $item): ?><tr><td><a href="/loja/<?= $e($item->slug) ?>"><strong><?= $e($item->name) ?></strong></a></td><td data-label="Pago até"><?= $date($item->paid_until) ?></td><td data-label="Situação"><span class="status <?= $item->status === 'active' ? 'pending' : 'error' ?>"><?= $item->status === 'active' ? 'Na tolerância' : 'Suspensa' ?></span></td></tr><?php endforeach; ?>
+            <table class="table table--slim"><thead><tr><th>Loja</th><th>Pago até</th><th>Situação</th></tr></thead><tbody>
+            <?php foreach ($late as $item): ?><tr><td><a href="/loja/<?= $e($item->slug) ?>"><strong><?= $e($item->name) ?></strong></a></td><td class="nowrap" data-label="Pago até"><?= $date($item->paid_until) ?></td><td data-label="Situação"><span class="status <?= $item->status === 'active' ? 'pending' : 'error' ?>"><?= $item->status === 'active' ? 'Na tolerância' : 'Suspensa' ?></span></td></tr><?php endforeach; ?>
             </tbody></table><?php endif; ?>
         </section>
     </div>
@@ -25,6 +25,6 @@
 <section class="card"><header class="card__head"><h2>Últimas mensalidades</h2></header>
     <?php if (!$invoices): ?><p class="empty">Nenhuma cobrança ainda.</p><?php else: ?>
     <table class="table"><thead><tr><th>Loja</th><th>Cobrança</th><th>Valor</th><th>Por onde</th><th>Situação</th></tr></thead><tbody>
-    <?php foreach ($invoices as $bill): ?><tr><td><a href="/loja/<?= $e($bill->slug) ?>"><strong><?= $e($bill->name) ?></strong></a></td><td data-label="Cobrança"><?= $date($bill->due_on) ?></td><td data-label="Valor"><?= $money($bill->amount) ?></td><td data-label="Por onde"><?= $e($bill->actor) ?></td><td data-label="Situação"><span class="status <?= $bills[$bill->status][1] ?>"><?= $bills[$bill->status][0] ?></span></td></tr><?php endforeach; ?>
+    <?php foreach ($invoices as $bill): ?><tr><td><a href="/loja/<?= $e($bill->slug) ?>"><strong><?= $e($bill->name) ?></strong></a></td><td class="nowrap" data-label="Cobrança"><?= $date($bill->due_on) ?></td><td class="nowrap" data-label="Valor"><?= $money($bill->amount) ?></td><td data-label="Por onde"><?= $soft($bill->actor) ?></td><td data-label="Situação"><span class="status <?= $bills[$bill->status][1] ?>"><?= $bills[$bill->status][0] ?></span></td></tr><?php endforeach; ?>
     </tbody></table><?php endif; ?>
 </section>
