@@ -75,8 +75,10 @@ final class BannersTest extends ShopTestCase
         $home = Banners::shown('home');
         self::assertSame('', Banners::stage($home) . Banners::ruler($home), 'Sem escolher, nada muda na loja.');
         self::assertSame('(max-width:900px)', Banners::media($home));
+        self::assertSame(1350, Banners::crop($home, 1350));
         Banners::saveMotion(['auto' => '1', 'seconds' => '5', 'height' => 'full']);
         self::assertSame(' data-stage="full"', Banners::stage($home));
+        self::assertNull(Banners::crop($home, 1350), 'Com altura escolhida, a loja não corta a arte antes da tela.');
         self::assertSame('', Banners::stage(Banners::shown('category')), 'O topo da categoria segue a própria medida.');
         self::assertSame('', Banners::stage([(object)['title' => 'Capa de landing page']]));
         foreach (['x', '', ['full'], null] as $wrong) {
@@ -92,7 +94,9 @@ final class BannersTest extends ShopTestCase
         $id = $this->banner(['title' => 'Foco', 'focus' => '30 07', 'focus_mobile' => '10 10', 'fit' => 'below']);
         $row = static fn(): object => Db::one('SELECT * FROM slides WHERE id=:i', ['i' => $id]);
         self::assertSame(['30 7', '10 10', 'below'], [$row()->focus, $row()->focus_mobile, $row()->fit]);
-        self::assertSame(' style="--focus:30% 7%;--focus-mobile:10% 10%" data-focus data-fit="below"', Banners::frame($row()));
+        self::assertSame(' style="--focus:30% 7%;--focus-mobile:10% 10%" data-focus data-focus-mobile data-fit="below"', Banners::frame($row()));
+        Db::update('slides', $id, ['focus_mobile' => null]);
+        self::assertSame(' style="--focus:30% 7%" data-focus data-fit="below"', Banners::frame($row()), 'O ponto do computador não mexe na imagem do celular.');
         foreach (['101 0', '-1 5', '5', '5 5"', "5 5\n", ['5 5'], ''] as $wrong) {
             Db::update('slides', $id, ['focus' => null]);
             Banners::save($row(), ['title' => 'Foco', 'place' => 'home', 'status' => 'post', 'show_text' => '1', 'focus' => $wrong, 'fit' => 'x'], [], 1);

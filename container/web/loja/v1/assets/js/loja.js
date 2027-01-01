@@ -231,12 +231,27 @@
             const scale = w / (wide + 2 * BLEED), spot = (value) => Math.round((value + BLEED) * scale), copy = pen.canvas;
             // O pedaço da arte que aparece de fato.
             const x = spot(Math.max(0, left)), y = spot(sky + Math.max(0, top)), aw = spot(Math.min(wide, left + width)) - x, ah = spot(sky + Math.min(high, top + height)) - y;
-            pen.drawImage(img, Math.max(0, -left) / size, Math.max(0, -top) / size, Math.min(wide, width) / size, Math.min(high, height) / size, x, y, aw, ah);
+            // Sem recorte na origem: com srcset, a medida que o navegador informa não é a do arquivo.
+            pen.save();
+            pen.beginPath();
+            pen.rect(x, y, aw, ah);
+            pen.clip();
+            pen.drawImage(img, (left + BLEED) * scale, (sky + top + BLEED) * scale, width * scale, height * scale);
+            pen.restore();
             pen.imageSmoothingEnabled = false;
-            pen.drawImage(copy, x, y, aw, 1, x, 0, aw, y);
-            pen.drawImage(copy, x, y + ah - 1, aw, 1, x, y + ah, aw, h - y - ah);
-            pen.drawImage(copy, x, 0, 1, h, 0, 0, x, h);
-            pen.drawImage(copy, x + aw - 1, 0, 1, h, x + aw, 0, w - x - aw, h);
+            pen.drawImage(copy, x, y + 1, aw, 1, x, 0, aw, y + 1);
+            if (top > -1 && y > 0) {
+                // No alto, só o primeiro fio da arte: um pouco mais abaixo já pode ser a cabeça da modelo, que não deve subir junto.
+                pen.save();
+                pen.beginPath();
+                pen.rect(x, 0, aw, y + 1);
+                pen.clip();
+                pen.drawImage(img, (left + BLEED) * scale, 0, width * scale, (y + 1) / .004);
+                pen.restore();
+            }
+            pen.drawImage(copy, x, y + ah - 2, aw, 1, x, y + ah - 1, aw, h - y - ah + 1);
+            pen.drawImage(copy, x + 1, 0, 1, h, 0, 0, x + 1, h);
+            pen.drawImage(copy, x + aw - 2, 0, 1, h, x + aw - 1, 0, w - x - aw + 1, h);
         }));
         if (!framed) { img.style.maskImage = `linear-gradient(${sky > 0 ? "transparent" : "#000"},#000 ${Math.round(high * .045)}px,#000 ${Math.round(high * .9)}px,${foot > 0 ? "transparent" : "#000"})`; return; }
         const beside = wide - width > high - height, start = beside ? left : top, length = beside ? width : height, end = (beside ? wide : high) - start - length;

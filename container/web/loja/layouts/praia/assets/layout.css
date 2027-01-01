@@ -482,9 +482,10 @@ legend,.freight>label,.fold summary,.quantity,.field{font-weight:400}
 }
 /* Altura escolhida no painel, com o celular deitado: o texto fica ao lado, como no computador, e não por cima do rosto. */
 @media(max-width:900px) and (orientation:landscape){
-    .hero[data-stage] .hero__text{width:44%;padding-bottom:52px}
+    .hero[data-stage] .hero__text{width:44%;padding-bottom:44px}
     .hero[data-stage] .hero__slide--left .hero__text{margin-left:0}
     .hero[data-stage] .hero__slide--right .hero__text{margin-right:0}
-    .hero[data-stage] h1,.hero[data-stage] h2{font-size:clamp(1.5rem,4.4vw,2.4rem)}
-    .hero[data-stage] p{margin:4px auto 10px;font-size:.95rem}
+    .hero[data-stage] h1,.hero[data-stage] h2{font-size:clamp(1.4rem,3.2vw,2rem);text-wrap:wrap}
+    .hero[data-stage] p{max-width:none;margin:2px auto 8px;font-size:.9rem}
+    .hero[data-stage] .praia-outline{min-height:0;padding-block:6px}
 }
