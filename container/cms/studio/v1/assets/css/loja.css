@@ -308,3 +308,10 @@ html .studio-v2 .studio-panel .studio-table.loja-lines{min-width:0}
 .import-name+.loja-actions{flex:none}
 .import-how fieldset>.loja-filters{margin-top:8px}
 .import-price{white-space:nowrap}
+.loja-chart-kind{margin-top:14px}
+.loja-measures{min-width:0;margin:0;padding:0;border:0}
+.loja-measures__head,.loja-measures__row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px 12px}
+.loja-measures__head{margin:6px 0;color:var(--studio-muted);font-size:.78rem}
+.loja-measures__row+.loja-measures__row{margin-top:8px}
+.loja-measures__without{margin-top:14px;border-top:1px solid var(--studio-divider)}
+@media(max-width:700px){.loja-measures__head{display:none}.loja-measures legend{margin-bottom:6px}.loja-measures__row{grid-template-columns:minmax(0,1fr)}.loja-measures__row+.loja-measures__row{margin-top:14px;padding-top:14px;border-top:1px solid var(--studio-divider)}}

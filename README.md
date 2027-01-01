@@ -30,6 +30,7 @@ Uma loja da versão 1 vem para a versão 2 com um comando, sem perder produtos, 
 - **Landing pages**: páginas de campanha com endereço próprio, montadas com o mesmo editor, com rascunho, publicação e topo sem menu quando for o caso. Ver [como funciona](docs/LANDING-PAGES.md).
 - **Roleta de descontos e contatos**: cupom em troca do e-mail, com valor que varia ou igual para todos, página de captação e lista com autorização de cada contato. Começa desligado; ver [como funciona](docs/ROLETA-E-CONTATOS.md).
 - **Políticas, cookies e dados pessoais**: privacidade, cookies, trocas e termos preenchidos com os dados da loja, aviso de cookies por finalidade e pedidos de clientes sobre os próprios dados. Ver [como funciona](docs/POLITICAS.md).
+- **Sugestão de tamanho**: o cliente informa as medidas do corpo e a loja indica o tamanho pela tabela do produto, também nos conjuntos. A conta é feita no aparelho dele. Ver [como funciona](docs/TAMANHOS.md).
 - **Campanhas de e-mail**: montagem com prévia, público, agendamento, fila e relatório. O envio nasce simulado; ver [como funciona](docs/CAMPANHAS.md).
 - **Venda pela conversa**: a equipe monta o pedido fechado no WhatsApp, no Instagram ou no balcão e manda um link de pagamento com prazo e reserva, ou registra o que já recebeu, com limite de desconto por perfil. Ver [como funciona](docs/VENDA-PELA-CONVERSA.md).
 - **Criar produto com IA**: foto e texto curto viram nome, descrição e texto do Google, para a pessoa revisar. Nasce simulado; ver [como funciona](docs/IA.md).

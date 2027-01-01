@@ -4,6 +4,7 @@ use Source\Services\Shop\Ai\Attendant;
 use Source\Services\Shop\CartReminders;
 use Source\Services\Shop\Consents;
 use Source\Services\Shop\Policies;
+use Source\Services\Shop\SizeGuide;
 use Source\Services\Shop\Store;
 use Source\Services\Shop\Wholesale;
 
@@ -28,6 +29,7 @@ $who = $e($shop['company'] ?: $shop['name']);
 <?php endif; ?><?php if (CartReminders::enabled()): ?><li><strong>Para lembrar do carrinho:</strong> se você deixar o e-mail no fechamento e não terminar a compra, podemos mandar um lembrete, com link para não receber mais. Base na lei: interesse legítimo da loja.</li>
 <?php endif; ?><?php if (Store::enabled('reviews.ask.enabled')): ?><li><strong>Para pedir sua opinião:</strong> depois da entrega, podemos mandar um e-mail pedindo uma avaliação, com link para não receber mais. Base na lei: interesse legítimo da loja.</li>
 <?php endif; ?><?php if (Wholesale::mode() !== 'off'): ?><li><strong>Para vender no atacado:</strong> nome, CNPJ e inscrição estadual da empresa de quem pede cadastro de revendedor. Base na lei: preparar o contrato.</li>
+<?php endif; ?><?php if (SizeGuide::on()): ?><li><strong>Para sugerir seu tamanho:</strong> as medidas que você digita na página do produto são comparadas com a tabela no seu próprio aparelho. A loja não recebe essas medidas, e elas só ficam guardadas nele se você marcar essa opção.</li>
 <?php endif; ?><li><strong>Para segurança:</strong> endereço de IP e dados técnicos do acesso, para impedir fraude, excesso de tentativas e participação repetida em promoções, e para corrigir erros da loja. Base na lei: interesse legítimo da loja.</li>
 <?php if ($services): ?><li><strong>Para medir visitas e anúncios:</strong> só se você aceitar no aviso de cookies. Base na lei: sua autorização.</li>
 <?php endif; ?></ul>

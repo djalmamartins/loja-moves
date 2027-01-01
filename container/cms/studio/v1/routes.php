@@ -153,6 +153,8 @@ foreach (["clientes" => "customers", "clientes/planilha.csv" => "customersFile",
 }
 $route->post("/cliente/{ref}", "Customers:customer");
 $route->get("/emails/previa/{type}", "Care:mailPreview");
+$route->get("/tamanhos", "Sizes:screen");
+$route->post("/tamanhos", "Sizes:screen");
 $route->get("/metas", "Rewards:screen");
 $route->post("/metas", "Rewards:screen");
 foreach (["regras" => "rules", "atacado" => "wholesale"] as $path => $action) {

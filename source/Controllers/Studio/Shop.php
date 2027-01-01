@@ -26,6 +26,7 @@ use Source\Services\Shop\Shipments;
 use Source\Services\Shop\Shipping\CarrierException;
 use Source\Services\Shop\Shipping\MelhorEnvio;
 use Source\Services\Shop\ShopException;
+use Source\Services\Shop\SizeGuide;
 use Source\Services\Shop\Stock;
 use Source\Services\Shop\Store;
 use Source\Services\Shop\Suggestions;
@@ -240,7 +241,7 @@ class Shop extends Studio
             'subtitle' => $part->subtitle, 'description' => $part->description, 'brand' => $part->brand, 'ncm' => $part->ncm, 'featured' => $part->featured,
             'min_quantity' => $part->min_quantity, 'max_quantity' => $part->max_quantity, 'attributes' => $part->attributes, 'suggestions' => Suggestions::chosen((int)$part->id), 'no_promo' => $part->no_promo,
         ] : array_intersect_key($main, array_flip(['brand', 'ncm', 'attributes', 'min_quantity', 'max_quantity', 'no_promo']));
-        return ['name' => $name, 'status' => $main['status']] + array_intersect_key($row, array_flip(['categories', 'size_chart', 'variants', 'image_position', 'image_option', 'remove_images'])) + $keep;
+        return ['name' => $name, 'status' => $main['status']] + array_intersect_key($row, array_flip(['categories', 'size_chart', 'size_guide', 'variants', 'image_position', 'image_option', 'remove_images'])) + $keep;
     }
 
     private function linkPart(object $part, string $status): int
@@ -386,6 +387,9 @@ class Shop extends Studio
             'status' => in_array($data['status'] ?? '', ['draft', 'active', 'archived', 'set'], true) ? $data['status'] : 'draft', 'featured' => empty($data['featured']) ? 0 : 1, 'no_promo' => empty($data['no_promo']) ? 0 : 1,
             'attributes_json' => json_encode($attributes, JSON_UNESCAPED_UNICODE), 'size_chart_json' => json_encode($chart, JSON_UNESCAPED_UNICODE),
         ];
+        if (isset(SizeGuide::MODES[$mode = $this->text($data, 'size_guide', 10)])) {
+            $row['size_guide'] = $mode;
+        }
         // As outras partes de um conjunto não trazem estes campos, e o que já têm fica.
         foreach (['seo_title' => 70, 'seo_description' => 160] as $field => $length) {
             if (isset($data[$field])) {
