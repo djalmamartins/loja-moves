@@ -74,12 +74,6 @@ final class Attendant
         return is_string($token) && preg_match('/^[a-f0-9]{40}$/', $token) ? Db::one('SELECT * FROM shop_ai_chats WHERE token=:t AND created_at>DATE_SUB(NOW(), INTERVAL 1 DAY)', ['t' => $token]) : null;
     }
 
-    /** As conversas dos clientes vão para a IA de verdade? */
-    public static function sends(): bool
-    {
-        return self::on() && Providers::current()->real();
-    }
-
     /** @return list<array{author:string,text:string,cards:list<array>}> */
     public static function messages(int $chatId): array
     {

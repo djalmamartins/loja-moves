@@ -2,6 +2,9 @@
 /** Atendente da loja. Aqui vão o botão e a janela vazia; a conversa só é buscada quando a pessoa abre. */
 use Source\Services\Shop\Ai\Attendant;
 use Source\Services\Shop\Layouts;
+use Source\Services\Shop\Policies;
+
+$privacy = Policies::addresses()['privacidade'] ?? null;
 ?>
 <link rel="stylesheet" href="<?= Layouts::asset('css/atendente.css') ?>">
 <script type="module" src="<?= Layouts::asset('js/atendente.js') ?>"></script>
@@ -17,6 +20,6 @@ use Source\Services\Shop\Layouts;
             <form data-person><p>Ou deixe o seu contato, e a loja responde.</p><label>Nome<input name="name" autocomplete="name" maxlength="120" required></label><label>E-mail ou WhatsApp<input name="contact" maxlength="190" required></label><button class="button">Enviar contato</button></form></div>
         <p class="attendant__status" role="status"></p>
         <form class="attendant__form" data-message><label class="visually-hidden" for="atendente-texto">Sua mensagem</label><textarea id="atendente-texto" name="message" rows="1" maxlength="<?= Attendant::LENGTH ?>" placeholder="Escreva a sua pergunta" required></textarea><button class="button" aria-label="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button></form>
-        <p class="attendant__terms">A IA pode errar. Não escreva CPF, cartão ou senha. <button type="button" data-ask>Falar com uma pessoa</button> <a href="<?= url('/p/privacidade') ?>">Privacidade</a></p>
+        <p class="attendant__terms">A IA pode errar. Não escreva CPF, cartão ou senha. <button type="button" data-ask>Falar com uma pessoa</button> <?php if ($privacy): ?><a href="<?= $e($privacy) ?>">Privacidade</a><?php endif; ?></p>
     </section>
 </div>

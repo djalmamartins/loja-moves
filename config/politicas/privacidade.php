@@ -9,6 +9,7 @@ use Source\Services\Shop\Wholesale;
 
 $services = array_unique(array_map(static fn(string $key): string => Consents::SERVICES[$key][0], Consents::services()));
 $partners = Policies::partners();
+$ai = Policies::ai();
 $addresses = Policies::addresses();
 $who = $e($shop['company'] ?: $shop['name']);
 ?>
@@ -21,9 +22,9 @@ $who = $e($shop['company'] ?: $shop['name']);
 <li><strong>Para emitir nota e guardar registros:</strong> dados do pedido e do pagamento. Base na lei: obrigação legal.</li>
 <li><strong>Para sua conta:</strong> nome, e-mail, documento, celular e senha. A senha é guardada em código e ninguém da loja consegue ler. Base na lei: cumprir o contrato.</li>
 <li><strong>Para responder você:</strong> o que você escreve em solicitações, avaliações e avisos de chegada de produto. Base na lei: atender um pedido seu.</li>
-<?php if (Attendant::sends()): ?><li><strong>Para o atendimento do site:</strong> as mensagens que você escreve, respondidas por inteligência artificial, e o contato que você deixar para falar com uma pessoa. CPF, telefone, endereço, e-mail e cartão escritos na conversa são apagados antes do envio, nos formatos mais comuns, mas é melhor não escrever. Base na lei: atender um pedido seu.</li>
-<?php endif; ?><li><strong>Para enviar ofertas:</strong> nome e e-mail de quem se cadastrou para receber. Todo e-mail de oferta tem um link para sair da lista. Base na lei: sua autorização.</li>
-<?php if (CartReminders::enabled()): ?><li><strong>Para lembrar do carrinho:</strong> se você deixar o e-mail no fechamento e não terminar a compra, podemos mandar um lembrete, com link para não receber mais. Base na lei: interesse legítimo da loja.</li>
+<li><strong>Para enviar ofertas:</strong> nome e e-mail de quem se cadastrou para receber. Todo e-mail de oferta tem um link para sair da lista. Base na lei: sua autorização.</li>
+<?php if ($ai): ?><li><strong>Para responder pelo atendente virtual:</strong> o atendente do site usa inteligência artificial e pode errar. Usamos o que você escreve na conversa e, se pedir uma pessoa, o nome e o contato que deixar, que não vão para a IA. CPF, telefone, endereço, cartão, senha e e-mail digitados na conversa são apagados antes de guardar e de enviar, nos formatos mais comuns. Mesmo assim, não escreva esses dados. Base na lei: atender um pedido seu.</li>
+<?php endif; ?><?php if (CartReminders::enabled()): ?><li><strong>Para lembrar do carrinho:</strong> se você deixar o e-mail no fechamento e não terminar a compra, podemos mandar um lembrete, com link para não receber mais. Base na lei: interesse legítimo da loja.</li>
 <?php endif; ?><?php if (Store::enabled('reviews.ask.enabled')): ?><li><strong>Para pedir sua opinião:</strong> depois da entrega, podemos mandar um e-mail pedindo uma avaliação, com link para não receber mais. Base na lei: interesse legítimo da loja.</li>
 <?php endif; ?><?php if (Wholesale::mode() !== 'off'): ?><li><strong>Para vender no atacado:</strong> nome, CNPJ e inscrição estadual da empresa de quem pede cadastro de revendedor. Base na lei: preparar o contrato.</li>
 <?php endif; ?><li><strong>Para segurança:</strong> endereço de IP e dados técnicos do acesso, para impedir fraude, excesso de tentativas e participação repetida em promoções, e para corrigir erros da loja. Base na lei: interesse legítimo da loja.</li>
@@ -39,13 +40,13 @@ $who = $e($shop['company'] ?: $shop['name']);
 <?php if ($services): ?><li><strong>Medição e anúncios:</strong> <?= $e(implode(', ', $services)) ?>, só se você aceitar.</li>
 <?php endif; ?><li><strong>Autoridades:</strong> quando a lei ou uma ordem judicial obriga.</li>
 </ul>
-<?php if ($services || Attendant::sends()): ?><p>Algumas dessas empresas guardam dados fora do Brasil. Nesse caso, valem as regras da LGPD para envio de dados a outros países.</p>
+<?php if ($services || $ai): ?><p>Algumas dessas empresas guardam dados fora do Brasil. Nesse caso, valem as regras da LGPD para envio de dados a outros países.</p>
 <?php endif; ?><h2>Por quanto tempo guardamos</h2>
 <ul>
 <li><strong>Pedidos, notas e solicitações:</strong> pelo menos cinco anos, por causa das regras fiscais e do prazo de defesa do consumidor.</li>
 <li><strong>Conta:</strong> enquanto ela existir. Você pode pedir para apagar.</li>
 <li><strong>Carrinho não terminado:</strong> até 40 dias sem uso.</li>
-<?php if (Attendant::sends()): ?><li><strong>Conversas do atendimento do site:</strong> até <?= Attendant::DAYS ?> dias sem uso.</li>
+<?php if ($ai): ?><li><strong>Conversas com o atendente virtual:</strong> <?= Attendant::DAYS ?> dias na loja, contados da última mensagem.</li>
 <?php endif; ?><li><strong>Cadastro de ofertas:</strong> até você sair da lista ou pedir para apagar.</li>
 <li><strong>Registros técnicos de erro, com IP:</strong> até 180 dias.</li>
 <?php if ($services): ?><li><strong>Sua escolha de cookies:</strong> dois anos, sem seu nome, como prova do que você escolheu.</li>

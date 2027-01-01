@@ -14,6 +14,11 @@ final class Simulated implements Provider
         return false;
     }
 
+    public function company(): ?array
+    {
+        return null;
+    }
+
     public function ask(Question $question): Answer
     {
         if ($question->kind === Usage::CHAT) {

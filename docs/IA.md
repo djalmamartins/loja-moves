@@ -91,11 +91,13 @@ Pagamentos não entram em nenhum dos dois. Se a foto tiver uma pessoa, ela tamb�
 
 A Anthropic guarda os dados nos Estados Unidos e pode processar em países da América do Norte, Europa, Ásia e Oceania. Apaga em até 30 dias; o que os sistemas de segurança dela marcarem como uso proibido pode ficar até dois anos. Fontes: [retenção](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), [modelos com retenção obrigatória](https://privacy.claude.com/en/articles/15425996-data-retention-practices-for-covered-models), que inclui o `claude-opus-5-6`, e [local](https://privacy.claude.com/en/articles/7996890-where-are-your-servers-located-do-you-host-your-models-on-eu-servers), conferidas em 01/01/2027.
 
+Com a IA real e o atendente ligados, o modelo da política de privacidade passa a dizer isso sozinho. O texto de cada provedor fica em `company()`, na classe dele. Loja com texto próprio vê no painel o aviso de que falta citar a Anthropic.
+
 Se o modelo recusar um pedido, a própria Anthropic tenta com outro modelo dela (`fallbacks`).
 
 ## Trocar o provedor
 
-O provedor é uma classe com dois métodos (`source/Services/Shop/Ai/Provider.php`). Já existem `Simulated` e `Claude`. Para usar outro, crie a classe e devolva-a em `Providers::current()`.
+O provedor é uma classe com três métodos (`source/Services/Shop/Ai/Provider.php`). Já existem `Simulated` e `Claude`. Para usar outro, crie a classe e devolva-a em `Providers::current()`.
 
 ## O que falta
 

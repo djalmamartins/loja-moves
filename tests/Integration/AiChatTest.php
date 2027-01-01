@@ -58,6 +58,11 @@ final class AiChatTest extends ShopTestCase
                 return true;
             }
 
+            public function company(): ?array
+            {
+                return null;
+            }
+
             public function ask(Question $question): Answer
             {
                 return new Answer(['text' => ($this->talk)($question)], 'teste', 100, 10);
@@ -131,7 +136,7 @@ final class AiChatTest extends ShopTestCase
         self::assertSame(['customer', 'assistant'], array_column(Attendant::messages((int)$chat->id), 'author'));
     }
 
-    public function testThePoliciesFollowTheAttendant(): void
+    public function testItReadsTheReturnRulesOfToday(): void
     {
         $page = Policies::adopt('trocas');
         Db::run("UPDATE pages SET content='Troca em 99 dias.' WHERE id=:id", ['id' => $page->id]);
@@ -140,12 +145,9 @@ final class AiChatTest extends ShopTestCase
             $rules = $question->rules;
             return 'Certo.';
         });
-        self::assertStringContainsString('Anthropic', Policies::html('privacidade'));
         Attendant::reply(Attendant::start(), 'oi', null);
         self::assertStringNotContainsString('99 dias', $rules, 'O atendente lê a política de hoje.');
         self::assertStringContainsString('7 dias', $rules);
-        Providers::use(null);
-        self::assertStringNotContainsString('Anthropic', Policies::html('privacidade'), 'Em demonstração nada é enviado.');
     }
 
     public function testErasingTheCustomerDropsTheChats(): void
@@ -228,6 +230,19 @@ final class AiChatTest extends ShopTestCase
         Db::run('UPDATE shop_ai_chats SET updated_at=DATE_SUB(NOW(), INTERVAL 91 DAY)');
         Attendant::prune();
         self::assertSame(0, (int)Db::value('SELECT COUNT(*) FROM shop_ai_messages'));
+    }
+
+    public function testThePrivacyPolicyNamesTheAiOnlyWhenItIsReal(): void
+    {
+        $page = static fn(): string => Policies::html('privacidade');
+        self::assertStringNotContainsString('atendente', $page());
+        Providers::use(new Claude());
+        $html = $page();
+        foreach (['<strong>Anthropic:</strong>', 'Estados Unidos', 'até 30 dias', 'Conversas com o atendente virtual:</strong> 90 dias', 'guardam dados fora do Brasil'] as $text) {
+            self::assertStringContainsString($text, $html);
+        }
+        Store::set(Attendant::SETTING, '0');
+        self::assertStringNotContainsString('Anthropic', $page());
     }
 
     public function testClaudeAsksTheShopAndContinues(): void
