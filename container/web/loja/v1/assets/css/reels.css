@@ -20,6 +20,8 @@
 .reels__arrows svg{width:24px;height:24px}
 .reels__row{--show:4.6;--space:20px;display:grid;justify-content:safe center;grid-auto-flow:column;grid-auto-columns:calc((100% - (var(--show) - 1)*var(--space))/var(--show));gap:var(--space);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none}
 .reels__row::-webkit-scrollbar{display:none}
+.reels__grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:32px 20px}
+.reels.page .reels-themes{margin-bottom:32px}
 .reels__item{min-width:0;scroll-snap-align:start}
 .reels__product{display:flex;align-items:center;gap:12px;min-height:52px;margin-top:10px;font-size:.92rem;line-height:1.35;text-decoration:none}
 .reels__product img{width:52px;height:52px;flex:none;border-radius:min(var(--radius,0px),8px);object-fit:cover}
@@ -28,6 +30,14 @@
 .reels__product:hover span{text-decoration:underline;text-underline-offset:3px}
 .reels__product:focus-visible{outline-offset:-3px}
 .reels__title{margin:10px 0 0;font-weight:600}
+
+.reels-themes{display:flex;gap:18px;margin:0 0 24px -8px;padding:4px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.reels-themes::-webkit-scrollbar{display:none}
+.reels-themes button{flex:none;width:88px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:.84rem;line-height:1.3;text-align:center;cursor:pointer}
+.reels-themes img{display:block;width:80px;height:80px;margin:0 auto 8px;padding:3px;border:2px solid var(--primary,#16181d);border-radius:50%;object-fit:cover}
+.reels-themes span{display:block;overflow-wrap:anywhere}
+.reels-themes button:focus-visible{outline:none}
+.reels-themes button:focus-visible img{outline:3px solid var(--ink,#16181d);outline-offset:1px}
 
 .reels-viewer{width:100%;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;overflow:hidden;border:0;background:#0b0c0f;color:#fff;touch-action:none}
 .reels-viewer:not([open]){display:none}
@@ -74,7 +84,16 @@
 @media(max-width:760px){.reels-viewer__steps{right:12px;left:auto}.reels-viewer .reels-viewer__steps button{background:rgb(0 0 0/.4)}}
 @media(prefers-reduced-motion:reduce){.reel video{transition:none}.reels-viewer__stage.is-next,.reels-viewer__stage.is-previous{animation:none}}
 
-/* Compra dentro do vídeo */
+.reels-viewer .reels-viewer__more{display:block;width:100%;height:auto;min-height:44px;margin-top:8px;border:1px solid rgb(255 255 255/.7);border-radius:12px;background:rgb(0 0 0/.35);color:#fff;font:inherit;font-size:.9rem;font-weight:600}
+.reels-viewer .reels-viewer__more[hidden]{display:none}
+/* Folha que sobe na tela cheia: lista de produtos e compra */
+.reels-buy ul{display:grid;margin:0;padding:0;list-style:none}
+.reels-buy li+li{border-top:1px solid #e3e5ea}
+.reels-buy li a{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0;color:inherit;font-size:.92rem;line-height:1.35;text-decoration:none}
+.reels-buy li img{width:56px;height:56px;border-radius:8px;object-fit:cover}
+.reels-buy li span{grid-column:2;overflow-wrap:anywhere}
+.reels-buy li b{display:block;font-weight:700}
+.reels-buy li em{font-style:normal;font-weight:700}
 .reels-buy{position:absolute;z-index:4;right:0;bottom:0;left:0;display:grid;gap:16px;max-height:80%;margin:0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;border-radius:16px 16px 0 0;background:#fff;color:#16181d;touch-action:pan-y;animation:reels-in .2s ease-out}
 .reels-buy[hidden]{display:none}
 .reels-buy header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:2px 12px}
@@ -97,3 +116,6 @@
 .reels-viewer .reels-buy :is(a,button):focus-visible{outline-color:#16181d}
 @media(prefers-reduced-motion:reduce){.reels-buy{animation:none}}
 .reels-viewer:has(.reels-buy:not([hidden])) .reels-viewer__steps{visibility:hidden}
+@media(max-width:1180px){.reels__grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:900px){.reels__grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.reels__grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}.reels__grid .reels__product{align-items:flex-start;gap:8px;font-size:.84rem}.reels__grid .reels__product img{width:40px;height:40px}}

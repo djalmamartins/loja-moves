@@ -6,8 +6,11 @@ namespace LojaTests\Integration;
 
 use Source\Services\Shop\Db;
 use Source\Services\Shop\HomePage;
+use Source\Services\Shop\Orders;
+use Source\Services\Shop\ReelNumbers;
 use Source\Services\Shop\Reels;
 use Source\Services\Shop\ShopException;
+use Source\Services\Shop\Site;
 use Source\Services\Shop\Store;
 
 final class ReelsTest extends ShopTestCase
@@ -103,6 +106,75 @@ final class ReelsTest extends ShopTestCase
         Store::set('reels.product', '1');
         self::assertSame(['Meu'], array_column(Reels::ofProduct((int)$mine->id), 'title'));
         self::assertNull(Reels::ofProduct((int)$mine->id)[0]['product'], 'O cliente já está na página do produto.');
+    }
+
+    public function testAVideoCarriesSeveralProducts(): void
+    {
+        [$one, $two, $three] = array_map(function (int $n): object {
+            $id = (int)Db::value('SELECT product_id FROM shop_variants WHERE id=:i', ['i' => $this->variant()]);
+            return Db::one('SELECT id, name, slug FROM shop_products WHERE id=:i', ['i' => $id]);
+        }, [1, 2, 3]);
+        $link = static fn(object $p): string => "/produto/{$p->slug}";
+        $id = $this->reel(['product' => $link($one), 'more' => ['', $link($two), $link($one), $link($three)]]);
+        $slugs = static fn(): array => array_column(Reels::shown(10)[0]['products'], 'slug');
+        self::assertSame([$one->slug, $two->slug, $three->slug], $slugs(), 'Vazio e repetido não contam.');
+        self::assertSame([$two->slug, $three->slug], array_column(Reels::others($id), 'slug'));
+
+        Store::set('reels.product', '1');
+        self::assertCount(1, Reels::ofProduct((int)$three->id), 'Vale para todos os produtos do vídeo.');
+        Db::update('shop_products', (int)$one->id, ['status' => 'archived']);
+        self::assertSame($two->slug, Reels::shown(10)[0]['product']->slug, 'Sem o principal, o próximo assume.');
+
+        Reels::save(Reels::find($id), ['status' => 'post', 'product' => '', 'more' => [$link($three)]], null, self::USER);
+        self::assertSame([$three->slug], $slugs(), 'O primeiro preenchido é o principal.');
+        self::assertSame([], Reels::others($id));
+    }
+
+    public function testThemesGroupPublishedVideosOnlyWhenOn(): void
+    {
+        $this->reel(['title' => 'A', 'theme' => 'Praia']);
+        $this->reel(['title' => 'B']);
+        $this->reel(['title' => 'C', 'theme' => 'Como usar']);
+        $this->reel(['title' => 'D', 'theme' => 'praia']);
+        $this->reel(['title' => 'E', 'theme' => 'Oculto', 'status' => 'draft']);
+        self::assertSame([], Reels::themes());
+        Store::set('reels.themes', '1');
+        self::assertSame(['Praia' => ['A', 'D'], 'Como usar' => ['C']], array_map(static fn(array $items): array => array_column($items, 'title'), array_column(Reels::themes(), 'items', 'name')));
+    }
+
+    public function testThePageExistsOnlyWhenOnAndWithVideos(): void
+    {
+        Store::set('reels.page', '1');
+        self::assertFalse(Reels::hasPage());
+        $this->reel(['title' => 'A']);
+        self::assertTrue(Reels::hasPage());
+        self::assertSame('Vídeos', Site::destinations()['/reels']);
+        Store::set('reels.page', '0');
+        self::assertArrayNotHasKey('/reels', Site::destinations());
+    }
+
+    public function testNumbersCountViewsClicksAndPaidOrders(): void
+    {
+        $variant = $this->variant(5, '100.00');
+        $product = Db::one('SELECT p.id, p.slug FROM shop_products p JOIN shop_variants v ON v.product_id=p.id WHERE v.id=:i', ['i' => $variant]);
+        $id = $this->reel(['product' => "/produto/{$product->slug}"]);
+        $draft = $this->reel(['status' => 'draft']);
+        ReelNumbers::view($id);
+        ReelNumbers::view($id);
+        ReelNumbers::view($draft);
+        ReelNumbers::view(999999);
+        self::assertSame([], ReelNumbers::click($id, 999999, []), 'Produto que não está no vídeo não conta.');
+        $path = ReelNumbers::click($id, (int)$product->id, []);
+        self::assertSame([(int)$product->id => $id], $path);
+
+        $order = $this->order($variant, 2);
+        ReelNumbers::sold((int)$order->id, $path);
+        ReelNumbers::sold((int)$order->id, $path);
+        self::assertEquals([$id => (object)['views' => 2, 'clicks' => 1, 'orders' => 0, 'total' => 0]], ReelNumbers::read(), 'Pedido sem pagamento não é venda.');
+        Orders::transition((int)$order->id, 'paid');
+        self::assertEquals((object)['views' => 2, 'clicks' => 1, 'orders' => 1, 'total' => 20000], ReelNumbers::read()[$id]);
+        Reels::remove(Reels::find($id));
+        self::assertSame([], ReelNumbers::read());
     }
 
     public function testBuyingInsideTheVideoNeedsTheSwitchAndACart(): void

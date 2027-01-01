@@ -23,6 +23,7 @@ use Source\Services\Shop\ProductPage;
 use Source\Services\Shop\Promotions;
 use Source\Services\Shop\PurchaseRules;
 use Source\Services\Shop\RateLimit;
+use Source\Services\Shop\ReelNumbers;
 use Source\Services\Shop\Reels;
 use Source\Services\Shop\Reviews;
 use Source\Services\Shop\Searches;
@@ -187,6 +188,32 @@ class Store extends Base
             'events' => Wholesale::hidden() ? [] : [Tracking::event('view_item', Money::cents($product->variants[0]->price), [Tracking::item($product->variants[0]->sku, $product->name, Money::cents($product->variants[0]->price))])]]);
     }
 
+    public function reels(): void
+    {
+        if (!Reels::hasPage()) {
+            $this->error(['errcode' => '404']);
+            return;
+        }
+        $this->page('reels', ['title' => 'Vídeos', 'description' => 'Veja os produtos em vídeo.', 'path' => '/reels'], ['title' => 'Vídeos', 'reels' => Reels::shown(Reels::LIMIT), 'themes' => Reels::themes()]);
+    }
+
+    /** Um vídeo visto ou um produto tocado. O navegador avisa e não espera resposta. */
+    public function reelNumber(?array $data): void
+    {
+        http_response_code(204);
+        $number = static fn(string $key): int => is_scalar($data[$key] ?? null) ? max(0, (int)$data[$key]) : 0;
+        if (!ReelNumbers::on() || !in_array($_SERVER['HTTP_SEC_FETCH_SITE'] ?? 'same-origin', ['same-origin', 'none'], true) || RateLimit::exceeded('reel-number', 600, 3600)) {
+            return;
+        }
+        if (!$number('product')) {
+            ReelNumbers::view($number('reel'));
+            return;
+        }
+        new Session();
+        // Session::set troca a lista por um objeto, que não aceita produto como chave.
+        $_SESSION['reel_path'] = ReelNumbers::click($number('reel'), $number('product'), is_array($_SESSION['reel_path'] ?? null) ? $_SESSION['reel_path'] : []);
+    }
+
     /** O que a tela cheia dos vídeos precisa para vender sem sair dela. */
     public function reelProduct(array $data): void
     {
@@ -287,6 +314,9 @@ class Store extends Base
         }
         foreach (Db::all("SELECT uri, updated_at FROM pages WHERE status='post'") as $page) {
             $urls[] = ["/p/{$page->uri}", $page->updated_at];
+        }
+        if (Reels::hasPage()) {
+            $urls[] = ['/reels', null];
         }
         foreach (Landings::published() as $landing) {
             $urls[] = [Landings::PATH . $landing->slug, $landing->updated_at];
