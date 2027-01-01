@@ -6,6 +6,7 @@ namespace Source\Services\Shop\Erp;
 
 use Source\Services\Shop\Http;
 use Source\Services\Shop\Money;
+use Source\Services\Shop\Orders;
 use Source\Services\Shop\Secrets;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Store;
@@ -121,7 +122,7 @@ final class Bling implements Erp
                 continue;
             }
             // Outra loja na mesma conta pode usar a mesma numeração: o valor diz se é este pedido.
-            if (abs(Money::cents($row['total'] ?? 0) - Money::cents($order->total)) > 1) {
+            if (abs(Money::cents($row['total'] ?? 0) - Orders::billed($order)) > 1) {
                 throw new ErpException("O Bling já tem outro pedido com o número {$order->number} e valor diferente. Confira lá antes de enviar de novo.");
             }
             return (string)$row['id'];
@@ -137,7 +138,7 @@ final class Bling implements Erp
             $sum += $line['unit'] * $line['quantity'];
             $items[] = ['codigo' => $line['sku'], 'descricao' => mb_substr($line['name'], 0, 120), 'unidade' => 'UN', 'quantidade' => $line['quantity'], 'valor' => $line['unit'] / 100] + ($line['id'] ? ['produto' => ['id' => (int)$line['id']]] : []);
         }
-        $total = Money::cents($order->total);
+        $total = Orders::billed($order);
         $shipping = Money::cents($order->shipping);
         $day = date('Y-m-d', strtotime((string)($order->paid_at ?: $order->created_at)));
         $address = self::address($order);
@@ -147,7 +148,7 @@ final class Bling implements Erp
             'numeroLoja' => $order->number, 'data' => $day, 'dataSaida' => $day,
             'dataPrevista' => date('Y-m-d', strtotime($day . ' +' . max(1, (int)$order->shipping_days) . ' weekdays')),
             'contato' => ['id' => (int)$customerId], 'loja' => $channel ? ['id' => $channel] : null, 'itens' => $items,
-            // O desconto sai da conta final, então o total do Bling é sempre o que o cliente pagou.
+            // O desconto sai da conta final, então o total do Bling é sempre o que o cliente pagou, contando o vale.
             'desconto' => ['valor' => max(0, $sum + $shipping - $total) / 100, 'unidade' => 'REAL'],
             'parcelas' => [['dataVencimento' => $day, 'valor' => $total / 100] + ($method ? ['formaPagamento' => ['id' => $method]] : [])],
             'transporte' => ['fretePorConta' => 0, 'frete' => $shipping / 100] + ($address ? ['etiqueta' => ['nome' => mb_substr((string)$order->customer_name, 0, 120)] + $address] : []),

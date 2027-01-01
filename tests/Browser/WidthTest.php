@@ -15,6 +15,7 @@ use Source\Services\Shop\Orders;
 use Source\Services\Shop\Returns;
 use Source\Services\Shop\SaleLinks;
 use Source\Services\Shop\Store;
+use Source\Services\Shop\Vouchers;
 
 /**
  * Nenhuma página pode passar da largura da tela, porque aí aparece barra de rolagem embaixo.
@@ -91,6 +92,7 @@ final class WidthTest extends ShopTestCase
         }
         $product = $this->longStore();
         $sale = $this->longSale();
+        $voucher = $this->longVoucher();
         [$token, $return, $other] = $this->longReturn($product);
         if ($area === 'painel') {
             $campaign = MailCampaigns::create(str_repeat('campanha', 9));
@@ -100,12 +102,12 @@ final class WidthTest extends ShopTestCase
             $before = [['/painel/login', 'input[type=password]', ['email' => 'largura@example.com', 'password' => 'Senha-de-teste-123']]];
             $pages = array_map(static fn(string $page): string => "/painel/{$page}", ['dash', 'atendimento', 'blog/home', 'blog/post', 'pages', 'media', 'faqs', 'slides', 'users', 'user', 'settings', 'reports', 'notifications', 'seguranca', 'loja',
                 'loja/pedidos', 'loja/vendas', 'loja/venda', "loja/venda/{$sale->id}", 'loja/produtos', 'loja/produto', "loja/produto/{$product}", 'loja/categorias', 'loja/marcas', 'loja/tamanhos', 'loja/clientes', 'loja/avaliacoes', 'loja/promocoes', 'loja/cupons', 'loja/ofertas', 'loja/metas', 'loja/indicacoes', 'loja/carrinhos', 'loja/regras', 'loja/entregas',
-                'loja/pagamentos', 'loja/canais', 'loja/canais/bling', 'loja/relatorios', 'loja/saidas', 'loja/trocas', 'loja/trocas/regras', "loja/troca/{$return->id}", "loja/pedido/{$return->order_id}", 'loja/produtos/etiquetas', 'loja/estoque/saida', 'loja/novidades', 'loja/roletas', 'loja/campanhas', "loja/campanha/{$campaign}", 'loja/redes', 'loja/whatsapp', 'loja/importar', "loja/importar/{$import}", 'loja/politicas', 'loja/dados-pessoais', 'site/inicio', 'site/menus', 'site/aparencia', 'site/checkout', 'site/layouts', 'site/landing-pages']);
+                'loja/pagamentos', 'loja/canais', 'loja/canais/bling', 'loja/relatorios', 'loja/saidas', 'loja/trocas', 'loja/trocas/regras', 'loja/vales', 'loja/vales/regras', "loja/vale/{$voucher->id}", "loja/pedido/{$voucher->order_id}", "loja/troca/{$return->id}", "loja/pedido/{$return->order_id}", 'loja/produtos/etiquetas', 'loja/estoque/saida', 'loja/novidades', 'loja/roletas', 'loja/campanhas', "loja/campanha/{$campaign}", 'loja/redes', 'loja/whatsapp', 'loja/importar', "loja/importar/{$import}", 'loja/politicas', 'loja/dados-pessoais', 'site/inicio', 'site/menus', 'site/aparencia', 'site/checkout', 'site/layouts', 'site/landing-pages']);
         } else {
             $layout = array_key_first(array_filter(Layouts::all(), static fn(array $item): bool => $item['structure'] === $area && !in_array($item['sale'], ['quote', 'price'], true)));
             self::assertNotNull($layout, "Nenhum layout com carrinho usa a estrutura {$area}.");
             $before = [['/produto/longo', '[data-buy]', []]];
-            $pages = array_map(static fn(string $page): string => "{$page}?_layout={$layout}", ['/', '/loja', '/categoria/longa', '/produto/longo', '/kits', '/kit/longo', '/kit/monte', '/marcas', '/carrinho', '/finalizar', "/comprar/{$sale->token}", '/favoritos', '/diario', '/diario/noticia-longa', '/conta/entrar', '/ajuda', '/rastrear', "/pedido/{$token}", "/pedido/{$other}/troca", '/meus-dados', '/indique', '/indique/ana-teste', '/p/cookies']);
+            $pages = array_map(static fn(string $page): string => "{$page}?_layout={$layout}", ['/', '/loja', '/categoria/longa', '/produto/longo', '/kits', '/kit/longo', '/kit/monte', '/marcas', '/carrinho', '/finalizar', "/comprar/{$sale->token}", '/favoritos', '/diario', '/diario/noticia-longa', '/conta/entrar', '/ajuda', '/rastrear', "/pedido/{$token}", "/pedido/{$other}/troca", '/meus-dados', '/indique', '/indique/ana-teste', '/p/cookies', '/vale-presente', '/vale/' . basename(Vouchers::link($voucher)), "/pedido/{$voucher->public_token}", "/pedido/{$voucher->public_token}/troca"]);
         }
         $result = $this->browse($chrome, ['widths' => self::WIDTHS, 'before' => $before, 'pages' => $pages]);
         self::assertSame([], $result['lost'], 'Alguma tela não abriu, então não foi medida.');
@@ -190,6 +192,17 @@ final class WidthTest extends ShopTestCase
         Returns::approve((int)$return->id, ['send_code' => self::LONG, 'instructions' => self::LONG . self::LONG], 1);
         $_COOKIE = [];
         return [$orders[0]->public_token, $return, $orders[1]->public_token];
+    }
+
+    private function longVoucher(): object
+    {
+        Store::set('voucher.enabled', '1');
+        Store::set('voucher.max', '9999.99');
+        [$row] = Vouchers::check(['value' => 'outro', 'other' => '9999,99', 'to_name' => self::LONG, 'from_name' => self::LONG, 'send' => 'email', 'to_email' => strtolower(self::LONG) . '@example.com', 'message' => self::LONG . self::LONG]);
+        $who = ['customer_name' => 'Ana ' . self::LONG, 'customer_email' => strtolower(self::LONG) . '@example.com', 'customer_document' => '52998224725', 'customer_phone' => '31987654321'];
+        $order = Vouchers::order($row, $who, 'largura', null);
+        Orders::transition((int)$order->id, 'paid');
+        return Vouchers::ofOrder((int)$order->id);
     }
 
     private function browse(string $chrome, array $plan): array

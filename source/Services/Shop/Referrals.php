@@ -47,10 +47,10 @@ final class Referrals
         return $type === 'fixed' ? Money::format($value) : Promotions::percentLabel(Money::decimal($value));
     }
 
-    /** Este cliente já pode indicar? */
+    /** Este cliente já pode indicar? Comprar um vale-presente não conta como compra, aqui nem na primeira compra de quem chega. */
     public static function may(int $userId): bool
     {
-        return self::active() && !Wholesale::active() && (!self::rules()->buyers || Db::value('SELECT 1 FROM shop_orders WHERE user_id=:u AND ' . self::BOUGHT . ' LIMIT 1', ['u' => $userId]));
+        return self::active() && !Wholesale::active() && (!self::rules()->buyers || Db::value('SELECT 1 FROM shop_orders WHERE user_id=:u AND voucher=0 AND ' . self::BOUGHT . ' LIMIT 1', ['u' => $userId]));
     }
 
     /** O código do cliente, criado na primeira vez. */
@@ -297,7 +297,7 @@ final class Referrals
             throw new ShopException('O link de indicação vale para outras pessoas, não para quem indica.' . ($orderId ? self::REMOVE : ''));
         }
         if (Db::value(
-            'SELECT 1 FROM shop_orders WHERE id<>:o AND ' . self::BOUGHT . ' AND (customer_email=:e OR customer_document=:d OR user_id=:u) LIMIT 1',
+            'SELECT 1 FROM shop_orders WHERE id<>:o AND voucher=0 AND ' . self::BOUGHT . ' AND (customer_email=:e OR customer_document=:d OR user_id=:u) LIMIT 1',
             ['o' => $orderId, 'e' => $email, 'd' => $document === '' ? null : $document, 'u' => $userId]
         )) {
             throw self::notFirst($orderId > 0);

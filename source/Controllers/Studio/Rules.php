@@ -36,7 +36,7 @@ class Rules extends Shop
         }
         echo $this->view->render('components/loja/rules', $this->viewData('Regras de venda', 'loja-regras', $user, [
             'payments' => Payments::options(), 'limits' => PurchaseRules::payments(), 'blocked' => PurchaseRules::blockedStates(),
-            'totals' => Db::one('SELECT COALESCE(SUM(IF(cancelled=0 AND expires_at>NOW(),amount-used,0)),0) open, COALESCE(SUM(used),0) used, COALESCE(SUM(IF(cancelled=0 AND expires_at<=NOW(),amount-used,0)),0) expired FROM shop_credits'),
+            'totals' => Db::one("SELECT COALESCE(SUM(IF(cancelled=0 AND expires_at>NOW(),amount-used,0)),0) open, COALESCE(SUM(used),0) used, COALESCE(SUM(IF(cancelled=0 AND expires_at<=NOW(),amount-used,0)),0) expired FROM shop_credits WHERE source='cashback'"),
         ]));
     }
 

@@ -125,6 +125,11 @@ foreach (["saidas" => "queue", "pedido/{id}/conferir" => "check", "produtos/etiq
     $route->get("/{$path}", "Dispatching:{$action}");
     $route->post("/{$path}", "Dispatching:{$action}");
 }
+$route->get("/vales", "Vouchers:list");
+foreach (["vales/regras" => "settings", "vale/{id}" => "one"] as $path => $action) {
+    $route->get("/{$path}", "Vouchers:{$action}");
+    $route->post("/{$path}", "Vouchers:{$action}");
+}
 foreach (["venda/produtos.json" => "findProducts", "venda/clientes.json" => "findCustomers"] as $path => $action) {
     $route->get("/{$path}", "Sales:{$action}");
 }

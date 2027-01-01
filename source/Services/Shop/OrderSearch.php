@@ -7,10 +7,10 @@ namespace Source\Services\Shop;
 /** Filtros da lista de pedidos, iguais na tela e na planilha. */
 final class OrderSearch
 {
-    public const PAYMENTS = ['pix' => 'Pix', 'card' => 'Cartão ou boleto', 'cash' => 'Dinheiro', 'terminal' => 'Maquininha', 'transfer' => 'Transferência', 'other' => 'Outro meio, por fora', 'manual' => 'Confirmado no painel', 'demo' => 'Demonstração'];
+    public const PAYMENTS = ['pix' => 'Pix', 'vale' => 'Vale', 'card' => 'Cartão ou boleto', 'cash' => 'Dinheiro', 'terminal' => 'Maquininha', 'transfer' => 'Transferência', 'other' => 'Outro meio, por fora', 'manual' => 'Confirmado no painel', 'demo' => 'Demonstração'];
 
     /** Pagamento que vale para o pedido: o aprovado ou devolvido; sem ele, a última tentativa. */
-    public const PAYMENT = "(SELECT method FROM shop_payments y WHERE y.order_id=o.id ORDER BY (y.status IN ('approved','refunded')) DESC, y.id DESC LIMIT 1)";
+    public const PAYMENT = "COALESCE((SELECT method FROM shop_payments y WHERE y.order_id=o.id ORDER BY (y.status IN ('approved','refunded')) DESC, y.id DESC LIMIT 1), IF(o.voucher_products+o.voucher_shipping>0,'vale',NULL))";
 
     /** @return array<string,string> só os filtros conhecidos e válidos */
     public static function clean(array $input): array

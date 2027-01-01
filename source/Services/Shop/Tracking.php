@@ -26,7 +26,7 @@ final class Tracking
     public const NONE = ['ga4' => '', 'ads' => '', 'ads_label' => '', 'gtm' => '', 'pixel' => '', 'tiktok' => '', 'pinterest' => ''];
 
     /** Endereços que levam a chave de um pedido ou de uma conta: a parte secreta nunca sai da loja. */
-    private const SECRET = ['/pedido' => '/pedido', '/comprar' => '/comprar', '/conta/nova-senha' => '/conta/nova-senha', '/carrinho/retomar' => '/carrinho', '/lembretes' => '/lembretes', '/contato/sair' => '/contato', '/contato/confirmar' => '/contato', '/indique' => '/indique'];
+    private const SECRET = ['/pedido' => '/pedido', '/comprar' => '/comprar', '/vale' => '/vale', '/conta/nova-senha' => '/conta/nova-senha', '/carrinho/retomar' => '/carrinho', '/lembretes' => '/lembretes', '/contato/sair' => '/contato', '/contato/confirmar' => '/contato', '/indique' => '/indique'];
 
     /** O código salvo, ou vazio quando não está no formato. */
     public static function code(string $name): string

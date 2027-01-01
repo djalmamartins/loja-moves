@@ -76,7 +76,7 @@ final class Returns
 
     public static function unsent(object $order): bool
     {
-        return in_array($order->status, ['paid', 'processing'], true);
+        return $order->voucher || in_array($order->status, ['paid', 'processing'], true); // vale-presente não tem peça para voltar
     }
 
     /** Por que este pedido não aceita pedido de troca. Null quando aceita. */
@@ -87,6 +87,9 @@ final class Returns
         }
         if (!in_array($order->status, ['paid', 'processing', 'shipped', 'delivered'], true)) {
             return 'Este pedido não tem peças para devolver.';
+        }
+        if ($why = Vouchers::refundBlock($order)) {
+            return $order->status === 'delivered' ? 'Este vale já foi usado. Para receber de volta o que sobrou, fale com a gente.' : $why;
         }
         if (self::unsent($order) && self::of((int)$order->id) && array_filter(self::of((int)$order->id), static fn(object $r): bool => in_array($r->status, self::OPEN, true))) {
             return 'Seu pedido de desistência já está com a loja.';
@@ -228,10 +231,14 @@ final class Returns
         }
         $protected = $own ? (bool)Db::value('SELECT protected FROM shop_returns WHERE id=:id', ['id' => $own]) : self::protects($order);
         $money = $returns ? array_sum(array_column($lines, 'money')) : 0;
-        $shipping = $returns && $full && ($protected || $fault) ? Money::cents($order->shipping) - Money::cents(Db::value('SELECT COALESCE(SUM(shipping),0) FROM shop_returns r WHERE order_id=:o AND ' . self::ALIVE . ' AND id<>:own', ['o' => $id, 'own' => $own ?? 0])) : 0;
+        $shipping = $returns && $full && ($protected || $fault) ? Money::cents($order->shipping) - Money::cents($order->voucher_shipping) - Money::cents(Db::value('SELECT COALESCE(SUM(shipping),0) FROM shop_returns r WHERE order_id=:o AND ' . self::ALIVE . ' AND id<>:own', ['o' => $id, 'own' => $own ?? 0])) : 0;
+        // A entrega paga com vale volta ao vale, uma vez só.
+        $freight = $returns && $full && ($protected || $fault) ? Money::cents($order->voucher_shipping) - Money::cents(Db::value('SELECT COALESCE(SUM(r.credit-(SELECT COALESCE(SUM(t.credit),0) FROM shop_return_items t WHERE t.return_id=r.id)),0) FROM shop_returns r WHERE order_id=:o AND ' . self::ALIVE . ' AND id<>:own', ['o' => $id, 'own' => $own ?? 0])) : 0;
+        $credit = Money::cents($order->credit_used);
+        $paid = $credit ? Money::cents($order->voucher_products) / $credit : 0; // parte do saldo usado que era vale, e por isso gerou cashback
         return (object)[
-            'lines' => $lines, 'money' => $money, 'credit' => $returns ? array_sum(array_column($lines, 'credit')) : 0, 'shipping' => max(0, $shipping),
-            'cashback' => Money::percent($returns ? array_sum(array_map(static fn(object $line): int => $line->item->promo ? $line->money : 0, $lines)) : 0, (string)$order->cashback_percent), 'protected' => $protected, 'unsent' => $unsent,
+            'lines' => $lines, 'money' => $money, 'credit' => $returns ? array_sum(array_column($lines, 'credit')) + max(0, $freight) : 0, 'shipping' => max(0, $shipping),
+            'cashback' => Money::percent($returns ? array_sum(array_map(static fn(object $line): int => $line->item->promo ? $line->money + (int)round($line->credit * $paid) : 0, $lines)) : 0, (string)$order->cashback_percent), 'protected' => $protected, 'unsent' => $unsent,
             'freight_by' => $reason !== 'size' || ($protected && $returns) ? 'store' : ReturnRules::sizeFreight(),
         ];
     }
@@ -521,6 +528,12 @@ final class Returns
                 throw new ShopException('Registre a chegada da peça antes de concluir.');
             }
             $order = Orders::find((int)$return->order_id);
+            if ($order->voucher) {
+                if ($why = Vouchers::refundBlock($order)) {
+                    throw new ShopException($why);
+                }
+                Vouchers::hold((int)$order->id);
+            }
             $row = ['pay_key' => null, 'done_at' => date('Y-m-d H:i:s')];
             if ($return->resolution === 'exchange') {
                 $link = $text('sent_url', 255);

@@ -188,7 +188,8 @@ class Email
                 if (is_string($path) && is_file($path)) $email->attach($path, is_string($name) ? $name : basename($path));
             }
             if ($email->send($send->from_email, $send->from_name)) {
-                $done = $pdo->prepare("UPDATE mail_queue SET status = 'sent', sent_at = NOW(), error_message = NULL, next_attempt_at = NULL WHERE id = :id");
+                // O e-mail do vale-presente leva o código, que é dinheiro: depois de sair, o texto não fica guardado.
+                $done = $pdo->prepare("UPDATE mail_queue SET body = IF(body LIKE '%/vale/%', '', body), status = 'sent', sent_at = NOW(), error_message = NULL, next_attempt_at = NULL WHERE id = :id");
                 $done->execute(["id" => $send->id]);
                 $result["sent"]++;
             } else {

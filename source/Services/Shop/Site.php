@@ -187,6 +187,9 @@ final class Site
     public static function destinations(): array
     {
         $list = ['/loja' => 'Todos os produtos', '/ofertas' => 'Ofertas', '/kits' => 'Kits', '/marcas' => 'Marcas', '/ajuda' => 'Central de ajuda', '/diario' => 'Blog', '/rastrear' => 'Acompanhar pedido', '/conta' => 'Minha conta', '/favoritos' => 'Favoritos', '/carrinho' => 'Carrinho', self::WHATSAPP => 'WhatsApp da loja'];
+        if (Vouchers::selling()) {
+            $list['/vale-presente'] = 'Vale-presente';
+        }
         if (Reels::hasPage()) {
             $list['/reels'] = 'Vídeos';
         }

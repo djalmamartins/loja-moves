@@ -5,6 +5,7 @@ use Source\Services\Shop\Money;
 use Source\Services\Shop\Policies;
 use Source\Services\Shop\Referrals;
 use Source\Services\Shop\Store;
+use Source\Services\Shop\Vouchers;
 
 $addresses = Policies::addresses();
 $contact = implode(', ', array_filter([$rules['email'] ? 'e-mail ' . $rules['email'] : '', CONF_SITE_PHONE ? 'telefone ' . CONF_SITE_PHONE : '', CONF_SITE_WHATSAPP ? 'WhatsApp ' . CONF_SITE_WHATSAPP : '']));
@@ -25,6 +26,10 @@ $contact = implode(', ', array_filter([$rules['email'] ? 'e-mail ' . $rules['ema
 <p>O cashback é um saldo para a próxima compra, com a validade mostrada na sua conta. Não pode ser trocado por dinheiro.</p>
 <?php endif; ?><?php if (Referrals::active()): $refer = Referrals::rules(); ?><h2>Indique e ganhe</h2>
 <p>Quem compra pela primeira vez pelo link de um cliente ganha <?= Referrals::label($refer->friend_type, $refer->friend) ?> de desconto<?= $refer->minimum ? ', em compras a partir de ' . Money::format($refer->minimum) : '' ?>. Quem indicou ganha <?= Referrals::label($refer->reward_type, $refer->reward) ?><?= $refer->reward_type === 'percent' ? ' do que a pessoa pagar pelos produtos da promoção' : '' ?> de crédito, liberado depois que passa o prazo de desistência da compra. Cada pessoa pode ser indicada uma vez, e ninguém pode indicar a si mesmo. Compra cancelada ou devolvida não gera crédito. O crédito vale por <?= $refer->days ?> dias e não pode ser trocado por dinheiro. A loja pode recusar indicações feitas só para burlar estas regras.</p>
+<?php endif; ?><?php if (Vouchers::selling()): ?><h2>Vale-presente</h2>
+<p>O vale-presente é um valor pago agora para alguém gastar depois neste site. O código chega por e-mail quando o pagamento é aprovado. <?= $e(Vouchers::term(Vouchers::rules()->months)) ?><?= Vouchers::rules()->months ? ' O prazo aparece antes da compra e no próprio vale.' : '' ?></p>
+<p>Ele paga produtos e entrega, pode ser usado aos poucos e o que sobrar continua no vale. Não vira dinheiro. Se a compra paga com ele for devolvida, o valor volta para o vale. Quem comprou pode desistir em até <?= Policies::returns()['regret'] ?> dias, se o vale ainda não foi usado, e recebe tudo de volta.</p>
+<p>Quem tem o código pode gastar o vale: guarde como dinheiro. Se ele se perdeu ou foi para o e-mail errado, fale com a loja.</p>
 <?php endif; ?><h2>Cupons e promoções</h2>
 <p>Cada promoção vale pelo prazo e nas condições anunciados. Cupons não viram dinheiro e podem ter limite de uso.</p>
 <?php if (isset($addresses['trocas'])): ?><h2>Desistência, troca e defeito</h2>
