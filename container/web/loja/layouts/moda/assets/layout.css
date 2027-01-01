@@ -40,7 +40,7 @@ h2{font-size:clamp(1.6rem,2.5vw,2.2rem)}
 .hero p{max-width:32ch;margin:20px 0 26px;font-size:1.16rem;line-height:1.45}
 .hero__dots{right:auto;bottom:32px;left:calc(max(32px,50% - 680px) - 4px)}
 .hero__dots button{width:40px}
-.hero__dots button::before,.hero__dots [aria-current]::before{width:32px;height:2px;border-radius:0;background:var(--ink);opacity:.35}
+.hero__dots button::before,.hero__dots [aria-current]::before{width:32px;height:2px;border-radius:0;background:var(--ink);opacity:.5}
 .hero__dots [aria-current]::before{opacity:1}
 
 /* Seções da página inicial */

@@ -61,6 +61,7 @@ b,strong{font-weight:500}
 :is(.is-over,.is-slim) .praia-bar{position:relative;isolation:isolate;background:none;color:#fff}
 :is(.is-over,.is-slim) .praia-bar::before{position:absolute;inset:0;z-index:-1;background:var(--footer);opacity:0;transform-origin:50% 0;transition:opacity .45s ease;content:""}
 .is-solid .praia-bar::before{opacity:1}
+.is-over:not(.is-solid) :is(.menu>*,.site-logo,.site-header__actions){filter:drop-shadow(0 0 1px rgb(0 0 0/.55)) drop-shadow(0 0 5px rgb(0 0 0/.5))}
 :is(.is-over,.is-slim) .site-logo img{opacity:0}
 :is(.is-over,.is-slim) .site-logo .site-logo__light{opacity:1}
 :is(.is-over,.is-slim) .site-header__actions b{background:#fff;color:#111}
@@ -75,7 +76,7 @@ b,strong{font-weight:500}
 .hero{color:var(--hero-ink,#fff)}
 .hero__slide{min-height:clamp(640px,46.875vw,1000px);align-items:end;background:#2b2b29}
 .hero__slide picture::after{position:absolute;inset:0;background:linear-gradient(rgb(0 0 0/.42),transparent 24%,transparent 46%,rgb(0 0 0/.4));content:""}
-.hero .hero__slide--whole picture::after{background:linear-gradient(rgb(0 0 0/.42),transparent 24%)}
+.hero .hero__slide--whole picture::after{background:linear-gradient(rgb(0 0 0/.5),rgb(0 0 0/.49) 15%,transparent 31%)}
 .hero .hero__slide img{object-position:50%}
 .hero__slide--whole{aspect-ratio:1920/900}
 .hero__text{position:relative;width:calc(100%/3);max-width:none;margin-inline:auto;padding:0 24px clamp(64px,6.04vw,116px);text-align:center}
@@ -91,10 +92,11 @@ b,strong{font-weight:500}
 .hero__arrow svg{width:52px;height:52px}
 .hero__arrow use{stroke-width:.9}
 .hero__dots{bottom:24px}
-.hero :is(.hero__arrow svg,.hero__dots button){filter:drop-shadow(0 0 2px rgb(0 0 0/.55))}
+/* A foto de baixo pode ser clara ou escura: cada peça leva o tom contrário no contorno. */
+.hero__arrow svg{filter:drop-shadow(1px 0 0 rgb(0 0 0/.65)) drop-shadow(-1px 0 0 rgb(0 0 0/.65)) drop-shadow(0 0 2px rgb(0 0 0/.35))}
 .hero__dots button,.hero__dots [aria-current]{width:18px;height:24px;padding:0}
-.hero__dots button::before,.hero__dots [aria-current]::before{width:6px;height:6px;border-radius:50%;background:#fff;opacity:.55}
-.hero__dots [aria-current]::before{opacity:1}
+.hero__dots button::before,.hero__dots [aria-current]::before{width:6px;height:6px;border-radius:50%;background:rgb(0 0 0/.6);box-shadow:0 0 0 1px #fff;opacity:1}
+.hero__dots [aria-current]::before{background:#fff;box-shadow:0 0 0 1.5px rgb(0 0 0/.65)}
 
 /* Vantagens: ícone à esquerda, duas linhas à direita */
 .benefits .wrap{grid-template-columns:repeat(4,auto);justify-content:space-around;gap:24px;padding-block:35px 25px}
@@ -376,6 +378,7 @@ legend,.freight>label,.fold summary,.quantity,.field{font-weight:400}
     /* A foto do celular ocupa a tela com o texto em cima; sem ela, entra o meio da foto larga. */
     .hero .hero__slide{min-height:min(142vw,900px)}
     .hero .hero__slide img,.hero .hero__slide--tall img{top:0;height:100%;object-position:50%}
+    .hero .hero__slide--whole picture::after{background:linear-gradient(rgb(0 0 0/.45),transparent 17%)}
     .hero .hero__slide--whole{min-height:0!important;aspect-ratio:1920/900}
     .hero .hero__slide--whole.hero__slide--tall{aspect-ratio:1080/1350}
     .hero__text{width:100%;padding:0 24px 60px}

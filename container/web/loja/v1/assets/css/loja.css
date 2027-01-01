@@ -109,7 +109,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hero__dots--between{padding:0 50px}
 .hero__dots--between button{min-width:0;padding:0 2px}
 .hero__dots--between button::before{max-width:100%}
-.hero__dots button::before{display:block;width:10px;height:8px;margin:auto;border-radius:4px;background:var(--ink);opacity:.45;content:""}
+.hero__dots button::before{display:block;width:10px;height:8px;margin:auto;border-radius:4px;background:var(--ink);box-shadow:0 0 0 1px var(--dot-edge,var(--paper));opacity:.6;content:""}
 .hero__dots [aria-current]{width:48px}
 .hero__dots [aria-current]::before{width:38px;background:var(--primary);opacity:1}
 .benefits{background:var(--paper)}
