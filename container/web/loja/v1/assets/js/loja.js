@@ -202,8 +202,12 @@
     if (slides.length > 1) {
         const dots = $$(".hero__dots button", hero);
         let current = 0, auto;
+        // A página abre só com a primeira foto; a seguinte vem antes da vez dela, para não trocar por um fundo vazio.
+        const ahead = () => $$("img", slides[(current + 1) % slides.length]).forEach((img) => { img.loading = "eager"; });
+        document.readyState === "complete" ? ahead() : addEventListener("load", ahead, { once: true });
         const show = (index) => {
             current = index;
+            ahead();
             slides.forEach((slide, i) => { slide.hidden = i !== index; });
             dots.forEach((dot, i) => (i === index ? dot.setAttribute("aria-current", "true") : dot.removeAttribute("aria-current")));
         };

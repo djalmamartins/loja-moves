@@ -91,6 +91,7 @@ b,strong{font-weight:500}
 .hero__arrow svg{width:52px;height:52px}
 .hero__arrow use{stroke-width:.9}
 .hero__dots{bottom:24px}
+.hero :is(.hero__arrow svg,.hero__dots button){filter:drop-shadow(0 0 2px rgb(0 0 0/.55))}
 .hero__dots button,.hero__dots [aria-current]{width:18px;height:24px;padding:0}
 .hero__dots button::before,.hero__dots [aria-current]::before{width:6px;height:6px;border-radius:50%;background:#fff;opacity:.55}
 .hero__dots [aria-current]::before{opacity:1}

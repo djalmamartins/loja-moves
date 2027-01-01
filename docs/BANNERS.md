@@ -6,7 +6,7 @@ Fica em **Loja virtual, Banners**.
 
 | Lugar | O que mostra | Computador | Celular |
 | --- | --- | --- | --- |
-| Topo da página inicial | O carrossel, com até 6 | 1920 × 850 | 1080 × 1350 |
+| Topo da página inicial | O carrossel, com até 12 | 1920 × 850 | 1080 × 1350 |
 | Faixa em todas as páginas | O primeiro da lista, acima do menu | 1920 × 90 | 1080 × 160 |
 | Topo da categoria | O da categoria; sem ele, o da categoria acima; sem ele, o geral | 1920 × 400 | 1080 × 600 |
 | Menu grande | O da categoria aberta ou o geral, quando o [menu grande](MENU-GRANDE.md) está ligado | 600 × 720 | Não aparece |
