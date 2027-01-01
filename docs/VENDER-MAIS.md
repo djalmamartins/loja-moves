@@ -12,7 +12,7 @@ Tudo começa desligado, menos as avaliações e o avise-me, que só aparecem qua
 | Avaliações | Avaliações | Só quem recebeu o pedido avalia, uma vez por produto. Aparece depois de aprovada. O e-mail pedindo avaliação é opcional |
 | Avise-me quando chegar | Sempre ligado | Formulário na opção esgotada. O e-mail sai quando o estoque volta |
 | Lembrete de carrinho | Carrinhos e avisos | Um e-mail por pessoa a cada sete dias, para quem deixou o e-mail no fechamento. Cupom opcional |
-| Google Analytics e Meta | Integrações > Medição | Só mede quem aceitar os cookies |
+| Medição e anúncios | Marketing > Redes e anúncios | Google, Meta, TikTok e Pinterest. Só mede quem aceitar os cookies. Ver [REDES-E-ANUNCIOS.md](REDES-E-ANUNCIOS.md) |
 
 ## Contas
 
@@ -26,6 +26,7 @@ Kit e desconto progressivo não somam: vale o maior. O cupom incide sobre o que 
 - A página mostra até 60 peças com estoque por parte, primeiro as em destaque. Nada vem escolhido, a não ser quando só há uma opção, e faltando tamanho ou cor a compra para com um aviso. Isso vale também para os kits prontos.
 - O desconto vem do que está no carrinho, mesmo que o cliente não tenha passado pela página do conjunto. Cada unidade conta uma vez, e o cliente fica com a melhor combinação.
 - "Trocar uma peça", no carrinho, reabre o conjunto com as escolhas marcadas. Se a peça nova não tiver estoque, nada muda.
+- O endereço do conjunto pode abrir com as peças marcadas: `/kit/nome-do-conjunto?peca=12,13`, com o número de um produto de cada parte. Serve para levar um endereço antigo ao par certo.
 - O pedido guarda as peças de cada conjunto. Elas aparecem para o cliente, no e-mail e no painel, e não mudam se o conjunto for excluído depois.
 - Se a categoria de uma parte for excluída, o conjunto sai da loja até ser corrigido.
 - No editor da página inicial, o conjunto aparece entre os destinos de botões e banners como "Kit: nome".

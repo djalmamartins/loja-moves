@@ -11,6 +11,7 @@ use Source\Support\Totp;
 final class Team
 {
     private const IDLE = 28800;
+    public const LINK_HOURS = 48;
 
     public function __construct(private PDO $pdo)
     {
@@ -27,6 +28,43 @@ final class Team
         $this->pdo->prepare('INSERT INTO platform_admins (name, email, password) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE password=VALUES(password), totp_secret=NULL, totp_on=0, totp_step=0')
             ->execute([trim($name) ?: $email, $email, password_hash($password, PASSWORD_DEFAULT)]);
         return $password;
+    }
+
+    /** Link para a pessoa escolher a senha. A senha e o celular que ela já tiver continuam valendo até lá. */
+    public function link(string $name, string $email): string
+    {
+        $email = mb_strtolower(trim($email));
+        $found = $this->pdo->prepare('SELECT id FROM platform_admins WHERE email=?');
+        $found->execute([$email]);
+        if (!$found->fetchColumn()) {
+            // A senha sorteada é descartada: a conta nova só abre pelo link.
+            $this->invite($name, $email);
+        }
+        $code = bin2hex(random_bytes(32));
+        $this->pdo->prepare('UPDATE platform_admins SET link_hash=?, link_until=DATE_ADD(NOW(), INTERVAL ' . self::LINK_HOURS . ' HOUR) WHERE email=?')->execute([hash('sha256', $code), $email]);
+        return $code;
+    }
+
+    public function linked(string $code): ?object
+    {
+        $row = $this->pdo->prepare('SELECT * FROM platform_admins WHERE link_hash=? AND link_until>NOW()');
+        $row->execute([hash('sha256', $code)]);
+        return $row->fetch() ?: null;
+    }
+
+    /** Grava a senha escolhida e gasta o link. Falta ainda o código do celular. */
+    public function choose(string $code, string $new, string $again): void
+    {
+        self::check($new);
+        if (!hash_equals($new, $again)) {
+            throw new PlatformException('As duas senhas não são iguais.');
+        }
+        $admin = $this->linked($code);
+        $used = $this->pdo->prepare('UPDATE platform_admins SET password=?, link_hash=NULL, link_until=NULL WHERE link_hash=? AND link_until>NOW()');
+        if (!$admin || !$used->execute([$admin->password = password_hash($new, PASSWORD_DEFAULT), hash('sha256', $code)]) || !$used->rowCount()) {
+            throw new PlatformException('Este link não vale mais.');
+        }
+        $this->start($admin, false);
     }
 
     /** Pessoa que passou pelas duas etapas, ou nula. */
@@ -102,12 +140,17 @@ final class Team
         if (!password_verify($current, $admin->password)) {
             throw new PlatformException('A senha atual não confere.');
         }
-        if (mb_strlen($new) < 10 || strlen($new) > 72) {
-            throw new PlatformException('A senha nova precisa ter de 10 a 72 caracteres.');
-        }
+        self::check($new);
         $admin->password = password_hash($new, PASSWORD_DEFAULT);
         $this->pdo->prepare('UPDATE platform_admins SET password=? WHERE id=?')->execute([$admin->password, $admin->id]);
         $this->start($admin, true);
+    }
+
+    private static function check(string $password): void
+    {
+        if (mb_strlen($password) < 10 || strlen($password) > 72) {
+            throw new PlatformException('A senha nova precisa ter de 10 a 72 caracteres.');
+        }
     }
 
     private function start(object $admin, bool $second): void

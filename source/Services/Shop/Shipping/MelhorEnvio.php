@@ -249,9 +249,9 @@ final class MelhorEnvio implements LabelCarrier
     }
 
     /** O link é o privado: abre só para quem está conectado no Melhor Envio, porque a etiqueta traz dados do cliente. */
-    public function printUrl(string $id): string
+    public function printUrl(string ...$ids): string
     {
-        $url = (string)($this->call('POST', '/api/v2/me/shipment/print', ['mode' => 'private', 'orders' => [$id]])['url'] ?? '');
+        $url = (string)($this->call('POST', '/api/v2/me/shipment/print', ['mode' => 'private', 'orders' => array_values($ids)])['url'] ?? '');
         if (!preg_match('~^https://([a-z0-9-]+\.)*melhorenvio\.com\.br/~i', $url)) {
             throw new CarrierException('O Melhor Envio não devolveu o link de impressão.');
         }

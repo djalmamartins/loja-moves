@@ -35,7 +35,7 @@ abstract class PlatformCase extends TestCase
         self::$pdo = $pdo;
         self::$env = [
             'MOVESOS_ENV' => 'local', 'PLATFORM_DB_NAME' => self::$prefix . 'central', 'PLATFORM_DB_PREFIX' => self::$prefix, 'PLATFORM_DB_USER' => self::$prefix . 'leitura',
-            'PLATFORM_DB_PASS' => bin2hex(random_bytes(12)), 'PLATFORM_KEY' => bin2hex(random_bytes(32)), 'PLATFORM_SCHEME' => 'http', 'PLATFORM_HOST' => 'painel-' . self::$tag . '.lab', 'PLATFORM_SIGNUP_HOST' => 'criar-' . self::$tag . '.lab', 'PLATFORM_STORES_DOMAIN' => self::$tag . '.lab', 'PLATFORM_DB_HOST' => CONF_DB_HOST, 'PLATFORM_DB_PORT' => (string)CONF_DB_PORT,
+            'PLATFORM_DB_PASS' => bin2hex(random_bytes(12)), 'PLATFORM_KEY' => bin2hex(random_bytes(32)), 'PLATFORM_SCHEME' => 'http', 'PLATFORM_HOST' => 'painel-' . self::$tag . '.lab', 'PLATFORM_SITE_HOST' => 'site-' . self::$tag . '.lab', 'PLATFORM_SIGNUP_HOST' => 'criar-' . self::$tag . '.lab', 'PLATFORM_STORES_DOMAIN' => self::$tag . '.lab', 'PLATFORM_DB_HOST' => CONF_DB_HOST, 'PLATFORM_DB_PORT' => (string)CONF_DB_PORT,
         ] + array_diff_key(getenv(), ['LOJA' => 1, 'APP_KEY' => 1, 'APP_URL' => 1, 'STORE_PROFILE' => 1]);
         self::ok(self::platform('preparar'));
         foreach (static::SHOPS as $who => $model) {

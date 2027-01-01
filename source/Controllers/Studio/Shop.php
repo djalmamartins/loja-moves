@@ -11,7 +11,6 @@ use Source\Services\Shop\Channel\MercadoLivre;
 use Source\Services\Shop\Channels;
 use Source\Services\Shop\Coupons;
 use Source\Services\Shop\Db;
-use Source\Services\Shop\Instagram as InstagramAccount;
 use Source\Services\Shop\Jobs;
 use Source\Services\Shop\Money;
 use Source\Services\Shop\PlanLimits;
@@ -26,7 +25,6 @@ use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Stock;
 use Source\Services\Shop\Store;
 use Source\Services\Shop\Suggestions;
-use Source\Services\Shop\Tracking;
 use Source\Support\Audit;
 use Source\Support\Pager;
 use Source\Support\Upload;
@@ -43,7 +41,6 @@ class Shop extends Studio
     private const SETTING_FIELDS = [
         'pagamento' => ['payment.pix.key', 'payment.pix.name', 'payment.pix.city', 'payment.pix.discount', 'payment.installments', 'payment.installments_free', 'payment.installment_min', 'payment.pix.enabled', 'payment.mercadopago.enabled', 'payment.demo.enabled', 'order.pending_hours'],
         'entrega' => ['shipping.origin_zipcode', 'shipping.free_over', 'shipping.handling_days', 'shipping.pickup.label', 'store.document', 'store.state_register', 'shipping.table.enabled', 'shipping.pickup.enabled', 'shipping.melhorenvio.enabled', 'shipping.melhorenvio.sandbox'],
-        'medicao' => ['analytics.ga4', 'analytics.meta_pixel'],
         'mercadolivre' => ['channel.mercadolivre.fee_percent', 'channel.mercadolivre.fee_fixed'],
     ];
 
@@ -442,42 +439,6 @@ class Shop extends Studio
         exit;
     }
 
-    public function subscribers(?array $data): void
-    {
-        $user = $this->guard('shop.marketing');
-        if (($data['action'] ?? '') === 'delete') {
-            $this->respond($data, static function () use ($data): array {
-                $id = (int)($data['subscriber_id'] ?? 0);
-                Db::run('DELETE FROM shop_subscribers WHERE id=:id', ['id' => $id]);
-                Audit::record('delete', 'shop_subscribers', $id);
-                return ['redirect' => url('/painel/loja/novidades')];
-            });
-            return;
-        }
-        $pager = $this->pagination('/painel/loja/novidades', $total = (int)Db::value('SELECT COUNT(*) FROM shop_subscribers'));
-        echo $this->view->render('components/loja/subscribers', $this->viewData('Lista de e-mails', 'loja-novidades', $user, [
-            'total' => $total, 'paginator' => $pager->render('studio-pagination'),
-            'subscribers' => Db::all("SELECT * FROM shop_subscribers ORDER BY id DESC LIMIT {$pager->limit()} OFFSET {$pager->offset()}"),
-        ]));
-    }
-
-    public function subscribersFile(): void
-    {
-        $this->guard('shop.marketing');
-        Audit::record('export', 'shop_subscribers', 0);
-        header('Content-Type: text/csv; charset=utf-8');
-        header('Content-Disposition: attachment; filename="novidades-' . date('Y-m-d') . '.csv"');
-        header('Cache-Control: private, no-store');
-        $output = fopen('php://output', 'w');
-        fputcsv($output, ['email', 'cadastro', 'nome'], ',', '"', '');
-        // Planilhas executam células que começam com estes sinais.
-        $safe = static fn(string $cell): string => preg_match('/^[=+\-@]/', $cell) ? "'{$cell}" : $cell;
-        foreach (Db::all('SELECT email, name, created_at FROM shop_subscribers ORDER BY id') as $row) {
-            fputcsv($output, [$safe($row->email), $row->created_at, $safe($row->name)], ',', '"', '');
-        }
-        fclose($output);
-    }
-
     public function coupons(?array $data): void
     {
         $user = $this->guard('shop.marketing');
@@ -511,7 +472,7 @@ class Shop extends Studio
             });
             return;
         }
-        echo $this->view->render('components/loja/coupons', $this->viewData('Cupons', 'loja-cupons', $user, ['coupons' => Db::all('SELECT * FROM shop_coupons ORDER BY active DESC, id DESC')]));
+        echo $this->view->render('components/loja/coupons', $this->viewData('Cupons', 'loja-cupons', $user, ['coupons' => Db::all('SELECT * FROM shop_coupons WHERE wheel_id IS NULL ORDER BY active DESC, id DESC')]));
     }
 
     public function payments(?array $data): void
@@ -581,7 +542,7 @@ class Shop extends Studio
         echo $this->view->render('components/loja/integrations', $this->viewData(['pagamentos' => 'Pagamentos', 'entregas' => 'Entregas'][$screen] ?? 'Integrações', "loja-{$screen}", $user, [
             'screen' => $screen,
             'stored' => $stored, 'rates' => Db::all('SELECT * FROM shop_shipping_rates ORDER BY position, id'),
-            'mlConnected' => (new MercadoLivre())->connected(), 'mlNickname' => Secrets::get('mercadolivre')['nickname'] ?? '', 'instagram' => $screen === 'integracoes' ? InstagramAccount::status() : [],
+            'mlConnected' => (new MercadoLivre())->connected(), 'mlNickname' => Secrets::get('mercadolivre')['nickname'] ?? '',
         ]));
     }
 
@@ -594,14 +555,6 @@ class Shop extends Studio
             }
             if ((int)$this->text($data, 'payment_installments_free', 3) > (int)$this->text($data, 'payment_installments', 3)) {
                 throw new ShopException('As parcelas sem juros não podem passar do máximo de parcelas.');
-            }
-        }
-        if ($section === 'medicao') {
-            foreach (['analytics.ga4' => 'O código do Google Analytics começa com G-. Copie de Administrador, Fluxos de dados.', 'analytics.meta_pixel' => 'O pixel da Meta é só o número do conjunto de dados.'] as $name => $message) {
-                $value = $this->text($data, str_replace('.', '_', $name), 40);
-                if ($value !== '' && !preg_match(Tracking::FORMATS[$name], $value)) {
-                    throw new ShopException($message);
-                }
             }
         }
     }

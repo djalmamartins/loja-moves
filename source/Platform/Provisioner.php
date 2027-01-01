@@ -10,7 +10,7 @@ use PDO;
 final class Provisioner
 {
     /** Endereços que a Moves pode querer para si. */
-    private const RESERVED = ['admin', 'ajuda', 'api', 'app', 'assinar', 'blog', 'central', 'cdn', 'conta', 'email', 'ftp', 'imap', 'loja', 'mail', 'moves', 'moveshop', 'painel', 'pop', 'smtp', 'status', 'suporte', 'teste', 'www'];
+    private const RESERVED = ['admin', 'ajuda', 'api', 'app', 'assinar', 'blog', 'central', 'cdn', 'conta', 'criar', 'email', 'ftp', 'imap', 'loja', 'mail', 'moves', 'moveshop', 'painel', 'pop', 'site', 'smtp', 'status', 'suporte', 'teste', 'www'];
 
     private PDO $pdo;
     /** Quem pediu, para o histórico da loja. */
@@ -48,6 +48,9 @@ final class Provisioner
             'SELECT, INSERT, UPDATE, DELETE ON `tenant_requests`', 'SELECT, INSERT, UPDATE ON `plans`', 'SELECT, UPDATE ON `platform_admins`', 'SELECT, UPDATE ON `platform_settings`',
             'SELECT (id, status, name, email, slug, reserved, message, created_at), UPDATE (status, reserved, payload) ON `signups`', $attempts,
             'SELECT (name), INSERT, UPDATE ON `platform_secrets`', 'SELECT, UPDATE (status, next_plan_id, tries, next_at) ON `subscriptions`', 'SELECT, INSERT ON `invoices`',
+            'SELECT, INSERT ON `site_versions`', 'SELECT, UPDATE (status, note, actor, updated_at), DELETE ON `leads`',
+        ], 'site' => [
+            'SELECT ON `plans`', 'SELECT ON `platform_settings`', 'SELECT ON `site_versions`', 'INSERT ON `leads`', 'SELECT (host, tenant_id) ON `tenant_domains`', $attempts,
         ], 'cadastro' => [
             'SELECT (id, slug) ON `tenants`', 'SELECT ON `tenant_domains`', 'SELECT ON `plans`', 'SELECT ON `platform_settings`', 'SELECT, INSERT, UPDATE ON `signups`', $attempts,
         ], 'conta' => [
@@ -359,7 +362,7 @@ final class Provisioner
     public static function validHost(string $domain): string
     {
         $host = Tenants::host($domain) ?: throw new PlatformException('Informe o endereço da loja sem http, por exemplo: minhaloja.com.br');
-        if ($host === Central::consoleHost() || $host === Central::signupHost()) {
+        if ($host === Central::consoleHost() || $host === Central::signupHost() || $host === Central::siteHost()) {
             throw new PlatformException('Este endereço é da própria Moveshop.');
         }
         return $host;
