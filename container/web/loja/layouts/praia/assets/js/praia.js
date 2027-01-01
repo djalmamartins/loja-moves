@@ -46,34 +46,6 @@
         addEventListener("scroll", paint, { passive: true });
     }
 
-    $$("[data-reels]").forEach((row) => {
-        const reels = $$(".praia-reel", row), arrows = $$("[data-reel]", row.closest("section"));
-        let current = Math.floor(reels.length / 2), timer;
-        const place = (index, how) => {
-            current = Math.max(0, Math.min(reels.length - 1, index));
-            // Poucos vídeos, que cabem na tela: ficam no centro, do mesmo tamanho e sem setas.
-            const few = reels.length * 304 + 32 <= row.clientWidth || reels.length === 1;
-            row.classList.toggle("is-few", few);
-            reels.forEach((reel, i) => reel.classList.toggle("is-center", few || i === current));
-            arrows.forEach((arrow) => { arrow.hidden = few; arrow.disabled = Number(arrow.dataset.reel) < 0 ? current === 0 : current === reels.length - 1; });
-            if (few) return;
-            // Pela medida final: a largura ainda está mudando enquanto a fileira anda.
-            const style = getComputedStyle(row);
-            row.scrollTo({ left: current * (parseFloat(style.getPropertyValue("--reel")) + parseFloat(style.columnGap)), behavior: how });
-        };
-        arrows.forEach((arrow) => arrow.addEventListener("click", () => place(current + Number(arrow.dataset.reel), behavior)));
-        // Ao parar de arrastar, o vídeo mais perto do meio vira o maior.
-        row.addEventListener("scroll", () => {
-            clearTimeout(timer);
-            timer = setTimeout(() => {
-                const middle = row.scrollLeft + row.clientWidth / 2, far = (reel) => Math.abs(reel.offsetLeft + reel.offsetWidth / 2 - middle);
-                const near = reels.reduce((best, reel, i) => (far(reel) < far(reels[best]) ? i : best), 0);
-                if (near !== current) place(near, behavior);
-            }, 140);
-        }, { passive: true });
-        new ResizeObserver(() => place(current, "auto")).observe(row);
-    });
-
     const top = document.querySelector("[data-top]");
     addEventListener("scroll", () => { top.hidden = scrollY < 600; }, { passive: true });
     top.addEventListener("click", () => scrollTo({ top: 0, behavior }));

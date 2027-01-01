@@ -230,6 +230,14 @@
     document.addEventListener("click", (event) => {
         const button = event.target.closest("[data-player]");
         if (!button) return;
+        // Arquivo de vídeo toca aqui mesmo, no mudo e com os controles do navegador.
+        if (/\.mp4(\?|$)/i.test(button.dataset.player)) {
+            const video = Object.assign(document.createElement("video"), { src: button.dataset.player, controls: true, muted: true, playsInline: true, autoplay: true });
+            video.setAttribute("aria-label", button.dataset.title);
+            button.replaceWith(video);
+            video.focus();
+            return;
+        }
         const frame = document.createElement("iframe");
         frame.src = button.dataset.player;
         frame.title = button.dataset.title;

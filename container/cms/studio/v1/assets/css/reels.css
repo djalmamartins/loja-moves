@@ -53,3 +53,7 @@ html .studio-v2 .reels-places{margin-top:20px}
 .reels-more summary{color:var(--studio-ink);font-size:.88rem;font-weight:600;cursor:pointer}
 .reels-more>div{display:grid;gap:10px;margin-top:12px}
 .reels-more .cms-hint{margin:0}
+
+html .studio-v2 .reels-pace{display:flex;align-items:center;gap:10px;margin:-6px 0 0 25px;white-space:nowrap;color:var(--studio-ink);font-size:.88rem}
+html .studio-v2 .reels-pace .studio-input{flex:none;width:84px;min-width:0;max-width:84px}
+html .studio-v2 .reels-places form:has([name=auto]:not(:checked)) .reels-pace{display:none}

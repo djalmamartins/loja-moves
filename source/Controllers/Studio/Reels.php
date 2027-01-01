@@ -30,8 +30,10 @@ class Reels extends Studio
                     Store::set('reels.buy', empty($data['buy']) ? '0' : '1');
                     Store::set('reels.themes', empty($data['themes']) ? '0' : '1');
                     Store::set('reels.page', empty($data['page']) ? '0' : '1');
+                    Store::set('reels.auto', empty($data['auto']) ? '0' : '1');
+                    Store::set('reels.auto_seconds', (string)max(3, min(60, (int)$this->text($data, 'auto_seconds', 3) ?: 8)));
                     Store::set('reels.numbers', empty($data['numbers']) ? '0' : '1');
-                    Audit::record('update', 'reels', null, [], ['comprar_no_video' => !empty($data['buy']), 'temas' => !empty($data['themes']), 'pagina_de_videos' => !empty($data['page']), 'numeros' => !empty($data['numbers']), 'pagina_do_produto' => !empty($data['product_page'])]);
+                    Audit::record('update', 'reels', null, [], ['comprar_no_video' => !empty($data['buy']), 'temas' => !empty($data['themes']), 'pagina_de_videos' => !empty($data['page']), 'numeros' => !empty($data['numbers']), 'passar_sozinho' => !empty($data['auto']), 'pagina_do_produto' => !empty($data['product_page'])]);
                     $this->message->success('Escolha salva.')->flash();
                     return ['reload' => true];
                 }

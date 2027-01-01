@@ -194,7 +194,7 @@ final class HomePageTest extends ShopTestCase
         foreach (['https://www.youtube.com/watch?v=abcDEF12345&t=3', 'https://youtu.be/abcDEF12345?si=x', 'youtube.com/shorts/abcDEF12345', 'https://m.youtube.com/watch?app=desktop&v=abcDEF12345'] as $link) {
             self::assertStringStartsWith('https://www.youtube-nocookie.com/embed/abcDEF12345?', (string)Site::video($link), $link);
         }
-        self::assertSame('https://player.vimeo.com/video/123456789?autoplay=1&dnt=1', Site::video('https://vimeo.com/123456789'));
+        self::assertSame('https://player.vimeo.com/video/123456789?autoplay=1&muted=1&dnt=1', Site::video('https://vimeo.com/123456789'));
         foreach (['', 'https://youtube.com.outro.com/watch?v=abcDEF12345', 'javascript:alert(1)', 'https://youtu.be/curto', 'https://vimeo.com/canal', 'https://outro.com/?u=https://youtu.be/abcDEF12345'] as $link) {
             self::assertNull(Site::video($link), $link);
         }

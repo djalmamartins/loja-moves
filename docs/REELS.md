@@ -17,10 +17,11 @@ Vídeo do iPhone em HEVC é recusado, porque muitos navegadores não o tocam: em
 
 A seção **Reels e vídeos** da página inicial e das landing pages mostra os dez primeiros publicados. Sem nenhum, ela não aparece.
 
-- É um carrossel que só anda quando a pessoa mexe: setas no computador, arraste no celular. O próximo aparece cortado na borda. Poucos vídeos ficam no centro, sem setas.
-- Nenhum vídeo é pedido antes de a seção chegar à tela. Tocam, sem som, o mais perto do meio no celular e os três mais perto no computador.
-- O toque abre a tela cheia com som. O vídeo se repete até a pessoa passar ao próximo, arrastando, pela roda do mouse, pelas setas ou pelos botões.
-- Quem pediu menos movimento ou economia de dados vê só as capas e toca se quiser. Um botão em cada vídeo pausa todos.
+- É um carrossel: o vídeo do centro é maior, e a fileira desliza até o próximo, sem ponto final. Anda pelas setas, pelas bolinhas, arrastando com o dedo ou o mouse e pelo teclado. O toque num vídeo do lado o traz para o centro. Com um vídeo só, não há setas.
+- Nenhum vídeo é pedido antes de a seção chegar à tela. Só o do centro toca; os outros mostram a capa. Na página de vídeos tocam o mais perto do meio no celular e os três mais perto no computador.
+- **Som**: tudo começa no mudo, na página e na tela cheia, inclusive vídeos do YouTube e do Vimeo. O botão de alto-falante libera. Na página vale só para aquele vídeo; na tela cheia segue de um vídeo ao outro até fechar. Vídeo sem áudio não mostra o botão.
+- O toque no vídeo do centro abre a tela cheia. O vídeo se repete até a pessoa passar ao próximo, arrastando, pela roda do mouse, pelas setas ou pelos botões.
+- Quem pediu menos movimento ou economia de dados vê só as capas e toca se quiser. Um botão no vídeo do centro pausa e volta a tocar.
 - Vídeo que não carrega deixa a capa no lugar.
 
 A mesma seção ainda aceita endereços do YouTube, do Vimeo e de arquivos `.mp4`: escolha **De endereços que eu escrevo**.
@@ -33,6 +34,7 @@ Começam desligadas. Liga-se no fim da tela Reels.
 - **Comprar dentro do vídeo**: na tela cheia, o cliente escolhe as opções e põe no carrinho sem sair. Preço e estoque vêm do servidor na hora. Não vale em layouts de orçamento nem quando o preço é só para revendedor.
 - **Bolinhas por tema**: escreva o mesmo tema (até 24 letras) nos vídeos que andam juntos. Acima da fileira aparece uma bolinha para cada tema, com a capa do primeiro vídeo, e o toque abre a tela cheia só com os vídeos dele. Entram todos os publicados, não só os dez da fileira.
 - **Página só de vídeos**: todos os publicados em `/reels`, em grade. Entra no mapa do site e, em Menus, aparece como o destino Vídeos. Desligada ou sem vídeo, o endereço não existe.
+- **Passar sozinho**: o carrossel vai para o próximo quando o vídeo do centro termina ou chega ao tempo máximo, de 3 a 60 segundos. Espera enquanto o mouse está em cima, para de vez quando a pessoa mexe e não funciona para quem pediu menos movimento.
 - **Números de cada vídeo**: a lista mostra os últimos 30 dias. **Vistos** conta quem abriu a tela cheia por mais de 2 segundos; tocar sozinho na página não conta. **Cliques** são toques num produto do vídeo. **Vendas** são pedidos pagos de quem clicou e comprou aquele produto na mesma visita, pelo valor dos produtos, sem frete nem desconto de cupom. Ficam só as somas por dia; o caminho do clique até a compra vive na sessão. Conta a partir de quando a opção é ligada.
 
 ## Por dentro

@@ -153,6 +153,27 @@ final class ReelsTest extends ShopTestCase
         self::assertArrayNotHasKey('/reels', Site::destinations());
     }
 
+    public function testTheShopKnowsWhichVideosHaveSound(): void
+    {
+        $address = static fn(int $id): string => Reels::address(Reels::find($id)->video);
+        self::assertFalse(Reels::sound($address($this->reel())));
+        $loud = $this->reel([], self::video(['sound' => true]));
+        self::assertTrue(Reels::sound($address($loud)));
+        self::assertTrue(Reels::sound('/' . CONF_UPLOAD_DIR . '/' . Reels::find($loud)->video), 'Vale também para o endereço curto.');
+        foreach (['https://exemplo.com/a.mp4', '/' . CONF_UPLOAD_DIR . '/../.env', '/outra/a.mp4'] as $other) {
+            self::assertNull(Reels::sound($other));
+        }
+    }
+
+    public function testTheCarouselOnlyMovesAloneWhenOn(): void
+    {
+        self::assertSame(0, Reels::pace());
+        Store::set('reels.auto', '1');
+        self::assertSame(8, Reels::pace());
+        Store::set('reels.auto_seconds', '900');
+        self::assertSame(60, Reels::pace());
+    }
+
     public function testNumbersCountViewsClicksAndPaidOrders(): void
     {
         $variant = $this->variant(5, '100.00');
@@ -252,13 +273,13 @@ final class ReelsTest extends ShopTestCase
     /** Um MP4 com o índice certo e sem imagem: basta para a conferência do servidor. */
     private static function video(array $change = []): string
     {
-        $v = $change + ['codec' => 'avc1', 'profile' => 100, 'width' => 1080, 'height' => 1920, 'seconds' => 20, 'turned' => false];
+        $v = $change + ['codec' => 'avc1', 'profile' => 100, 'width' => 1080, 'height' => 1920, 'seconds' => 20, 'turned' => false, 'sound' => false];
         $box = static fn(string $name, string ...$parts): string => pack('N', 8 + strlen(implode('', $parts))) . $name . implode('', $parts);
         $one = pack('N', 0x10000);
         $matrix = $v['turned'] ? pack('N9', 0, 0x10000, 0, 0xFFFF0000, 0, 0, 0, 0, 0x40000000) : $one . str_repeat("\0", 12) . $one . str_repeat("\0", 12) . pack('N', 0x40000000);
         $entry = $box($v['codec'], str_repeat("\0", 78), $box('avcC', "\1" . chr($v['profile']) . "\0\x28"));
         $track = $box('trak', $box('tkhd', str_repeat("\0", 40), $matrix, pack('N2', $v['width'] << 16, $v['height'] << 16)),
             $box('mdia', $box('hdlr', str_repeat("\0", 8), 'vide', str_repeat("\0", 13)), $box('minf', $box('stbl', $box('stsd', pack('N2', 0, 1), $entry)))));
-        return $box('ftyp', 'isom', pack('N', 512)) . $box('mdat', str_repeat('v', 400)) . $box('moov', $box('mvhd', str_repeat("\0", 12), pack('N2', 1000, $v['seconds'] * 1000), str_repeat("\0", 80)), $track);
+        return $box('ftyp', 'isom', pack('N', 512)) . $box('mdat', str_repeat('v', 400)) . $box('moov', $box('mvhd', str_repeat("\0", 12), pack('N2', 1000, $v['seconds'] * 1000), str_repeat("\0", 80)), $track, $v['sound'] ? $box('trak', $box('mdia', $box('hdlr', str_repeat("\0", 8), 'soun', str_repeat("\0", 13)))) : '');
     }
 }
