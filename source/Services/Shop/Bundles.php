@@ -359,6 +359,20 @@ final class Bundles
         return $name === null || $value === '' || !isset($variant->options[$name]) || (string)$variant->options[$name] === $value;
     }
 
+    /** O que falta escolher em cada peça, para os convites: o tamanho, quando é só ele, ou as opções. */
+    public static function asks(array $bundles): string
+    {
+        $names = [];
+        foreach ($bundles as $bundle) {
+            foreach ($bundle->products as $piece) {
+                foreach ($piece->variants as $variant) {
+                    $names += array_diff_key((array)$variant->options, [(string)$bundle->match_option => 1]);
+                }
+            }
+        }
+        return array_diff_key($names, ['Tamanho' => 1]) ? 'as opções' : 'o tamanho';
+    }
+
     /** O modelo completo como um cartão de vitrine, igual ao de um produto. O número negativo não se confunde com o de um produto. */
     public static function card(object $bundle): object
     {

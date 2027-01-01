@@ -10,6 +10,8 @@ final class Catalog
     public const FITS = 'compatibilidade';
     /** Com mais valores que isto, a lista de escolha é separada pelo começo do nome. */
     private const GROUP_FROM = 9;
+    /** Com mais valores que isto, o filtro vira um campo de escolha. */
+    private const LONG_FROM = 13;
 
     // O preço riscado é o da variação mais barata: o maior de todas mostraria um desconto que não existe.
     private const CARD = "SELECT p.id, p.name, p.slug, p.subtitle, p.created_at,
@@ -101,6 +103,12 @@ final class Catalog
             $item->href = "/produto/{$item->slug}?sku=" . rawurlencode($skus[$item->fit_id] ?? '');
         }
         return $items;
+    }
+
+    /** Lista comprida, como a de aparelhos. A que tem amostra de cor fica em botões, para se ver a amostra. */
+    public static function long(string $option, array $values): bool
+    {
+        return count($values) >= self::LONG_FROM && !Store::profile("options.{$option}.swatches", []);
     }
 
     /**

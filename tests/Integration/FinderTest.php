@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LojaTests\Integration;
 
+use Source\Services\Shop\Bundles;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\HomePage;
@@ -53,6 +54,20 @@ final class FinderTest extends ShopTestCase
         $card = Catalog::listing(['options' => ['Aparelho' => 'iPhone 17 Pro', 'Cor' => 'Preto']])['items'][0];
         self::assertSame("/produto/capa?sku={$sku($gone)}", $card->href);
         self::assertObjectNotHasProperty('href', Catalog::listing()['items'][0], 'sem filtro, o endereço é o de sempre');
+    }
+
+    public function testOnlyALongListNamesThePage(): void
+    {
+        self::assertTrue(Catalog::long('Aparelho', range(1, 13)));
+        self::assertFalse(Catalog::long('Aparelho', range(1, 12)));
+        self::assertFalse(Catalog::long('Cor', range(1, 40)), 'cor tem amostra');
+    }
+
+    public function testKitInviteSaysSizeOnlyWhenItIsJustSize(): void
+    {
+        $kit = static fn(array $options): object => (object)['match_option' => 'Cor', 'products' => [(object)['variants' => [(object)['options' => $options]]]]];
+        self::assertSame('o tamanho', Bundles::asks([$kit(['Cor' => 'Azul', 'Tamanho' => 'M'])]));
+        self::assertSame('as opções', Bundles::asks([$kit(['Cor' => 'Azul', 'Tamanho' => 'M']), $kit(['Aparelho' => 'iPhone 17'])]));
     }
 
     public function testLongListIsSeparatedByTheStartOfTheName(): void

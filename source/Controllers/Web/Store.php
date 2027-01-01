@@ -166,7 +166,9 @@ class Store extends Base
         $path = $category ? "/categoria/{$category->slug}" : ($offers ? '/ofertas' : '/loja');
         $query = array_filter(['q' => $search, 'marca' => $brand, 'f' => $options, 'de' => $text('de'), 'ate' => $text('ate'), 'estoque' => $text('estoque'), 'ordem' => $sort === 'novidades' ? '' : $sort]);
         $pages = max(1, (int)ceil($found['total'] / self::PER_PAGE));
-        $title = $search !== '' ? "Busca por {$search}" : ($category->name ?? ($offers ? 'Ofertas' : ($brand ?: implode(', ', $options) ?: (Layouts::sale() === 'cart' ? 'Todos os produtos' : 'Todos os serviços'))));
+        // Um aparelho escolhido dá nome à página. "M" ou "Preto" não diriam nada.
+        $picked = implode(', ', array_filter($options, static fn(string $name): bool => Catalog::long($name, $available[$name]), ARRAY_FILTER_USE_KEY));
+        $title = $search !== '' ? "Busca por {$search}" : ($category->name ?? ($offers ? 'Ofertas' : ($brand ?: $picked ?: (Layouts::sale() === 'cart' ? 'Todos os produtos' : 'Todos os serviços'))));
         $this->page('listing', [
             'title' => $title, 'description' => $category->description ?? CONF_SITE_DESC, 'path' => $path,
             // Combinações de filtro geram infinitas páginas iguais: só a listagem limpa vai para o buscador.

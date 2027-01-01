@@ -15,4 +15,4 @@ $photo = $color !== '' ? $photos[$color] : Bundles::card($kit)->image;
 ?>
 <link rel="stylesheet" href="<?= Layouts::asset('css/conjunto.css') ?>">
 <a class="whole-invite" href="<?= url("/kit/{$kit->slug}" . ($color !== '' ? '?opcao=' . rawurlencode($color) : '')) ?>"><?php if ($photo): ?><img src="<?= image($photo, 200, $high = Layouts::height($photo, 200)) ?>" alt="" width="200" height="<?= $high ?>" loading="lazy"><?php endif; ?>
-    <span><small>Leve o conjunto</small><strong><?= $e($kit->name) ?></strong><span class="price"><?php if ($kit->price < $kit->full): ?><s><?= Money::format($kit->full) ?></s> <?php endif; ?><?= Money::format($kit->price) ?></span><small>Escolha as opções de cada parte</small></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    <span><small>Leve o conjunto</small><strong><?= $e($kit->name) ?></strong><span class="price"><?php if ($kit->price < $kit->full): ?><s><?= Money::format($kit->full) ?></s> <?php endif; ?><?= Money::format($kit->price) ?></span><small>Escolha <?= Bundles::asks([$kit]) ?> de cada parte</small></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
