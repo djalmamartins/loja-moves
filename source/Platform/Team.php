@@ -155,7 +155,9 @@ final class Team
 
     private function start(object $admin, bool $second): void
     {
-        session_regenerate_id(true);
+        // O número antigo fica vazio, e não apagado, pelo motivo explicado em Source\Core\Session::regenerate().
+        $_SESSION = [];
+        session_regenerate_id();
         $_SESSION = ['admin' => (int)$admin->id, 'second' => $second, 'mark' => self::mark($admin), 'seen' => time()];
     }
 

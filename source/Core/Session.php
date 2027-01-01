@@ -34,6 +34,8 @@ class Session
                 ini_set('session.use_strict_mode', '1');
                 ini_set('session.gc_probability', '1');
                 ini_set('session.gc_divisor', '500');
+                // Oito horas paradas. O padrão do PHP, 24 minutos, derrubava quem deixava um cadastro aberto.
+                ini_set('session.gc_maxlifetime', '28800');
                 // Com este prefixo o navegador recusa um cookie plantado por outra loja do mesmo domínio.
                 session_name($secure ? '__Host-loja' : 'loja');
             }
@@ -101,11 +103,17 @@ class Session
     }
 
     /**
+     * Troca o número da sessão. O antigo fica vazio até a limpeza, sem dar acesso a nada: se fosse apagado, um pedido
+     * que já estava a caminho com ele receberia um número novo e derrubaria o login que acabou de acontecer.
+     *
      * @return Session
      */
     public function regenerate(): Session
     {
-        session_regenerate_id(true);
+        $data = $_SESSION;
+        $_SESSION = [];
+        session_regenerate_id();
+        $_SESSION = $data;
         return $this;
     }
 

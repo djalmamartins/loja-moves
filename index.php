@@ -17,9 +17,18 @@ require __DIR__ . "/vendor/autoload.php";
 use Source\Controllers\Web\Store;
 use Source\Core\Router;
 use Source\Core\Session;
+use Source\Services\Shop\Redirects;
 use Source\Support\AppLogger;
 
 AppLogger::bootstrap();
+// Uma imagem ou folha de estilo que não existe chega aqui. Ela não abre sessão: na primeira visita, o navegador pede o
+// favicon.ico junto com a página, e a última resposta a chegar trocava a sessão da outra.
+if (in_array($_SERVER["REQUEST_METHOD"] ?? "GET", ["GET", "HEAD"], true) && preg_match("~\.(?:ico|png|jpe?g|gif|webp|avif|svg|css|js|map|woff2?|mp4)$~i", (string)parse_url($_SERVER["REQUEST_URI"] ?? "", PHP_URL_PATH))) {
+    $target = Redirects::find($_SERVER["REQUEST_URI"]);
+    $target ? header("Location: {$target}", true, 301) : http_response_code(404);
+    $target || Redirects::missing($_SERVER["REQUEST_URI"]);
+    exit;
+}
 new Session();
 $route = new Router(url(), ":");
 

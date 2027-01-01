@@ -48,6 +48,32 @@ final class IsolationTest extends PlatformCase
         self::assertStringContainsString('/painel/login', implode("\n", $headers));
     }
 
+    public function testARequestAlreadyOnItsWayDoesNotUndoTheLogin(): void
+    {
+        [, $headers, $page] = self::get('ana', '/painel/login');
+        $old = self::cookie($headers);
+        [, $headers] = self::http(self::domain('ana'), '/painel/login', ["Cookie: {$old}", 'X-Requested-With: XMLHttpRequest'], self::fields($page) + ['email' => 'ana@example.com', 'password' => 'senha-de-ana-1']);
+        $new = self::cookie($headers);
+        self::assertNotSame('', $new);
+        self::assertNotSame($old, $new);
+
+        // Saiu antes do login e chegou depois, ainda com o número antigo.
+        [$status, $headers] = self::get('ana', '/painel/dash', $old);
+        self::assertSame(302, $status, 'O número antigo não dá acesso.');
+        self::assertSame('', self::cookie($headers), 'Um número novo aqui apagaria o do login no navegador.');
+        self::assertSame(200, self::get('ana', '/painel/dash', $new)[0]);
+    }
+
+    public function testAMissingFileDoesNotOpenASession(): void
+    {
+        foreach (['/favicon.ico', '/storage/images/nao-existe.webp'] as $path) {
+            [$status, $headers] = self::get('ana', $path);
+            self::assertSame(404, $status, $path);
+            self::assertStringNotContainsString('Set-Cookie', implode("\n", $headers), $path);
+        }
+        self::assertNotSame('', self::cookie(self::get('ana', '/nao-existe')[1]), 'A página de erro continua com sessão.');
+    }
+
     public function testTheDatabaseUserOfOneStoreCannotReachAnother(): void
     {
         [$ana, $beto] = [self::tenant('ana'), self::tenant('beto')];
