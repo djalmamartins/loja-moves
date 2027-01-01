@@ -29,12 +29,14 @@ final class Tenant
         public readonly ?int $maxProducts = null,
         public readonly ?int $maxTeam = null,
         public readonly ?string $paidUntil = null,
+        /** Usos da IA por mês em cada recurso. Sem plano, vazio. @var array<string,int> */
+        public readonly array $ai = [],
     ) {
     }
 
     public static function fromRow(object $row): self
     {
-        return new self((int)$row->id, $row->slug, $row->name, $row->status, $row->profile, $row->db_name, $row->db_user, $row->db_pass, $row->app_key, (string)$row->domain, $row->trial_ends_on ?? null, $row->late_since ?? null, isset($row->max_products) ? (int)$row->max_products : null, isset($row->max_team) ? (int)$row->max_team : null, $row->paid_until ?? null);
+        return new self((int)$row->id, $row->slug, $row->name, $row->status, $row->profile, $row->db_name, $row->db_user, $row->db_pass, $row->app_key, (string)$row->domain, $row->trial_ends_on ?? null, $row->late_since ?? null, isset($row->max_products) ? (int)$row->max_products : null, isset($row->max_team) ? (int)$row->max_team : null, $row->paid_until ?? null, isset($row->ai_products) ? ['product' => (int)$row->ai_products] : []);
     }
 
     public function password(): string
