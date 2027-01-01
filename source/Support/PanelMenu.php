@@ -34,6 +34,7 @@ final class PanelMenu
         ]],
         'clientes' => ['label' => 'Clientes', 'icon' => 'people-outline', 'section' => 'Gestão', 'items' => [
             ['loja-clientes', '/painel/loja/clientes', 'Clientes', 'users.manage'],
+            ['loja-conversas', '/painel/loja/conversas', 'Conversas do site', 'shop.orders'],
             ['loja-atacado', '/painel/loja/atacado', 'Atacado', 'shop.marketing'],
             ['loja-dados', '/painel/loja/dados-pessoais', 'Dados pessoais', 'users.manage'],
         ]],

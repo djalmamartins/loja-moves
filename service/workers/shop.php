@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
+use Source\Services\Shop\Ai\Attendant;
 use Source\Services\Shop\CartReminders;
 use Source\Services\Shop\Consents;
 use Source\Services\Shop\Db;
@@ -76,6 +77,7 @@ do {
             Searches::prune();
             Consents::prune();
             Requests::prune();
+            Attendant::prune();
             Redirects::prune();
         }
         if (!$loop || array_sum($jobs) || $expired) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Source\Services\Shop;
 
+use Source\Services\Shop\Ai\Attendant;
 use Source\Services\Shop\Erp\Sync as ErpSync;
 
 /**
@@ -99,6 +100,7 @@ final class Policies
             'Mercado Pago' => Store::enabled('payment.mercadopago.enabled') ? 'processa o pagamento' : '',
             'Asaas' => Store::enabled('payment.asaas.enabled') ? 'processa o pagamento' : '',
             'Melhor Envio' => Store::enabled('shipping.melhorenvio.enabled') ? 'calcula o frete e gera a etiqueta da transportadora' : '',
+            'Anthropic' => Attendant::sends() ? 'recebe as mensagens do atendimento do site para a inteligência artificial responder' : '',
             'Bling' => ErpSync::active() ? 'emite a nota fiscal e organiza pedidos e estoque' : '',
         ]);
     }

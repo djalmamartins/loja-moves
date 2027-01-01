@@ -53,7 +53,7 @@ final class Customers
     /** Apaga a conta a pedido do cliente. Os pedidos ficam, porque a lei fiscal manda guardar; o resto sai junto com a conta. */
     public static function erase(int $id): void
     {
-        $user = Db::one('SELECT u.id, u.email FROM users u WHERE u.id=:id AND NOT ' . CustomerList::TEAM, ['id' => $id]);
+        $user = Db::one('SELECT u.id, u.email, u.phone_cell FROM users u WHERE u.id=:id AND NOT ' . CustomerList::TEAM, ['id' => $id]);
         if (!$user) {
             throw new ShopException('Esta conta não é de um cliente.');
         }
@@ -67,6 +67,8 @@ final class Customers
                 Contacts::erase((int)$contact);
             }
             SaleLinks::forget((int)$user->id, $user->email);
+            $phone = (string)preg_replace('/\D/', '', (string)$user->phone_cell);
+            Db::run("DELETE FROM shop_ai_chats WHERE contact IN (:e, :p, :c) AND contact<>''", ['e' => $user->email, 'p' => $phone, 'c' => $phone === '' ? '' : "55{$phone}"]);
             foreach (['shop_carts WHERE email=:e', 'shop_stock_alerts WHERE email=:e', 'mail_queue WHERE recipient_email=:e'] as $rest) {
                 Db::run("DELETE FROM {$rest}", ['e' => $user->email]);
             }

@@ -1,4 +1,5 @@
 <?php
+use Source\Services\Shop\Ai\Attendant;
 use Source\Services\Shop\Banners;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\Networks;
@@ -57,6 +58,7 @@ $shared = compact('e', 'lines', 'link', 'menus', 'current', 'whatsapp', 'social'
 <?php if ($measures): ?><script src="<?= $asset('js/medicao.js') ?>" defer></script><?php endif; ?>
 <script src="<?= $asset('js/loja.js') ?>" defer></script>
 <?php if (!$bare && !$tracking['private'] && ($wheel = Wheels::popup($tracking['path']))) $this->insert('components/wheel/popup', ['wheel' => $wheel, 'e' => $e]) ?>
+<?php if (!$bare && !Layouts::previewing() && Attendant::visible()) $this->insert('components/partials/attendant', ['e' => $e]) ?>
 <?= $this->section('scripts') ?>
 </body>
 </html>

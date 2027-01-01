@@ -107,6 +107,8 @@ foreach (["pedidos" => "orders", "pedidos/planilha.csv" => "ordersFile", "relato
 $route->get("/produtos/lote", "Operations:bulk");
 $route->post("/produtos/lote", "Operations:bulk");
 $route->post("/produtos/texto", "Ai:product");
+$route->get("/conversas", "Ai:chats");
+$route->post("/conversas", "Ai:chats");
 $route->get("/pedido/{id}/etiqueta", "Shop:label");
 foreach (["saidas/separacao.pdf" => "pickList", "saidas/romaneio.pdf" => "manifest", "saidas/enderecos.pdf" => "addresses", "saidas/etiquetas" => "carrierLabels", "produtos/etiquetas.pdf" => "productLabels", "produtos/buscar.json" => "lookup"] as $path => $action) {
     $route->get("/{$path}", "Dispatching:{$action}");
