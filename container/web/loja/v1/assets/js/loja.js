@@ -202,68 +202,106 @@
 
     /* Destaques: um banner some enquanto o outro aparece. data-auto traz os segundos de cada um, escolhidos no painel; sem ele, só troca à mão. */
     const hero = $("[data-carousel]"), slides = hero ? $$(".hero__slide,[data-slide]", hero) : [];
+    /* Altura do topo. Sem escolha no painel, manda a maior arte que já traz texto, que não pode ser cortada. Com data-stage, quem manda é o CSS, pela tela.
+       Nos dois casos todos os banners ficam iguais, para a página não subir e descer na troca. */
+    const words = (slide) => $$(".hero__text", slide), photos = (slide) => $$("img", slide);
+    // Banner só de imagem costuma trazer frase na própria arte.
+    const art = (slide) => !words(slide).length && photos(slide).length > 0;
+    /* A foto desfocada, para pôr por cima ou por trás dela. Sai de uma cópia pequena: custa pouco até em celular simples. */
+    const blurred = (name, width, height, draw) => {
+        const box = Object.assign(document.createElement("span"), { className: name }), canvas = document.createElement("canvas");
+        canvas.width = 96;
+        canvas.height = Math.max(1, Math.round(96 * height / width));
+        draw(canvas.getContext("2d"), canvas.width, canvas.height);
+        box.append(canvas);
+        return box;
+    };
+    /* Fundo da arte que não cobre o espaço todo (inteira, ou começando abaixo do menu): ela mesma no lugar dela, com as bordas esticadas até o fim. A borda nítida se dissolve nele, sem emenda. */
+    const BLEED = 40;
+    const backdrop = (slide) => {
+        const img = photos(slide)[0];
+        $(".hero__back", slide)?.remove();
+        if (!img) return;
+        img.style.maskImage = "";
+        const framed = slide.classList.contains("is-framed"), wide = img.offsetWidth, high = img.offsetHeight, sky = framed ? 0 : img.offsetTop;
+        if (!(framed || (hero.dataset.stage && slide.dataset.fit === "below" && sky > 0)) || !img.naturalWidth || !wide) return;
+        const tall = img.parentElement.offsetHeight || high, size = Math[framed ? "min" : "max"](wide / img.naturalWidth, high / img.naturalHeight), width = img.naturalWidth * size, height = img.naturalHeight * size;
+        const at = getComputedStyle(img).objectPosition.split(" ").map((value) => (value.endsWith("%") ? parseFloat(value) / 100 : .5)), left = (wide - width) * at[0], top = (high - height) * at[1];
+        img.parentElement.prepend(blurred("hero__back", wide + 2 * BLEED, tall + 2 * BLEED, (pen, w, h) => {
+            const scale = w / (wide + 2 * BLEED), spot = (value) => Math.round((value + BLEED) * scale), copy = pen.canvas;
+            // O pedaço da arte que aparece de fato.
+            const x = spot(Math.max(0, left)), y = spot(sky + Math.max(0, top)), aw = spot(Math.min(wide, left + width)) - x, ah = spot(sky + Math.min(high, top + height)) - y;
+            pen.drawImage(img, Math.max(0, -left) / size, Math.max(0, -top) / size, Math.min(wide, width) / size, Math.min(high, height) / size, x, y, aw, ah);
+            pen.imageSmoothingEnabled = false;
+            pen.drawImage(copy, x, y, aw, 1, x, 0, aw, y);
+            pen.drawImage(copy, x, y + ah - 1, aw, 1, x, y + ah, aw, h - y - ah);
+            pen.drawImage(copy, x, 0, 1, h, 0, 0, x, h);
+            pen.drawImage(copy, x + aw - 1, 0, 1, h, x + aw, 0, w - x - aw, h);
+        }));
+        if (!framed) { img.style.maskImage = `linear-gradient(transparent,#000 ${Math.round(high * .045)}px)`; return; }
+        const beside = wide - width > high - height, start = beside ? left : top, length = beside ? width : height, end = (beside ? wide : high) - start - length;
+        const near = Math.min(start, length * .06), far = Math.min(end, length * .06);
+        if (near + far > 1) img.style.maskImage = `linear-gradient(${beside ? "to right" : "to bottom"},transparent ${start}px,#000 ${start + near}px,#000 ${start + length - far}px,transparent ${start + length}px)`;
+    };
+    let shown = slides[0];
+    const level = () => {
+        const staged = Boolean(hero.dataset.stage);
+        if (staged) hero.style.setProperty("--above", `${hero.getBoundingClientRect().top + scrollY}px`);
+        hero.classList.remove("is-level");
+        hero.classList.add("is-read");
+        slides.forEach((slide) => { slide.classList.remove("is-framed"); slide.hidden = true; });
+        const heights = slides.map((slide) => {
+            slide.hidden = false;
+            let height = slide.offsetHeight;
+            if (!art(slide) && (staged || slides.some(art))) {
+                slide.classList.add("is-free");
+                // Na altura da tela, só cresce se o texto não couber.
+                height = staged ? Math.max(height, slide.offsetHeight) : Math.min(height, slide.offsetHeight);
+                slide.classList.remove("is-free");
+            }
+            slide.hidden = true;
+            return height;
+        });
+        const stage = Math.max(...heights);
+        hero.style.setProperty("--level", `${stage}px`);
+        hero.classList.add("is-level");
+        slides.forEach((slide, i) => {
+            const fit = slide.dataset.fit, whole = staged ? fit === "whole" || (fit !== "cover" && art(slide)) : art(slide) && heights[i] < stage - 2;
+            if (!whole && fit !== "below") return;
+            slide.classList.toggle("is-framed", whole);
+            slide.hidden = false;
+            backdrop(slide);
+            slide.hidden = true;
+        });
+        shown.hidden = false;
+    };
+    if (slides.length > 1 || hero?.dataset.stage) {
+        const size = () => `${hero.offsetWidth} ${hero.dataset.stage ? hero.offsetHeight : 0}`;
+        let last;
+        const relevel = (force) => { if (hero.classList.contains("is-changing") || (force !== true && size() === last)) return; level(); last = size(); };
+        relevel(true);
+        addEventListener("resize", relevel);
+        hero.addEventListener("settled", relevel);
+        // A foto que chega depois, e a letra da loja, que pode mudar a altura do texto e a do cabeçalho.
+        slides.forEach((slide) => photos(slide).forEach((img) => img.addEventListener("load", () => { const off = slide.hidden; slide.hidden = false; backdrop(slide); slide.hidden = off; })));
+        document.fonts?.ready.then(() => relevel(true));
+    }
     if (slides.length > 1) {
         const dots = $$(".hero__dots button", hero), calm = matchMedia("(prefers-reduced-motion: reduce)"), seconds = Number(hero.dataset.auto) || 0;
-        const FADE = 1100, words = (slide) => $$(".hero__text", slide), photos = (slide) => $$("img", slide);
+        const FADE = 1100;
         // Empilhados do mais antigo para o mais novo. Parado, só o que está à vista.
         // current é o escolhido; shown, o que já está na tela: diferem enquanto a foto do escolhido não chega.
-        let current = 0, shown = slides[0], stack = [shown], turn = 0, moves = [], timer, paused = false, held = false, seen = true;
-        // Banner só de imagem costuma trazer frase na própria arte; nele não há texto separado para sair antes.
-        const art = (slide) => !words(slide).length && photos(slide).length > 0;
-        /* A foto desfocada, para pôr por cima ou por trás dela. Sai de uma cópia pequena: custa pouco até em celular simples. */
-        const blurred = (img, name) => {
-            const box = Object.assign(document.createElement("span"), { className: name }), canvas = document.createElement("canvas");
-            canvas.width = 96;
-            canvas.height = Math.max(1, Math.round(96 * img.naturalHeight / img.naturalWidth));
-            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-            box.append(canvas);
-            return box;
-        };
+        let current = 0, stack = [shown], turn = 0, moves = [], timer, paused = false, held = false, seen = true;
         const melt = (slide) => {
             const img = photos(slide)[0], made = $(".hero__melt", slide);
             if (made || !img.naturalWidth) return made;
-            const box = blurred(img, "hero__melt"), fit = getComputedStyle(img);
+            const box = blurred("hero__melt", img.naturalWidth, img.naturalHeight, (pen, w, h) => pen.drawImage(img, 0, 0, w, h)), fit = getComputedStyle(img);
             Object.assign(box.style, { left: `${img.offsetLeft}px`, top: `${img.offsetTop}px`, width: `${img.offsetWidth}px`, height: `${img.offsetHeight}px` });
             Object.assign(box.firstChild.style, { objectFit: fit.objectFit, objectPosition: fit.objectPosition });
             // Dentro da moldura da foto, para o escurecido que alguns layouts põem no alto continuar por cima.
             (slide.contains(img.offsetParent) ? img.offsetParent : slide).append(box);
             return box;
         };
-        /* Todos os banners com a mesma altura, para a página não subir e descer na troca. Manda a arte que já traz texto, que não pode ser cortada;
-           uma arte mais baixa que as outras aparece inteira, com ela mesma desfocada atrás. */
-        const level = () => {
-            hero.classList.remove("is-level");
-            slides.forEach((slide) => { slide.classList.remove("is-framed"); slide.hidden = true; });
-            const heights = slides.map((slide) => {
-                slide.hidden = false;
-                let height = slide.offsetHeight;
-                if (!art(slide) && slides.some(art)) {
-                    slide.classList.add("is-free");
-                    height = Math.min(height, slide.offsetHeight);
-                    slide.classList.remove("is-free");
-                }
-                slide.hidden = true;
-                return height;
-            });
-            shown.hidden = false;
-            const stage = Math.max(...heights);
-            hero.style.setProperty("--stage", `${stage}px`);
-            hero.classList.add("is-level");
-            slides.forEach((slide, i) => {
-                if (!art(slide) || heights[i] > stage - 2) return;
-                const img = photos(slide)[0];
-                const back = () => { $(".hero__back", slide)?.remove(); if (slide.classList.contains("is-framed") && img.naturalWidth) slide.prepend(blurred(img, "hero__back")); };
-                slide.classList.add("is-framed");
-                img.onload = back;
-                if (img.complete) back();
-            });
-        };
-        let width = hero.offsetWidth;
-        level();
-        const relevel = () => { if (hero.offsetWidth === width || hero.classList.contains("is-changing")) return; width = hero.offsetWidth; level(); };
-        addEventListener("resize", relevel);
-        // A letra da loja pode chegar depois e mudar a altura do texto.
-        document.fonts?.ready.then(() => { if (!hero.classList.contains("is-changing")) level(); });
         slides[0].classList.add("is-current");
         hero.classList.add("is-carousel");
         // A página abre só com a primeira foto; a seguinte vem antes da vez dela.
@@ -280,7 +318,7 @@
             slides.forEach((slide) => { slide.hidden = slide !== shown; slide.inert = false; slide.classList.remove("is-under"); slide.style.removeProperty("z-index"); slide.style.removeProperty("height"); });
             $$(".hero__melt", hero).forEach((box) => box.remove());
             hero.classList.remove("is-changing");
-            relevel();
+            hero.dispatchEvent(new Event("settled"));
         };
         const swap = (next) => {
             const mine = ++turn, known = stack.includes(next), before = hero.offsetHeight;
@@ -319,7 +357,7 @@
                     ? move(text, { opacity: [now.get(text) ?? 0, 1], translate: [known ? "0 0" : "0 10px", "0 0"] }, { duration: 650, delay: 420, easing: "ease-out" })
                     : move(text, { opacity: [now.get(text), 0] }, { duration: 380, easing: "ease-out" })));
                 photos(slide).forEach((img) => {
-                    const start = zooms.get(img) ?? "1.045";
+                    const start = zooms.get(img) ?? ($(".hero__back", slide) ? "1" : "1.045");
                     if (slide === next) ends.push(move(img, { scale: [start, "1"] }, { duration: FADE + 700, easing: "cubic-bezier(.2,.6,.2,1)" }));
                     else if (start !== "none" && start !== "1") move(img, { scale: [start, "1"] }, { duration: FADE, easing: "ease-out" });
                 });

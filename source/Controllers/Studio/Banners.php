@@ -25,8 +25,8 @@ class Banners extends Studio
         if (($data['action'] ?? '') === 'motion') {
             $this->respond($data, function () use ($data): array {
                 Content::saveMotion($data);
-                Audit::record('update', 'slides', 0, [], ['auto' => Content::seconds()]);
-                $this->message->success('Troca dos banners salva. Já vale na loja.')->flash();
+                Audit::record('update', 'slides', 0, [], ['auto' => Content::seconds(), 'height' => Content::height()]);
+                $this->message->success('Altura e troca dos banners salvas. Já valem na loja.')->flash();
                 return ['reload' => true];
             });
             return;
