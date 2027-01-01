@@ -354,7 +354,7 @@ class Shop extends Studio
         return ['redirect' => url('/painel/loja/produtos')];
     }
 
-    private function saveProduct(array $data, ?object $product, int $userId): int
+    protected function saveProduct(array $data, ?object $product, int $userId): int
     {
         $name = $this->text($data, 'name', 180);
         if (mb_strlen($name) < 3) {

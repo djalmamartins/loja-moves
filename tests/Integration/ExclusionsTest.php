@@ -79,9 +79,9 @@ final class ExclusionsTest extends ShopTestCase
         $cart = $this->cart($open, $out);
         $cart->applyCoupon('DEZ');
         $summary = $cart->summary();
-        self::assertSame([40000, 1000, 900, 38100, 8100], [$summary->subtotal, $summary->promo->discount, $summary->coupon_discount, $summary->total, $summary->reached]);
+        self::assertSame([40000, 1000, 900, 38100, 9100], [$summary->subtotal, $summary->promo->discount, $summary->coupon_discount, $summary->total, $summary->reached]);
         self::assertSame([true, false], array_column($summary->items, 'promo'));
-        self::assertNull($summary->gift, 'o item de fora não ajuda a atingir o brinde');
+        self::assertSame([], $summary->gifts, 'o item de fora não ajuda a atingir o brinde');
         self::assertSame(2000, Freight::quotes('30130010', $summary)[0]->price, 'nem o frete grátis');
         $order = Orders::place($cart, self::customer(), Freight::quotes('30130010', $summary)[0], bin2hex(random_bytes(16)), null);
         self::assertSame(['19.00', '381.00'], [$order->discount, number_format((float)$order->total - (float)$order->shipping, 2, '.', '')]);

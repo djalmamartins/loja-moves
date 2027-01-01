@@ -128,6 +128,8 @@ foreach (["clientes" => "customers", "clientes/planilha.csv" => "customersFile",
 }
 $route->post("/cliente/{ref}", "Customers:customer");
 $route->get("/emails/previa/{type}", "Care:mailPreview");
+$route->get("/metas", "Rewards:screen");
+$route->post("/metas", "Rewards:screen");
 foreach (["regras" => "rules", "atacado" => "wholesale"] as $path => $action) {
     $route->get("/{$path}", "Rules:{$action}");
     $route->post("/{$path}", "Rules:{$action}");
