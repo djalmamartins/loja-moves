@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Source\Services\Shop;
 
+use Source\Support\Photos;
+
 /**
  * Conteúdo do site que a pessoa edita no painel: menus e marca. A página inicial fica em HomePage; os visuais guardados, em Looks.
  *
@@ -54,7 +56,7 @@ final class Site
             return url('/' . CONF_UPLOAD_DIR . "/{$path}");
         }
         $file = moves_container_path('web', CONF_VIEW_THEMES) . "/assets/{$path}";
-        return theme("/assets/{$path}", CONF_VIEW_THEMES) . '?v=' . (is_file($file) ? filemtime($file) : 0);
+        return Photos::theme($file, theme("/assets/{$path}", CONF_VIEW_THEMES) . '?v=' . (is_file($file) ? filemtime($file) : 0));
     }
 
     /** O símbolo da marca, quando ele é um desenho de uma cor só e pode virar marca-d'água. Senão, vazio. */

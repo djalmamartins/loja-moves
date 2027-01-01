@@ -17,6 +17,11 @@ RewriteRule ^storage/(?:lojas|plataforma)(?:/|$) - [F,L,NC]
 # Só o index.php executa. Telas do tema e arquivos enviados nunca rodam direto.
 RewriteRule ^(?:container|organic|storage)/.*\.(?:php\d?|phtml|phar)$ - [F,L,NC]
 
+# Textos do tema saem comprimidos. As páginas ficam de fora porque levam a chave de segurança dos formulários.
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/css text/javascript application/javascript image/svg+xml
+</IfModule>
+
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
     Header always set X-Frame-Options "SAMEORIGIN"

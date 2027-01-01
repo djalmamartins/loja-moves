@@ -10,6 +10,23 @@ body{margin:0;overflow-wrap:anywhere;background:var(--paper);color:var(--ink);fo
 button,.button,th,.tag,time{overflow-wrap:break-word}
 img,svg{display:block;max-width:100%}
 img{height:auto}
+/* Tela de carregamento. Cada foto marcada por Photos reserva o lugar com um fundo suave e brilha até chegar; fotos.js, na
+   página, tira a espera. Sem JavaScript, .fotos não existe e a foto aparece como sempre. */
+img[data-photo]:not(.is-ready){background:var(--photo,var(--wash))}
+.fotos img[data-photo]:not(.is-ready){object-position:-9999px 0!important}
+.fotos img.is-near:not(.is-ready){background:linear-gradient(100deg,transparent 35%,var(--shine,rgb(255 255 255/.55)) 50%,transparent 65%) 130% 0/260% 100% no-repeat var(--photo,var(--wash));animation:foto-espera 1.5s ease-in-out 20}
+img.is-fresh{animation:foto-chega .35s ease-out}
+img.is-failed{padding:0;object-fit:contain!important;background:#ececee}
+/* Nos banners com texto por cima, o fundo é o do próprio layout, que já combina com a cor do texto por cima. */
+.hero,.banner{--photo:transparent;--shine:rgb(255 255 255/.1)}
+.community,.site-footer{--photo:color-mix(in srgb,currentColor 10%,transparent);--shine:rgb(255 255 255/.14)}
+@keyframes foto-espera{from{background-position:130% 0}to{background-position:-60% 0}}
+@keyframes foto-chega{from{opacity:0}}
+/* A segunda foto do cartão só é pedida quando alguém aponta para ele. Até chegar, a primeira continua à vista. */
+@media(hover:none){.card__hover{display:none!important}}
+.fotos .card:not(.is-warm) .card__hover{display:none}
+.fotos img.card__hover:not(.is-ready){background:none;animation:none}
+@media(prefers-reduced-motion:reduce){.fotos img.is-near:not(.is-ready){background:var(--photo,var(--wash));animation:none}img.is-fresh{animation:none}}
 a{color:inherit}
 h1,h2,h3{margin:0;font-family:var(--display);font-stretch:var(--display-stretch);font-weight:var(--display-weight);text-transform:var(--display-case);line-height:1.05;letter-spacing:-.015em;text-wrap:balance}
 h1{font-size:clamp(1.9rem,4vw,3rem)}

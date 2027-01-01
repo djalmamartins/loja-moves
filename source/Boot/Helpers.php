@@ -449,6 +449,9 @@ function themeStudio(?string $path = null, string $theme = 'moves_studio'): stri
 function image(?string $image, int $width, ?int $height = null): ?string
 {
     if ($image) {
+        if ($photo = \Source\Support\Photos::upload($image, $width, $height)) {
+            return $photo;
+        }
         $thumb = (new \Source\Support\Thumb())->make($image, $width, $height);
         if ($thumb === null) {
             return url("/container/shared/assets/images/sem-foto.svg");

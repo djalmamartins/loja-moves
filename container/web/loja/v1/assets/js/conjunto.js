@@ -44,7 +44,7 @@
                 $("[data-chosen-price]", slot.line).textContent = money(cents);
                 const photo = $("img", piece.closest("label")), color = Object.values(options).map((value) => data.photos[value]).find(Boolean);
                 if (photo) {
-                    if (color && photo.getAttribute("src") !== color) photo.src = color;
+                    if (color && photo.getAttribute("src") !== color) { photo.removeAttribute("srcset"); photo.src = color; }
                     $(".combo__thumb", slot.line).replaceChildren(Object.assign(new Image(), { src: photo.src, alt: "" }));
                 } else $(".combo__thumb", slot.line).replaceChildren();
             });

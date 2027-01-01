@@ -42,7 +42,8 @@ $shared = compact('e', 'lines', 'link', 'menus', 'current', 'whatsapp', 'social'
     <style>:root{<?php foreach ($theme as $name => $value) echo "--{$name}:{$value};"; ?>}<?= Layouts::faces() ?></style>
     <link rel="stylesheet" href="<?= $asset('css/loja.css') ?>">
 <?php foreach (Layouts::stylesheets() as $stylesheet): ?>    <link rel="stylesheet" href="<?= $stylesheet ?>">
-<?php endforeach; ?></head>
+<?php endforeach; ?>    <script><?= file_get_contents(moves_container_path('web', CONF_VIEW_THEMES) . '/assets/js/fotos.js') ?></script>
+</head>
 <body data-base="<?= url() ?>"<?= Layouts::sale() === 'cart' ? '' : ' data-sale="' . Layouts::sale() . '"' ?><?= $bare ? ' class="is-bare"' : '' ?>>
 <?php $this->insert('components/partials/icons') ?>
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>

@@ -34,6 +34,7 @@ use Source\Services\Shop\Store as Profile;
 use Source\Services\Shop\Suggestions;
 use Source\Services\Shop\Tracking;
 use Source\Services\Shop\Wholesale;
+use Source\Support\Photos;
 use Source\Support\Pager;
 
 /** Vitrine: páginas públicas de navegação. */
@@ -112,9 +113,8 @@ class Store extends Base
     {
         $ids = array_slice(array_filter(array_map('intval', explode(',', is_string($_GET['ids'] ?? null) ? $_GET['ids'] : ''))), 0, 60);
         header('X-Robots-Tag: noindex');
-        foreach ($ids ? Catalog::listing(['ids' => $ids], 'novidades', 60)['items'] : [] as $item) {
-            echo $this->view->render('components/partials/card', ['item' => $item]);
-        }
+        $items = $ids ? Catalog::listing(['ids' => $ids], 'novidades', 60)['items'] : [];
+        echo Photos::dressed(fn(): string => implode('', array_map(fn(object $item): string => $this->view->render('components/partials/card', ['item' => $item]), $items)));
     }
 
     public function subscribe(?array $data): void

@@ -129,7 +129,7 @@ main>:is(.section,.tiles):last-of-type,main>[data-section]:last-of-type>:is(.sec
 .praia-tiles{padding-bottom:12px}
 .praia-tiles .grid.grid--row{--space:10px}
 .praia-tiles .shelf__arrows{top:42px}
-.praia-tile{position:relative;overflow:hidden;background:var(--wash);color:#fff;text-decoration:none}
+.praia-tile{--photo:color-mix(in srgb,var(--footer) 45%,var(--wash));--shine:rgb(255 255 255/.18);position:relative;overflow:hidden;background:var(--wash);color:#fff;text-decoration:none}
 .praia-tile img{display:block;width:100%;height:100%;aspect-ratio:465/591;object-fit:cover;transition:transform .5s}
 .praia-tile::after{position:absolute;inset:55% 0 0;background:linear-gradient(transparent,rgb(0 0 0/.45));content:""}
 .praia-tile strong{position:absolute;right:10px;bottom:70px;left:10px;z-index:1;font-size:1.625rem;font-weight:400;line-height:1.2;text-align:center;text-decoration:underline;text-decoration-thickness:1px;text-transform:uppercase;text-underline-offset:4px;overflow-wrap:anywhere}

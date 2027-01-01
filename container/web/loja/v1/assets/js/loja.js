@@ -43,7 +43,12 @@
                 a.href = product.url;
                 name.textContent = product.name;
                 price.textContent = product.price;
-                if (product.image) a.append(Object.assign(new Image(56, 56), { src: product.image, alt: "" }));
+                if (product.image) {
+                    const photo = Object.assign(new Image(56, 56), { alt: "" });
+                    photo.dataset.photo = "";
+                    photo.src = product.image;
+                    a.append(photo);
+                }
                 a.append(name, price);
                 item.append(a);
                 list.append(item);
@@ -272,7 +277,10 @@
     /* Página do produto */
     const main = $("[data-gallery-main]");
     $$(".gallery__thumbs button").forEach((button, _, all) => button.addEventListener("click", () => {
-        main.src = button.dataset.full;
+        if (main.getAttribute("src") !== button.dataset.full) {
+            main.srcset = button.dataset.fullSet ?? "";
+            main.src = button.dataset.full;
+        }
         all.forEach((other) => other.removeAttribute("aria-current"));
         button.setAttribute("aria-current", "true");
     }));
