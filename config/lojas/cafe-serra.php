@@ -36,5 +36,5 @@ return [
         'shipping.table.enabled' => '1', 'shipping.free_over' => '180,00', 'shipping.handling_days' => '2', 'payment.installments' => '3', 'payment.demo.enabled' => '1', 'order.pending_hours' => '24',
     ],
     'faq' => [['O café vem moído?', 'Você escolhe: em grão ou moído para o seu método.'], ['Quando foi torrado?', 'A data da torra vem impressa no pacote.']],
-    'pages' => ['sobre' => ['Sobre', '<p>Marca de demonstração do segundo perfil de loja.</p>'], 'trocas-e-devolucoes' => ['Trocas e devoluções', '<p>Compras pela internet podem ser devolvidas em até 7 dias corridos depois do recebimento.</p>'], 'privacidade' => ['Privacidade', '<p>Usamos seus dados para processar e entregar o pedido.</p>'], 'termos' => ['Termos de compra', '<p>O pedido é confirmado depois da aprovação do pagamento.</p>']],
+    'pages' => ['sobre' => ['Sobre', '<p>Marca de demonstração do segundo perfil de loja.</p>']],
 ];

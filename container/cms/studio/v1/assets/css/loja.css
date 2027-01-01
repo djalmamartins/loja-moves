@@ -239,3 +239,15 @@
 .loja-ai__missing ul{display:grid;gap:4px;margin:6px 0 0;padding:0 0 0 18px;list-style:disc}
 .studio-v2 .loja-product .is-ai{outline:2px solid var(--studio-primary)!important;outline-offset:-1px}
 .loja-product .studio-organic-editor.is-ai{border-radius:10px}
+
+/* Políticas e pedidos sobre dados pessoais */
+.loja-help a,.loja-policies a:not(.studio-btn){color:var(--studio-primary);font-weight:600}
+.loja-policies td small{display:block}
+.studio-v2 .loja-policies .studio-table-action{text-align:right}
+.studio-v2 .loja-policies .studio-btn{color:var(--studio-ink)}
+.studio-panel:has(>.loja-missing){margin-bottom:16px}
+.loja-missing li{align-items:center}
+.loja-missing .studio-btn{flex:none}
+.loja-requests li>.loja-gap{flex:1;min-width:0}
+.loja-requests p{margin:0;overflow-wrap:anywhere}
+.loja-requests strong{color:var(--studio-ink);font-size:.9rem}

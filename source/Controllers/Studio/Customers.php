@@ -8,6 +8,8 @@ use Source\Models\User;
 use Source\Services\Shop\Credits;
 use Source\Services\Shop\Csv;
 use Source\Services\Shop\CustomerList;
+use Source\Services\Shop\Customers as Accounts;
+use Source\Services\Shop\ShopException;
 use Source\Support\Audit;
 
 /** Clientes da loja, com o que cada um comprou. A equipe fica em Usuários. */
@@ -43,6 +45,19 @@ class Customers extends Shop
         }
         if ($customer->account && $ref !== (string)$customer->account) {
             redirect("/painel/loja/cliente/{$customer->account}");
+        }
+        if (!empty($data['action'])) {
+            $this->respond($data, function () use ($data, $customer): array {
+                if ($data['action'] !== 'erase' || !$customer->account) {
+                    throw new ShopException('Ação desconhecida.');
+                }
+                Accounts::erase((int)$customer->account);
+                // O registro guarda que houve a exclusão, sem repetir os dados apagados.
+                Audit::record('delete', 'shop_customers', (int)$customer->account);
+                $this->message->success('Conta apagada. Os pedidos continuam guardados.')->flash();
+                return ['redirect' => url('/painel/loja/clientes')];
+            });
+            return;
         }
         $account = $customer->account ? (new User())->findById((int)$customer->account) : null;
         echo $this->view->render('components/loja/customer', $this->viewData($customer->name, 'loja-clientes', $user, [

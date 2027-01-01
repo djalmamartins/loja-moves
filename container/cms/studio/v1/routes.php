@@ -127,6 +127,7 @@ foreach (["produto" => "product", "produto/{id}" => "product", "categorias" => "
 foreach (["clientes" => "customers", "clientes/planilha.csv" => "customersFile", "cliente/{ref}" => "customer"] as $path => $action) {
     $route->get("/{$path}", "Customers:{$action}");
 }
+$route->post("/cliente/{ref}", "Customers:customer");
 $route->get("/emails/previa/{type}", "Care:mailPreview");
 $route->get("/metas", "Rewards:screen");
 $route->post("/metas", "Rewards:screen");
@@ -150,6 +151,10 @@ $route->get("/integracoes/bling/conectar", "Erp:blingConnect");
 $route->get("/integracoes/bling/retorno", "Erp:blingReturn");
 $route->post("/pedido/{id}/nota", "Erp:invoice");
 $route->get("/pedido/{id}/nota/{kind}", "Erp:invoiceFile");
+foreach (["politicas" => "screen", "dados-pessoais" => "requests"] as $path => $action) {
+    $route->get("/{$path}", "Policies:{$action}");
+    $route->post("/{$path}", "Policies:{$action}");
+}
 $route->get("/redes", "Networks:screen");
 $route->post("/redes", "Networks:screen");
 $route->get("/instagram/conectar", "Instagram:connect");

@@ -27,6 +27,7 @@ use Source\Support\Email;
 use Source\Core\Connect;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Overview;
+use Source\Services\Shop\Policies;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Site;
 use Source\Services\Shop\Store;
@@ -129,6 +130,7 @@ class Studio extends Controller
                 [(Store::enabled("shipping.table.enabled") && Db::value("SELECT 1 FROM shop_shipping_rates LIMIT 1")) || Store::enabled("shipping.melhorenvio.enabled") || Store::enabled("shipping.pickup.enabled"), "Calcular a entrega", "Ligue o Melhor Envio, a tabela própria ou a retirada", "/painel/loja/entregas"],
                 [CONF_SITE_WHATSAPP !== "" || CONF_MAIL_SUPPORT !== "", "Informar um contato", "WhatsApp ou e-mail de atendimento", "/painel/loja/redes"],
                 [CONF_MAIL_HOST !== "", "Enviar e-mails", "Sem servidor de e-mail o cliente não recebe avisos do pedido", "/painel/settings#mail"],
+                [Policies::missing() === [], "Completar as políticas", "Faltam dados da loja nas páginas de privacidade e de trocas", "/painel/loja/politicas"],
             ];
         }
         $overview = Overview::read(is_string($_GET["periodo"] ?? null) ? $_GET["periodo"] : "30");
@@ -645,6 +647,10 @@ class Studio extends Controller
         $user = $this->guard("pages.manage");
         $id = filter_var($data["id"] ?? null, FILTER_VALIDATE_INT);
         $page = $id ? (new Page())->findById($id) : null;
+        if ($page?->template && empty($data["action"])) {
+            Policies::refresh(Db::one("SELECT * FROM pages WHERE id=:id", ["id" => $id]));
+            $page = (new Page())->findById($id);
+        }
         if (!empty($data["action"])) {
             if (!csrf_verify($data)) {
                 $this->jsonMessage("Sessão expirada. Atualize a página.", "error");
@@ -672,7 +678,13 @@ class Studio extends Controller
                 return;
             }
             $page->description = mb_substr(trim(strip_tags((string)($data["description"] ?? ""))), 0, 160) ?: null;
-            $page->content = $data["content"] ?? "";
+            $typed = (string)($data["content"] ?? "");
+            // Mudou o texto do modelo, a página passa a ser da loja e para de se atualizar sozinha.
+            if ($page->template && !Policies::same($typed, (string)$page->content)) {
+                $page->template = null;
+                $page->own_content = null;
+            }
+            $page->content = $page->template ? $page->content : $typed;
             $page->author = $user->id;
             $page->status = in_array(($data["status"] ?? "draft"), ["post", "draft", "trash"], true) ? $data["status"] : "draft";
             $page->post_at = !empty($data["post_at"]) ? date("Y-m-d H:i:s", strtotime($data["post_at"])) : date("Y-m-d H:i:s");
