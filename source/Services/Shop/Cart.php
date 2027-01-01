@@ -31,7 +31,8 @@ final class Cart
     public static function preview(int $variantId): object
     {
         $item = Db::one("SELECT v.*, 1 quantity FROM " . Campaigns::offers() . " v JOIN shop_products p ON p.id=v.product_id AND p.status='active' WHERE v.id=:v AND v.active=1", ['v' => $variantId]);
-        return (object)['items' => $item ? [$item] : [], 'total' => $item ? Money::cents($item->price) : 0, 'coupon' => null, 'gift' => null];
+        $price = $item ? Money::cents($item->price) : 0;
+        return (object)['items' => $item ? [$item] : [], 'total' => $price, 'reached' => $item && !Exclusions::has((int)$item->product_id) ? $price : 0, 'coupon' => null, 'gift' => null];
     }
 
     public static function limit(): int
@@ -94,7 +95,7 @@ final class Cart
             if (Wholesale::active()) {
                 throw new ShopException('Os cupons não valem para compras no atacado.');
             }
-            Coupons::check($code, $this->subtotal(), null);
+            $this->coupon($code, $this->items());
         }
         Db::update('shop_carts', $this->id(), ['coupon_code' => $code]);
         $this->row->coupon_code = $code;
@@ -123,6 +124,16 @@ final class Cart
                 }
             }
         });
+    }
+
+    /** O cupom só enxerga o que participa das promoções. @param list<object> $items */
+    private function coupon(string $code, array $items): object
+    {
+        $open = Exclusions::open($items);
+        if ($items && !$open) {
+            throw new ShopException('Os itens do carrinho não participam de promoções, então o cupom não vale nesta compra.');
+        }
+        return Coupons::check($code, array_sum(array_column($open, 'total')), null);
     }
 
     public function useCredit(bool $use): void
@@ -176,7 +187,7 @@ final class Cart
         $this->row->zipcode = $zipcode;
     }
 
-    /** @return list<object> itens com preço atual; "sellable" indica se ainda dá para comprar a quantidade pedida; "loose", a peça de conjunto que está sem as outras */
+    /** @return list<object> itens com preço atual; "sellable" indica se ainda dá para comprar a quantidade pedida; "loose", a peça de conjunto que está sem as outras; "promo", se participa das promoções */
     public function items(): array
     {
         if (!$this->row || Wholesale::hidden()) {
@@ -194,10 +205,12 @@ final class Cart
             ['c' => $this->id()]
         );
         $loose = Promotions::loose($items);
+        $out = $items ? Exclusions::products() : [];
         foreach ($items as $item) {
             $item->loose = array_key_exists((int)$item->variant_id, $loose);
             $item->set = $loose[(int)$item->variant_id] ?? null;
             $item->image ??= $item->set_image; // parte cadastrada só com a foto do conjunto
+            $item->promo = !isset($out[(int)$item->product_id]);
             $item->unit = Money::cents($item->price);
             $item->total = $item->unit * (int)$item->quantity;
             $item->options_label = Catalog::optionsLabel($item->options_json);
@@ -227,7 +240,7 @@ final class Cart
         $wholesale = Wholesale::active();
         if (!$wholesale && $code = $this->row->coupon_code ?? null) {
             try {
-                $coupon = Coupons::check($code, $subtotal, null);
+                $coupon = $this->coupon($code, $items);
             } catch (ShopException $exception) {
                 $notice = $exception->getMessage();
                 Db::update('shop_carts', $this->id(), ['coupon_code' => null]);
@@ -240,9 +253,12 @@ final class Cart
             $set = $item->available < 1 ? array_values(array_filter($promo['sets'], static fn(array $s): bool => in_array((int)$item->variant_id, array_column($s['pieces'], 'variant'), true)))[0] ?? null : null;
             $item->swap = $set && Bundles::find($set['slug']) ? "/kit/{$set['slug']}?trocar=" . implode(',', array_column($set['pieces'], 'variant')) : '';
         }
-        $byCoupon = $coupon ? Coupons::discount($coupon, $subtotal - $promo['discount']) : 0;
+        $open = array_sum(array_column(Exclusions::open($items), 'total')); // o que participa das promoções
+        $byCoupon = $coupon ? Coupons::discount($coupon, $open - $promo['discount']) : 0;
         $total = $subtotal - $promo['discount'] - $byCoupon;
-        $gifts = $wholesale ? ['gift' => null, 'hint' => null] : Gifts::match($items, $total, ($coupon->type ?? '') === 'gift' ? (int)$coupon->gift_variant_id : null);
+        $reached = $open - $promo['discount'] - $byCoupon;
+        $share = $total > 0 ? $reached / $total : 1.0;
+        $gifts = $wholesale ? ['gift' => null, 'hint' => null] : Gifts::match($items, $reached, ($coupon->type ?? '') === 'gift' ? (int)$coupon->gift_variant_id : null);
         if (($coupon->type ?? '') === 'gift' && $items && (int)($gifts['gift']->variant_id ?? 0) !== (int)$coupon->gift_variant_id) {
             $notice = 'O brinde do seu cupom está sem estoque agora. Fale com a gente antes de fechar a compra para não perder o brinde.';
         }
@@ -256,18 +272,20 @@ final class Cart
             'subtotal' => $subtotal,
             'discount' => $promo['discount'] + $byCoupon + $credit,
             'total' => $total,
+            'reached' => $reached,
+            'share' => $share,
             'coupon' => $coupon,
             'coupon_discount' => $byCoupon,
             'promo' => (object)$promo,
             'credit' => $credit,
             'credit_balance' => $balance,
-            'cashback' => Credits::earning($total),
+            'cashback' => Credits::earning((int)round($total * $share)),
             'wholesale' => $wholesale,
             'blocks' => $blocks,
             'hint' => $wholesale ? null : Promotions::hint($items, $promo['discount']),
             'gift' => $gifts['gift'],
             'gift_hint' => $gifts['hint'],
-            'pix_offer' => Pricing::pixDiscount($total),
+            'pix_offer' => Pricing::pixDiscount($total, Store::enabled(Exclusions::PIX) ? (int)round($total * $share) : null),
             'notice' => $notice,
             'sellable' => $items !== [] && !$blocks && !in_array(false, array_map(static fn(object $item): bool => (bool)$item->sellable, $items), true),
         ];

@@ -166,6 +166,12 @@
 .studio-v2 .wheel-new{grid-template-columns:minmax(0,320px) minmax(0,260px) auto}
 .wheel-total{color:var(--studio-ink);font-size:.86rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .wheel-total.is-bad{color:var(--studio-danger)}
+.wheel-colors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px;margin-bottom:16px}
+.wheel-colors+.studio-fields-two{margin-bottom:16px}
+.wheel-colors .cms-color{grid-template-columns:46px minmax(0,1fr) 108px}
+.wheel-picture-note{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+.wheel-picture-note .loja-help{margin:0}
+.studio-v2 .wheel-picture-note [hidden]{display:none}
 .wheel-prizes+template+.studio-btn{margin-top:12px}
 .wheel-prize{display:grid;grid-template-columns:46px repeat(10,minmax(0,1fr)) 104px;gap:12px 10px;align-items:end;padding:14px;border-radius:9px;background:var(--studio-surface-soft)}
 .wheel-prize__color{grid-column:1}
@@ -206,7 +212,7 @@
 .mail-editor .loja-actions .studio-btn{justify-self:start}
 @media(max-width:1180px){.wheel-editor{grid-template-columns:minmax(0,1fr)}.wheel-editor__side{position:static}}
 @media(max-width:1000px){.studio-v2 .contact-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.studio-v2 .wheel-new,.studio-v2 .mail-new,.studio-v2 .mail-kpis,.studio-v2 .contact-filters{grid-template-columns:minmax(0,1fr)}.wheel-prize,.wheel-prizes--one .wheel-prize{grid-template-columns:repeat(2,minmax(0,1fr))}.wheel-prize>*,.wheel-prizes--one .wheel-prize>*{grid-column:auto;grid-row:auto}.wheel-prize .wheel-prize__label,.wheel-prize .wheel-prize__color,.wheel-prize .cms-row__controls,.wheel-prize .wheel-prize__won{grid-column:1/-1}}
+@media(max-width:760px){.wheel-colors{grid-template-columns:minmax(0,1fr)}.wheel-colors .cms-color .studio-input{grid-column:auto}.studio-v2 .wheel-new,.studio-v2 .mail-new,.studio-v2 .mail-kpis,.studio-v2 .contact-filters{grid-template-columns:minmax(0,1fr)}.wheel-prize,.wheel-prizes--one .wheel-prize{grid-template-columns:repeat(2,minmax(0,1fr))}.wheel-prize>*,.wheel-prizes--one .wheel-prize>*{grid-column:auto;grid-row:auto}.wheel-prize .wheel-prize__label,.wheel-prize .wheel-prize__color,.wheel-prize .cms-row__controls,.wheel-prize .wheel-prize__won{grid-column:1/-1}}
 
 /* Políticas e pedidos sobre dados pessoais */
 .loja-help a,.loja-policies a:not(.studio-btn){color:var(--studio-primary);font-weight:600}

@@ -8,7 +8,7 @@ $image = static fn(string $key): string => themeStudio('/assets/images/' . cms($
 ?>
 <div class="cms-login">
     <section class="cms-login__product">
-        <p class="cms-login__name"><img src="<?= $image('symbol') ?>" alt="" width="44" height="44"><span class="cms-wordmark"><?= cms_wordmark() ?></span></p>
+        <p class="cms-login__name"><img src="<?= cms('icon') ?>" alt="" width="44" height="44"><span class="cms-wordmark"><?= cms_wordmark() ?></span></p>
         <h1><?= $e(cms('tagline')) ?></h1>
         <a class="cms-login__maker" href="<?= $e(cms('maker_url')) ?>" target="_blank" rel="noopener"><span>Feito pela</span><img src="<?= $image('maker_logo_dark') ?>" alt="<?= $e(cms('maker')) ?>" width="148" height="18"></a>
     </section>

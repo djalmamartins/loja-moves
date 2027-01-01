@@ -15,6 +15,7 @@ use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Contacts;
 use Source\Services\Shop\Credits;
 use Source\Services\Shop\Db;
+use Source\Services\Shop\Exclusions;
 use Source\Services\Shop\HomePage;
 use Source\Services\Shop\Landings;
 use Source\Services\Shop\Layouts;
@@ -169,7 +170,7 @@ class Store extends Base
             'index' => !$query,
         ], [
             'brand' => !$category && !$offers && $search === '' ? Brands::find($brand) : null,
-            'title' => $title, 'category' => $category, 'banner' => $category ? (Banners::shown('category', $category)[0] ?? null) : null, 'products' => $found['items'], 'total' => $found['total'], 'available' => $available, 'options' => $options,
+            'title' => $title, 'category' => $category, 'banners' => $category ? Banners::shown('category', $category) : [], 'products' => $found['items'], 'total' => $found['total'], 'available' => $available, 'options' => $options,
             // Os modelos completos abrem a categoria ou a busca, antes das peças separadas.
             'wholes' => $page === 1 && ($category || $search !== '' || $path === '/loja') && !array_diff_key($query, ['q' => 1]) && !Layouts::quotes() ? Bundles::wholes($category ? (int)$category->id : null, $search, $found['total'] ? self::WHOLES + 1 : 60) : [],
             'sort' => $sort, 'search' => $search, 'path' => $path, 'query' => $query, 'pageNumber' => $page, 'pages' => $pages,
@@ -192,7 +193,7 @@ class Store extends Base
             'description' => $product->subtitle ?: mb_substr(trim(strip_tags((string)$product->description)), 0, 155),
             'image' => $product->images ? image($product->images[0]->path, 1200, 1200) : null,
         ], ['product' => $product, 'choices' => $choices, 'related' => Suggestions::for([(int)$product->id]), 'offerEnds' => Campaigns::endsAt((int)$product->id), 'zipcode' => Cart::current()->zipcode(),
-            'kits' => Layouts::quotes() ? [] : Bundles::available((int)$product->id, 3, false), 'wholes' => Layouts::quotes() ? [] : Bundles::available((int)$product->id, 12, true), 'rules' => Promotions::rules((int)$product->id), 'limits' => PurchaseRules::label($product), 'cashback' => Wholesale::hidden() ? 0.0 : Credits::percent(), 'maxQuantity' => Cart::limit(), 'reviews' => Reviews::of((int)$product->id),
+            'kits' => Layouts::quotes() ? [] : Bundles::available((int)$product->id, 3, false), 'wholes' => Layouts::quotes() ? [] : Bundles::available((int)$product->id, 12, true), 'rules' => Promotions::rules((int)$product->id), 'limits' => PurchaseRules::label($product), 'cashback' => Wholesale::hidden() || Exclusions::has((int)$product->id) ? 0.0 : Credits::percent(), 'maxQuantity' => Cart::limit(), 'reviews' => Reviews::of((int)$product->id),
             'events' => Wholesale::hidden() ? [] : [Tracking::event('view_item', Money::cents($product->variants[0]->price), [Tracking::item($product->variants[0]->sku, $product->name, Money::cents($product->variants[0]->price))])]]);
     }
 

@@ -7,7 +7,7 @@ use Source\Services\Shop\Wholesale;
 $hidden = Wholesale::hidden();
 $price = Money::cents($item->price_min);
 $compare = Money::cents($item->compare_at);
-$offer = Pricing::labels($price);
+$offer = Pricing::labels($price, (int)$item->id);
 // O preço grande é o do Pix, quando há desconto; o cheio vai na linha de baixo, com as parcelas.
 $plan = Pricing::installments($price);
 $e = static fn($v): string => htmlspecialchars((string)$v);

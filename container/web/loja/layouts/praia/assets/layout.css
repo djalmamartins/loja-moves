@@ -100,6 +100,7 @@ b,strong{font-weight:500}
 .praia-outline{display:inline-flex;min-width:min(315px,100%);min-height:46px;align-items:center;justify-content:center;padding:6px 24px;border:2px solid;font-size:clamp(1rem,1.04vw,1.25rem);font-weight:400;line-height:1.2;letter-spacing:.04em;text-decoration:none;text-transform:uppercase}
 .praia-outline::after{margin-left:.5em;content:"\203A" / ""}
 .praia-outline:hover{background:#fff;color:#111}
+.page-banners{color:#fff}
 .hero__arrow{top:50%;bottom:auto;left:1px;width:44px;height:64px;margin-top:-32px;border-radius:0;background:none;color:inherit}
 .hero__arrow--next{right:1px;left:auto}
 .hero__arrow svg{width:52px;height:52px}

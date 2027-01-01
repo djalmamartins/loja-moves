@@ -8,9 +8,11 @@ Fica em **Loja virtual, Banners**.
 | --- | --- | --- | --- |
 | Topo da página inicial | O carrossel, com até 12 | 1920 × 850 | 1080 × 1350 |
 | Faixa em todas as páginas | O primeiro da lista, acima do menu | 1920 × 90 | 1080 × 160 |
-| Topo da categoria | O da categoria; sem ele, o da categoria acima; sem ele, o geral | 1920 × 400 | 1080 × 600 |
+| Topo da categoria | Os da categoria, até 6; sem eles, os da categoria acima; sem eles, os gerais | 1920 × 400 | 1080 × 600 |
 | Menu grande | O da categoria aberta ou o geral, quando o [menu grande](MENU-GRANDE.md) está ligado | 600 × 720 | Não aparece |
 
+- **Mais de um no topo da categoria**: vira carrossel, com setas, bolinhas e arraste. Com um só, fica a imagem parada.
+- **Medida**: o painel mostra a de cada lugar, já com a do layout em uso, e avisa quando a loja vai cortar a imagem. No Moda praia, o topo da página inicial é 1920 × 900.
 - **Datas**: o banner entra e sai sozinho. Sem data, fica enquanto estiver publicado.
 - **Texto sobre a imagem**: só no carrossel. Desmarque quando a arte já traz o texto; a imagem vira o link e aparece inteira, em qualquer altura entre 480 e 850 para 1920 de largura. Quando todas as artes do topo são assim, as setas ficam embaixo delas.
 - **Título**: sempre preenchido. Quando não aparece, é lido para quem não enxerga a imagem.

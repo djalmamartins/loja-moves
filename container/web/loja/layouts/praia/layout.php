@@ -11,6 +11,8 @@ return [
     'version' => '1.0.0',
     // Atalhos de categoria na página inicial. Passou de quatro, vira carrossel.
     'tiles' => 10,
+    // Altura do topo da página inicial, para 1920 de largura. O painel avisa quando a imagem não cabe.
+    'hero' => 900,
     // Foto de produto em pé, duas partes de largura para três de altura, em toda a loja.
     'photo' => 1.5,
     // Produto que já apareceu numa vitrine de cima vai para o fim da seguinte.

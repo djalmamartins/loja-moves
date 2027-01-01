@@ -76,7 +76,7 @@ final class Orders
             $discount = $summary->discount;
             $coupon = null;
             if ($summary->coupon) {
-                $coupon = Coupons::check($summary->coupon->code, $subtotal, $customer['customer_email'], true, $customer['customer_document'] ?? null);
+                $coupon = Coupons::check($summary->coupon->code, array_sum(array_column(Exclusions::open($items), 'total')), $customer['customer_email'], true, $customer['customer_document'] ?? null);
                 if ($coupon->type === 'gift' && (int)($gift->variant_id ?? 0) !== (int)$coupon->gift_variant_id) {
                     throw new ShopException('O brinde do seu cupom está sem estoque agora. Fale com a gente ou tire o cupom para continuar.');
                 }
@@ -87,7 +87,7 @@ final class Orders
                 'public_token' => bin2hex(random_bytes(20)), 'checkout_key' => $key, 'user_id' => $userId,
                 'subtotal' => Money::decimal($subtotal), 'discount' => Money::decimal($discount),
                 'promo_discount' => Money::decimal($summary->promo->discount), 'promo_label' => $summary->promo->label, 'sets_json' => $summary->promo->sets ? json_encode($summary->promo->sets, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) : null, 'pix_offer' => Money::decimal($summary->pix_offer),
-                'recovered' => $cart->recovered() ? 1 : 0, 'credit_used' => Money::decimal($summary->credit), 'cashback_percent' => Credits::percent(), 'wholesale' => $summary->wholesale ? 1 : 0, 'shipping' => Money::decimal($quote->price),
+                'recovered' => $cart->recovered() ? 1 : 0, 'credit_used' => Money::decimal($summary->credit), 'cashback_percent' => Credits::percent(), 'cashback_share' => number_format($summary->share, 6, '.', ''), 'wholesale' => $summary->wholesale ? 1 : 0, 'shipping' => Money::decimal($quote->price),
                 'total' => Money::decimal($subtotal - $discount + $quote->price), 'coupon_code' => $coupon->code ?? null,
                 'shipping_provider' => $quote->provider, 'shipping_service' => $quote->service, 'shipping_label' => $quote->label, 'shipping_days' => $quote->days,
                 'expires_at' => date('Y-m-d H:i:s', time() + $hours * 3600),
