@@ -9,13 +9,13 @@
     /* Números, só com a opção ligada: um vídeo aberto por mais de 2 segundos e cada toque num produto. */
     const seen = new Set();
     const tell = (frame, product) => {
-        if (!frame.dataset.id || window.frameElement) return;
+        if (!frame.dataset.reelNumber || window.frameElement) return;
         const data = new FormData();
-        data.set("reel", frame.dataset.id);
+        data.set("reel", frame.dataset.reelNumber);
         if (product) data.set("product", product);
         navigator.sendBeacon(`${document.body.dataset.base}/reels/numeros`, data);
     };
-    frames.forEach((frame) => $("[data-reel-product]", frame.closest("[data-reel-item]"))?.addEventListener("click", () => tell(frame, frame.dataset.product)));
+    frames.forEach((frame) => $("[data-reel-product]", frame.closest("[data-reel-item]"))?.addEventListener("click", () => tell(frame, frame.dataset.reelMain)));
 
     /* Na página */
     const near = new Set();
@@ -108,7 +108,7 @@
             else if (action) go(action === "next" ? 1 : -1);
         });
         $(".reels-viewer__product", viewer).addEventListener("click", (event) => {
-            tell(list[at], list[at].dataset.product);
+            tell(list[at], list[at].dataset.reelMain);
             if (!list[at].dataset.buy) return;
             event.preventDefault();
             trigger = event.currentTarget;
