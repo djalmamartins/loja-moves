@@ -9,7 +9,7 @@ use Source\Services\Shop\Wholesale;
 // Oferta ao lado do destaque: a primeira em oferta com estoque. Sem nenhuma, e na capa de uma landing page, o destaque ocupa a linha toda.
 $deal = !empty($cover) || Wholesale::hidden() ? null : (Catalog::listing(['offers' => true, 'in_stock' => true], 'novidades', 1)['items'][0] ?? null);
 $price = $deal ? Money::cents($deal->price_min) : 0;
-$labels = $deal ? Pricing::labels($price) : [];
+$labels = $deal ? Pricing::labels($price, (int)$deal->id) : [];
 $ends = $deal ? Campaigns::endsAt((int)$deal->id) : null;
 ?>
 <?php if ($slides || $deal): ?><div class="wrap tech-hero<?= $deal && $slides ? '' : ' tech-hero--one' ?>">

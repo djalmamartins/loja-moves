@@ -18,7 +18,7 @@ foreach ($kit->products as $piece) {
 }
 $asked = (string)(array_column($picked, (string)$match)[0] ?? $value);
 $open = in_array($asked, $kit->values, true) ? $asked : $kit->open;
-$offer = Pricing::labels($kit->price);
+$offer = Pricing::labels($kit->price, -(int)$kit->id);
 // Pix e parcelas de cada total possível, para a página trocar sem recarregar.
 $totals = [0];
 foreach ($kit->products as $piece) {
@@ -26,7 +26,7 @@ foreach ($kit->products as $piece) {
     $totals = array_unique(array_merge(...array_map(static fn(int $sum): array => array_map(static fn(int $p): int => $sum + $p, $prices), $totals)));
 }
 $labels = [];
-foreach (array_slice($totals, 0, 300) as $full) $labels[$full] = Pricing::labels($full - Money::percent($full, $kit->percent));
+foreach (array_slice($totals, 0, 300) as $full) $labels[$full] = Pricing::labels($full - Money::percent($full, $kit->percent), -(int)$kit->id);
 $shared = array_values(array_filter($kit->products[0]->categories, static fn(object $c): bool => $c->active && !array_filter($kit->products, static fn(object $p): bool => !in_array($c->id, array_column($p->categories, 'id')))))[0] ?? null;
 $away = static fn(array $photo): bool => $photo['value'] !== '' && $photo['value'] !== $open;
 $main = array_values(array_filter($kit->photos, static fn(array $p): bool => $open === '' || $p['value'] === $open))[0] ?? $kit->photos[0] ?? null;

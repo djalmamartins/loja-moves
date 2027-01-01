@@ -34,7 +34,7 @@ const wheel = (box) => {
     const at = (name) => box.querySelector(`[data-wheel-${name}]`);
     wire(at("form"), async ({ won }) => {
         await turn(box, won.prize);
-        at("said").textContent = won.wins ? "Você ganhou" : "";
+        at("said").textContent = won.wins ? at("said").dataset.text : "";
         at("label").textContent = won.label;
         at("terms").textContent = won.wins ? `${won.text} Use até ${won.until}.` : "";
         at("coupon").textContent = won.code;
@@ -65,7 +65,11 @@ const setup = document.getElementById("roleta");
 const memory = { get: (store, key) => { try { return store.getItem(key); } catch { return null; } }, set: (store, key, value) => { try { store.setItem(key, value); } catch { /* navegador sem armazenamento: só não lembra */ } } };
 if (setup && !document.querySelector("[data-capture]")) {
     const { url, css, id, trigger, delay, again } = setup.dataset, KEY = `loja:roleta:${id}`;
-    const rest = () => memory.set(localStorage, KEY, String(Date.now() + Number(again) * 864e5));
+    // Uma vez por dia vale pelo dia do calendário: quem viu ontem à noite vê de novo hoje.
+    const until = () => { const day = new Date(); day.setHours(0, 0, 0, 0); day.setDate(day.getDate() + Number(again)); return Math.max(day.getTime(), 1); };
+    const rest = () => memory.set(localStorage, KEY, String(until()));
+    // Em toda visita, aparece uma vez e espera a próxima.
+    const seen = () => memory.set(sessionStorage, `${KEY}:vista`, "1");
     let opened = false, tab = null;
     const styles = () => new Promise((resolve) => {
         const link = Object.assign(document.createElement("link"), { rel: "stylesheet", href: css });
@@ -85,29 +89,32 @@ if (setup && !document.querySelector("[data-capture]")) {
         dialog.setAttribute("aria-labelledby", `roleta-${id}-titulo`);
         document.body.append(dialog);
         const box = dialog.querySelector("[data-wheel]");
+        dialog.style.cssText = box.getAttribute("style") || "";
         wheel(box);
         dialog.querySelector(".wheel-dialog__close").addEventListener("click", () => dialog.close());
         let outside = false;
         dialog.addEventListener("pointerdown", (event) => { outside = event.target === dialog; });
         dialog.addEventListener("click", (event) => { if (outside && event.target === dialog) dialog.close(); });
-        dialog.addEventListener("close", () => { if (trigger !== "button") rest(); dialog.remove(); opened = false; });
+        dialog.addEventListener("close", () => { dialog.remove(); opened = false; });
         // Quem já girou não vê de novo nesta página.
-        box.addEventListener("roleta:fim", () => { tab?.remove(); rest(); });
+        box.addEventListener("roleta:fim", () => { tab?.remove(); rest(); seen(); });
         // O foco começa no quadro: o leitor de tela lê o título e o Tab vai ao botão de fechar.
         dialog.tabIndex = -1;
         dialog.showModal();
+        // Conta quando aparece, e não só ao fechar: quem muda de página com ela aberta também já viu.
+        if (trigger !== "button") { rest(); seen(); }
         dialog.focus();
     };
     // Não entra por cima do aviso de cookies, de um menu aberto nem de quem está digitando.
     const busy = () => document.hidden || document.querySelector(".consent:not([hidden]),dialog[open],.menu.is-open,[aria-expanded=true][aria-controls]") || document.activeElement?.matches("input,textarea,select");
     const soon = () => { if (busy()) setTimeout(soon, 1500); else open(); };
-    if (Number(memory.get(localStorage, KEY) || 0) < Date.now()) {
+    if (Number(memory.get(localStorage, KEY) || 0) < Date.now() && !memory.get(sessionStorage, `${KEY}:vista`)) {
         if (trigger === "button") {
             styled = styles();
             styled.then(() => {
                 tab = setup.content.firstElementChild.cloneNode(true);
                 tab.querySelector("[data-wheel-open]").addEventListener("click", open);
-                tab.querySelector(".wheel-tab__close").addEventListener("click", () => { rest(); tab.remove(); });
+                tab.querySelector(".wheel-tab__close").addEventListener("click", () => { rest(); seen(); tab.remove(); });
                 document.body.append(tab);
             });
         } else if (trigger === "scroll") {

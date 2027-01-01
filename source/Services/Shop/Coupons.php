@@ -42,6 +42,12 @@ final class Coupons
         return $coupon;
     }
 
+    /** O brinde que o cupom promete está entre os desta compra. @param list<object> $gifts */
+    public static function hasGift(object $coupon, array $gifts): bool
+    {
+        return (bool)array_filter($gifts, static fn(object $gift): bool => $gift->gift_id === null && (int)$gift->variant_id === (int)$coupon->gift_variant_id);
+    }
+
     public static function discount(object $coupon, int $subtotal): int
     {
         return match ($coupon->type) {

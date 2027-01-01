@@ -48,10 +48,11 @@ final class Campaigns
         if (!$groups) {
             return 'shop_variants';
         }
+        $out = implode(',', array_keys(Exclusions::products()));
         $full = 'GREATEST(b.price, COALESCE(b.compare_at,0))';
         $sale = "ROUND({$full}*(100-o.percent)/100,2)";
         return '(SELECT ' . self::columns("IF({$sale}<b.price, {$sale}, b.price)", "IF({$sale}<b.price, {$full}, b.compare_at)") . "
-                FROM shop_variants b LEFT JOIN (SELECT product_id, MAX(percent) percent FROM (" . implode(' UNION ALL ', $groups) . ') g GROUP BY product_id) o ON o.product_id=b.product_id)';
+                FROM shop_variants b LEFT JOIN (SELECT product_id, MAX(percent) percent FROM (" . implode(' UNION ALL ', $groups) . ') g' . ($out === '' ? '' : " WHERE product_id NOT IN ({$out})") . ' GROUP BY product_id) o ON o.product_id=b.product_id)';
     }
 
     /** Os valores vêm do banco e são convertidos em número antes de entrar no SQL. */
@@ -68,7 +69,7 @@ final class Campaigns
     /** Fim da promoção que define o preço deste produto agora. */
     public static function endsAt(int $productId): ?string
     {
-        if (Wholesale::active() || Wholesale::hidden()) {
+        if (Wholesale::active() || Wholesale::hidden() || Exclusions::has($productId)) {
             return null;
         }
         $best = null;
