@@ -66,7 +66,7 @@ final class Customers
             if ($contact) {
                 Contacts::erase((int)$contact);
             }
-            foreach (['shop_carts WHERE email=:e', 'shop_stock_alerts WHERE email=:e', 'mail_queue WHERE recipient_email=:e'] as $rest) {
+            foreach (['shop_carts WHERE email=:e', 'shop_stock_alerts WHERE email=:e', 'mail_queue WHERE recipient_email=:e', 'shop_ai_chats WHERE contact=:e'] as $rest) {
                 Db::run("DELETE FROM {$rest}", ['e' => $user->email]);
             }
             Db::run('DELETE FROM users WHERE id=:id', ['id' => $user->id]);

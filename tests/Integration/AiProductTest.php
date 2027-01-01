@@ -54,6 +54,11 @@ final class AiProductTest extends ShopTestCase
                 return true;
             }
 
+            public function company(): ?array
+            {
+                return null;
+            }
+
             public function ask(Question $question): Answer
             {
                 $this->asked = $question;
