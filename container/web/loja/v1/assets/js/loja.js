@@ -223,8 +223,8 @@
         $(".hero__back", slide)?.remove();
         if (!img) return;
         img.style.maskImage = "";
-        const framed = slide.classList.contains("is-framed"), wide = img.offsetWidth, high = img.offsetHeight, sky = framed ? 0 : img.offsetTop;
-        if (!(framed || (hero.dataset.stage && slide.dataset.fit === "below" && sky > 0)) || !img.naturalWidth || !wide) return;
+        const framed = slide.classList.contains("is-framed"), wide = img.offsetWidth, high = img.offsetHeight, sky = framed ? 0 : img.offsetTop, foot = framed ? 0 : img.parentElement.offsetHeight - sky - high;
+        if (!(framed || (hero.dataset.stage && ["below", "above"].includes(slide.dataset.fit) && (sky > 0 || foot > 0))) || !img.naturalWidth || !wide) return;
         const tall = img.parentElement.offsetHeight || high, size = Math[framed ? "min" : "max"](wide / img.naturalWidth, high / img.naturalHeight), width = img.naturalWidth * size, height = img.naturalHeight * size;
         const at = getComputedStyle(img).objectPosition.split(" ").map((value) => (value.endsWith("%") ? parseFloat(value) / 100 : .5)), left = (wide - width) * at[0], top = (high - height) * at[1];
         img.parentElement.prepend(blurred("hero__back", wide + 2 * BLEED, tall + 2 * BLEED, (pen, w, h) => {
@@ -238,7 +238,7 @@
             pen.drawImage(copy, x, 0, 1, h, 0, 0, x, h);
             pen.drawImage(copy, x + aw - 1, 0, 1, h, x + aw, 0, w - x - aw, h);
         }));
-        if (!framed) { img.style.maskImage = `linear-gradient(transparent,#000 ${Math.round(high * .045)}px)`; return; }
+        if (!framed) { img.style.maskImage = `linear-gradient(${sky > 0 ? "transparent" : "#000"},#000 ${Math.round(high * .045)}px,#000 ${Math.round(high * .9)}px,${foot > 0 ? "transparent" : "#000"})`; return; }
         const beside = wide - width > high - height, start = beside ? left : top, length = beside ? width : height, end = (beside ? wide : high) - start - length;
         const near = Math.min(start, length * .06), far = Math.min(end, length * .06);
         if (near + far > 1) img.style.maskImage = `linear-gradient(${beside ? "to right" : "to bottom"},transparent ${start}px,#000 ${start + near}px,#000 ${start + length - far}px,transparent ${start + length}px)`;
@@ -252,11 +252,11 @@
         slides.forEach((slide) => { slide.classList.remove("is-framed"); slide.hidden = true; });
         const heights = slides.map((slide) => {
             slide.hidden = false;
-            let height = slide.offsetHeight;
+            // Com altura escolhida, aqui só interessa o mínimo para o texto caber.
+            let height = staged ? 0 : slide.offsetHeight;
             if (!art(slide) && (staged || slides.some(art))) {
                 slide.classList.add("is-free");
-                // Na altura da tela, só cresce se o texto não couber.
-                height = staged ? Math.max(height, slide.offsetHeight) : Math.min(height, slide.offsetHeight);
+                height = staged ? slide.offsetHeight : Math.min(height, slide.offsetHeight);
                 slide.classList.remove("is-free");
             }
             slide.hidden = true;
@@ -267,7 +267,7 @@
         hero.classList.add("is-level");
         slides.forEach((slide, i) => {
             const fit = slide.dataset.fit, whole = staged ? fit === "whole" || (fit !== "cover" && art(slide)) : art(slide) && heights[i] < stage - 2;
-            if (!whole && fit !== "below") return;
+            if (!whole && !["below", "above"].includes(fit)) return;
             slide.classList.toggle("is-framed", whole);
             slide.hidden = false;
             backdrop(slide);

@@ -64,7 +64,7 @@ final class Banners
         'medium' => ['Média', 'Três quintos da tela.'],
     ];
 
-    public const FITS = ['auto' => 'Automático', 'cover' => 'Preencher o espaço', 'whole' => 'Mostrar a arte inteira', 'below' => 'Começar abaixo do menu'];
+    public const FITS = ['auto' => 'Automático', 'cover' => 'Preencher o espaço', 'whole' => 'Mostrar a arte inteira', 'below' => 'Começar abaixo do menu', 'above' => 'Terminar acima do texto, no celular'];
 
     public static function height(): string
     {

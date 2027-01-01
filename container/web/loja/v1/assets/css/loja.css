@@ -135,17 +135,21 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* Altura escolhida no painel. --above é o que a tela já gastou acima do topo; svh conta com a barra do navegador do celular à vista, então nada pula ao rolar. */
 [data-stage]{--room:calc(100vh - var(--above,120px) - var(--below,0px))}
 @supports(height:1svh){[data-stage]{--room:calc(100svh - var(--above,120px) - var(--below,0px))}}
-[data-stage=full]{--stage:clamp(340px,var(--room),min(1200px,225vw))}
-[data-stage=tall]{--stage:clamp(320px,var(--room)*.8,min(960px,180vw))}
-[data-stage=medium]{--stage:clamp(300px,var(--room)*.6,min(720px,135vw))}
+[data-stage=full]{--stage:clamp(340px,var(--room),min(2200px,225vw))}
+[data-stage=tall]{--stage:clamp(320px,var(--room)*.8,min(1760px,180vw))}
+[data-stage=medium]{--stage:clamp(300px,var(--room)*.6,min(1320px,135vw))}
 [data-stage].hero--whole{--below:56px}
 .hero[data-stage]:not(.is-level)>.hero__slide{height:var(--stage)!important;min-height:0!important;aspect-ratio:auto!important}
+/* Depois de medido, continua a acompanhar a janela; só cresce se o texto não couber. */
+.hero.hero[data-stage].is-level>.hero__slide{height:max(var(--stage),var(--level))!important}
 .hero[data-stage].hero>.hero__slide.is-free{height:auto!important}
 .hero .hero__slide.is-free{min-height:0!important;aspect-ratio:auto!important}
 .hero__slide[data-focus]{--spot:var(--focus,50% 50%)}
 .hero.hero .hero__slide[data-focus][data-focus] img{object-position:var(--spot)}
 /* Onde o menu fica por cima da foto, --menu é a altura dele. */
 .hero.hero[data-stage] .hero__slide[data-fit=below] img{top:var(--menu,0px);height:calc(100% - var(--menu,0px))}
+/* No celular em pé, --foot é o espaço do texto embaixo, nos layouts em que ele fica sobre a foto. */
+@media(max-width:900px) and (orientation:portrait){.hero.hero[data-stage] .hero__slide[data-fit=above] img{height:calc(100% - var(--foot,0px))}}
 .is-level>.is-framed:not(.is-under){position:relative}
 .is-level>.is-framed :is(.page-banner,picture,img){position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;aspect-ratio:auto;background:none!important}
 /* Alguns layouts cortam a foto com regra mais forte; aqui a arte precisa aparecer inteira. */
