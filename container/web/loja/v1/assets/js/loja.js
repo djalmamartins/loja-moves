@@ -200,25 +200,108 @@
         $(".menu").addEventListener("focusout", (event) => { if (event.relatedTarget && !event.relatedTarget.closest(".menu__item.is-open")) openSubmenu(null); });
     }
 
-    /* Destaques: troca manual; avança sozinho só para quem não pediu menos movimento. */
+    /* Destaques: um banner some enquanto o outro aparece. data-auto traz os segundos de cada um, escolhidos no painel; sem ele, só troca à mão. */
     const hero = $("[data-carousel]"), slides = hero ? $$(".hero__slide,[data-slide]", hero) : [];
     if (slides.length > 1) {
-        const dots = $$(".hero__dots button", hero);
-        let current = 0, auto;
-        // A página abre só com a primeira foto; a seguinte vem antes da vez dela, para não trocar por um fundo vazio.
-        const ahead = () => $$("img", slides[(current + 1) % slides.length]).forEach((img) => { img.loading = "eager"; });
+        const dots = $$(".hero__dots button", hero), calm = matchMedia("(prefers-reduced-motion: reduce)"), seconds = Number(hero.dataset.auto) || 0;
+        const FADE = 1100, words = (slide) => $$(".hero__text", slide), photos = (slide) => $$("img", slide);
+        // Empilhados do mais antigo para o mais novo. Parado, só o que está à vista.
+        let current = 0, stack = [slides[0]], turn = 0, moves = [], timer, paused = false, held = false, seen = true;
+        slides[0].classList.add("is-current");
+        hero.classList.add("is-carousel");
+        // A página abre só com a primeira foto; a seguinte vem antes da vez dela.
+        const fetchPhotos = (slide) => photos(slide).forEach((img) => { img.loading = "eager"; });
+        const ahead = () => fetchPhotos(slides[(current + 1) % slides.length]);
         document.readyState === "complete" ? ahead() : addEventListener("load", ahead, { once: true });
-        const show = (index) => {
-            current = index;
-            ahead();
-            slides.forEach((slide, i) => { slide.hidden = i !== index; });
-            dots.forEach((dot, i) => (i === index ? dot.setAttribute("aria-current", "true") : dot.removeAttribute("aria-current")));
+        // Foto que falha ou demora demais não prende a troca.
+        const loaded = (slide) => { fetchPhotos(slide); return Promise.race([Promise.allSettled(photos(slide).map((img) => img.decode())), new Promise((done) => setTimeout(done, 4000))]); };
+        const move = (node, frames, options) => { const made = node.animate(frames, { fill: "both", ...options }); moves.push(made); return made.finished; };
+        const settle = () => {
+            moves.forEach((made) => made.cancel());
+            moves = [];
+            stack = [slides[current]];
+            slides.forEach((slide, i) => { slide.hidden = i !== current; slide.inert = false; slide.classList.remove("is-under"); slide.style.removeProperty("z-index"); slide.style.removeProperty("height"); });
+            hero.classList.remove("is-changing");
         };
-        $$("[data-step]", hero).forEach((arrow) => arrow.addEventListener("click", () => { clearInterval(auto); show((current + Number(arrow.dataset.step) + slides.length) % slides.length); }));
-        dots.forEach((dot, i) => dot.addEventListener("click", () => { clearInterval(auto); show(i); }));
-        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            auto = setInterval(() => show((current + 1) % slides.length), 7000);
-            ["pointerenter", "focusin"].forEach((name) => hero.addEventListener(name, () => clearInterval(auto)));
+        const swap = (next) => {
+            const mine = ++turn, known = stack.includes(next), before = hero.offsetHeight;
+            slides.forEach((slide) => slide.classList.toggle("is-current", slide === next));
+            if (calm.matches || !hero.animate) return settle();
+            // Quem troca de novo no meio do caminho parte do ponto em que a imagem está, sem salto.
+            const now = new Map(stack.flatMap((slide) => [slide, ...words(slide)]).map((node) => [node, Number(getComputedStyle(node).opacity)]));
+            const sizes = new Map(stack.map((slide) => [slide, slide.offsetHeight]));
+            const zooms = new Map(stack.flatMap(photos).map((img) => [img, getComputedStyle(img).scale]));
+            moves.forEach((made) => made.cancel());
+            moves = [];
+            if (!known) stack.push(next);
+            hero.classList.add("is-changing");
+            stack.forEach((slide, i) => {
+                const under = slide !== next;
+                slide.hidden = false;
+                slide.inert = under;
+                slide.classList.toggle("is-under", under);
+                slide.style.zIndex = i;
+                under ? slide.style.setProperty("height", `${sizes.get(slide)}px`) : slide.style.removeProperty("height");
+            });
+            const after = hero.offsetHeight, place = stack.indexOf(next), ends = [], soft = { duration: FADE, easing: "cubic-bezier(.45,.05,.35,1)" };
+            const area = (slide) => ($(".hero__picture", slide) ?? slide).getBoundingClientRect(), target = area(next);
+            stack.forEach((slide, i) => {
+                const from = now.get(slide) ?? 0, box = area(slide), spare = i < place && (box.left < target.left - 1 || box.right > target.right + 1);
+                // A de baixo fica inteira enquanto a nova a cobre: assim o fundo nunca aparece. Só some quando a foto está noutro lado da tela.
+                ends.push(move(slide, { opacity: [from, slide === next ? 1 : i > place || spare ? 0 : from] }, soft));
+                // O texto antigo sai antes de o novo entrar, para nunca haver dois por cima um do outro.
+                words(slide).forEach((text) => ends.push(slide === next
+                    ? move(text, { opacity: [now.get(text) ?? 0, 1], translate: [known ? "0 0" : "0 10px", "0 0"] }, { duration: 650, delay: 420, easing: "ease-out" })
+                    : move(text, { opacity: [now.get(text), 0] }, { duration: 380, easing: "ease-out" })));
+                photos(slide).forEach((img) => {
+                    const start = zooms.get(img) ?? "1.045";
+                    if (slide === next) ends.push(move(img, { scale: [start, "1"] }, { duration: FADE + 700, easing: "cubic-bezier(.2,.6,.2,1)" }));
+                    else if (start !== "none" && start !== "1") move(img, { scale: [start, "1"] }, { duration: FADE, easing: "ease-out" });
+                });
+            });
+            if (Math.abs(after - before) > 1) ends.push(move(hero, { height: [`${before}px`, `${after}px`] }, { duration: FADE * .8, easing: "ease-in-out" }));
+            Promise.all(ends).then(() => { if (mine === turn) settle(); }, () => {});
+        };
+        const wait = () => {
+            clearTimeout(timer);
+            if (seconds && !paused && !held && seen && !document.hidden && !calm.matches) timer = setTimeout(() => show(current + 1), seconds * 1000);
+        };
+        const show = async (index) => {
+            index = (index + slides.length) % slides.length;
+            clearTimeout(timer);
+            if (index === current) return wait();
+            current = index;
+            dots.forEach((dot, i) => (i === index ? dot.setAttribute("aria-current", "true") : dot.removeAttribute("aria-current")));
+            await loaded(slides[index]);
+            if (index !== current) return;
+            swap(slides[index]);
+            ahead();
+            wait();
+        };
+        $$("[data-step]", hero).forEach((arrow) => arrow.addEventListener("click", () => show(current + Number(arrow.dataset.step))));
+        dots.forEach((dot, i) => dot.addEventListener("click", () => show(i)));
+        if (seconds) {
+            const button = Object.assign(document.createElement("button"), { type: "button", className: "hero__pause" });
+            const paint = () => {
+                button.setAttribute("aria-label", paused ? "Passar os destaques sozinhos" : "Pausar os destaques");
+                button.innerHTML = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${paused ? "M3 1.5v9L10.5 6z" : "M2.5 1.5h2.5v9H2.5zM7 1.5h2.5v9H7z"}"/></svg>`;
+            };
+            button.addEventListener("click", () => { paused = !paused; paint(); wait(); });
+            paint();
+            $(".hero__dots", hero).append(button);
+            // Espera quem está com o mouse num botão, com o teclado dentro dos destaques ou com o dedo na foto. O mouse só parado na foto não segura, porque ela ocupa a tela toda.
+            const holders = { over: false, focus: false, press: false };
+            const hold = (name, on) => { if (holders[name] === on) return; holders[name] = on; held = Object.values(holders).some(Boolean); wait(); };
+            hero.addEventListener("pointerover", (event) => hold("over", event.pointerType === "mouse" && Boolean(event.target.closest("button,.button,.praia-outline"))));
+            hero.addEventListener("pointerleave", () => hold("over", false));
+            hero.addEventListener("focusin", (event) => hold("focus", event.target.matches(":focus-visible")));
+            hero.addEventListener("focusout", (event) => { if (!hero.contains(event.relatedTarget)) hold("focus", false); });
+            hero.addEventListener("pointerdown", () => hold("press", true));
+            ["pointerup", "pointercancel"].forEach((name) => addEventListener(name, () => hold("press", false)));
+            document.addEventListener("visibilitychange", wait);
+            calm.addEventListener("change", () => { button.hidden = calm.matches; wait(); });
+            button.hidden = calm.matches;
+            new IntersectionObserver(([entry]) => { seen = entry.intersectionRatio >= .3; wait(); }, { threshold: [0, .3] }).observe(hero);
         }
         // Arrastar para o lado troca a imagem, com o dedo ou o mouse. O clique que termina o arraste não abre o link.
         let from = null, dragged = false;
@@ -231,8 +314,7 @@
             from = null;
             if (Math.abs(x) < 40 || Math.abs(x) < Math.abs(y) * 1.5) return;
             dragged = true;
-            clearInterval(auto);
-            show((current + (x < 0 ? 1 : -1) + slides.length) % slides.length);
+            show(current + (x < 0 ? 1 : -1));
         });
         hero.addEventListener("click", (event) => { if (dragged) { event.preventDefault(); event.stopPropagation(); dragged = false; } }, true);
     }

@@ -60,13 +60,14 @@
                 slide.classList.toggle("hero__slide--bright", light[Math.floor(light.length * .1)] > .6);
             } catch { slide.classList.add("hero__slide--unread"); /* Foto de outro endereço não pode ser medida: letra branca, com o alto da foto escurecido. */ }
         };
-        const ink = () => header.classList.toggle("is-bright", Boolean($$(".hero__slide").find((slide) => !slide.hidden)?.classList.contains("hero__slide--bright")));
+        // Na troca há dois banners à vista: vale o que está chegando, e a cor muda junto com ele.
+        const ink = () => header.classList.toggle("is-bright", Boolean($$(".hero__slide").find((slide) => (slide.matches(".is-carousel *") ? slide.matches(".is-current") : !slide.hidden))?.classList.contains("hero__slide--bright")));
         arts.forEach((slide) => {
             const check = () => { measure(slide); ink(); };
             slide.querySelector("img")?.addEventListener("load", check);
             check();
         });
-        if (arts.length) $$(".hero__slide").forEach((slide) => new MutationObserver(ink).observe(slide, { attributes: true, attributeFilter: ["hidden"] }));
+        if (arts.length) $$(".hero__slide").forEach((slide) => new MutationObserver(ink).observe(slide, { attributes: true, attributeFilter: ["class"] }));
     }
 
     const top = document.querySelector("[data-top]");

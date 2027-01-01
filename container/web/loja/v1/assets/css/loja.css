@@ -100,18 +100,32 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hero .script span:first-child:not(:only-child){color:var(--hero-mark,var(--accent));font-size:1.45em}
 .hero p{max-width:26ch;margin:26px 0;font-size:1.08rem}
 .hero__slide--center p{margin-inline:auto}
-.hero__arrow{position:absolute;--side:max(4px,50% - max(128px,var(--slides,1)*16px + 56px));bottom:6px;left:var(--side);z-index:2;display:grid;width:44px;height:44px;place-items:center;border:0;border-radius:50%;background:var(--paper);color:var(--ink);cursor:pointer}
+.hero__arrow,.hero__pause{--side:max(var(--edge,4px),50% - max(128px,var(--slides,1)*16px + 56px))}
+.hero__arrow{position:absolute;bottom:6px;left:var(--side);z-index:30;display:grid;width:44px;height:44px;place-items:center;border:0;border-radius:50%;background:var(--paper);color:var(--ink);cursor:pointer}
 .hero__arrow--next{right:var(--side);left:auto}
 .hero__arrow svg{width:22px;height:22px}
-.hero__dots{position:absolute;bottom:12px;left:0;right:0;z-index:2;display:flex;justify-content:center;pointer-events:none}
+.hero__dots{position:absolute;bottom:12px;left:0;right:0;z-index:30;display:flex;justify-content:center;pointer-events:none}
 .hero__dots button{pointer-events:auto;width:32px;height:32px;padding:0 4px;border:0;background:none;cursor:pointer}
 /* Com muitos banners, as setas se afastam e as bolinhas se apertam entre elas, sem ficar uma em cima da outra. */
-.hero__dots--between{padding:0 50px}
 .hero__dots--between button{min-width:0;padding:0 2px}
 .hero__dots--between button::before{max-width:100%}
 .hero__dots button::before{display:block;width:10px;height:8px;margin:auto;border-radius:4px;background:var(--ink);box-shadow:0 0 0 1px var(--dot-edge,var(--paper));opacity:.6;content:""}
 .hero__dots [aria-current]{width:48px}
 .hero__dots [aria-current]::before{width:38px;background:var(--primary);opacity:1}
+/* Pausa da troca automática, feita por loja.js: ao lado da última bolinha, sem tirar as bolinhas do centro. Entre setas, fica depois da seta da direita. */
+.hero__dots .hero__pause{display:grid;align-self:center;width:32px;height:32px;flex:none;place-items:center;margin-right:-32px;padding:0;color:var(--ink)}
+[data-carousel] .hero__dots .hero__pause::before{content:none}
+.hero__pause svg{width:14px;height:14px;overflow:visible;fill:currentColor;stroke:var(--pause-edge,var(--paper));stroke-width:1.6px;paint-order:stroke}
+.hero[data-auto]:has(.hero__dots--between),.page-banners[data-auto]{--edge:40px}
+.hero__dots--between{padding:0 calc(var(--edge,4px) + 46px)}
+.hero__dots--between .hero__pause{position:absolute;right:calc(var(--side) - 36px);margin:0}
+/* Troca dos destaques: os que saem ficam por baixo, no mesmo lugar, e o novo clareia por cima. O movimento é de loja.js. */
+[data-carousel]{isolation:isolate}
+.is-changing{overflow:clip}
+.is-changing :is(picture,.page-banner){overflow:hidden}
+.is-changing>.is-under{position:absolute;top:0;right:0;left:0;min-height:0;pointer-events:none}
+.is-changing>:is(.hero__slide,[data-slide]):not(.is-under){position:relative}
+.is-carousel img.is-fresh{animation:none}
 .benefits{background:var(--paper)}
 .benefits .wrap{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:24px;padding-block:32px}
 .benefits .wrap>div{display:flex;align-items:center;gap:18px}

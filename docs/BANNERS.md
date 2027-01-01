@@ -12,6 +12,8 @@ Fica em **Loja virtual, Banners**.
 | Menu grande | O da categoria aberta ou o geral, quando o [menu grande](MENU-GRANDE.md) está ligado | 600 × 720 | Não aparece |
 
 - **Mais de um no topo da categoria**: vira carrossel, com setas, bolinhas e arraste. Com um só, fica a imagem parada.
+- **Troca dos banners**: no alto da tela, escolha se passam sozinhos e quantos segundos cada um fica, de 3 a 30. Vale no topo da página inicial e no das categorias; sem escolher nada, passam a cada 7. Um some enquanto o outro aparece, com uma leve aproximação da foto.
+- **Quando a troca espera**: com a pausa ao lado das bolinhas, com o mouse num botão, com o teclado dentro do banner, com o dedo na foto, com o banner fora da tela ou em outra aba. Setas, bolinhas e arraste recomeçam a contagem. Quem pede menos movimento no aparelho troca só à mão, sem animação.
 - **Medida**: o painel mostra a de cada lugar, já com a do layout em uso, e avisa quando a loja vai cortar a imagem. No Moda praia, o topo da página inicial é 1920 × 900.
 - **Datas**: o banner entra e sai sozinho. Sem data, fica enquanto estiver publicado.
 - **Texto sobre a imagem**: só no carrossel. Desmarque quando a arte já traz o texto; a imagem vira o link e aparece inteira, em qualquer altura entre 480 e 850 para 1920 de largura. Quando todas as artes do topo são assim, as setas ficam embaixo delas.
@@ -21,4 +23,4 @@ Fica em **Loja virtual, Banners**.
 
 Salvar um banner publicado muda a loja na hora. A faixa não aparece no checkout quando ele usa só o logo.
 
-Por dentro, os banners ficam na tabela `slides` e a regra do que aparece está em `Source\Services\Shop\Banners`.
+Por dentro, os banners ficam na tabela `slides` e a regra do que aparece está em `Source\Services\Shop\Banners`. A troca automática fica em `shop_settings` (`banners.auto` e `banners.seconds`), e o movimento, em `loja.js`: o banner novo só começa a aparecer com a foto pronta, e a página abre baixando só o primeiro; o segundo vem logo depois.

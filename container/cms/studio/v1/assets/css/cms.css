@@ -406,6 +406,15 @@ html .studio-v2 .cms-look-form .cms-block__body{padding:0}
 .cms-banner .cms-banner__text{display:grid;gap:16px}
 .cms-banner .cms-picture img{object-fit:contain}
 .cms-banner:has([name=place][value=home]:checked) [data-place]:not([data-place~=home]),.cms-banner:has([name=place][value=strip]:checked) [data-place]:not([data-place~=strip]),.cms-banner:has([name=place][value=category]:checked) [data-place]:not([data-place~=category]),.cms-banner:has([name=place][value=menu]:checked) [data-place]:not([data-place~=menu]),.cms-banner:not(:has([name=show_text]:checked)) .cms-banner__text{display:none}
+.cms-motion{display:grid;grid-template-columns:minmax(0,1fr) 200px auto;align-items:end;gap:16px 24px}
+.cms-motion>*{margin:0}
+.cms-motion>div{grid-column:1/-1}
+.studio-v2 .cms-motion .studio-panel-title{font-size:1rem}
+.cms-motion>div p{margin:2px 0 0;color:var(--studio-muted);font-size:.8125rem;line-height:1.5}
+.cms-motion .studio-check{align-self:center}
+.cms-motion .studio-check small{display:block;margin-top:2px;color:var(--studio-muted);font-weight:400}
+.cms-motion:not(:has([name=auto]:checked)) .studio-field{opacity:.55}
+@media(max-width:760px){.cms-motion{grid-template-columns:minmax(0,1fr)}}
 .cms-banners__item{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:14px;color:inherit;text-decoration:none}
 .cms-banners__item>span:first-child{display:block;height:43px;overflow:hidden;border-radius:6px;background:var(--studio-field-bg)}
 .cms-banners__item img{display:block;width:100%;height:100%;object-fit:cover}

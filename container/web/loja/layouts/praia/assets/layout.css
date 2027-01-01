@@ -67,7 +67,12 @@ b,strong{font-weight:500}
 :is(.is-over,.is-slim) .site-header__actions b{background:#fff;color:#111}
 /* .is-bright: a foto no alto é clara (quem mede é praia.js). Letras e logo escuros, só no computador e só enquanto a barra está transparente. */
 @media(min-width:901px){
-    .is-over .praia-bar{transition:color .3s ease}
+    /* A cor acompanha a troca dos banners; ao rolar, acompanha a barra. */
+    .is-over .praia-bar{--tint:.8s;transition:color var(--tint) ease}
+    .is-over.is-solid .praia-bar{--tint:.3s}
+    .is-over :is(.menu>*,.site-logo,.site-header__actions){transition:filter var(--tint) ease}
+    .is-over .site-logo img{transition:opacity var(--tint) ease}
+    .is-over .site-header__actions b{transition:background var(--tint) ease,color var(--tint) ease}
     .is-over:not(.is-solid) :is(.menu>*,.site-logo,.site-header__actions){filter:drop-shadow(0 0 1px rgb(0 0 0/.7)) drop-shadow(0 1px 5px rgb(0 0 0/.65))}
     .is-bright:not(.is-solid) .praia-bar{color:var(--ink)}
     .is-bright:not(.is-solid) :is(.menu>*,.site-logo,.site-header__actions){filter:none}
@@ -111,6 +116,9 @@ b,strong{font-weight:500}
 .hero__dots button,.hero__dots [aria-current]{width:18px;height:24px;padding:0}
 .hero__dots button::before,.hero__dots [aria-current]::before{width:6px;height:6px;border-radius:50%;background:rgb(0 0 0/.6);box-shadow:0 0 0 1px #fff;opacity:1}
 .hero__dots [aria-current]::before{background:#fff;box-shadow:0 0 0 1.5px rgb(0 0 0/.65)}
+.hero__dots .hero__pause{--pause-edge:rgb(0 0 0/.65);width:24px;height:24px;margin-right:-24px;color:#fff}
+.hero__dots--between .hero__pause{position:static}
+.page-banners[data-auto]{--edge:4px}
 
 /* Vantagens: ícone à esquerda, duas linhas à direita */
 .benefits .wrap{grid-template-columns:repeat(4,auto);justify-content:space-around;gap:24px;padding-block:35px 25px}
