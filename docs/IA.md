@@ -87,7 +87,9 @@ No atendente:
 
 CPF, CNPJ, telefone, endereço, cartão, senha e e-mail digitados na conversa são apagados antes de gravar e de enviar (`Ai/Privacy.php`), nos formatos mais comuns; um dado escrito de outro jeito pode passar. O e-mail fica só na sessão, para a própria loja procurar o pedido. O nome e o contato deixados no formulário não vão para a IA.
 
-Pagamentos não entram em nenhum dos dois. O modelo padrão exige que a Anthropic retenha os dados por até 30 dias. Se a foto tiver uma pessoa, ela também vai: a loja precisa ter autorização para usar a imagem.
+Pagamentos não entram em nenhum dos dois. Se a foto tiver uma pessoa, ela também vai: a loja precisa ter autorização para usar a imagem.
+
+A Anthropic guarda os dados nos Estados Unidos e pode processar em países da América do Norte, Europa, Ásia e Oceania. Apaga em até 30 dias; o que os sistemas de segurança dela marcarem como uso proibido pode ficar até dois anos. Fontes: [retenção](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), [modelos com retenção obrigatória](https://privacy.claude.com/en/articles/15425996-data-retention-practices-for-covered-models), que inclui o `claude-opus-5-6`, e [local](https://privacy.claude.com/en/articles/7996890-where-are-your-servers-located-do-you-host-your-models-on-eu-servers), conferidas em 01/01/2027.
 
 Se o modelo recusar um pedido, a própria Anthropic tenta com outro modelo dela (`fallbacks`).
 
