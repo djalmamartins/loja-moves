@@ -162,6 +162,51 @@ final class WheelTest extends ShopTestCase
         $this->refused('não está no ar', static fn() => self::play($wheel, 'bia@example.com'));
     }
 
+    public function testWhoPlayedNeverSeesItAgainEvenOnAnotherDevice(): void
+    {
+        $wheel = self::wheel([self::prize('10%', 'percent', '10', '50'), self::prize('5%', 'percent', '5', '50')], 'draw', ['popup' => '1', 'again' => '1']);
+        self::assertSame(1, $wheel->settings->again);
+        self::assertNotNull(Wheels::popup('/'));
+        self::play($wheel, 'ana@example.com');
+        self::assertNull(Wheels::popup('/'));
+        $_COOKIE = [];
+        self::assertNotNull(Wheels::popup('/'));
+        self::assertTrue(WheelSpin::played($wheel, 'Ana+x@example.com'));
+        self::assertFalse(WheelSpin::played($wheel, 'bia@example.com'));
+        self::assertFalse(WheelSpin::played($wheel, null));
+        // Com prazo, a pessoa volta a ver quando ele passa.
+        [$next, $rows] = Wheels::read($wheel, ['title' => 'Gire', 'button' => 'Girar', 'checked' => '1', 'repeat' => '7'], [null, null]);
+        Db::run('UPDATE shop_wheel_spins SET created_at=DATE_SUB(NOW(), INTERVAL 8 DAY)');
+        self::assertTrue(WheelSpin::played($wheel, 'ana@example.com'));
+        self::assertFalse(WheelSpin::played($next, 'ana@example.com'));
+    }
+
+    public function testOldFreeNumberOfDaysBecomesTheNearestOption(): void
+    {
+        $wheel = self::wheel([self::prize('10%', 'percent', '10', '100')], 'same');
+        foreach ([5 => 7, 7 => 7, 14 => 30, 90 => 365] as $old => $new) {
+            Db::run("UPDATE shop_wheels SET settings=JSON_SET(settings, '$.again', {$old})");
+            self::assertSame($new, Wheels::find((int)$wheel->id)->settings->again);
+        }
+    }
+
+    public function testLookIsTheMerchantsAndOnlyAcceptsColors(): void
+    {
+        $plain = self::wheel([self::prize('10%', 'percent', '10', '100')], 'same');
+        self::assertSame('', Wheels::style($plain));
+        $wheel = self::wheel([self::prize('10%', 'percent', '10', '100')], 'same', ['colors' => ['back' => '#101010', 'rim' => 'red;}', 'x' => '#ffffff', 'button' => '#FFCC00'], 'corners' => 'round', 'won' => 'Oba', 'go' => 'Comprar', 'go_link' => '/ofertas', 'image' => '../../.env']);
+        self::assertSame(['back' => '#101010', 'button' => '#ffcc00'], $wheel->settings->colors);
+        self::assertSame('', $wheel->settings->image);
+        $look = Wheels::look($wheel);
+        // Fundo escuro puxa texto claro sozinho, e botão claro puxa letra escura.
+        self::assertSame(['#ffffff', '#141218', '#ffffff'], [$look['ink'], $look['button_ink'], $look['rim']]);
+        self::assertStringContainsString('--paper:#101010', Wheels::style($wheel));
+        self::assertStringContainsString('--radius:24px', Wheels::style($wheel));
+        self::assertSame([], preg_grep('/difícil de ler/', Wheels::warnings($wheel, Wheels::prizes((int)$wheel->id))));
+        $bad = self::wheel([self::prize('10%', 'percent', '10', '100')], 'same', ['colors' => ['back' => '#ffffff', 'ink' => '#eeeeee']]);
+        self::assertNotSame([], preg_grep('/difícil de ler/', Wheels::warnings($bad, Wheels::prizes((int)$bad->id))));
+    }
+
     public function testConnectionHasALimit(): void
     {
         $wheel = self::wheel([self::prize('10%', 'percent', '10', '')], 'same');

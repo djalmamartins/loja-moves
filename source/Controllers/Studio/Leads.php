@@ -68,9 +68,12 @@ class Leads extends Marketing
                     // A prévia não trava enquanto a data está pela metade.
                     $period = $preview ? [null, null] : throw $exception;
                 }
+                if ($upload = $preview ? null : $this->uploadedImage('image_file', 'roleta')) {
+                    $data['image'] = $upload;
+                }
                 [$next, $prizes] = Wheels::read($wheel, $data, $period);
                 if ($preview) {
-                    return ['html' => (new Front())->preview(clone $next, array_map(static fn(object $p): object => clone $p, $prizes)), 'problems' => Wheels::problems($next, $prizes), 'warnings' => Wheels::warnings($next, $prizes)];
+                    return ['html' => (new Front())->preview(clone $next, array_map(static fn(object $p): object => clone $p, $prizes)), 'problems' => Wheels::problems($next, $prizes), 'warnings' => Wheels::warnings($next, $prizes), 'look' => Wheels::look($next)];
                 }
                 Wheels::save($next, $prizes);
                 Audit::record('update', 'shop_wheels', (int)$wheel->id, [], ['mode' => $wheel->mode, 'settings' => $next->settings, 'prizes' => array_map(static fn(object $p): array => [$p->label, $p->kind, $p->value, $p->chance, $p->quantity], $prizes)]);
@@ -85,7 +88,7 @@ class Leads extends Marketing
         }
         $prizes = Wheels::prizes((int)$wheel->id);
         echo $this->view->render('components/loja/wheel', $this->viewData($wheel->name, 'loja-roletas', $user, [
-            'wheel' => $wheel, 'prizes' => $prizes, 'problems' => Wheels::problems($wheel, $prizes), 'warnings' => Wheels::warnings($wheel, $prizes), 'results' => Wheels::results((int)$wheel->id),
+            'wheel' => $wheel, 'prizes' => $prizes, 'problems' => Wheels::problems($wheel, $prizes), 'warnings' => Wheels::warnings($wheel, $prizes), 'results' => Wheels::results((int)$wheel->id), 'look' => Wheels::look($wheel), 'destinations' => Site::destinations(),
             'variants' => Db::all("SELECT v.id, v.sku, v.options_json, p.name, p.status FROM shop_variants v JOIN shop_products p ON p.id=v.product_id WHERE v.active=1 AND p.status<>'archived' ORDER BY p.name, v.position, v.id"),
         ]));
     }

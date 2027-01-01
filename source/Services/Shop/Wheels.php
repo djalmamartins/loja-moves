@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Source\Services\Shop;
 
+use Source\Models\Auth;
+
 /**
  * Roletas de cupons e cupons de boas-vindas, como o lojista monta. O giro fica em WheelSpin.
  *
@@ -17,13 +19,25 @@ final class Wheels
     public const TRIGGERS = ['time' => 'Depois de alguns segundos', 'scroll' => 'Depois de rolar metade da página', 'exit' => 'Ao levar o mouse para fora da página', 'button' => 'Só por um botão no canto'];
     public const PLACES = ['all' => 'Páginas de produtos e conteúdo', 'home' => 'Só na página inicial', 'shop' => 'Só em produtos e categorias'];
     public const REPEATS = [0 => 'Uma vez só', 7 => 'Uma vez a cada 7 dias', 30 => 'Uma vez a cada 30 dias', 90 => 'Uma vez a cada 90 dias'];
+    /** De quantos em quantos dias o pop-up volta para quem ainda não participou. 0 é toda visita. */
+    public const AGAIN = [0 => 'Em toda visita', 1 => 'Uma vez por dia', 3 => 'A cada 3 dias', 7 => 'A cada 7 dias', 30 => 'A cada 30 dias', 365 => 'Uma vez só'];
+    /** O que acontece com quem já participou. As chaves são as de REPEATS. */
+    public const AFTER = [0 => 'Não aparece mais', 7 => 'Volta depois de 7 dias', 30 => 'Volta depois de 30 dias', 90 => 'Volta depois de 90 dias'];
+    public const SIDES = ['left' => 'À esquerda', 'right' => 'À direita', 'top' => 'Em cima'];
+    public const CORNERS = ['' => 'Iguais aos da loja', 'square' => 'Retos', 'soft' => 'Suaves', 'round' => 'Bem redondos'];
+    /** Cores que o lojista troca. A cor de cada fatia fica na própria fatia. */
+    public const COLORS = [
+        'back' => ['Fundo', 'Janela da roleta'], 'ink' => ['Textos', 'Título e textos'], 'button' => ['Botão', 'Girar e Ver produtos'], 'button_ink' => ['Texto do botão', ''],
+        'rim' => ['Borda e ponteiro', 'Volta da roleta'], 'hub' => ['Centro', 'Círculo do meio'], 'seam' => ['Linhas', 'Entre as fatias'], 'veil' => ['Atrás da janela', 'Escurece a loja'],
+    ];
     public const SLICES = 12;
     /** A partir daqui, o painel avisa que o desconto é alto. */
     public const HIGH = 30.0;
 
     private const DEFAULTS = [
         'title' => '', 'text' => '', 'button' => '', 'lose' => 'Não foi desta vez. Obrigado por participar!', 'rules' => '', 'permit' => '', 'checked' => false, 'ask_name' => false,
-        'trigger' => 'time', 'delay' => 15, 'where' => 'all', 'again' => 7, 'repeat' => 0,
+        'trigger' => 'time', 'delay' => 15, 'where' => 'all', 'again' => 1, 'repeat' => 0,
+        'won' => 'Você ganhou', 'go' => 'Ver produtos', 'go_link' => '/loja', 'tab' => '', 'colors' => [], 'image' => '', 'side' => 'left', 'corners' => '',
     ];
 
     /** @return list<object> */
@@ -44,6 +58,8 @@ final class Wheels
     private static function open(object $row): object
     {
         $row->settings = (object)(array_intersect_key(json_decode((string)$row->settings, true) ?: [], self::DEFAULTS) + self::DEFAULTS);
+        // Antes era um número livre de dias. Vale a opção mais próxima, sem aparecer mais do que a loja pediu.
+        $row->settings->again = min(array_filter(array_keys(self::AGAIN), static fn(int $days): bool => $days >= (int)$row->settings->again));
         $row->state = Campaigns::state($row);
         // Uma roleta de demonstração não entra no ar sozinha quando a loja passa a ser de verdade.
         if (in_array($row->state, ['running', 'waiting'], true) && !self::cleared($row)) {
@@ -85,7 +101,7 @@ final class Wheels
         $here = $wheel && match ($wheel->settings->where) {
             'home' => $path === '/', 'shop' => (bool)preg_match('~^/(loja|ofertas|categoria/|produto/|kits?\b|marcas)~', $path), default => true,
         };
-        return $here && !WheelSpin::mine((int)$wheel->id) && WheelSpin::odds($wheel) ? $wheel : null;
+        return $here && !WheelSpin::mine((int)$wheel->id) && !WheelSpin::played($wheel, Auth::user()?->email) && WheelSpin::odds($wheel) ? $wheel : null;
     }
 
     public static function create(string $name, string $mode): int
@@ -126,7 +142,10 @@ final class Wheels
         $next->settings = (object)[
             'title' => $text('title', 60), 'text' => $text('text', 160), 'button' => $text('button', 30), 'lose' => $text('lose', 120) ?: self::DEFAULTS['lose'], 'rules' => $text('rules', 1000),
             'permit' => $text('permit', 60), 'checked' => !empty($input['checked']), 'ask_name' => !empty($input['ask_name']), 'trigger' => $pick('trigger', self::TRIGGERS), 'where' => $pick('where', self::PLACES),
-            'delay' => max(5, min(120, (int)$text('delay', 4) ?: self::DEFAULTS['delay'])), 'again' => max(1, min(90, (int)$text('again', 3) ?: self::DEFAULTS['again'])), 'repeat' => (int)$pick('repeat', self::REPEATS),
+            'delay' => max(5, min(120, (int)$text('delay', 4) ?: self::DEFAULTS['delay'])), 'again' => (int)$pick('again', self::AGAIN), 'repeat' => (int)$pick('repeat', self::REPEATS),
+            'won' => $text('won', 60) ?: self::DEFAULTS['won'], 'go' => $text('go', 30) ?: self::DEFAULTS['go'], 'go_link' => $text('go_link', 255) ?: self::DEFAULTS['go_link'], 'tab' => $text('tab', 30),
+            'colors' => array_filter(array_map(static fn(mixed $hex): string => is_string($hex) && preg_match('/^#[0-9a-f]{6}$/i', trim($hex)) ? strtolower(trim($hex)) : '', array_intersect_key((array)($input['colors'] ?? []), self::COLORS))),
+            'image' => Site::keepImage($input['image'] ?? null) ?? '', 'side' => $pick('side', self::SIDES), 'corners' => $pick('corners', self::CORNERS),
         ];
         $next->state = Campaigns::state($next);
         $prizes = [];
@@ -179,6 +198,42 @@ final class Wheels
         });
     }
 
+    /** As cores prontas para usar: as escolhidas e, no lugar das outras, as que combinam com elas. @return array<string,string> */
+    public static function look(object $wheel): array
+    {
+        $own = $wheel->settings->colors;
+        $theme = Store::profile('brand.theme', []);
+        $back = $own['back'] ?? $theme['paper'] ?? '#ffffff';
+        $ink = $own['ink'] ?? (isset($own['back']) && Site::contrast($back, $theme['ink'] ?? '#141218') < 7 ? Site::ink($back) : $theme['ink'] ?? '#141218');
+        $button = $own['button'] ?? $theme['primary'] ?? '#1f3a5f';
+        return ['back' => $back, 'ink' => $ink, 'button' => $button, 'button_ink' => $own['button_ink'] ?? Site::ink($button), 'rim' => $own['rim'] ?? $ink, 'hub' => $own['hub'] ?? $back, 'seam' => $own['seam'] ?? $back, 'veil' => $own['veil'] ?? '#000000'];
+    }
+
+    /** O estilo da caixa. Sem nenhuma escolha fica vazio, e ela segue o visual da loja. */
+    public static function style(object $wheel): string
+    {
+        $own = $wheel->settings->colors;
+        $look = self::look($wheel);
+        $css = [];
+        if (isset($own['back']) || isset($own['ink'])) {
+            // O texto secundário clareia só até onde ainda dá para ler.
+            for ($part = .35; $part > 0 && Site::contrast($muted = Site::blend($look['ink'], $look['back'], $part), $look['back']) < 4.5; $part -= .05);
+            $css += ['--paper' => $look['back'], '--ink' => $look['ink'], '--muted' => $part > 0 ? $muted : $look['ink'], '--line' => Site::blend($look['ink'], $look['back'], .8), '--wheel-error' => Site::contrast('#b3261e', $look['back']) >= 4.5 ? '#b3261e' : $look['ink']];
+        }
+        if (isset($own['button']) || isset($own['button_ink'])) {
+            $css += ['--wheel-button' => $look['button'], '--wheel-button-ink' => $look['button_ink']];
+        }
+        foreach (['rim', 'hub', 'seam', 'veil'] as $key) {
+            if (isset($own[$key])) {
+                $css["--wheel-{$key}"] = $own[$key];
+            }
+        }
+        if ($wheel->settings->corners !== '') {
+            $css['--radius'] = ['square' => '0px', 'soft' => '10px', 'round' => '24px'][$wheel->settings->corners];
+        }
+        return implode(';', array_map(static fn(string $name, string $value): string => "{$name}:{$value}", array_keys($css), $css));
+    }
+
     public static function turn(object $wheel, bool $on): void
     {
         if ($on && ($problems = self::problems($wheel, self::prizes((int)$wheel->id)))) {
@@ -202,6 +257,9 @@ final class Wheels
         $problems = [];
         if ($wheel->settings->title === '' || $wheel->settings->button === '') {
             $problems[] = 'escreva o título e o texto do botão.';
+        }
+        if (Site::href($wheel->settings->go_link) === null) {
+            $problems[] = 'confira o endereço do botão depois do giro. Comece com / para páginas da loja.';
         }
         foreach ($prizes as $n => $prize) {
             $which = $wheel->mode === 'same' ? 'o cupom' : 'a fatia ' . ($n + 1);
@@ -266,6 +324,13 @@ final class Wheels
         }
         if ($wheel->mode === 'draw' && !$wheel->settings->checked && $wheel->settings->permit === '' && self::demo()) {
             $said[] = 'Nesta instalação de demonstração, a roleta liga sem a confirmação do advogado. Numa loja publicada, ela pede.';
+        }
+        $look = self::look($wheel);
+        if (Site::contrast($look['back'], $look['ink']) < 4.5) {
+            $said[] = 'O texto está difícil de ler sobre esse fundo. Escolha cores mais diferentes.';
+        }
+        if (Site::contrast($look['button'], $look['button_ink']) < 4.5) {
+            $said[] = 'O texto do botão está difícil de ler. Escolha cores mais diferentes.';
         }
         $others = array_filter(self::otherDiscounts());
         if ($highest > 0 && $others) {

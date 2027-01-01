@@ -64,7 +64,7 @@ final class WheelSpin
                 throw new ShopException('Esta promoção não está no ar.');
             }
             $person = self::person($email);
-            if (self::mine($wheelId) || Db::value('SELECT 1 FROM shop_wheel_spins WHERE wheel_id=:w AND person_hash=:p' . self::window($wheel) . ' LIMIT 1', ['w' => $wheelId, 'p' => $person])) {
+            if (self::mine($wheelId) || self::played($wheel, $email)) {
                 throw new ShopException($wheel->settings->repeat ? 'Você já participou. ' . Wheels::REPEATS[$wheel->settings->repeat] . ' por pessoa.' : 'Você já participou. É uma vez por pessoa.');
             }
             $odds = self::odds($wheel) ?: throw new ShopException('Os cupons acabaram. Obrigado pelo interesse!');
@@ -125,6 +125,12 @@ final class WheelSpin
             return null;
         }
         return Db::one('SELECT * FROM shop_wheel_spins WHERE wheel_id=:w AND token_hash=:t' . self::window($wheel), ['w' => $wheelId, 't' => hash('sha256', $token)]);
+    }
+
+    /** Se este e-mail já participou dentro do prazo. Serve para não mostrar de novo a quem entrou na conta em outro aparelho. */
+    public static function played(object $wheel, ?string $email): bool
+    {
+        return $email && str_contains($email, '@') && Db::value('SELECT 1 FROM shop_wheel_spins WHERE wheel_id=:w AND person_hash=:p' . self::window($wheel) . ' LIMIT 1', ['w' => $wheel->id, 'p' => self::person(mb_strtolower(trim($email)))]);
     }
 
     /** Cupom ganho neste navegador que ainda dá para usar, para o carrinho lembrar. */
