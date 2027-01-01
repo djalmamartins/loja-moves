@@ -6,6 +6,7 @@ namespace LojaTests\Integration;
 
 use Source\Services\Shop\Cart;
 use Source\Services\Shop\CartReminders;
+use Source\Services\Shop\Customers;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\Payments;
@@ -440,6 +441,19 @@ final class WhatsAppTest extends ShopTestCase
         Contacts::erase((int)Contacts::find(self::PHONE)->id);
         self::assertSame([], self::notices());
         self::assertSame(0, (int)Db::value('SELECT COUNT(*) FROM shop_carts WHERE phone IS NOT NULL'));
+    }
+
+    public function testErasingTheAccountErasesTheNumber(): void
+    {
+        $user = Db::insert('users', ['first_name' => 'Ana', 'last_name' => 'Souza', 'email' => 'ana@apagar.test', 'document' => '80000000009', 'password' => 'x', 'level' => 1]);
+        $order = $this->accepted();
+        Db::run('UPDATE shop_orders SET user_id=:u WHERE id=:id', ['u' => $user, 'id' => $order->id]);
+        Orders::transition((int)$order->id, 'paid');
+        Notices::work();
+        Db::run("UPDATE shop_orders SET status='delivered' WHERE id=:id", ['id' => $order->id]);
+        Customers::erase($user);
+        self::assertNull(Contacts::find(self::PHONE));
+        self::assertSame([], self::notices());
     }
 
     public function testPrivacyTextFollowsTheSwitches(): void

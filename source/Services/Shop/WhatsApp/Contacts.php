@@ -85,6 +85,17 @@ final class Contacts
         Db::run('DELETE FROM shop_whatsapp_contacts WHERE id=:id', ['id' => $id]);
     }
 
+    /** Apaga quem encerrou a conta, pelo celular dela e pelos dos pedidos em que pediu avisos. */
+    public static function forget(int $userId, string $typed): void
+    {
+        $phones = array_column(Db::all('SELECT DISTINCT customer_phone FROM shop_orders WHERE user_id=:u AND whatsapp=1', ['u' => $userId]), 'customer_phone');
+        foreach (array_unique(array_filter(array_map(self::phone(...), [$typed, ...$phones]))) as $phone) {
+            if ($contact = self::find($phone)) {
+                self::erase((int)$contact->id);
+            }
+        }
+    }
+
     /** A caixa do carrinho, gravada enquanto a pessoa preenche. Desmarcar desfaz. */
     public static function cart(Cart $cart, string $typed, bool $accepted): void
     {
