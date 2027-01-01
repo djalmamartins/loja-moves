@@ -75,6 +75,13 @@ final class SalesReport
         return ['sales' => $sales, 'orders' => (int)$row->orders, 'average' => $row->orders ? intdiv($sales, (int)$row->orders) : 0, 'pieces' => $pieces, 'discount' => Money::cents($row->discount), 'shipping' => Money::cents($row->shipping)];
     }
 
+    /** Devolvido em dinheiro ou vale no período, de pedidos que continuam valendo. Os reembolsados inteiros já saem das vendas. */
+    public function returned(): int
+    {
+        [$where, $params] = $this->range("o.status IN ('paid','processing','shipped','delivered') AND r.status='done' AND r.resolution<>'exchange'", 'r.done_at');
+        return Money::cents(Db::value("SELECT COALESCE(SUM(r.money+r.shipping+r.adjustment),0) FROM shop_returns r JOIN shop_orders o ON o.id=r.order_id WHERE {$where}", $params));
+    }
+
     /** O que já vendeu, mais o ritmo até ontem nos dias que faltam. Só com três dias completos e alguma venda neles. */
     public function projection(): ?int
     {

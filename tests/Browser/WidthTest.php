@@ -10,6 +10,8 @@ use Source\Services\Shop\Db;
 use Source\Services\Shop\HomePage;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\MailCampaigns;
+use Source\Services\Shop\Orders;
+use Source\Services\Shop\Returns;
 
 /**
  * Nenhuma página pode passar da largura da tela, porque aí aparece barra de rolagem embaixo.
@@ -85,17 +87,18 @@ final class WidthTest extends ShopTestCase
             self::markTestSkipped('Precisa do Chrome instalado ou de CHROME_BIN com o caminho dele.');
         }
         $product = $this->longStore();
+        [$token, $return, $other] = $this->longReturn($product);
         if ($area === 'painel') {
             $campaign = MailCampaigns::create(str_repeat('campanha', 9));
             $before = [['/painel/login', 'input[type=password]', ['email' => 'largura@example.com', 'password' => 'Senha-de-teste-123']]];
             $pages = array_map(static fn(string $page): string => "/painel/{$page}", ['dash', 'atendimento', 'blog/home', 'blog/post', 'pages', 'media', 'faqs', 'slides', 'users', 'user', 'settings', 'reports', 'notifications', 'seguranca', 'loja',
                 'loja/pedidos', 'loja/produtos', 'loja/produto', "loja/produto/{$product}", 'loja/categorias', 'loja/marcas', 'loja/clientes', 'loja/avaliacoes', 'loja/promocoes', 'loja/cupons', 'loja/ofertas', 'loja/metas', 'loja/carrinhos', 'loja/regras', 'loja/entregas',
-                'loja/pagamentos', 'loja/canais', 'loja/relatorios', 'loja/saidas', 'loja/produtos/etiquetas', 'loja/estoque/saida', 'loja/novidades', 'loja/roletas', 'loja/campanhas', "loja/campanha/{$campaign}", 'loja/redes', 'loja/politicas', 'loja/dados-pessoais', 'site/inicio', 'site/menus', 'site/aparencia', 'site/checkout', 'site/layouts', 'site/landing-pages']);
+                'loja/pagamentos', 'loja/canais', 'loja/relatorios', 'loja/saidas', 'loja/trocas', 'loja/trocas/regras', "loja/troca/{$return->id}", "loja/pedido/{$return->order_id}", 'loja/produtos/etiquetas', 'loja/estoque/saida', 'loja/novidades', 'loja/roletas', 'loja/campanhas', "loja/campanha/{$campaign}", 'loja/redes', 'loja/politicas', 'loja/dados-pessoais', 'site/inicio', 'site/menus', 'site/aparencia', 'site/checkout', 'site/layouts', 'site/landing-pages']);
         } else {
             $layout = array_key_first(array_filter(Layouts::all(), static fn(array $item): bool => $item['structure'] === $area && !in_array($item['sale'], ['quote', 'price'], true)));
             self::assertNotNull($layout, "Nenhum layout com carrinho usa a estrutura {$area}.");
             $before = [['/produto/longo', '[data-buy]', []]];
-            $pages = array_map(static fn(string $page): string => "{$page}?_layout={$layout}", ['/', '/loja', '/categoria/longa', '/produto/longo', '/kits', '/kit/longo', '/kit/monte', '/marcas', '/carrinho', '/finalizar', '/favoritos', '/diario', '/diario/noticia-longa', '/conta/entrar', '/ajuda', '/rastrear', '/meus-dados', '/p/cookies']);
+            $pages = array_map(static fn(string $page): string => "{$page}?_layout={$layout}", ['/', '/loja', '/categoria/longa', '/produto/longo', '/kits', '/kit/longo', '/kit/monte', '/marcas', '/carrinho', '/finalizar', '/favoritos', '/diario', '/diario/noticia-longa', '/conta/entrar', '/ajuda', '/rastrear', '/meus-dados', '/p/cookies', "/pedido/{$token}", "/pedido/{$other}/troca"]);
         }
         $result = $this->browse($chrome, ['widths' => self::WIDTHS, 'before' => $before, 'pages' => $pages]);
         self::assertSame([], $result['lost'], 'Alguma tela não abriu, então não foi medida.');
@@ -148,6 +151,25 @@ final class WidthTest extends ShopTestCase
         }
         HomePage::begin($sections, 'teste-largura');
         return $product;
+    }
+
+    /** Um pedido com troca aprovada e outro ainda sem pedido de troca. @return array{string,object,string} */
+    private function longReturn(int $product): array
+    {
+        $variant = (int)Db::value('SELECT id FROM shop_variants WHERE product_id=:p ORDER BY id LIMIT 1', ['p' => $product]);
+        $orders = [];
+        foreach ([1, 2] as $n) {
+            $orders[] = $order = $this->order($variant, 2);
+            foreach (['paid', 'processing', 'shipped', 'delivered'] as $status) {
+                Orders::transition((int)$order->id, $status);
+            }
+        }
+        $item = (int)Orders::items((int)$orders[0]->id)[0]->id;
+        $other = (int)Db::value('SELECT id FROM shop_variants WHERE product_id=:p ORDER BY id DESC LIMIT 1', ['p' => $product]);
+        $return = Returns::request(Orders::find((int)$orders[0]->id), ['reason' => 'size', 'resolution' => 'exchange', 'pieces' => [$item => 1], 'swap' => [$item => $other], 'note' => self::LONG . self::LONG]);
+        Returns::approve((int)$return->id, ['send_code' => self::LONG, 'instructions' => self::LONG . self::LONG], 1);
+        $_COOKIE = [];
+        return [$orders[0]->public_token, $return, $orders[1]->public_token];
     }
 
     private function browse(string $chrome, array $plan): array

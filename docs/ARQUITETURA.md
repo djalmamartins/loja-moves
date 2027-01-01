@@ -16,6 +16,7 @@
 | `source/Services/Shop/{Wheels,WheelSpin,Contacts}.php` e `source/Controllers/{Web,Studio}/Leads.php` | Roleta e lista de contatos |
 | `source/Services/Shop/MailCampaigns.php` e `source/Services/Shop/Mail/` | Campanhas de e-mail e o provedor que entrega |
 | `source/Controllers/Studio/Dispatching.php`, `source/Services/Shop/Dispatch.php`, `StockExits.php` e `Paper/` | Conferência e saída dos pedidos, saída avulsa e papéis em PDF |
+| `source/Services/Shop/{Returns,ReturnMath,ReturnRules}.php` e `source/Controllers/{Web,Studio}/Returns.php` | Trocas e devoluções |
 | `source/Services/Shop/HomePage.php` | Seções, rascunho e versões da página inicial |
 | `source/Services/Shop/Site.php`, `source/Controllers/Studio/Site.php` e `components/site/` | Página inicial, menus e aparência, editados no painel |
 | `source/{Boot,Core,Models,Support}/` | Base Organic Code: sessão, usuários, permissões, registros, conteúdo |

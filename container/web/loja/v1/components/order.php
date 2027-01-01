@@ -1,10 +1,12 @@
 <?php
 use Source\Services\Shop\Money;
 use Source\Services\Shop\Orders;
+use Source\Services\Shop\Returns;
 
 $this->layout('layouts/loja');
 $e = static fn($v): string => htmlspecialchars((string)$v);
 $pending = $order->status === 'pending';
+$returned = (bool)Returns::of((int)$order->id); // com troca em andamento, ela vem antes das avaliações
 $base = url("/pedido/{$order->public_token}");
 $title = ['pending' => 'Falta só o pagamento', 'paid' => 'Pagamento confirmado', 'processing' => 'Estamos separando seu pedido', 'shipped' => $order->shipping_provider === 'retirada' ? 'Pronto para retirar' : 'Seu pedido está a caminho', 'delivered' => 'Pedido entregue', 'cancelled' => 'Pedido cancelado', 'refunded' => 'Pedido reembolsado'][$order->status];
 $steps = ['pending' => 0, 'paid' => 1, 'processing' => 2, 'shipped' => 3, 'delivered' => 4];
@@ -19,6 +21,7 @@ $steps = ['pending' => 0, 'paid' => 1, 'processing' => 2, 'shipped' => 3, 'deliv
         <?php elseif ($payment?->redirect_url && $payment->status === 'pending'): ?><section><h2>Termine o pagamento</h2><p>Se você já pagou, a confirmação aparece aqui em instantes.</p><a class="button" href="<?= $e($payment->redirect_url) ?>">Ir para o pagamento</a></section><?php endif; ?>
         <?php if (count($payments) > 1 || !$payment || $payment->status !== 'pending' || $failed): ?><section><h2><?= $payment && !$failed ? 'Pagar de outra forma' : 'Escolha como pagar' ?></h2><form action="<?= $base ?>/pagar" method="post" data-ajax><?= csrf_input() ?><div class="options"><?php foreach ($payments as $key => $option): ?><label class="option"><input type="radio" name="payment" value="<?= $e($key) ?>" required><span><strong><?= $e($option['label']) ?></strong><small><?= $e($option['hint']) ?></small></span><?php if ((float)$order->pix_offer): ?><b><?= Money::format(Orders::due($order, $key)) ?></b><?php endif; ?></label><?php endforeach; ?></div><button class="button button--line">Continuar</button></form></section><?php endif; ?>
     <?php endif; ?>
+    <?php if ($returned) $this->insert('components/partials/returns', ['order' => $order, 'base' => $base, 'customer' => $customer, 'canRegister' => $canRegister]) ?>
     <?php if ($reviews): ?><section id="avaliar"><h2>O que você achou?</h2><?php foreach ($reviews as $item): ?>
         <?php if ($item->review_id): ?><p class="notice">Você avaliou <?= $e($item->name) ?> com <?= (int)$item->rating ?> de 5. O texto aparece na loja depois de conferido.</p>
         <?php else: ?><form class="review-form" action="<?= $base ?>/avaliar" method="post" data-ajax><?= csrf_input() ?><input type="hidden" name="product_id" value="<?= (int)$item->product_id ?>"><h3><?= $e($item->name) ?></h3>
@@ -28,8 +31,9 @@ $steps = ['pending' => 0, 'paid' => 1, 'processing' => 2, 'shipped' => 3, 'deliv
             <button class="button">Enviar avaliação</button><p class="field-error" data-form-error role="alert"></p></form><?php endif; ?><?php endforeach; ?></section><?php endif; ?>
     <?php if ($order->tracking_code): ?><section><h2>Rastreio</h2><p>Código <strong><?= $e($order->tracking_code) ?></strong></p><?php if ($order->tracking_url): ?><a class="button button--line" href="<?= $e($order->tracking_url) ?>" rel="noopener" target="_blank">Acompanhar entrega</a><?php endif; ?></section><?php endif; ?>
     <?php $this->insert('components/partials/invoice', ['order' => $order, 'base' => $base]) ?>
+    <?php if (!$returned) $this->insert('components/partials/returns', ['order' => $order, 'base' => $base, 'customer' => $customer, 'canRegister' => $canRegister]) ?>
     <section><h2>Andamento</h2><ul class="timeline"><?php foreach ($history as $event): ?><li><?= $e($event->message) ?><small><?= date_fmt($event->created_at, 'd/m/Y H:i') ?></small></li><?php endforeach; ?></ul></section>
-    <?php if ($canRegister): ?><section><h2>Quer guardar este pedido numa conta?</h2><p>Seus dados já estão aqui. Falta só uma senha.<?= $cashback ? ' Com a conta, você guarda ' . Money::format($cashback) . ' de cashback desta compra para a próxima.' : '' ?></p><form class="inline" action="<?= $base ?>/conta" method="post" data-ajax><?= csrf_input() ?><input type="password" name="password" minlength="8" autocomplete="new-password" aria-label="Senha com 8 caracteres ou mais" placeholder="Senha com 8 caracteres ou mais" required><button class="button button--line">Criar conta</button></form></section><?php endif; ?>
+    <?php if ($canRegister): ?><section id="conta"><h2>Quer guardar este pedido numa conta?</h2><p>Seus dados já estão aqui. Falta só uma senha.<?= $cashback ? ' Com a conta, você guarda ' . Money::format($cashback) . ' de cashback desta compra para a próxima.' : '' ?></p><form class="inline" action="<?= $base ?>/conta" method="post" data-ajax><?= csrf_input() ?><input type="password" name="password" minlength="8" autocomplete="new-password" aria-label="Senha com 8 caracteres ou mais" placeholder="Senha com 8 caracteres ou mais" required><button class="button button--line">Criar conta</button></form></section><?php endif; ?>
 </div>
 <aside class="summary"><h2>Resumo</h2><ul class="mini"><?php foreach ($items as $item): ?><li><span><?= (int)$item->quantity ?>× <?= $e($item->name) ?><small><?= $e($item->options_label) ?></small></span><span><?= $item->gift ? 'Brinde' : Money::format(Money::cents($item->total)) ?></span></li><?php endforeach; ?></ul><?php $this->insert('components/partials/sets', ['sets' => Orders::sets($order), 'swap' => false]) ?>
     <dl><dt>Produtos</dt><dd><?= Money::format(Money::cents($order->subtotal)) ?></dd><?php foreach (Orders::discounts($order) as $label => $cents): ?><dt><?= $e($label) ?></dt><dd>-<?= Money::format($cents) ?></dd><?php endforeach; ?><dt>Entrega</dt><dd><?= (float)$order->shipping ? Money::format(Money::cents($order->shipping)) : 'Grátis' ?></dd><dt class="total">Total</dt><dd class="total"><?= Money::format(Money::cents($order->total)) ?></dd><?php if ($pending && (float)$order->pix_offer): ?><dt class="price__pix">Pagando no Pix</dt><dd class="price__pix"><?= Money::format(Money::cents($order->total) - Money::cents($order->pix_offer)) ?></dd><?php endif; ?></dl>

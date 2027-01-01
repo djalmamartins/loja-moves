@@ -1,6 +1,7 @@
 <?php
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\Paper\AddressLabels;
+use Source\Services\Shop\Returns;
 
 $this->layout('layouts/studio');
 $e = static fn(mixed $value): string => htmlspecialchars((string)$value);
@@ -12,6 +13,7 @@ $pieces = array_sum(array_map(static fn(object $item): int => (int)$item->quanti
 $counted = array_sum(array_map(static fn(object $item): int => (int)$item->checked, $items));
 ?>
 <section class="studio-page-header"><div><p class="studio-eyebrow">Separação e saída</p><h1 class="studio-page-title">Conferir <?= $order->number ?></h1><p class="studio-page-description"><?= $e($order->customer_name) ?> · <span class="loja-status <?= $order->status ?>"><?= Orders::LABELS[$order->status] ?></span></p></div><div class="loja-actions"><a class="studio-btn" href="<?= url("/painel/loja/pedido/{$order->id}") ?>">Ver pedido</a><a class="studio-btn" href="<?= $papers ?>">Voltar à fila</a></div></section>
+<?php if ($stop = Returns::stopping((int)$order->id)): ?><p class="loja-note"><strong>Não envie este pedido.</strong> O cliente desistiu da compra. Veja a <a href="<?= url("/painel/loja/troca/{$stop->id}") ?>">devolução <?= $e($stop->number) ?></a>.</p><?php endif; ?>
 <?php if (!$open): ?><p class="loja-note"><?= $dispatch->left_at ? 'Este pedido saiu em ' . date_fmt($dispatch->left_at, 'd/m/Y \à\s H:i') . ($dispatch->left_name ? ', registrado por ' . $e($dispatch->left_name) : '') . '.' : 'Só dá para conferir pedido pago que ainda não saiu.' ?></p><?php endif; ?>
 <div class="loja-cols" <?= $open ? 'data-check="' . $post . '"' : '' ?>><?= csrf_input() ?>
     <div>

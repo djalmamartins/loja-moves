@@ -100,13 +100,15 @@ final class Promotions
             while ($picked = self::match($units, $bundle)) {
                 $pieces = array_map(static fn(int $key): object => $units[$key], $picked);
                 $units = array_diff_key($units, array_flip($picked));
-                if ($cut = Money::percent(array_sum(array_column($pieces, 'unit')), $bundle->percent)) {
+                $cut = Money::percent(array_sum(array_column($pieces, 'unit')), $bundle->percent);
+                if ($cut) {
                     $discount += $cut;
                     $names[$bundle->name] = true;
                 }
                 $key = $bundle->id . ':' . implode(',', array_column($pieces, 'variant_id'));
-                $sets[$key] ??= ['name' => $bundle->name, 'slug' => $bundle->slug, 'quantity' => 0, 'pieces' => array_map(static fn(object $p): array => ['variant' => (int)$p->variant_id, 'name' => $p->name, 'options' => $p->options_label], $pieces)];
+                $sets[$key] ??= ['name' => $bundle->name, 'slug' => $bundle->slug, 'quantity' => 0, 'discount' => 0, 'pieces' => array_map(static fn(object $p): array => ['variant' => (int)$p->variant_id, 'name' => $p->name, 'options' => $p->options_label], $pieces)];
                 $sets[$key]['quantity']++;
+                $sets[$key]['discount'] += $cut;
             }
         }
         return ['discount' => $discount, 'label' => $names ? mb_substr(implode(', ', array_keys($names)), 0, 160) : null, 'sets' => array_values($sets)];
