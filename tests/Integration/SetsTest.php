@@ -15,6 +15,7 @@ use Source\Services\Shop\OrderMailer;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Stock;
+use Source\Services\Shop\StockAlerts;
 use Source\Services\Shop\Store;
 use Source\Support\Message;
 
@@ -305,7 +306,7 @@ final class SetsTest extends ShopTestCase
         self::assertSame(1800, $cart->summary()->promo->discount);
     }
 
-    public function testCorSemEstoqueNumaPecaApareceEsgotadaEOModeloSaiQuandoNaoSobraNenhuma(): void
+    public function testCorSemEstoqueNumaPecaApareceEsgotadaEOConjuntoFicaNoFimComoEsgotado(): void
     {
         [, $v] = $this->whole(['Azul', 'Preto'], ['Azul', 'Preto']);
         $out = fn(string $color) => Db::run('UPDATE shop_variants SET stock=0 WHERE id IN (:a, :b)', ['a' => $v['calcinha']["{$color} P"], 'b' => $v['calcinha']["{$color} M"]]);
@@ -315,7 +316,29 @@ final class SetsTest extends ShopTestCase
         self::assertSame('Preto', $kit->open);
         $out('Preto');
         self::assertSame([], Bundles::available(null, 9, true));
-        self::assertFalse(Bundles::any());
+        $kit = Bundles::wholes(null, 'clássico')[0];
+        self::assertSame([true, ['Preto', 'Azul'], 0], [$kit->out, $kit->sold, Bundles::card($kit)->available]);
+        self::assertSame('Parte de baixo: tudo', Bundles::shortageLabel(Bundles::shortage((int)$kit->id)));
+        $this->whole();
+        self::assertSame([false, true], array_column(Bundles::wholes(null, 'clássico'), 'out'), 'O esgotado vai para o fim.');
+
+        StockAlerts::add($v['calcinha']['Preto P'], 'ana@example.com');
+        self::assertSame(1, (int)Db::value('SELECT COUNT(*) FROM shop_stock_alerts'));
+        Db::run("UPDATE shop_products SET status='draft' WHERE id=:p", ['p' => $this->productOf($v['top']['Azul P'])]);
+        self::assertNull(Bundles::find($kit->slug), 'Em rascunho, fica fora da loja.');
+    }
+
+    public function testPecaQueAcabaNoCarrinhoLevaATrocaDoConjunto(): void
+    {
+        [$id, $v] = $this->whole();
+        $cart = Cart::current();
+        Bundles::addToCart($id, $this->choice($v['top']['Azul P'], $v['calcinha']['Azul M']), $cart);
+        Db::run('UPDATE shop_variants SET stock=0 WHERE id=:v', ['v' => $v['calcinha']['Azul M']]);
+        self::assertSame('Parte de baixo: Azul / M', Bundles::shortageLabel(Bundles::shortage($id)));
+        $summary = $cart->summary();
+        self::assertFalse($summary->sellable);
+        $slug = Db::value('SELECT slug FROM shop_bundles WHERE id=:b', ['b' => $id]);
+        self::assertSame(['', "/kit/{$slug}?trocar={$v['top']['Azul P']},{$v['calcinha']['Azul M']}"], array_map(static fn(int $i): string => array_column($summary->items, 'swap', 'variant_id')[$i], [$v['top']['Azul P'], $v['calcinha']['Azul M']]));
     }
 
     public function testModeloCompletoApareceNaCategoriaQueTemTodasAsPecas(): void

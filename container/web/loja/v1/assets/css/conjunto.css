@@ -66,6 +66,7 @@
 .whole__piece .picker{margin-block:0 12px}
 .whole__note{margin:0;font-size:.95rem;font-weight:600}
 .whole__note:empty{display:none}
+.whole__rest{margin:0 0 20px;padding:14px 16px;border-radius:var(--radius);background:var(--wash)}
 .whole__buy{width:100%}
 .whole form>.field-error{margin-top:12px}
 .whole__back{display:block;margin-top:14px;text-align:center}

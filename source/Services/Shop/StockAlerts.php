@@ -9,7 +9,7 @@ final class StockAlerts
 {
     public static function add(int $variantId, string $email): void
     {
-        $variant = Db::one("SELECT v.stock-v.reserved available FROM shop_variants v JOIN shop_products p ON p.id=v.product_id AND p.status='active' WHERE v.id=:v AND v.active=1", ['v' => $variantId]);
+        $variant = Db::one("SELECT v.stock-v.reserved available FROM shop_variants v JOIN shop_products p ON p.id=v.product_id AND p.status IN ('active','set') WHERE v.id=:v AND v.active=1", ['v' => $variantId]);
         if (!$variant) {
             throw new ShopException('Escolha uma opção do produto.');
         }
@@ -24,7 +24,7 @@ final class StockAlerts
         $sent = 0;
         $alerts = Db::all(
             "SELECT a.id, a.email, v.sku, v.options_json, p.name, p.slug FROM shop_stock_alerts a JOIN shop_variants v ON v.id=a.variant_id AND v.active=1 AND v.stock>v.reserved
-             JOIN shop_products p ON p.id=v.product_id AND p.status='active' WHERE a.notified_at IS NULL ORDER BY a.id LIMIT " . $limit
+             JOIN shop_products p ON p.id=v.product_id AND p.status IN ('active','set') WHERE a.notified_at IS NULL ORDER BY a.id LIMIT " . $limit
         );
         foreach ($alerts as $alert) {
             if (!Db::run('UPDATE shop_stock_alerts SET notified_at=NOW() WHERE id=:id AND notified_at IS NULL', ['id' => $alert->id])->rowCount()) {
