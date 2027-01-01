@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
+use Source\Services\Shop\Ai\Attendant;
 use Source\Services\Shop\CartReminders;
 use Source\Services\Shop\Consents;
 use Source\Services\Shop\Db;
@@ -26,6 +27,7 @@ use Source\Services\Shop\Payments;
 use Source\Services\Shop\Redirects;
 use Source\Services\Shop\Requests;
 use Source\Services\Shop\Reviews;
+use Source\Services\Shop\SaleLinks;
 use Source\Services\Shop\Searches;
 use Source\Services\Shop\Shipments;
 use Source\Services\Shop\StockAlerts;
@@ -60,6 +62,7 @@ do {
         if (time() - $lastSweep >= 60) {
             $lastSweep = time();
             $expired = Orders::expire();
+            SaleLinks::expire();
             Payments::tidy();
             Shipments::poll();
             ErpSync::sweep();
@@ -78,6 +81,7 @@ do {
             Searches::prune();
             Consents::prune();
             Requests::prune();
+            Attendant::prune();
             WhatsAppNotices::prune();
             Redirects::prune();
         }

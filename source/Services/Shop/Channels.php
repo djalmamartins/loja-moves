@@ -11,7 +11,9 @@ use Source\Support\AppLogger;
 /** Marketplaces ligados à loja, todos sobre o mesmo estoque. */
 final class Channels
 {
-    public const LABELS = ['site' => 'Loja', 'mercadolivre' => 'Mercado Livre'];
+    public const LABELS = ['site' => 'Loja', 'conversa' => 'Venda pela conversa', 'mercadolivre' => 'Mercado Livre'];
+    /** Vendas da própria loja, sem marketplace no meio. */
+    public const OWN = ['site', 'conversa'];
 
     public static function get(string $name): Channel
     {

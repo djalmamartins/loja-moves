@@ -109,7 +109,7 @@ final class Sync
 
     private static function enqueue(): void
     {
-        $scope = Store::enabled('erp.marketplaces') ? '' : " AND o.channel='site'";
+        $scope = Store::enabled('erp.marketplaces') ? '' : " AND o.channel IN ('site','conversa')";
         $rows = Db::all(
             'SELECT o.id FROM shop_orders o LEFT JOIN shop_erp_orders l ON l.order_id=o.id AND l.provider=:p
              WHERE o.status IN ' . self::PAID . " AND o.paid_at>=:s{$scope} AND (l.order_id IS NULL OR (l.status='queued' AND l.updated_at<DATE_SUB(NOW(), INTERVAL 3 HOUR))) ORDER BY o.paid_at LIMIT 50",
@@ -526,7 +526,7 @@ final class Sync
     /** Vendas pagas desta peça que o ERP ainda não baixou. */
     private static function unposted(string $variant, string $select = '1'): string
     {
-        $scope = Store::enabled('erp.marketplaces') ? '' : " AND o.channel='site'";
+        $scope = Store::enabled('erp.marketplaces') ? '' : " AND o.channel IN ('site','conversa')";
         return "SELECT {$select} FROM shop_order_items oi JOIN shop_orders o ON o.id=oi.order_id LEFT JOIN shop_erp_orders e ON e.order_id=o.id AND e.provider=:p2
             WHERE oi.variant_id={$variant} AND o.status IN " . self::PAID . " AND o.paid_at>=:s{$scope} AND (e.order_id IS NULL OR (e.stock_posted=0 AND e.status IN ('queued','sent','error')))";
     }

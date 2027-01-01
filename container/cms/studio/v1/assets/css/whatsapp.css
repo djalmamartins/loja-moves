@@ -15,6 +15,7 @@
 .wa-filters{display:grid;grid-template-columns:repeat(2,minmax(0,220px)) auto;gap:16px;align-items:end;justify-content:start;margin-bottom:16px}
 .wa-filters .studio-field{margin:0}
 .studio-v2 .wa-table td{vertical-align:top}
+.studio-v2 .wa-table td:first-child small{white-space:nowrap}
 .studio-v2 .wa-table td:nth-child(3){max-width:520px;white-space:normal;line-height:1.5}
 .studio-v2 .wa-table td:last-child small{white-space:normal}
 @media(max-width:1300px){.studio-v2 .wa-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.wa-item{grid-template-columns:minmax(0,1fr)}.wa-item>div+div{margin-left:26px}}

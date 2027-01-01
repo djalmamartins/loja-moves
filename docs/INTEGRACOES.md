@@ -74,6 +74,10 @@ No pedido pago, **Preparar etiqueta** mostra o preço sem gastar nada. **Comprar
 
 Webhooks não chegam em `loja.lab`, que só existe na sua máquina. Para testá-los, use um endereço público com HTTPS.
 
+## WhatsApp
+
+Avisos automáticos pela API oficial da Meta, simulados até serem ligados no servidor e na loja. Ver [WHATSAPP.md](WHATSAPP.md).
+
 ## O que ainda não existe
 
 - Emissão de NF-e pela própria loja. Ela sai pelo Bling conectado ou é feita no emissor do lojista e registrada no pedido. Ver [BLING.md](BLING.md).

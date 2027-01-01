@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Source\Services\Shop;
 
+use Source\Services\Shop\Ai\Attendant;
+use Source\Services\Shop\Ai\Providers;
 use Source\Services\Shop\Erp\Sync as ErpSync;
 use Source\Services\Shop\WhatsApp\Contacts as WhatsAppContacts;
 use Source\Services\Shop\WhatsApp\Senders as WhatsAppSenders;
@@ -94,16 +96,23 @@ final class Policies
         ];
     }
 
+    /** @return ?array{name:string,keeps:string} empresa de IA que recebe as conversas do atendente, só com ele ligado de verdade */
+    public static function ai(): ?array
+    {
+        return Attendant::on() ? Providers::current()->company() : null;
+    }
+
     /** @return array<string,string> empresas que recebem dados de quem compra, só as ligadas: nome e o que fazem */
     public static function partners(): array
     {
+        $ai = self::ai();
         return array_filter([
             'Mercado Pago' => Store::enabled('payment.mercadopago.enabled') ? 'processa o pagamento' : '',
             'Asaas' => Store::enabled('payment.asaas.enabled') ? 'processa o pagamento' : '',
             'Melhor Envio' => Store::enabled('shipping.melhorenvio.enabled') ? 'calcula o frete e gera a etiqueta da transportadora' : '',
             'Bling' => ErpSync::active() ? 'emite a nota fiscal e organiza pedidos e estoque' : '',
             'WhatsApp (Meta)' => WhatsAppSenders::current()->real() && WhatsAppContacts::questions() ? 'entrega os avisos que você pediu para receber' : '',
-        ]);
+        ]) + ($ai ? [$ai['name'] => 'fornece a inteligência artificial do atendente. Recebe suas mensagens, o CEP que você informar e o resultado das consultas, como produtos, frete, situação, itens e rastreio do pedido. ' . $ai['keeps']] : []);
     }
 
     public static function html(string $template): string

@@ -113,7 +113,8 @@ final class Payments
         // Cobrança e pedido mudam juntos: uma queda no meio não deixa pagamento aprovado com pedido pendente.
         Db::transaction(static function () use ($payment, $paymentId, $result, $userId): void {
             $orderId = (int)$payment->order_id;
-            $order = Orders::find($orderId);
+            // Duas cobranças do mesmo pedido aprovadas juntas: a segunda espera e é avisada como pagamento repetido.
+            $order = Db::one('SELECT * FROM shop_orders WHERE id=:id FOR UPDATE', ['id' => $orderId]);
             if ($result->status === 'approved' && $result->amount !== null && $result->amount < Money::cents($payment->amount)) {
                 self::flag($order, 'O valor pago (' . Money::format($result->amount) . ') é menor que o cobrado. Confira antes de enviar.');
                 return;
@@ -222,6 +223,14 @@ final class Payments
             $payment = (object)['id' => $id, 'amount' => $order->total];
         }
         self::apply((int)$payment->id, new PaymentResult('approved', null, Money::cents($payment->amount), detail: 'Confirmado no painel'), $userId);
+    }
+
+    /** Venda que o lojista já recebeu por fora. O Pix leva o mesmo desconto que teria na loja. */
+    public static function receive(object $order, string $method, string $detail, int $userId): void
+    {
+        $amount = Orders::due($order, "manual:{$method}");
+        $id = Db::insert('shop_payments', ['order_id' => $order->id, 'provider' => 'manual', 'method' => $method, 'idempotency_key' => self::uuid(), 'amount' => Money::decimal($amount)]);
+        self::apply($id, new PaymentResult('approved', null, $amount, detail: mb_substr($detail, 0, 255)), $userId);
     }
 
     /** @return bool true quando o provedor devolveu o dinheiro; false quando o lojista precisa devolver por fora */
