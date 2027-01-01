@@ -13,6 +13,7 @@ use Source\Services\Shop\Coupons;
 use Source\Services\Shop\Db;
 use Source\Services\Shop\Jobs;
 use Source\Services\Shop\Money;
+use Source\Services\Shop\Payment\AsaasGateway;
 use Source\Services\Shop\PlanLimits;
 use Source\Services\Shop\Orders;
 use Source\Services\Shop\Payments;
@@ -34,12 +35,13 @@ class Shop extends Studio
 {
     private const SECRET_FIELDS = [
         'mercadopago' => ['access_token', 'webhook_secret'],
+        'asaas' => ['api_key'],
         'melhorenvio' => ['token'],
         'mercadolivre' => ['client_id', 'client_secret'],
     ];
 
     private const SETTING_FIELDS = [
-        'pagamento' => ['payment.pix.key', 'payment.pix.name', 'payment.pix.city', 'payment.pix.discount', 'payment.installments', 'payment.installments_free', 'payment.installment_min', 'payment.pix.enabled', 'payment.mercadopago.enabled', 'payment.demo.enabled', 'order.pending_hours'],
+        'pagamento' => ['payment.pix.key', 'payment.pix.name', 'payment.pix.city', 'payment.pix.discount', 'payment.installments', 'payment.installments_free', 'payment.installment_min', 'payment.pix.enabled', 'payment.mercadopago.enabled', 'payment.asaas.enabled', 'payment.demo.enabled', 'order.pending_hours'],
         'entrega' => ['shipping.origin_zipcode', 'shipping.free_over', 'shipping.handling_days', 'shipping.pickup.label', 'store.document', 'store.state_register', 'shipping.table.enabled', 'shipping.pickup.enabled', 'shipping.melhorenvio.enabled', 'shipping.melhorenvio.sandbox'],
         'mercadolivre' => ['channel.mercadolivre.fee_percent', 'channel.mercadolivre.fee_fixed'],
     ];
@@ -516,6 +518,13 @@ class Shop extends Studio
                     }
                 }
                 $warning = null;
+                if ($section === 'pagamento' && Store::enabled('payment.asaas.enabled') && (!empty($data['asaas_api_key']) || empty(Secrets::get('asaas')['listening']))) {
+                    try {
+                        (new AsaasGateway())->listen(CONF_MAIL_SUPPORT);
+                    } catch (\RuntimeException $exception) {
+                        $warning = 'Pagamento salvo, mas os avisos do Asaas não foram ligados. ' . $exception->getMessage();
+                    }
+                }
                 if ($section === 'entrega') {
                     Store::set('shipping.melhorenvio.services', implode(',', array_unique(array_filter(array_map('intval', (array)($data['carriers'] ?? []))))));
                     if (Secrets::get('melhorenvio')) {
@@ -549,6 +558,18 @@ class Shop extends Studio
     private function checkSettings(string $section, array $data): void
     {
         if ($section === 'pagamento') {
+            if (!empty($data['payment_asaas_enabled'])) {
+                if (!empty($data['payment_mercadopago_enabled'])) {
+                    throw new ShopException('Escolha o Mercado Pago ou o Asaas. Com os dois ligados, o cliente veria Pix e cartão repetidos.');
+                }
+                $key = trim((string)($data['asaas_api_key'] ?? ''));
+                if ($key !== '' && !str_starts_with($key, '$aact_')) {
+                    throw new ShopException('A chave de API do Asaas começa com $aact_. Copie de Integrações, no site do Asaas.');
+                }
+                if ($key === '' && empty(Secrets::get('asaas')['api_key'])) {
+                    throw new ShopException('Informe a chave de API do Asaas.');
+                }
+            }
             $discount = $this->text($data, 'payment_pix_discount', 10);
             if ($discount !== '' && (($value = Money::parse($discount)) === null || $value < 0 || $value > Pricing::MAX_PIX_PERCENT * 100)) {
                 throw new ShopException('O desconto no Pix vai de 0 a ' . Pricing::MAX_PIX_PERCENT . '%.');

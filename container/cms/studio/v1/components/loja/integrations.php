@@ -1,6 +1,8 @@
 <?php
 use Source\Services\Shop\Channel\MercadoLivre;
 use Source\Services\Shop\Money;
+use Source\Services\Shop\Payment\AsaasGateway;
+use Source\Services\Shop\Secrets;
 use Source\Services\Shop\Shipping\MelhorEnvio;
 use Source\Services\Shop\Store;
 
@@ -8,7 +10,7 @@ $this->layout('layouts/studio');
 $e = static fn($v): string => htmlspecialchars((string)$v);
 $post = url("/painel/loja/{$screen}");
 $about = [
-    'pagamentos' => ['Pagamentos', 'Pix, Mercado Pago, parcelas e desconto. As credenciais ficam cifradas e não voltam para a tela.'],
+    'pagamentos' => ['Pagamentos', 'Pix, Mercado Pago, Asaas, parcelas e desconto. As credenciais ficam cifradas e não voltam para a tela.'],
     'entregas' => ['Entregas', 'Transportadoras, frete grátis, tabela própria e retirada. As credenciais ficam cifradas e não voltam para a tela.'],
 ][$screen] ?? ['Integrações', 'Bling e conta do Mercado Livre. As credenciais ficam cifradas e não voltam para a tela. Instagram, pixels e Google ficam em Marketing, Redes e anúncios.'];
 $chosen = array_filter(explode(',', (string)Store::setting('shipping.melhorenvio.services')));
@@ -23,8 +25,11 @@ $secret = static fn(string $name, string $label): string => '<label class="studi
     <?= $check('payment.mercadopago.enabled', 'Mercado Pago: Pix com confirmação automática, cartão e boleto') ?>
     <div class="studio-fields-three"><?= $secret('mercadopago_access_token', 'Access token') ?><?= $secret('mercadopago_webhook_secret', 'Assinatura secreta do webhook') ?><?= $text('payment.installments', 'Máximo de parcelas') ?></div>
     <div class="studio-fields-three"><?= $text('payment.installments_free', 'Parcelas sem juros', 'Vazio desliga') ?><?= $text('payment.installment_min', 'Parcela mínima (R$)', '5,00') ?></div>
-    <p class="loja-help">O parcelamento sem juros aparece ao lado do preço. O juro dessas parcelas sai do valor que você recebe do Mercado Pago.</p>
+    <p class="loja-help">O parcelamento sem juros aparece ao lado do preço. O custo dessas parcelas sai do valor que você recebe. No Asaas, só há parcelas sem juros para o cliente.</p>
     <p class="loja-help">No Mercado Pago, em Suas integrações, cadastre o webhook do evento Order com o endereço <code><?= url('/webhooks/mercadopago') ?></code></p>
+    <?= $check('payment.asaas.enabled', 'Asaas: Pix com confirmação automática, cartão e boleto') ?>
+    <div class="studio-fields-three"><?= $secret('asaas_api_key', 'Chave de API do Asaas') ?></div>
+    <p class="loja-help">A conta é aberta por você no Asaas. No site dele, gere a chave em Integrações. Uma chave do ambiente de testes faz a loja cobrar só de mentira. Os avisos de pagamento são ligados ao salvar<?php if (!empty(Secrets::get('asaas')['listening'])): ?>. <strong>Avisos ligados<?= AsaasGateway::sandbox() ? ', no ambiente de testes' : '' ?></strong><?php endif; ?>.</p>
     <?= $check('payment.pix.enabled', 'Pix direto na sua chave, sem intermediário (você confirma o recebimento)') ?>
     <div class="studio-fields-three"><?= $text('payment.pix.key', 'Chave Pix') ?><?= $text('payment.pix.name', 'Nome de quem recebe') ?><?= $text('payment.pix.city', 'Cidade') ?></div>
     <?php if (CONF_APP_ENV !== 'production') echo $check('payment.demo.enabled', 'Pagamento de demonstração (nunca aparece em produção)'); ?>
