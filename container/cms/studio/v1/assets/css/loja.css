@@ -150,6 +150,8 @@ html .studio-v2 .studio-panel .studio-table.loja-lines{min-width:0}
 @media (max-width:600px){.loja-instagram{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .loja-steps{display:grid;gap:8px;margin:0;padding-left:20px;color:var(--studio-text);font-size:.86rem;line-height:1.5}
 .loja-steps code{word-break:break-all}
+.loja-steps a{color:var(--studio-primary);font-weight:600}
+.studio-v2 .studio-panel>.loja-facts+.loja-help{margin-top:12px}
 .loja-codes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px}
 .loja-code{display:grid;grid-template-rows:auto auto 1fr;gap:6px;min-width:0}
 .loja-code__top{display:flex;align-items:center;justify-content:space-between;gap:12px}

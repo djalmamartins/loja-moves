@@ -6,6 +6,7 @@ namespace Source\Controllers\Studio;
 
 use Source\Core\Session;
 use Source\Services\Shop\Erp\Bling;
+use Source\Services\Shop\Erp\Sales;
 use Source\Services\Shop\Erp\Sync;
 use Source\Services\Shop\Invoices;
 use Source\Services\Shop\Jobs;
@@ -65,6 +66,12 @@ class Erp extends Studio
                     Store::set("erp.bling.{$field}", $value);
                     $moved && Sync::recheck();
                 }
+                if (($data['source'] ?? '') === 'loja' && !empty($data['enabled']) && Store::enabled('erp.sales.enabled')) {
+                    throw new ShopException('A loja recebe vendas da Shopee ou do TikTok Shop, e isso pede o estoque controlado no Bling. Desligue os canais antes de mudar.');
+                }
+                if (($channel = $this->text($data, 'channel', 30)) !== '' && in_array($channel, Sales::chosen(), true)) {
+                    throw new ShopException('Este canal do Bling já é o da Shopee ou do TikTok Shop. Escolha outro para as vendas da loja.');
+                }
                 foreach (['prices', 'marketplaces'] as $field) {
                     Store::set("erp.{$field}", empty($data[$field]) ? '0' : '1');
                 }
@@ -98,12 +105,61 @@ class Erp extends Studio
                 return;
             case 'disconnect':
                 Store::set('erp.enabled', '0');
+                Sales::stop();
                 Bling::disconnect();
                 Sync::problem('');
                 $this->message->success('Bling desconectado. O que já foi enviado continua lá.')->flash();
                 return;
         }
         throw new ShopException('Ação desconhecida.');
+    }
+
+    /** Shopee e TikTok Shop, recebidos pelo Bling. */
+    public function sales(?array $data): void
+    {
+        $user = $this->guard('shop.integrations');
+        $screen = url('/painel/loja/canais/bling');
+        if (!empty($data['action'])) {
+            $this->respond($data, function () use ($data, $screen): array {
+                $this->requireAccount();
+                switch ($data['action']) {
+                    case 'save':
+                        Store::set('erp.sales.ship', empty($data['ship']) ? '0' : '1');
+                        if (empty($data['enabled'])) {
+                            Sales::stop();
+                            $this->message->success('Recebimento desligado. Os pedidos que já entraram continuam aqui.')->flash();
+                            break;
+                        }
+                        $list = Secrets::get('bling')['channels'] ?? [];
+                        $channels = [];
+                        foreach (array_keys(Sales::PLACES) as $place) {
+                            $channels[$place] = $this->text($data, $place, 30);
+                            if ($channels[$place] !== '' && !isset($list[$channels[$place]])) {
+                                throw new ShopException('A lista do Bling mudou. Atualize os canais e escolha de novo.');
+                            }
+                        }
+                        Sales::start($channels);
+                        $this->message->success('Recebimento ligado. Entram as vendas pagas a partir de hoje.')->flash();
+                        break;
+                    case 'lists':
+                        $this->reach(static fn() => (new Bling())->describe());
+                        $this->message->success('Canais atualizados.')->flash();
+                        break;
+                    case 'export':
+                        $count = Sync::export();
+                        $this->message->success($count ? 'Os produtos que faltam seguem para o Bling em alguns minutos.' : 'Nenhum produto para levar.')->flash();
+                        break;
+                    default:
+                        throw new ShopException('Ação desconhecida.');
+                }
+                Audit::record('update', 'shop_settings', null, [], ['section' => 'canais-bling', 'acao' => $data['action']]);
+                return ['redirect' => $screen];
+            });
+            return;
+        }
+        echo $this->view->render('components/loja/erp-sales', $this->viewData('Shopee e TikTok Shop', 'loja-canais-bling', $user, [
+            'connected' => (new Bling())->connected(), 'channels' => Secrets::get('bling')['channels'] ?? [], 'sync' => Sync::status(), 'sales' => Sales::status(),
+        ]));
     }
 
     public function blingConnect(): void

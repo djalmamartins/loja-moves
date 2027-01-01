@@ -72,7 +72,7 @@ final class PanelMenu
             ['faqs', '/painel/faqs', 'Perguntas frequentes', 'faqs.manage'],
             ['media', '/painel/media', 'Imagens', 'media.manage'],
         ]],
-        'marketplaces' => ['label' => 'Marketplaces', 'icon' => 'git-network-outline', 'section' => 'Canais de venda', 'items' => [['loja-canais', '/painel/loja/canais', 'Mercado Livre', 'shop.integrations']]],
+        'marketplaces' => ['label' => 'Marketplaces', 'icon' => 'git-network-outline', 'section' => 'Canais de venda', 'items' => [['loja-canais', '/painel/loja/canais', 'Mercado Livre', 'shop.integrations'], ['loja-canais-bling', '/painel/loja/canais/bling', 'Shopee e TikTok Shop', 'shop.integrations']]],
         'pagamentos' => ['label' => 'Pagamentos', 'icon' => 'card-outline', 'section' => 'Geral', 'direct' => true, 'items' => [['loja-pagamentos', '/painel/loja/pagamentos', 'Pagamentos', 'shop.integrations']]],
         'entregas' => ['label' => 'Entregas', 'icon' => 'cube-outline', 'section' => 'Geral', 'direct' => true, 'items' => [['loja-entregas', '/painel/loja/entregas', 'Entregas', 'shop.integrations']]],
         'integracoes' => ['label' => 'Integrações', 'icon' => 'extension-puzzle-outline', 'section' => 'Geral', 'direct' => true, 'items' => [['loja-integracoes', '/painel/loja/integracoes', 'Integrações', 'shop.integrations']]],

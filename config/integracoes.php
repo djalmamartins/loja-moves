@@ -16,6 +16,7 @@ return [
     'melhor-envio' => ['name' => 'Melhor Envio', 'type' => 'Entrega', 'text' => 'Cotação e etiqueta de Correios, Jadlog e outras transportadoras.', 'status' => 'testing'],
     'mercado-livre' => ['name' => 'Mercado Livre', 'type' => 'Marketplace', 'text' => 'Anúncios, estoque e pedidos junto com os da loja.', 'status' => 'testing'],
     'bling' => ['name' => 'Bling', 'type' => 'Gestão', 'text' => 'Opcional, com a sua conta. Emite a nota fiscal do pedido e leva pedidos, clientes e estoque.', 'status' => 'testing'],
+    'shopee-tiktok' => ['name' => 'Shopee e TikTok Shop', 'type' => 'Marketplace', 'text' => 'Pelo Bling do lojista: as vendas entram na lista de pedidos e o estoque é um só.', 'status' => 'testing'],
     'google-analytics' => ['name' => 'Google Analytics 4', 'type' => 'Medição', 'text' => 'Visitas, carrinhos e compras de quem aceitou os cookies.', 'status' => 'testing'],
     'meta-pixel' => ['name' => 'Pixel da Meta', 'type' => 'Medição', 'text' => 'Eventos da loja para os anúncios no Facebook e no Instagram.', 'status' => 'testing'],
     'google-ads' => ['name' => 'Google Ads e Tag Manager', 'type' => 'Medição', 'text' => 'Compra contada como conversão e um contêiner para as suas tags.', 'status' => 'testing'],

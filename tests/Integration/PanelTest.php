@@ -49,7 +49,7 @@ final class PanelTest extends ShopTestCase
         $menu = PanelMenu::visible(static fn(): bool => true, 'loja-cupons');
         self::assertSame(['', 'Gestão', 'Canais de venda', 'Geral'], array_values(array_unique(array_column($menu, 'section'))));
         $keys = array_merge(...array_map(static fn(array $group): array => array_column($group['items'], 0), array_values($menu)));
-        self::assertCount(56, $keys);
+        self::assertCount(57, $keys);
         self::assertSame($keys, array_unique($keys));
         self::assertSame(['promocoes'], array_keys(array_filter($menu, static fn(array $group): bool => $group['open'])));
     }
