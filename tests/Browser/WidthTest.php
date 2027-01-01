@@ -12,6 +12,7 @@ use Source\Services\Shop\Import\Imports;
 use Source\Services\Shop\Layouts;
 use Source\Services\Shop\MailCampaigns;
 use Source\Services\Shop\Orders;
+use Source\Services\Shop\Policies;
 use Source\Services\Shop\Returns;
 use Source\Services\Shop\SaleLinks;
 use Source\Services\Shop\Store;
@@ -90,6 +91,8 @@ final class WidthTest extends ShopTestCase
         if ($chrome === null) {
             self::markTestSkipped('Precisa do Chrome instalado ou de CHROME_BIN com o caminho dele.');
         }
+        // Outros testes apagam as páginas de políticas, e /p/cookies é uma das medidas.
+        Policies::install();
         $product = $this->longStore();
         $sale = $this->longSale();
         $voucher = $this->longVoucher();
