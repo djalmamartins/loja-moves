@@ -42,6 +42,10 @@ html .studio-v2 .reels-list .studio-table td{vertical-align:middle}
 .reels-cover>.studio-btn{justify-self:start}
 .home-section:has(.video-source option[value=reels]:checked) .video-links,.home-section:has(.video-source option[value=links]:checked) .video-reels{display:none}
 .video-links{display:grid;gap:14px}
+.home-section:has(option[value=picked]):not(:has(option[value=picked]:checked)) .home-picked{display:none}
+.home-section:has(option[value=picked]:checked) .home-count{display:none}
+.home-picked{display:grid;gap:10px}
+.home-section[data-type=looks] .cms-picture img{aspect-ratio:4/3;object-fit:contain}
 @media(max-width:700px){
     .reels-note{flex-direction:column;align-items:flex-start}
     .reels-video{grid-template-columns:minmax(0,1fr)}

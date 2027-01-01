@@ -92,7 +92,7 @@ final class Site
     }
 
     /** Imagem de fundo já no tamanho certo. As do tema saem como estão. */
-    public static function picture(string $path, int $width, int $height): string
+    public static function picture(string $path, int $width, ?int $height = null): string
     {
         return str_starts_with($path, CONF_UPLOAD_IMAGE_DIR . '/') ? (string)image($path, $width, $height) : self::asset($path);
     }

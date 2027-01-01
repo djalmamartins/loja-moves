@@ -26,6 +26,14 @@ final class ProductPage
         return ['chosen' => $chosen, 'offer' => Pricing::labels(Money::cents($chosen->price), (int)$product->id), 'variants' => $variants, 'total' => (int)array_sum(array_column($variants, 'available'))];
     }
 
+    /** O SKU com que a página abre numa cor pedida pelo endereço: de preferência um com estoque. */
+    public static function skuOf(object $product, string $value): ?string
+    {
+        $mine = array_filter($product->variants, static fn(object $v): bool => in_array($value, array_map('strval', (array)$v->options), true));
+        $ready = array_filter($mine, static fn(object $v): bool => $v->available > 0);
+        return array_values($ready ?: $mine)[0]->sku ?? null;
+    }
+
     /** @return array<string,list<string>> nome da opção => valores, na ordem da loja */
     public static function choices(object $product): array
     {
