@@ -15,7 +15,7 @@ use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Store;
 use Source\Support\Audit;
 
-/** Recursos para vender mais: kits, desconto progressivo, avaliações, carrinhos parados e avisos de chegada. */
+/** Recursos para vender mais: kits, ofertas com data, avaliações, carrinhos parados e avisos de chegada. */
 class Marketing extends Shop
 {
     public const KIT_LIMIT = 6;
@@ -29,9 +29,6 @@ class Marketing extends Shop
                     'kit' => $this->saveKit($data),
                     'kit_toggle' => $this->toggle('shop_bundles', (int)($data['id'] ?? 0)),
                     'kit_delete' => $this->remove('shop_bundles', (int)($data['id'] ?? 0)),
-                    'tier' => $this->saveTier($data),
-                    'tier_toggle' => $this->toggle('shop_discount_tiers', (int)($data['id'] ?? 0)),
-                    'tier_delete' => $this->remove('shop_discount_tiers', (int)($data['id'] ?? 0)),
                     default => throw new ShopException('Ação desconhecida.'),
                 };
                 return ['redirect' => url('/painel/loja/promocoes')];
@@ -58,11 +55,10 @@ class Marketing extends Shop
         echo $this->view->render('components/loja/promotions', $this->viewData('Promoções', 'loja-promocoes', $user, [
             'kits' => $kits, 'editing' => array_values(array_filter($kits, static fn(object $k): bool => (int)$k->id === (int)($_GET['editar'] ?? 0)))[0] ?? null,
             'products' => Db::all("SELECT id, name, status FROM shop_products WHERE status IN ('active','set') ORDER BY name"), 'categories' => Catalog::categories(), 'optionNames' => array_map('strval', array_keys(Catalog::optionValues())),
-            'tiers' => Db::all('SELECT t.*, c.name category FROM shop_discount_tiers t LEFT JOIN shop_categories c ON c.id=t.category_id ORDER BY t.active DESC, t.kind, t.minimum'),
         ]));
     }
 
-    /** Promoções com data e hora e brindes por valor. */
+    /** Promoções com data e hora. */
     public function campaigns(?array $data): void
     {
         $user = $this->guard('shop.marketing');
@@ -73,9 +69,6 @@ class Marketing extends Shop
                     'campaign' => $this->saveCampaign($data),
                     'campaign_toggle' => $this->toggle('shop_campaigns', $id),
                     'campaign_delete' => $this->remove('shop_campaigns', $id),
-                    'gift' => $this->saveGift($data),
-                    'gift_toggle' => $this->toggle('shop_gifts', $id),
-                    'gift_delete' => $this->remove('shop_gifts', $id),
                     default => throw new ShopException('Ação desconhecida.'),
                 };
                 return ['redirect' => url('/painel/loja/ofertas')];
@@ -86,11 +79,9 @@ class Marketing extends Shop
         if ($editing) {
             $editing->products = array_map(static fn(object $r): int => (int)$r->product_id, Db::all('SELECT product_id FROM shop_campaign_products WHERE campaign_id=:c', ['c' => $editing->id]));
         }
-        echo $this->view->render('components/loja/campaigns', $this->viewData('Ofertas e brindes', 'loja-ofertas', $user, [
+        echo $this->view->render('components/loja/campaigns', $this->viewData('Ofertas com data', 'loja-ofertas', $user, [
             'campaigns' => Db::all('SELECT c.*, k.name category, (SELECT COUNT(*) FROM shop_campaign_products p WHERE p.campaign_id=c.id) products FROM shop_campaigns c LEFT JOIN shop_categories k ON k.id=c.category_id ORDER BY (c.ends_at>NOW()) DESC, c.starts_at LIMIT 60'),
             'editing' => $editing, 'categories' => Catalog::categories(), 'products' => Db::all("SELECT id, name FROM shop_products WHERE status<>'archived' ORDER BY name"),
-            'gifts' => Db::all('SELECT g.*, p.name, v.sku, v.options_json, v.stock-v.reserved available FROM shop_gifts g JOIN shop_variants v ON v.id=g.variant_id JOIN shop_products p ON p.id=v.product_id ORDER BY g.active DESC, g.minimum'),
-            'variants' => Db::all("SELECT v.id, v.sku, v.options_json, p.name, p.status FROM shop_variants v JOIN shop_products p ON p.id=v.product_id WHERE v.active=1 AND p.status<>'archived' ORDER BY p.name, v.position, v.id"),
         ]));
     }
 
@@ -128,21 +119,6 @@ class Marketing extends Shop
             return $id;
         });
         Audit::record('update', 'shop_campaigns', $id, [], $row + ['products' => $products]);
-    }
-
-    private function saveGift(array $data): void
-    {
-        $minimum = Money::parse($data['minimum'] ?? null) ?? 0;
-        if ($minimum <= 0) {
-            throw new ShopException('Informe a partir de que valor o brinde vale.');
-        }
-        $variant = (int)($data['variant_id'] ?? 0);
-        if (!Db::value('SELECT 1 FROM shop_variants WHERE id=:v AND active=1', ['v' => $variant])) {
-            throw new ShopException('Escolha o produto que vai de brinde.');
-        }
-        [$from, $to] = $this->period($data);
-        $row = ['variant_id' => $variant, 'minimum' => Money::decimal($minimum), 'starts_at' => $from, 'ends_at' => $to];
-        Audit::record('create', 'shop_gifts', Db::insert('shop_gifts', $row), [], $row);
     }
 
     /** @return array{0:?string,1:?string} começo e fim digitados no formulário; vazio é sem limite */
@@ -249,25 +225,6 @@ class Marketing extends Shop
         return count($slots) > 1 ? $slots : throw new ShopException('Escolha a categoria de pelo menos duas partes.');
     }
 
-    private function saveTier(array $data): void
-    {
-        $kind = ($data['kind'] ?? '') === 'subtotal' ? 'subtotal' : 'quantity';
-        $minimum = Money::parse($data['minimum'] ?? null) ?? 0;
-        if ($kind === 'quantity' && ($minimum < 200 || $minimum % 100)) {
-            throw new ShopException('Informe a quantidade de peças, a partir de 2.');
-        }
-        if ($minimum <= 0) {
-            throw new ShopException('Informe a partir de que valor o desconto vale.');
-        }
-        $category = (int)($data['category_id'] ?? 0);
-        $row = ['kind' => $kind, 'minimum' => Money::decimal($minimum), 'percent' => $this->percent($data['percent'] ?? null), 'category_id' => $category ?: null];
-        [$row['starts_at'], $row['ends_at']] = $this->period($data);
-        if ($category && !Db::value('SELECT 1 FROM shop_categories WHERE id=:id', ['id' => $category])) {
-            throw new ShopException('Categoria não encontrada.');
-        }
-        Audit::record('create', 'shop_discount_tiers', Db::insert('shop_discount_tiers', $row), [], $row);
-    }
-
     public function reviews(?array $data): void
     {
         $user = $this->guard('shop.marketing');
@@ -334,14 +291,14 @@ class Marketing extends Shop
         ]));
     }
 
-    private function toggle(string $table, int $id): void
+    protected function toggle(string $table, int $id): void
     {
         Db::run("UPDATE {$table} SET active=1-active WHERE id=:id", ['id' => $id]);
         Audit::record('update', $table, $id);
     }
 
     /** Os pedidos guardam o desconto e o nome da promoção, então excluir não muda o histórico. */
-    private function remove(string $table, int $id): void
+    protected function remove(string $table, int $id): void
     {
         Db::run("DELETE FROM {$table} WHERE id=:id", ['id' => $id]);
         Bundles::release();

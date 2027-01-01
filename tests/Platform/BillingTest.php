@@ -209,6 +209,12 @@ final class BillingTest extends PlatformCase
         self::assertStringContainsString('redirect', $send('/painel/user', $person));
         self::assertStringNotContainsString('O seu plano', $send('/painel/loja/produto', $product));
         self::$pdo->exec('UPDATE plans SET max_team=NULL WHERE id=3');
+
+        // O plano diz quantos textos a IA escreve. Com zero, o quadro some.
+        self::assertStringContainsString('<b>1000</b> de 1000 neste mês', self::get('beto', '/painel/loja/produto', $cookie)[2]);
+        self::$pdo->exec('UPDATE plans SET ai_products=0 WHERE id=3');
+        self::assertStringNotContainsString('Criar com IA', self::get('beto', '/painel/loja/produto', $cookie)[2]);
+        self::$pdo->exec('UPDATE plans SET ai_products=1000 WHERE id=3');
     }
 
     public function testThePageUserReachesOnlyTheBilling(): void

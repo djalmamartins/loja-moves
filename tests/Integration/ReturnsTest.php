@@ -168,6 +168,23 @@ final class ReturnsTest extends ShopTestCase
         self::assertSame([$a], $names($this->ask($this->bought([$a => 2]), [$a => 1], 'credit', 'defect')));
     }
 
+    public function testPieceOutsidePromotionsReturnsItsFullPrice(): void
+    {
+        [$open, $out] = [$this->variant(9, '100.00'), $this->variant(9, '100.00')];
+        $product = (int)Db::value('SELECT product_id FROM shop_variants WHERE id=:v', ['v' => $out]);
+        Db::update('shop_products', $product, ['no_promo' => 1]);
+        Db::insert('shop_discount_tiers', ['kind' => 'quantity', 'minimum' => 1, 'percent' => '10']);
+        Store::forget();
+        $order = $this->bought([$open => 1, $out => 1], 'delivered', null, null, ['cashback_percent' => '10']);
+        self::assertSame('10.00', $order->promo_discount);
+        // Mudar o cadastro depois da compra não muda a conta dela.
+        Db::update('shop_products', $product, ['no_promo' => 0]);
+        $line = self::lines($order);
+        $quote = static fn(int $variant): object => Returns::quote($order, 'regret', 'refund', [$line[$variant] => 1]);
+        self::assertSame([9000, 900], [$quote($open)->money, $quote($open)->cashback]);
+        self::assertSame([10000, 0], [$quote($out)->money, $quote($out)->cashback]);
+    }
+
     public function testDeadlinesCountFromTheDeliveryAndTheLawIsTheMinimum(): void
     {
         $order = $this->bought([$this->variant(9) => 1]);

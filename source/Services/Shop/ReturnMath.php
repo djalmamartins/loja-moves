@@ -15,28 +15,29 @@ final class ReturnMath
     /**
      * @param list<object> $items itens de Orders::items()
      * @return array<int,list<array{price:int,base:int,money:int,credit:int}>> item do pedido => unidades, da que custou mais para a que custou menos.
-     *     money é dinheiro pago, credit é saldo usado e base é o valor antes do saldo e do Pix, o mesmo que dá direito a brinde. Brinde vale zero.
+     *     money é dinheiro pago, credit é saldo usado e base é o que conta para o brinde, como no carrinho: sem o saldo, o Pix e o desconto progressivo, e só de peça que participa das promoções. Brinde vale zero.
      */
     public static function units(object $order, array $items): array
     {
         $units = [];
         foreach ($items as $item) {
             for ($i = 0; $i < (int)$item->quantity; $i++) {
-                $units[] = ['item' => (int)$item->id, 'variant' => (int)$item->variant_id, 'product' => (int)$item->product_id, 'gift' => (bool)$item->gift, 'price' => $item->gift ? 0 : Money::cents($item->unit_price), 'money' => $item->gift ? 0 : Money::cents($item->unit_price), 'credit' => 0];
+                $units[] = ['item' => (int)$item->id, 'variant' => (int)$item->variant_id, 'product' => (int)$item->product_id, 'gift' => (bool)$item->gift, 'promo' => (bool)$item->promo, 'tier' => 0, 'price' => $item->gift ? 0 : Money::cents($item->unit_price), 'money' => $item->gift ? 0 : Money::cents($item->unit_price), 'credit' => 0];
             }
         }
         $promo = Money::cents($order->promo_discount);
         $pix = Money::cents($order->pix_discount);
         $credit = Money::cents($order->credit_used);
         self::promo($units, $order, $promo);
-        self::cut($units, array_keys($units), Money::cents($order->discount) - $promo - $pix - $credit);
+        $open = array_keys(array_filter($units, static fn(array $u): bool => $u['promo'])); // a peça fora das promoções não recebeu desconto
+        self::cut($units, $open ?: array_keys($units), Money::cents($order->discount) - $promo - $pix - $credit);
         foreach ($units as $key => $unit) {
-            $units[$key]['base'] = $unit['money'];
+            $units[$key]['base'] = $unit['promo'] ? $unit['money'] + $unit['tier'] : 0;
         }
         foreach (self::cut($units, array_keys($units), $credit) as $key => $part) {
             $units[$key]['credit'] = $part;
         }
-        self::cut($units, array_keys($units), $pix);
+        self::cut($units, $order->pix_promo && $open ? $open : array_keys($units), $pix);
         $byItem = [];
         foreach ($units as $unit) {
             $byItem[$unit['item']][] = ['price' => $unit['price'], 'base' => $unit['base'], 'money' => $unit['money'], 'credit' => $unit['credit']];
@@ -78,12 +79,18 @@ final class ReturnMath
                 $left -= array_sum(self::cut($units, $mine, min($left, (int)$set['discount'])));
             }
         }
+        $formed = (bool)$all;
         if (!$all && preg_match('/ de desconto em (.+)$/u', (string)$order->promo_label, $match) && ($category = Db::value('SELECT id FROM shop_categories WHERE name=:n LIMIT 1', ['n' => $match[1]]))) {
             $products = array_column(Db::all('SELECT DISTINCT product_id FROM shop_product_categories WHERE category_id IN (' . implode(',', Catalog::branch((int)$category)) . ')'), 'product_id');
-            $all = array_keys(array_filter($units, static fn(array $u): bool => in_array($u['product'], array_map('intval', $products), true)));
+            $all = array_keys(array_filter($units, static fn(array $u): bool => $u['promo'] && in_array($u['product'], array_map('intval', $products), true)));
         }
-        $left -= $all ? array_sum(self::cut($units, $all, $left)) : 0;
-        self::cut($units, array_keys($units), $left);
+        $sum = 0;
+        foreach ([$all, array_keys(array_filter($units, static fn(array $u): bool => $u['promo'])), array_keys($units)] as $keys) {
+            foreach ($keys ? self::cut($units, $keys, $left - $sum) : [] as $key => $part) {
+                $units[$key]['tier'] += $formed ? 0 : $part;
+                $sum += $part;
+            }
+        }
     }
 
     private static function named(string $label, string $name, string $whole): bool

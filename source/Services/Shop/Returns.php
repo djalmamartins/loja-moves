@@ -231,7 +231,7 @@ final class Returns
         $shipping = $returns && $full && ($protected || $fault) ? Money::cents($order->shipping) - Money::cents(Db::value('SELECT COALESCE(SUM(shipping),0) FROM shop_returns r WHERE order_id=:o AND ' . self::ALIVE . ' AND id<>:own', ['o' => $id, 'own' => $own ?? 0])) : 0;
         return (object)[
             'lines' => $lines, 'money' => $money, 'credit' => $returns ? array_sum(array_column($lines, 'credit')) : 0, 'shipping' => max(0, $shipping),
-            'cashback' => Money::percent($money, (string)$order->cashback_percent), 'protected' => $protected, 'unsent' => $unsent,
+            'cashback' => Money::percent($returns ? array_sum(array_map(static fn(object $line): int => $line->item->promo ? $line->money : 0, $lines)) : 0, (string)$order->cashback_percent), 'protected' => $protected, 'unsent' => $unsent,
             'freight_by' => $reason !== 'size' || ($protected && $returns) ? 'store' : ReturnRules::sizeFreight(),
         ];
     }
@@ -239,6 +239,10 @@ final class Returns
     /** O valor que dava direito ao brinde. Null quando não se sabe, e aí ele só volta se tudo voltar. */
     private static function giftMinimum(object $order, object $item): ?int
     {
+        if ($item->gift_id) {
+            $minimum = Db::value('SELECT minimum FROM shop_gifts WHERE id=:g', ['g' => $item->gift_id]);
+            return $minimum === null ? null : Money::cents($minimum);
+        }
         if ($order->coupon_code && Db::value("SELECT 1 FROM shop_coupons WHERE code=:c AND type='gift' AND gift_variant_id=:v", ['c' => $order->coupon_code, 'v' => $item->variant_id])) {
             return null;
         }

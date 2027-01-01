@@ -47,7 +47,7 @@ final class Freight
     {
         $state = (string)self::state($zipcode);
         // O brinde vai na mesma caixa, então pesa na cotação.
-        $parcel = isset($summary->gift) ? [...$summary->items, $summary->gift] : $summary->items;
+        $parcel = [...$summary->items, ...$summary->gifts];
         $quotes = [];
         $delivers = PurchaseRules::delivers($state);
         if ($delivers && Store::enabled('shipping.melhorenvio.enabled')) {
@@ -59,8 +59,8 @@ final class Freight
         }
         usort($quotes, static fn(Quote $a, Quote $b): int => [$a->price, $a->days] <=> [$b->price, $b->days]);
 
-        $freeOver = Money::parse(Store::setting('shipping.free_over'));
-        $free = ($freeOver && $summary->total >= $freeOver) || ($summary->coupon->type ?? null) === 'free_shipping';
+        $freeOver = self::freeOver();
+        $free = ($freeOver && $summary->reached >= $freeOver) || ($summary->coupon->type ?? null) === 'free_shipping';
         if ($free && $quotes) {
             $quotes[0] = $quotes[0]->withPrice(0);
         }
@@ -68,6 +68,20 @@ final class Freight
             $quotes[] = new Quote('retirada', 'loja', (string)Store::setting('shipping.pickup.label', 'Retirar na loja'), 0, 1, true);
         }
         return $quotes;
+    }
+
+    /** Valor em produtos que dá frete grátis na entrega mais barata. Zero quando a loja não oferece. */
+    public static function freeOver(): int
+    {
+        return max(0, Money::parse(Store::setting('shipping.free_over')) ?? 0);
+    }
+
+    /** @return list<array> a meta do frete grátis, no formato de Goals */
+    public static function goals(int $reached): array
+    {
+        $minimum = self::freeOver();
+        $delivers = Store::enabled('shipping.table.enabled') || Store::enabled('shipping.melhorenvio.enabled');
+        return $minimum && $delivers ? [Goals::goal('freight', 'freight', 'frete grátis', $minimum, $reached)] : [];
     }
 
     public static function pick(string $id, string $zipcode, object $summary): Quote

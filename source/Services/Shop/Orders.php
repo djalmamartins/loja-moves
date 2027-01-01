@@ -29,14 +29,15 @@ final class Orders
      *
      * @param array<string,?string> $customer campos customer_* e ship_* já validados
      * @param string $checkoutKey chave do formulário; repetir o envio devolve o mesmo pedido
+     * @param ?string $expectedGifts brindes que o cliente viu, como em Gifts::signature(); null não confere
      */
-    public static function place(Cart $cart, array $customer, Quote $quote, string $checkoutKey, ?int $userId): object
+    public static function place(Cart $cart, array $customer, Quote $quote, string $checkoutKey, ?int $userId, ?string $expectedGifts = null): object
     {
         if ($existing = self::byCheckoutKey($checkoutKey)) {
             return $existing;
         }
         $key = hash('sha256', $checkoutKey);
-        $id = Db::transaction(static function () use ($cart, $customer, $quote, $key, $userId): int {
+        $id = Db::transaction(static function () use ($cart, $customer, $quote, $key, $userId, $expectedGifts): int {
             // A trava no carrinho faz o segundo clique esperar o primeiro terminar.
             Db::one('SELECT id FROM shop_carts WHERE id=:id FOR UPDATE', ['id' => $cart->id() ?? 0]);
             if ($placed = Db::value('SELECT id FROM shop_orders WHERE checkout_key=:k', ['k' => $key])) {
@@ -50,8 +51,11 @@ final class Orders
                 throw new ShopException('Seu carrinho está vazio.');
             }
             // O brinde é escolhido antes da reserva: depois dela a última peça já não apareceria livre.
-            $gift = $cart->summary()->gift;
-            if ($gift) {
+            $gifts = $cart->summary()->gifts;
+            if (($expectedGifts !== null && Gifts::signature($gifts) !== $expectedGifts) || Gifts::claim(array_filter(array_column($gifts, 'gift_id')))) {
+                throw new ShopException('O brinde desta compra mudou ou acabou agora. Atualize a página e confira antes de fechar o pedido.');
+            }
+            foreach ($gifts as $gift) {
                 $quantities[(int)$gift->variant_id] = ($quantities[(int)$gift->variant_id] ?? 0) + 1;
             }
             Stock::reserve($quantities);
@@ -76,8 +80,8 @@ final class Orders
             $discount = $summary->discount;
             $coupon = null;
             if ($summary->coupon) {
-                $coupon = Coupons::check($summary->coupon->code, $subtotal, $customer['customer_email'], true, $customer['customer_document'] ?? null);
-                if ($coupon->type === 'gift' && (int)($gift->variant_id ?? 0) !== (int)$coupon->gift_variant_id) {
+                $coupon = Coupons::check($summary->coupon->code, array_sum(array_column(Exclusions::open($items), 'total')), $customer['customer_email'], true, $customer['customer_document'] ?? null);
+                if ($coupon->type === 'gift' && !Coupons::hasGift($coupon, $gifts)) {
                     throw new ShopException('O brinde do seu cupom está sem estoque agora. Fale com a gente ou tire o cupom para continuar.');
                 }
                 Db::run('UPDATE shop_coupons SET used=used+1 WHERE id=:id', ['id' => $coupon->id]);
@@ -87,7 +91,7 @@ final class Orders
                 'public_token' => bin2hex(random_bytes(20)), 'checkout_key' => $key, 'user_id' => $userId,
                 'subtotal' => Money::decimal($subtotal), 'discount' => Money::decimal($discount),
                 'promo_discount' => Money::decimal($summary->promo->discount), 'promo_label' => $summary->promo->label, 'sets_json' => $summary->promo->sets ? json_encode($summary->promo->sets, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) : null, 'pix_offer' => Money::decimal($summary->pix_offer),
-                'recovered' => $cart->recovered() ? 1 : 0, 'credit_used' => Money::decimal($summary->credit), 'cashback_percent' => Credits::percent(), 'wholesale' => $summary->wholesale ? 1 : 0, 'shipping' => Money::decimal($quote->price),
+                'recovered' => $cart->recovered() ? 1 : 0, 'credit_used' => Money::decimal($summary->credit), 'cashback_percent' => Credits::percent(), 'pix_promo' => Store::enabled(Exclusions::PIX) ? 1 : 0, 'cashback_share' => number_format($summary->share, 6, '.', ''), 'wholesale' => $summary->wholesale ? 1 : 0, 'shipping' => Money::decimal($quote->price),
                 'total' => Money::decimal($subtotal - $discount + $quote->price), 'coupon_code' => $coupon->code ?? null,
                 'shipping_provider' => $quote->provider, 'shipping_service' => $quote->service, 'shipping_label' => $quote->label, 'shipping_days' => $quote->days,
                 'expires_at' => date('Y-m-d H:i:s', time() + $hours * 3600),
@@ -100,13 +104,13 @@ final class Orders
                 Db::insert('shop_order_items', [
                     'order_id' => $id, 'variant_id' => $item->variant_id, 'product_id' => $item->product_id, 'name' => $item->name, 'sku' => $item->sku,
                     'options_label' => $item->options_label, 'image' => $item->image, 'quantity' => $item->quantity,
-                    'unit_price' => Money::decimal($item->unit), 'total' => Money::decimal($item->total),
+                    'unit_price' => Money::decimal($item->unit), 'total' => Money::decimal($item->total), 'promo' => $item->promo ? 1 : 0,
                 ]);
             }
-            if ($gift) {
+            foreach ($gifts as $gift) {
                 Db::insert('shop_order_items', [
                     'order_id' => $id, 'variant_id' => $gift->variant_id, 'product_id' => $gift->product_id, 'name' => $gift->name, 'sku' => $gift->sku,
-                    'options_label' => $gift->options_label, 'image' => $gift->image, 'quantity' => 1, 'unit_price' => '0.00', 'total' => '0.00', 'gift' => 1,
+                    'options_label' => $gift->options_label, 'image' => $gift->image, 'quantity' => 1, 'unit_price' => '0.00', 'total' => '0.00', 'gift' => 1, 'gift_id' => $gift->gift_id,
                 ]);
             }
             self::event($id, 'created', 'Pedido recebido.');
@@ -180,9 +184,11 @@ final class Orders
                 }
                 Returns::leftAnyway($orderId);
             }
+            $items = self::items($orderId);
+            $gone = self::moveGifts($order, $to, array_filter($items, static fn(object $i): bool => (bool)$i->gift_id));
             $quantities = [];
-            foreach (self::items($orderId) as $item) {
-                if ($item->variant_id) {
+            foreach ($items as $item) {
+                if ($item->variant_id && !in_array($item, $gone, true)) {
                     $quantities[(int)$item->variant_id] = ($quantities[(int)$item->variant_id] ?? 0) + (int)$item->quantity;
                 }
             }
@@ -224,6 +230,31 @@ final class Orders
             OrderMailer::send(self::find($orderId), $to);
         }
         return $changed;
+    }
+
+    /**
+     * A vaga do brinde volta quando o pedido é desfeito antes de sair da loja, junto com o estoque. Se o pagamento chega
+     * depois do cancelamento, o pedido tenta de novo, e sem vaga segue sem o brinde.
+     *
+     * @param list<object> $items brindes do pedido que vieram de uma promoção
+     * @return list<object> os que saíram do pedido
+     */
+    private static function moveGifts(object $order, string $to, array $items): array
+    {
+        $ids = array_map(static fn(object $i): int => (int)$i->gift_id, $items);
+        if ($to === 'cancelled' || ($to === 'refunded' && in_array($order->status, ['paid', 'processing'], true))) {
+            Gifts::giveBack($ids);
+        }
+        if ($to !== 'paid' || $order->status !== 'cancelled') {
+            return [];
+        }
+        $full = Gifts::claim($ids);
+        $gone = array_values(array_filter($items, static fn(object $i): bool => in_array((int)$i->gift_id, $full, true)));
+        foreach ($gone as $item) {
+            Db::run('DELETE FROM shop_order_items WHERE id=:id', ['id' => $item->id]);
+            self::event((int)$order->id, 'attention', "O pagamento chegou depois do cancelamento e as vagas do brinde {$item->name} já tinham acabado. O pedido segue sem ele.", null, false);
+        }
+        return $gone;
     }
 
     /** O Pix foi aprovado com o valor menor: o desconto prometido passa a fazer parte do pedido. */

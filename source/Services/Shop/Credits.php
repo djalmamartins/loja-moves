@@ -61,11 +61,16 @@ final class Credits
         Db::run('DELETE FROM shop_credit_uses WHERE order_id=:o', ['o' => $orderId]);
     }
 
+    /** Quanto um pedido devolve, sem a parte dos produtos fora das promoções. */
+    public static function promised(object $order, int $products): int
+    {
+        return Money::percent((int)round(max(0, $products) * (float)$order->cashback_share), (string)$order->cashback_percent);
+    }
+
     /** O pedido foi pago: o cashback prometido na compra vira crédito. */
     public static function grant(object $order): void
     {
-        $products = Money::cents($order->subtotal) - Money::cents($order->discount);
-        $amount = Money::percent(max(0, $products), (string)$order->cashback_percent);
+        $amount = self::promised($order, Money::cents($order->subtotal) - Money::cents($order->discount));
         if ($amount <= 0) {
             return;
         }

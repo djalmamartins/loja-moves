@@ -41,7 +41,7 @@ $cards = [
 </section>
 <section class="studio-panel"><header class="studio-panel-header"><h2 class="studio-panel-title">Vendas pagas por <?= $series['unit'] ?></h2></header>
     <?php if (array_sum($points)): ?>
-        <div class="loja-chart <?= count($points) > 45 ? 'dense' : '' ?>"><?php foreach ($points as $key => $value): ?><button type="button" class="<?= $key === $peak ? 'peak' : '' ?>" style="--v:<?= round($value / $max * 100, 1) ?>%" aria-label="<?= $slot($key) ?>: <?= Money::format($value) ?>"><i></i><b><?= $slot($key) ?> · <?= Money::format($value) ?></b></button><?php endforeach; ?></div>
+        <div class="loja-chart <?= count($points) > 45 ? 'dense' : '' ?>"><?php $at = 0; foreach ($points as $key => $value): ?><button type="button" class="<?= $key === $peak ? 'peak' : '' ?>" style="--v:<?= round($value / $max * 100, 1) ?>%;--x:<?= round(($at++ + .5) / count($points), 4) ?>" aria-label="<?= $slot($key) ?>: <?= Money::format($value) ?>"><i></i><b><?= $slot($key) ?> · <?= Money::format($value) ?></b></button><?php endforeach; ?></div>
         <div class="loja-axis"><span><?= $slot(array_key_first($points)) ?></span><span><?= $slot(array_key_last($points)) ?></span></div>
         <details class="loja-details"><summary>Ver os números</summary><div class="studio-table-wrap"><table class="studio-table loja-rank"><tbody><?php foreach (array_filter($points) as $key => $value): ?><tr><td><?= $slot($key) ?></td><td><?= Money::format($value) ?></td></tr><?php endforeach; ?></tbody></table></div></details>
     <?php else: ?><div class="studio-empty">Nenhuma venda paga neste período.</div><?php endif; ?>

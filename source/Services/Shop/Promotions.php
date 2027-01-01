@@ -9,18 +9,19 @@ namespace Source\Services\Shop;
  *
  * Os dois não somam. Vale o que der o maior desconto, para uma promoção não
  * empilhar na outra sem o lojista perceber. O cupom e o Pix incidem sobre o que sobra.
+ * O que está em Exclusions não recebe desconto nem ajuda a atingir uma regra.
  */
 final class Promotions
 {
     /**
      * @param list<object> $items itens de Cart::items()
-     * @return array{discount:int,label:?string,sets:list<array>} sets são os kits formados pelo carrinho, mesmo quando outro desconto vale mais
+     * @return array{discount:int,label:?string,tier:?int,sets:list<array>} tier é a regra de desconto progressivo que valeu; sets são os kits formados pelo carrinho, mesmo quando outro desconto vale mais
      */
     public static function best(array $items): array
     {
         $kits = self::kits($items);
         $tier = self::tier($items);
-        return ($kits['discount'] >= $tier['discount'] ? $kits : $tier) + ['sets' => $kits['sets']];
+        return ($kits['discount'] >= $tier['discount'] ? $kits + ['tier' => null] : $tier) + ['sets' => $kits['sets']];
     }
 
     /**
@@ -123,10 +124,15 @@ final class Promotions
                 $bundles[(int)$row->id]->parts[] = [(int)$row->product_id => true];
             }
         }
+        $out = $bundles ? Exclusions::products() : [];
+        foreach ($out ? $bundles : [] as $bundle) {
+            // O kit com uma peça fora das promoções continua sendo um kit, sem desconto.
+            $bundle->percent = array_filter($bundle->parts, static fn(array $part): bool => (bool)array_intersect_key($part, $out)) ? '0.00' : $bundle->percent;
+        }
         $members = [];
         foreach ($bundles ? Db::all('SELECT s.bundle_id, s.category_id FROM shop_bundle_slots s JOIN shop_bundles b ON b.id=s.bundle_id AND b.active=1 ORDER BY s.bundle_id, s.position, s.id') : [] as $slot) {
             // Parte sem categoria não aceita nada: o conjunto deixa de se formar, em vez de valer com menos peças.
-            $bundles[(int)$slot->bundle_id]->parts[] = $slot->category_id ? $members[(int)$slot->category_id] ??= self::members((int)$slot->category_id) : [];
+            $bundles[(int)$slot->bundle_id]->parts[] = $slot->category_id ? array_diff_key($members[(int)$slot->category_id] ??= self::members((int)$slot->category_id), (float)$bundles[(int)$slot->bundle_id]->percent ? $out : []) : [];
         }
         return array_filter($bundles, static fn(object $b): bool => count($b->parts) > 1);
     }
@@ -180,34 +186,73 @@ final class Promotions
 
     private static function tier(array $items): array
     {
-        $best = ['discount' => 0, 'label' => null];
+        $best = ['discount' => 0, 'label' => null, 'tier' => null];
         foreach (self::tiers() as $tier) {
             [$quantity, $subtotal] = self::reach($tier, $items);
             $reached = $tier->kind === 'quantity' ? $quantity >= (int)$tier->minimum : $subtotal >= Money::cents($tier->minimum);
-            $discount = $reached ? Money::percent($subtotal, $tier->percent) : 0;
+            $discount = $reached ? self::cut($tier, $subtotal) : 0;
             if ($discount > $best['discount']) {
-                $best = ['discount' => $discount, 'label' => self::percentLabel($tier->percent) . ' de desconto' . self::where($tier)];
+                $best = ['discount' => $discount, 'label' => self::gain($tier) . ' de desconto' . self::where($tier), 'tier' => (int)$tier->id];
             }
         }
         return $best;
     }
 
-    /** O que falta para o próximo desconto melhor que o atual. Null quando não há nenhum ao alcance. */
+    /** Quanto a regra tira deste valor. */
+    private static function cut(object $tier, int $subtotal): int
+    {
+        return $tier->amount === null ? Money::percent($subtotal, $tier->percent) : min($subtotal, Money::cents($tier->amount));
+    }
+
+    public static function gain(object $tier): string
+    {
+        return $tier->amount === null ? self::percentLabel($tier->percent) : Money::format(Money::cents($tier->amount));
+    }
+
+    /** O desconto por valor na loja toda, que aparece na barra de metas. As outras regras ficam na frase de hint(). */
+    private static function isGoal(object $tier): bool
+    {
+        return $tier->kind === 'subtotal' && $tier->category_id === null;
+    }
+
+    /**
+     * @param array $promo resultado de best() para o mesmo carrinho
+     * @return list<array> metas de desconto, no formato de Goals
+     */
+    public static function goals(int $subtotal, array $promo): array
+    {
+        $tiers = array_filter(self::tiers(), self::isGoal(...));
+        $goals = [];
+        foreach ($tiers as $tier) {
+            $minimum = Money::cents($tier->minimum);
+            if ($minimum <= $subtotal) {
+                $over = (int)$tier->id !== $promo['tier'];
+            } else {
+                // Só é meta o que melhora a compra: fica de fora o que não passa do desconto de agora nem de outra regra que já valeria.
+                $others = array_map(static fn(object $t): int => $t !== $tier && Money::cents($t->minimum) <= $minimum ? self::cut($t, $minimum) : 0, $tiers);
+                $over = self::cut($tier, $minimum) <= max($promo['discount'], ...array_values($others));
+            }
+            $goals[] = Goals::goal("discount:{$tier->id}", 'discount', self::gain($tier) . ' de desconto', $minimum, $subtotal, $over);
+        }
+        return $goals;
+    }
+
+    /** O que falta para o próximo desconto por peças ou por categoria melhor que o atual. Null quando não há nenhum ao alcance. */
     public static function hint(array $items, int $current): ?string
     {
         $nearest = null;
         foreach (self::tiers() as $tier) {
             [$quantity, $subtotal] = self::reach($tier, $items);
-            if (!$quantity) {
+            if (!$quantity || self::isGoal($tier)) {
                 continue;
             }
             $progress = $tier->kind === 'quantity' ? $quantity / (int)$tier->minimum : $subtotal / Money::cents($tier->minimum);
             $missing = $tier->kind === 'quantity' ? (int)$tier->minimum - $quantity : Money::cents($tier->minimum) - $subtotal;
-            if ($missing <= 0 || Money::percent($subtotal, $tier->percent) <= $current || ($nearest && $progress <= $nearest[0])) {
+            if ($missing <= 0 || self::cut($tier, $subtotal) <= $current || ($nearest && $progress <= $nearest[0])) {
                 continue;
             }
             $more = $tier->kind === 'subtotal' ? Money::format($missing) : ($missing === 1 ? '1 peça' : "{$missing} peças");
-            $nearest = [$progress, "Leve mais {$more}" . self::where($tier) . ' e ganhe ' . self::percentLabel($tier->percent) . ' de desconto.'];
+            $nearest = [$progress, "Leve mais {$more}" . self::where($tier) . ' e ganhe ' . self::gain($tier) . ' de desconto.'];
         }
         return $nearest[1] ?? null;
     }
@@ -216,7 +261,7 @@ final class Promotions
     public static function rules(int $productId): array
     {
         $rules = [];
-        if (Wholesale::active() || Wholesale::hidden()) {
+        if (Wholesale::active() || Wholesale::hidden() || Exclusions::has($productId)) {
             return $rules;
         }
         foreach (self::tiers() as $tier) {
@@ -230,7 +275,7 @@ final class Promotions
     public static function rule(object $tier): string
     {
         $from = $tier->kind === 'quantity' ? (int)$tier->minimum . ' peças ou mais' : Money::format(Money::cents($tier->minimum)) . ' ou mais';
-        return "Leve {$from}" . self::where($tier) . ' e ganhe ' . self::percentLabel($tier->percent);
+        return "Leve {$from}" . self::where($tier) . ' e ganhe ' . self::gain($tier) . ($tier->amount === null ? '' : ' de desconto');
     }
 
     public static function percentLabel(string|float $percent): string
@@ -254,7 +299,7 @@ final class Promotions
     {
         $members = $tier->category_id === null ? null : self::members((int)$tier->category_id);
         $quantity = $subtotal = 0;
-        foreach ($items as $item) {
+        foreach (Exclusions::open($items) as $item) {
             if ($members === null || isset($members[(int)$item->product_id])) {
                 $quantity += (int)$item->quantity;
                 $subtotal += $item->total;

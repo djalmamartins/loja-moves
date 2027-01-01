@@ -7,6 +7,7 @@ namespace LojaTests\Integration;
 use PHPUnit\Framework\TestCase;
 use Source\Services\Shop\Cart;
 use Source\Services\Shop\Db;
+use Source\Services\Shop\Exclusions;
 use Source\Services\Shop\Freight;
 use Source\Services\Shop\Http;
 use Source\Services\Shop\Orders;
@@ -26,6 +27,7 @@ abstract class ShopTestCase extends TestCase
         }
         Db::run('SET FOREIGN_KEY_CHECKS=1');
         Store::forget();
+        Exclusions::forget();
         $_COOKIE = $_SESSION = [];
         Db::insert('shop_shipping_rates', ['name' => 'Econômica', 'price' => '20.00', 'days' => 5]);
         $this->requests = [];

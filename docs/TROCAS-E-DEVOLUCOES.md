@@ -40,6 +40,7 @@ Exemplo: top de R$ 120 e calcinha de R$ 80 num conjunto com 10%, mais uma canga 
 | Situação | Regra |
 |---|---|
 | Cupom e Pix | Divididos entre as peças. |
+| Peça fora das promoções | Não recebeu desconto, então volta pelo preço cheio. O pedido guarda isso no dia da compra. |
 | Cashback ou vale usado | Volta para o saldo, na parte da peça. Nunca vira dinheiro. |
 | Cashback que a peça geraria | Deixa de valer. O que já foi gasto não é cobrado. |
 | Brinde | Volta junto se o que ficou não chega ao valor mínimo dele. Em defeito ou erro da loja, só se tudo voltar. |
@@ -70,4 +71,4 @@ Exemplo: top de R$ 120 e calcinha de R$ 80 num conjunto com 10%, mais uma canga 
 
 ## No código
 
-`Returns` cuida das etapas, `ReturnMath` da divisão, `ReturnRules` dos prazos e `Credits` do vale. Tabelas `shop_returns`, `shop_return_items` e `shop_return_photos` (migração 110); `shop_credits.source` separa cashback de vale (111).
+`Returns` cuida das etapas, `ReturnMath` da divisão, `ReturnRules` dos prazos e `Credits` do vale. Tabelas `shop_returns`, `shop_return_items` e `shop_return_photos` (migração 110); `shop_credits.source` separa cashback de vale (111); `shop_order_items.promo` e `shop_orders.pix_promo` guardam quem recebeu desconto (112).
