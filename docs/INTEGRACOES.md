@@ -78,6 +78,19 @@ Webhooks não chegam em `loja.lab`, que só existe na sua máquina. Para testá-
 
 Avisos automáticos pela API oficial da Meta, simulados até serem ligados no servidor e na loja. Ver [WHATSAPP.md](WHATSAPP.md).
 
+## CNPJ com letras
+
+Desde julho de 2026 um CNPJ novo pode ter letras nas 12 primeiras posições. Os dois últimos são sempre números, e os CNPJs antigos não mudam ([Receita Federal](https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/cnpj/cnpj-alfanumerico.pdf)). A loja aceita os dois e envia sem pontos, com letras maiúsculas.
+
+| Serviço | O que ele informa, consultado em 01/01/2027 |
+| --- | --- |
+| Bling | [Aceita](https://ajuda.bling.com.br/hc/pt-br/articles/40642498366103-CNPJ-Alfanum%C3%A9rico-Entenda-o-que-muda-e-como-o-Bling-est%C3%A1-preparado) em cadastros e notas. Não fala da API |
+| Asaas | [Diz que já atualizou os sistemas](https://blog.asaas.com/release/mudancas-no-cnpj-alfanumerico/). O campo da API é texto, mas a documentação não fala de letras |
+| Melhor Envio | [Aceita](https://centraldeajuda.melhorenvio.com.br/hc/pt-br/articles/52468112969876-Novo-CNPJ-Alfanum%C3%A9rico-o-que-%C3%A9-e-como-funciona-no-Melhor-Envio) em cadastros e etiquetas, com as transportadoras dele. Não fala da API |
+| Mercado Pago | Sem confirmação na documentação lida. Teste antes de depender dele |
+
+Nenhum foi testado com uma conta real.
+
 ## O que ainda não existe
 
 - Emissão de NF-e pela própria loja. Ela sai pelo Bling conectado ou é feita no emissor do lojista e registrada no pedido. Ver [BLING.md](BLING.md).
@@ -94,5 +107,6 @@ Avisos automáticos pela API oficial da Meta, simulados até serem ligados no se
 - [ ] SMTP configurado e e-mail de pedido recebido
 - [ ] Backup diário do banco e de `storage/images`
 - [ ] CNPJ, endereço e canais de atendimento preenchidos
+- [ ] Registros de acesso do servidor guardados por 6 meses; ver [como fazer](PLATAFORMA.md#registros-de-acesso)
 - [ ] Textos de troca, privacidade e termos revisados por um profissional
 - [ ] Uma compra real, do pagamento ao reembolso

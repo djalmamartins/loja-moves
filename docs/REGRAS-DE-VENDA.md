@@ -9,6 +9,7 @@ Em **Promoções, Regras de venda**. Uma porcentagem do que o cliente pagou pelo
 - A porcentagem que vale é a do momento da compra. O crédito nasce quando o pedido é pago, espera os dias de liberação e depois vence no prazo escolhido.
 - O cliente usa o saldo no carrinho, com a conta aberta. Sai primeiro o crédito que vence antes.
 - Pedido cancelado ou reembolsado perde o cashback dele e devolve o que tinha usado. Se o cashback já foi gasto em outra compra, a loja não cobra de volta.
+- Devolvendo só uma parte das peças, vale a conta de [Trocas e devoluções](TROCAS-E-DEVOLUCOES.md). O vale de uma devolução entra no mesmo saldo.
 - Quem comprou sem conta recebe ao criar a conta pela página do pedido, ou na conta que tem o mesmo e-mail e o mesmo documento.
 
 ## Limites de compra
@@ -27,7 +28,7 @@ Em **Clientes, Atacado**. O cliente cria a conta, manda os dados da empresa em `
 - Kits, desconto progressivo, cupons, brindes e cashback não valem no atacado. O Pix continua valendo.
 - O mínimo do atacado é próprio, e o máximo de peças do varejo não se aplica.
 
-A loja confere só os números do CNPJ. A situação da empresa precisa ser vista na Receita Federal.
+A loja confere só se o CNPJ foi digitado certo, inclusive os novos, com letras. A situação da empresa precisa ser vista na Receita Federal.
 
 ## Login em duas etapas
 

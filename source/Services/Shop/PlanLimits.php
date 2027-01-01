@@ -25,6 +25,13 @@ final class PlanLimits
         }
     }
 
+    /** Quantos produtos ainda cabem no plano, ou null sem limite. */
+    public static function room(): ?int
+    {
+        $limit = self::all()['products'];
+        return $limit === null ? null : max(0, $limit - (int)Db::value("SELECT COUNT(*) FROM shop_products WHERE status<>'archived'"));
+    }
+
     /** Conta quem entra no painel, não os clientes da loja. */
     public static function team(): void
     {

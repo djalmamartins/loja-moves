@@ -38,7 +38,7 @@ $freight = ['store' => ' O envio de volta é por conta da loja.', 'customer' => 
 <?php if ($days === 0): ?><p>Dentro dos <?= $regret ?> dias, você pode devolver e receber o dinheiro de volta para comprar outro. Depois disso, a loja não faz troca por tamanho, cor ou gosto. Defeito tem regra própria, acima.</p>
 <?php elseif ($days === null): ?><p>Dentro dos <?= $regret ?> dias, você pode devolver e receber o dinheiro de volta para comprar outro. Depois disso, a troca por tamanho, cor ou gosto é combinada com a loja, conforme o estoque. Fale com a gente antes de enviar a peça.</p>
 <?php else: ?><p>Você tem <?= $days ?> dias corridos depois de receber para trocar por outro tamanho, cor ou modelo. É uma facilidade da loja, além do que a lei garante. A peça precisa estar sem uso, sem lavar e com a etiqueta, e a troca depende do estoque.<?= $freight ?></p>
-<p>Se não houver a opção que você quer, combinamos outro produto ou o valor de volta. Essas condições valem para a troca por gosto e não mudam o direito de desistir em <?= $regret ?> dias.</p>
+<p>Se não houver a opção que você quer, combinamos outro produto ou <?= $online ? 'um vale com o valor da peça' : 'o valor de volta' ?>. Essas condições valem para a troca por gosto e não mudam o direito de desistir em <?= $regret ?> dias.</p>
 <?php endif; ?><h2>Como o dinheiro volta</h2>
 <p>Devolvemos de imediato, pelo mesmo meio do pagamento, o valor que você pagou, já com os descontos da compra:</p>
 <ul>

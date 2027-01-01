@@ -14,7 +14,7 @@ use Source\Services\Shop\Mail\Senders;
  */
 final class Contacts
 {
-    public const ORIGINS = ['newsletter' => 'Cadastro de novidades', 'wheel' => 'Roleta ou cupom', 'page' => 'Página de captação'];
+    public const ORIGINS = ['newsletter' => 'Cadastro de novidades', 'wheel' => 'Roleta ou cupom', 'page' => 'Página de captação', 'import' => 'Outra plataforma'];
     public const SITUATIONS = ['autorizou' => 'Pode receber campanha', 'sem' => 'Não autorizou', 'saiu' => 'Pediu para sair'];
     public const PRIZES = ['ganhou' => 'Ganhou cupom', 'usou' => 'Usou o cupom', 'nada' => 'Sem cupom'];
 
@@ -47,6 +47,25 @@ final class Contacts
                 self::log((int)$contact->id, true, $origin, $label, $notice);
             }
             return (int)$contact->id;
+        });
+    }
+
+    /**
+     * Traz da loja anterior quem já tinha autorizado. Quem já está aqui não muda, porque pode ter saído da lista.
+     * Nenhum e-mail sai por causa disso: a confirmação é pedida em Campanhas, quando alguém quiser.
+     *
+     * @return array{0:int,1:bool} contato e se é novo
+     */
+    public static function bring(string $email, string $name, string $label, string $notice): array
+    {
+        return Db::transaction(static function () use ($email, $name, $label, $notice): array {
+            $email = self::email($email);
+            if ($id = Db::value('SELECT id FROM shop_subscribers WHERE email=:e', ['e' => $email])) {
+                return [(int)$id, false];
+            }
+            $id = Db::insert('shop_subscribers', ['email' => $email, 'name' => $name, 'origin' => 'import', 'origin_label' => mb_substr($label, 0, 120), 'marketing' => 1, 'consent_at' => date('Y-m-d H:i:s')]);
+            self::log($id, true, 'import', $label, $notice);
+            return [$id, true];
         });
     }
 

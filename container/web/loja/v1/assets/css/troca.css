@@ -1,0 +1,29 @@
+/* Pedido de troca e andamento dela na página do pedido. */
+.exchange__pieces{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.exchange__pieces li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 20px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius)}
+.exchange__pieces li:has(>.exchange__piece :checked){border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
+.exchange__piece{display:flex;gap:14px;align-items:center;min-width:0;cursor:pointer}
+.exchange__piece input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--primary)}
+.exchange__piece img{flex:none;width:72px;height:72px;border-radius:var(--radius);background:var(--wash);object-fit:cover}
+.exchange__piece span{min-width:0;overflow-wrap:anywhere}
+.exchange__piece small,.exchange .field small{display:block;color:var(--muted);font-weight:400}
+.exchange .field small{margin-top:5px}
+.exchange .field select{display:block;width:100%;margin-top:5px;font-weight:400;font-size:1rem}
+.exchange__quantity{width:92px}
+.exchange__swap{grid-column:1/-1}
+.exchange [hidden]{display:none}
+.exchange__sum .mini strong{font-weight:600}
+.exchange__sum [data-sum]{margin-bottom:18px}
+.exchange__sum dl{margin:14px 0}
+.exchange__sum .mini:has(+dl) li:last-child{border-bottom:0}
+.exchange__sum .button--big{margin-top:0}
+.exchange__sum .hint{margin:10px 0 0}
+.exchange__sum [data-sum].is-busy{opacity:.55}
+.exchanges>.button{margin-top:4px}
+.exchange-card{display:grid;gap:12px;margin-bottom:16px;padding:18px 20px;border:1px solid var(--line);border-radius:var(--radius)}
+.exchange-card header{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between}
+.exchange-card header span{font-weight:600}
+.exchange-card p{margin:0;overflow-wrap:anywhere}
+.exchange-card .mini{margin:0}
+.exchange-card .button{justify-self:start}
+@media(max-width:560px){.exchange-card .inline{display:grid}.exchange-card .inline .button{width:100%}.exchange__pieces li{padding:12px}.exchange__piece{gap:12px}.exchange__piece img{width:60px;height:60px}}

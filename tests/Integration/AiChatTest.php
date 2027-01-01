@@ -80,6 +80,7 @@ final class AiChatTest extends ShopTestCase
         return [
             ['meu cpf é 529.982.247-25, ok?', 'meu cpf é [documento], ok?'],
             ['52998224725', '[documento]'],
+            ['CNPJ 12.ABC.345/01DE-35', 'CNPJ [documento]'],
             ['CNPJ 11.222.333/0001-81', 'CNPJ [documento]'],
             ['me liga (31) 99999-0000', 'me liga [telefone]'],
             ['+55 31 99999-0000', '[número apagado]'],

@@ -135,6 +135,13 @@ final class SaleLinkTest extends ShopTestCase
         self::assertSame('open', SaleLinks::find((int)$other->id)->status);
     }
 
+    public function testACompanyWithLettersInItsNumberCanBuy(): void
+    {
+        $link = self::make([$this->variant(5) => 1], ['name' => 'Ana Souza', 'document' => '12.abc.345/01de-35']);
+        self::assertSame('12ABC34501DE35', SaleLinks::customerOf($link)['document']);
+        self::assertSame('CNPJ final 35', SaleLinks::documentHint(SaleLinks::customerOf($link)['document']));
+    }
+
     public function testCancelAndExpiryGiveThePiecesBackOnce(): void
     {
         $variant = $this->variant(5);

@@ -79,6 +79,12 @@ $route->post("/pedido/{token}/demonstracao", "Purchases:demo");
 $route->post("/pedido/{token}/avaliar", "Purchases:review");
 $route->post("/pedido/{token}/whatsapp", "Purchases:silence");
 $route->post("/pedido/{token}/conta", "Purchases:register");
+$route->get("/pedido/{token}/troca", "Returns:form");
+$route->post("/pedido/{token}/troca", "Returns:request");
+$route->post("/pedido/{token}/troca/conta", "Returns:quote");
+$route->post("/pedido/{token}/vale", "Returns:claim");
+$route->post("/pedido/{token}/troca/{id}", "Returns:change");
+$route->get("/pedido/{token}/troca/{id}/foto/{photo}", "Returns:photo");
 
 /** CONTA */
 $route->get("/conta", "Account:home");

@@ -28,4 +28,4 @@ Filtros por texto, situação, data, produto, canal, pagamento, entrega, cupom, 
 
 ## O que não faz
 
-Criar pedido à mão, importar ou exportar produtos por planilha e filtrar por nota fiscal.
+Criar pedido à mão, exportar produtos por planilha e filtrar por nota fiscal. Para importar, veja [Trazer de outra loja](IMPORTAR-LOJA.md).

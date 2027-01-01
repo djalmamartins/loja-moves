@@ -61,12 +61,17 @@ final class Customers
         if ($open) {
             throw new ShopException("O pedido {$open} ainda está em andamento. Termine ou cancele antes de apagar a conta.");
         }
+        $return = Returns::openOf($id, $user->email);
+        if ($return) {
+            throw new ShopException("A devolução {$return} ainda está em andamento. Conclua antes de apagar a conta.");
+        }
         Db::transaction(static function () use ($user): void {
             $contact = Db::value('SELECT id FROM shop_subscribers WHERE email=:e', ['e' => $user->email]);
             if ($contact) {
                 Contacts::erase((int)$contact);
             }
             SaleLinks::forget((int)$user->id, $user->email);
+            Returns::forget((int)$user->id, $user->email);
             $phone = (string)preg_replace('/\D/', '', (string)$user->phone_cell);
             Db::run("DELETE FROM shop_ai_chats WHERE contact IN (:e, :p, :c) AND contact<>''", ['e' => $user->email, 'p' => $phone, 'c' => $phone === '' ? '' : "55{$phone}"]);
             foreach (['shop_carts WHERE email=:e', 'shop_stock_alerts WHERE email=:e', 'mail_queue WHERE recipient_email=:e'] as $rest) {

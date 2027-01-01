@@ -236,6 +236,9 @@ final class Payments
     /** @return bool true quando o provedor devolveu o dinheiro; false quando o lojista precisa devolver por fora */
     public static function refund(int $orderId, int $userId): bool
     {
+        if ($why = Returns::refundBlock($orderId)) {
+            throw new ShopException($why);
+        }
         $payment = Db::one("SELECT * FROM shop_payments WHERE order_id=:o AND status='approved' ORDER BY id DESC LIMIT 1", ['o' => $orderId]);
         $automatic = false;
         if ($payment && isset(self::gateways()[$payment->provider])) {

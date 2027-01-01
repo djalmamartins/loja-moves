@@ -124,11 +124,15 @@ final class CustomerList
             $like = static fn(string $value): string => '%' . addcslashes($value, '%_\\') . '%';
             $match = 'c.name LIKE :q OR c.email LIKE :q';
             $params['q'] = $like($filters['q']);
-            // CPF e telefone são guardados só com números.
+            // Documento e telefone são guardados sem pontos. O CNPJ pode ter letras.
             $digits = preg_replace('/\D/', '', $filters['q']);
             if (strlen($digits) >= 4 && preg_match('/^[\d\s().\/+-]+$/', $filters['q'])) {
                 $match .= ' OR c.document LIKE :d OR c.phone LIKE :d OR l.customer_phone LIKE :d';
                 $params['d'] = $like($digits);
+            }
+            if (preg_match('/^(?=.*\d)(?=.*[a-z])[\da-z.\/-]{4,18}$/i', $filters['q'])) {
+                $match .= ' OR c.document LIKE :cnpj';
+                $params['cnpj'] = $like(clean_document($filters['q']));
             }
             $where[] = "({$match})";
         }
