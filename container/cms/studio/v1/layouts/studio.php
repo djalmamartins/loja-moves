@@ -6,7 +6,7 @@
     <?= $head ?>
     <?php $studioCss=dirname(__DIR__).'/assets/studio.min.css'; $studioJs=dirname(__DIR__).'/assets/studio.min.js'; ?>
     <link rel="stylesheet" href="<?= themeStudio('/assets/studio.min.css', 'default') . '?v=' . filemtime($studioCss) ?>">
-    <link rel="icon" href="<?= themeStudio('/assets/images/' . cms('symbol'), 'default') ?>">
+    <link rel="icon" href="<?= cms('icon') ?>">
 </head>
 <body class="studio-body studio-v2 studio-app-<?= htmlspecialchars($app) ?>" data-environment="studio" data-editor-upload="<?= url('/painel/media/editor') ?>">
 <a class="studio-skip-link" href="#main-content">Ir para o conteúdo</a>
@@ -15,7 +15,7 @@
 <div class="studio-shell">
     <aside class="studio-sidebar">
         <a class="studio-brand-v2" href="<?= url('/painel/dash') ?>">
-            <img src="<?= themeStudio('/assets/images/' . cms('symbol'), 'default') ?>" alt="" width="34" height="34">
+            <img src="<?= cms('icon') ?>" alt="" width="34" height="34">
             <span class="cms-wordmark"><?= cms_wordmark() ?></span>
         </a>
         <a class="studio-store-card" href="<?= url('/') ?>" target="_blank" title="Ver a loja"><img src="<?= htmlspecialchars(\Source\Services\Shop\Site::asset((string)\Source\Services\Shop\Store::profile('brand.symbol'))) ?>" alt="" width="26" height="26"><span><?= htmlspecialchars(CONF_SITE_NAME) ?><small>Ver a loja</small></span><ion-icon name="open-outline"></ion-icon></a>

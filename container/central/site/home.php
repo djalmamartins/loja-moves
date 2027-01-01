@@ -8,7 +8,7 @@ $picks = array_intersect_key($picks, [$first => 1]) + $picks;
 $shown = array_filter(array_map(static fn(string $slug): ?array => $models[$slug] ?? null, array_combine($site['layouts']['featured'], $site['layouts']['featured'])));
 $total = count($models);
 ?>
-<section class="hero" data-hero style="--hue:<?= $e($picks[$first]['color'] ?? '#1f64d6') ?>"><div class="wrap hero__in">
+<section class="hero" data-hero style="--hue:<?= $e($picks[$first]['color'] ?? $cms['color']) ?>"><div class="wrap hero__in">
     <div class="hero__text">
         <h1><?= $e($home['title']) ?></h1>
         <p class="lead"><?= $e($home['text']) ?></p>
