@@ -3,11 +3,6 @@
     const $ = (selector, root = document) => root.querySelector(selector);
     const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
     const calm = matchMedia("(prefers-reduced-motion: reduce)"), wide = matchMedia("(min-width:901px)");
-    // Com dois vídeos, cada um aparece dos dois lados do outro: o carrossel precisa de uma cópia de cada.
-    $$("[data-reels-show]").forEach((show) => {
-        const items = $$("[data-reel-item]", show);
-        if (items.length === 2) items.forEach((item) => { const copy = item.cloneNode(true); copy.dataset.copy = ""; item.parentElement.append(copy); });
-    });
     const frames = $$("[data-reel-frame]");
     const icon = (path) => `<svg aria-hidden="true" viewBox="0 0 24 24">${path}</svg>`;
     const SOUND = icon('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>'), MUTE = icon('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="m16 9.500 5 5m0-5-5 5"/>');
@@ -93,23 +88,21 @@
         const players = items.map((item) => $("[data-player]", item));
         const pace = Number(root.dataset.pace) || 0;
         const turn = (value, size) => ((value % size) + size) % size;
-        let at = 0, place = 0, goal = 0, width = 0, step = 1, moving = 0, held = null, dragged = false, auto = pace > 0 && real > 1, over = false, seenNow = false, spent = 0;
+        let at = 0, place = 0, goal = 0, step = 1, moving = 0, held = null, dragged = false, auto = pace > 0 && real > 1, over = false, seenNow = false, spent = 0;
         const paint = () => items.forEach((item, i) => {
             let away = turn(i - place, total);
             if (away > total / 2) away -= total;
             const size = Math.abs(away), close = Math.min(size, 1);
             // Quem dá a volta some de um lado e aparece do outro.
             const clear = total < 2 ? 1 : Math.max(0, Math.min(1, (total / 2 - size) * 2));
-            item.style.transform = `translateX(${away * step + Math.sign(away) * close * width * (1 - SMALL) / 2}px)`;
+            item.style.setProperty("--away", away);
+            item.style.setProperty("--close", Math.sign(away) * close);
             item.style.opacity = clear;
             item.style.visibility = clear ? "" : "hidden";
             item.style.zIndex = size < 0.5 ? 1 : 0;
-            item.style.setProperty("--size", 1 - (1 - SMALL) * close);
         });
         const measure = () => {
-            width = items[0].offsetWidth;
-            step = width * SMALL + parseFloat(getComputedStyle(stage).columnGap);
-            paint();
+            step = items[0].offsetWidth * SMALL + parseFloat(getComputedStyle(stage).columnGap);
         };
         const mark = () => {
             items.forEach((item, i) => {
@@ -142,11 +135,9 @@
         const pass = (by, said) => settle(goal + by, said);
         // Pelo lado mais curto.
         const visit = (index) => { let by = turn(index - at, total); if (by > total / 2) by -= total; settle(goal + by); };
-        root.classList.add("is-on");
         if (real > 1) {
-            arrows.forEach((arrow) => { arrow.hidden = false; arrow.addEventListener("click", () => pass(Number(arrow.dataset.step))); });
-            dots.hidden = false;
-            dots.append(...Array.from({ length: real }, (_, i) => { const dot = document.createElement("button"); dot.type = "button"; dot.setAttribute("aria-label", `Ir para o vídeo ${i + 1}`); dot.addEventListener("click", () => visit(i)); return dot; }));
+            arrows.forEach((arrow) => { arrow.addEventListener("click", () => pass(Number(arrow.dataset.step))); });
+            $$("button", dots).forEach((dot, i) => dot.addEventListener("click", () => visit(i)));
             root.addEventListener("keydown", (event) => {
                 const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
                 if (!by || event.target.closest("iframe")) return;
@@ -205,6 +196,7 @@
         stage.addEventListener("scroll", () => { stage.scrollLeft = 0; });
         new ResizeObserver(measure).observe(stage);
         measure();
+        paint();
         mark();
         if (!auto) return;
         /* Passar sozinho: para de vez quando a pessoa mexe, e espera enquanto o mouse está em cima. */

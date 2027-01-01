@@ -16,17 +16,22 @@
 .reel .reel__sound svg{position:relative;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .reel .reel__sound:focus-visible{outline:3px solid #fff;outline-offset:-6px}
 .reel .reel__pause[hidden],.reel .reel__sound[hidden]{display:none}
-/* Carrossel. Sem o programa, é uma fileira que arrasta; com ele, cada vídeo anda em volta do centro. */
-.reels-show{--w:288px;position:relative}
-.reels-show__stage{display:flex;gap:16px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
-.reels-show__stage::-webkit-scrollbar{display:none}
-.reels-show .reels__item{flex:none;width:var(--w)}
-.reels-show.is-on .reels-show__stage{display:grid;justify-items:center;overflow:hidden;overflow:clip;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
-.reels-show.is-on.is-held .reels-show__stage{cursor:grabbing}
-.reels-show.is-on .reels__item{grid-area:1/1;will-change:transform}
-.reels-show.is-on .reel{transform:scale(var(--size,1));transform-origin:50% 100%}
-.reels-show.is-on :is(.reels__product,.reels__title){width:calc(var(--size,1)*100%);margin-inline:auto}
-.reels-show.is-on .reels__title{text-align:center}
+/* Carrossel. Cada vídeo sai do servidor com a distância até o centro: --away em vídeos e --close, a mesma até 1.
+   Daqui em diante só muda transform, que não empurra nada na página. */
+.reels-show{--w:288px;--space:16px;--small:.86;position:relative}
+.reels-show__stage{display:grid;justify-items:center;column-gap:var(--space);overflow:hidden;overflow:clip;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.reels-show.is-held .reels-show__stage{cursor:grabbing}
+.reels-show .reels__item{--size:calc(1 - (1 - var(--small))*max(var(--close),-1*var(--close)));grid-area:1/1;width:var(--w);transform:translateX(calc(var(--away)*(var(--w)*var(--small) + var(--space)) + var(--close)*var(--w)*(1 - var(--small))/2));will-change:transform}
+.reels-show .reels__item.is-active{z-index:1}
+.reels-show .reel{transform:scale(var(--size));transform-origin:50% 100%}
+.reels-show :is(.reels__product,.reels__title){transform:scale(var(--size));transform-origin:50% 0}
+.reels-show .reels__product{font-size:1rem}
+.reels-show .reels__title{text-align:center}
+@media(scripting:none){
+    .reels-show__stage{display:flex;overflow-x:auto}
+    .reels-show .reels__item{--size:1;flex:none;opacity:1!important;visibility:visible!important;transform:none}
+    .reels-show :is(.reels-show__arrow,.reels-show__dots),.reels-show [data-copy]{display:none}
+}
 .reels-show .reel__open i{width:40px;height:40px;margin:-20px 0 0 -20px;background:rgb(0 0 0/.42);color:#fff}
 .reels-show .reel__open svg{width:20px;height:20px}
 .reels-show .is-active [data-reel-open] i{opacity:0}
@@ -99,8 +104,7 @@
 .reels-viewer__steps[hidden]{display:none}
 .reels-viewer__steps button{background:rgb(255 255 255/.14)}
 @media(max-width:560px){
-    .reels-show{--w:min(240px,66vw)}
-    .reels-show__stage{gap:12px}
+    .reels-show{--w:min(240px,66vw);--space:12px}
     .reels-show__arrow{top:calc(var(--w)*8/9 - 22px);width:44px;height:44px}
     .reels-show__arrow[data-step="-1"]{left:4px}
     .reels-show__arrow[data-step="1"]{right:4px}
