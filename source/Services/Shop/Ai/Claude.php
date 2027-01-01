@@ -32,6 +32,12 @@ final class Claude implements Provider
         return true;
     }
 
+    /** Fontes e data da conferência em docs/IA.md. */
+    public function company(): ?array
+    {
+        return ['name' => 'Anthropic', 'keeps' => 'Guarda os dados nos Estados Unidos, pode processar em outros países e apaga em até 30 dias. Conversa marcada pela segurança dela como uso proibido pode ficar até dois anos, ou mais se a lei exigir'];
+    }
+
     public function ask(Question $question): Answer
     {
         $content = array_map(static fn(string $photo): array => ['type' => 'image', 'source' => ['type' => 'base64', 'mediaType' => 'image/jpeg', 'data' => base64_encode($photo)]], $question->photos);

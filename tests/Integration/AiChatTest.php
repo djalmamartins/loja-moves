@@ -20,6 +20,7 @@ use Source\Services\Shop\Ai\Providers;
 use Source\Services\Shop\Ai\Question;
 use Source\Services\Shop\Ai\Usage;
 use Source\Services\Shop\Db;
+use Source\Services\Shop\Policies;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Store;
 
@@ -54,6 +55,11 @@ final class AiChatTest extends ShopTestCase
             public function real(): bool
             {
                 return true;
+            }
+
+            public function company(): ?array
+            {
+                return null;
             }
 
             public function ask(Question $question): Answer
@@ -199,6 +205,19 @@ final class AiChatTest extends ShopTestCase
         Db::run('UPDATE shop_ai_chats SET updated_at=DATE_SUB(NOW(), INTERVAL 91 DAY)');
         Attendant::prune();
         self::assertSame(0, (int)Db::value('SELECT COUNT(*) FROM shop_ai_messages'));
+    }
+
+    public function testThePrivacyPolicyNamesTheAiOnlyWhenItIsReal(): void
+    {
+        $page = static fn(): string => Policies::html('privacidade');
+        self::assertStringNotContainsString('atendente', $page());
+        Providers::use(new Claude());
+        $html = $page();
+        foreach (['<strong>Anthropic:</strong>', 'Estados Unidos', 'até 30 dias', 'Conversas com o atendente virtual:</strong> 90 dias', 'guardam dados fora do Brasil'] as $text) {
+            self::assertStringContainsString($text, $html);
+        }
+        Store::set(Attendant::SETTING, '0');
+        self::assertStringNotContainsString('Anthropic', $page());
     }
 
     public function testClaudeAsksTheShopAndContinues(): void
