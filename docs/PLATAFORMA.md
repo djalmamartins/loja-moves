@@ -60,7 +60,26 @@ A entrada pede sempre senha e código do celular. O painel não cria nem fecha l
 
 Loja criada pelo painel não tem senha inicial. A ficha mostra, uma vez, um link válido por sete dias em que o lojista escolhe a senha dele. O envio do link ainda é por sua conta.
 
-Os planos têm nome, preço, limite de produtos, limite de pessoas na equipe e quantos textos a IA escreve e quantas conversas ela atende por mês, e mudam em Planos. A instalação começa com três valores de partida, R$ 59, R$ 149 e R$ 349. Ao chegar no limite, a loja não acrescenta mais; o que já existe continua funcionando, mesmo depois de baixar de plano. Produto arquivado não conta. Layouts pagos ainda não têm liberação por loja.
+Os planos têm nome, preço, limite de produtos, limite de pessoas na equipe, espaço em disco e quantos textos a IA escreve e quantas conversas ela atende por mês, e mudam em Planos. A instalação começa com três valores de partida, R$ 59, R$ 149 e R$ 349. Ao chegar no limite, a loja não acrescenta mais; o que já existe continua funcionando, mesmo depois de baixar de plano. Produto arquivado não conta. Layouts pagos ainda não têm liberação por loja.
+
+## Espaço em disco
+
+Cada plano tem um espaço, em GB, para o que o lojista envia: fotos, banners, vídeos e outros arquivos. Os valores de partida são 2, 10 e 30 GB, com pacotes extras de 10 GB por R$ 19,90 por mês. Tudo muda em Planos. Plano com o campo vazio, ou loja sem plano, não tem limite.
+
+Não contam os tamanhos menores que o sistema desenha de cada foto (`images/cache`), sessões, registros, envios pela metade e o banco. O lojista não controla nada disso. A ficha da loja mostra os dois números: o que conta para o plano e o que a pasta ocupa de fato no servidor.
+
+| Situação | O que acontece |
+| --- | --- |
+| A partir de 80% | Aviso no topo do painel da loja e um e-mail |
+| Espaço cheio | Foto, banner e vídeo novos são recusados, com o motivo. A loja continua vendendo, e nada é apagado |
+| Lojista apaga arquivos | O espaço volta na hora |
+| Contrata espaço extra | Em Mensalidade. O valor soma à assinatura, a partir da próxima cobrança, e o espaço entra quando o Mercado Pago aceita |
+| Diminui o espaço ou o plano | Só se o que já está guardado couber |
+| A Moves libera espaço sem cobrar | Na ficha da loja |
+
+Mudar o preço do pacote não muda quem já contratou. Com a cobrança desligada, o lojista vê o contato da Moves no lugar da contratação. O vídeo dos Reels continua com o limite próprio de 100 MB por arquivo.
+
+Quem mede é `atender --loop`, uma vez por hora em cada loja; ele precisa conseguir ler `storage/lojas/`. No envio de um arquivo, a conta é feita na hora.
 
 ## Site de vendas
 

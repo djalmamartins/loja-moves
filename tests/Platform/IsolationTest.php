@@ -56,6 +56,26 @@ final class IsolationTest extends PlatformCase
         }
     }
 
+    public function testStoresStayOpenBetweenTheNewCodeAndTheDatabaseUpdate(): void
+    {
+        // As colunas da última migração da plataforma ainda não existem nesse intervalo.
+        self::central('SELECT 1');
+        $extra = ['extra_space', 'gift_space', 'space_used'];
+        try {
+            self::$pdo->exec('ALTER TABLE plans RENAME COLUMN max_space TO later_max_space');
+            foreach ($extra as $column) {
+                self::$pdo->exec("ALTER TABLE tenants RENAME COLUMN {$column} TO later_{$column}");
+            }
+            self::assertStringContainsString('<title>Loja de ana', self::get('ana', '/')[2]);
+            self::assertSame(200, self::get('beto', '/painel/login')[0]);
+        } finally {
+            self::$pdo->exec('ALTER TABLE plans RENAME COLUMN later_max_space TO max_space');
+            foreach ($extra as $column) {
+                self::$pdo->exec("ALTER TABLE tenants RENAME COLUMN later_{$column} TO {$column}");
+            }
+        }
+    }
+
     public function testASessionFromOneStoreIsWorthNothingInAnother(): void
     {
         [, $headers, $page] = self::get('ana', '/painel/login');

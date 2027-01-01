@@ -20,6 +20,7 @@ use Source\Models\Settings\Settings;
 use Source\Models\User;
 use Source\Support\Pager;
 use Source\Support\TwoStep;
+use Source\Services\Shop\PlanLimits;
 use Source\Support\Upload;
 use Source\Support\Communication;
 use Source\Support\Access as AccessControl;
@@ -691,8 +692,10 @@ class Studio extends Controller
             $libraryCover = $this->safeMediaSelection((string)($data["library_cover"] ?? ""));
             if ($libraryCover) $page->cover = $libraryCover;
             if (!empty($_FILES["cover"]["tmp_name"])) {
-                $cover = (new Upload())->image($_FILES["cover"], $page->uri, 1920);
-                if ($cover) $page->cover = $cover;
+                $upload = new Upload();
+                $cover = $upload->image($_FILES["cover"], $page->uri, 1920);
+                if (!$cover) { echo json_encode(["message" => $upload->message()->render()]); return; }
+                $page->cover = $cover;
             }
             if (!$page->save()) {
                 echo json_encode(["message" => $page->message()->render()]);
@@ -714,8 +717,9 @@ class Studio extends Controller
         if (($data["action"] ?? null) === "upload") {
             if (!csrf_verify($data)) { $this->jsonMessage("Sessão expirada. Atualize a página.", "error"); return; }
             if (empty($_FILES["image"]["tmp_name"])) { $this->jsonMessage("Selecione uma imagem para enviar.", "warning"); return; }
-            $uploaded = (new Upload())->image($_FILES["image"], "midia-" . time(), 2000);
-            if (!$uploaded) { $this->jsonMessage("Não foi possível enviar a imagem.", "error"); return; }
+            $upload = new Upload();
+            $uploaded = $upload->image($_FILES["image"], "midia-" . time(), 2000);
+            if (!$uploaded) { echo json_encode(["message" => $upload->message()->render()]); return; }
             \Source\Support\Audit::record("create", "media_file", null, [], ["path" => $uploaded]);
             echo json_encode(["reload" => true]);
             return;
@@ -893,7 +897,7 @@ class Studio extends Controller
         $stored = $upload->image($_FILES["image"], "editor-" . date("YmdHis") . "-" . bin2hex(random_bytes(3)), 2000);
         if (!$stored) {
             http_response_code(422);
-            echo json_encode(["error" => "Não foi possível enviar a imagem."]);
+            echo json_encode(["error" => $upload->full ?? "Não foi possível enviar a imagem."]);
             return;
         }
         \Source\Support\Audit::record("create", "media_file", null, [], ["path" => $stored, "source" => "organic_editor"]);
@@ -1151,12 +1155,21 @@ class Studio extends Controller
     private function teamIsFull(): bool
     {
         try {
-            \Source\Services\Shop\PlanLimits::team();
+            PlanLimits::team();
             return false;
         } catch (\Source\Services\Shop\ShopException $exception) {
             $this->jsonMessage($exception->getMessage(), "warning");
             return true;
         }
+    }
+
+    /** Quanto a loja ocupa, com o quê, e como liberar ou contratar mais. */
+    public function space(): void
+    {
+        $user = $this->guard("media.manage");
+        echo $this->view->render("components/space/home", $this->viewData("Espaço em disco", "space", $user, [
+            "disk" => PlanLimits::disk(), "limit" => PlanLimits::space(), "buy" => defined("CONF_TENANT_INFO") && \Source\Platform\Central::signupHost() !== "" && $user->can("settings.manage"),
+        ]));
     }
 
     /** Leva à página da mensalidade, com um endereço assinado que vale um dia. */
@@ -1435,6 +1448,7 @@ class Studio extends Controller
                 $settings->{$field} = $field === "mode" ? (in_array((int)$value, [1,2], true) ? (int)$value : 1) : $value;
             }
             if (!empty($_FILES["site_logo_svg_file"]["tmp_name"])) {
+                if ($full = PlanLimits::full((int)$_FILES["site_logo_svg_file"]["size"])) { $this->jsonMessage($full, "warning"); return; }
                 $svg = $this->safeSvgUpload($_FILES["site_logo_svg_file"]);
                 if (!$svg) { $this->jsonMessage("O SVG é inválido ou contém elementos não permitidos.", "error"); return; }
                 $settings->site_logo_svg = $svg;
@@ -1683,8 +1697,9 @@ class Studio extends Controller
         if (!$file || empty($file["tmp_name"])) {
             return null;
         }
-        $path = (new Upload())->image($file, $name . "-" . bin2hex(random_bytes(4)), $width);
-        return $path ?: throw new ShopException("A imagem enviada não é válida. Use JPG, PNG ou WebP.");
+        $upload = new Upload();
+        $path = $upload->image($file, $name . "-" . bin2hex(random_bytes(4)), $width);
+        return $path ?: throw new ShopException($upload->full ?? "A imagem enviada não é válida. Use JPG, PNG ou WebP.");
     }
 
     protected function jsonMessage(string $text, string $type): void

@@ -9,7 +9,11 @@ use PDO;
 /** Encontra a loja pelo endereço ou pelo nome curto. */
 final class Tenants
 {
-    private const SELECT = 'SELECT t.*, p.max_products, p.max_team, p.ai_products, p.ai_chats, (SELECT d.host FROM tenant_domains d WHERE d.tenant_id=t.id AND d.is_primary=1 LIMIT 1) domain FROM tenants t LEFT JOIN plans p ON p.id=t.plan_id';
+    /**
+     * As colunas do plano vão sem nome: entre o git pull e o "atualizar", uma coluna nova ainda não existe, e citá-la
+     * deixaria todas as lojas fora do ar. As da loja vêm por último porque, em nomes iguais, vale a última.
+     */
+    private const SELECT = 'SELECT p.*, t.*, (SELECT d.host FROM tenant_domains d WHERE d.tenant_id=t.id AND d.is_primary=1 LIMIT 1) domain FROM tenants t LEFT JOIN plans p ON p.id=t.plan_id';
 
     /** Endereço como veio do navegador, sem porta. Vazio quando não serve. */
     public static function host(string $host): string

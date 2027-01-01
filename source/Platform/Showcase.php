@@ -176,7 +176,7 @@ final class Showcase extends Site
     /** @return list<object> */
     private function plans(): array
     {
-        return $this->rows('SELECT id, name, price, max_products, max_team, description FROM plans WHERE active=1 ORDER BY price, name');
+        return $this->rows('SELECT id, name, price, max_products, max_team, max_space, description FROM plans WHERE active=1 ORDER BY price, name');
     }
 
     /** @param array<string,mixed> $data */

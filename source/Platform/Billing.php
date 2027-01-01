@@ -53,7 +53,7 @@ final class Billing
     /** Leva ao Mercado Pago o que o lojista pediu na tela: assinar, trocar de plano ou cancelar. */
     private static function subscriptions(PDO $pdo, MercadoPago $bank, Provisioner $shops): bool
     {
-        $row = $pdo->query("SELECT s.*, t.slug, t.name shop, p.name plan, n.name next_plan, n.price next_price FROM subscriptions s JOIN tenants t ON t.id=s.tenant_id JOIN plans p ON p.id=s.plan_id LEFT JOIN plans n ON n.id=s.next_plan_id, platform_settings g"
+        $row = $pdo->query("SELECT s.*, t.slug, t.name shop, p.name plan, n.name next_plan, COALESCE(s.next_price, n.price) next_price, COALESCE(s.next_extra_space, s.extra_space) next_extra_space, COALESCE(s.next_extra_price, s.extra_price) next_extra_price FROM subscriptions s JOIN tenants t ON t.id=s.tenant_id JOIN plans p ON p.id=s.plan_id LEFT JOIN plans n ON n.id=s.next_plan_id, platform_settings g"
             . " WHERE (s.status IN ('changing','cancelling') OR (s.status='new' AND g.billing_on=1)) AND (s.next_at IS NULL OR s.next_at<=NOW()) ORDER BY s.id LIMIT 1")->fetch();
         if (!$row) {
             return false;
@@ -63,17 +63,23 @@ final class Billing
             if ($row->status === 'new') {
                 // Quem está em teste ou já pagou o mês só é cobrado no dia seguinte.
                 $until = $pdo->query('SELECT GREATEST(COALESCE(trial_ends_on, CURDATE() - INTERVAL 1 DAY), COALESCE(paid_until, CURDATE() - INTERVAL 1 DAY), CURDATE() - INTERVAL 1 DAY) + INTERVAL 1 DAY FROM tenants WHERE id=' . (int)$row->tenant_id)->fetchColumn();
-                $made = $bank->subscribe("sub-{$id}", self::reason($row->plan, $row->shop), $row->payer_email, $row->price, $until > date('Y-m-d') ? $until : null, self::link($row->slug, 1));
+                $made = $bank->subscribe("sub-{$id}", self::reason($row->plan, $row->shop, (int)$row->extra_space), $row->payer_email, $row->price, $until > date('Y-m-d') ? $until : null, self::link($row->slug, 1));
                 if (empty($made['id']) || !preg_match('~^https://[^\s"<>]+$~', (string)($made['init_point'] ?? ''))) {
                     throw new \RuntimeException('Mercado Pago criou a assinatura sem o endereço de pagamento.');
                 }
                 $pdo->prepare("UPDATE subscriptions SET status='pending', external_id=?, link=?, starts_on=?, tries=0, next_at=NULL, message=NULL, checked_at=NOW() WHERE id=? AND status='new'")->execute([$made['id'], $made['init_point'], $until, $id]);
             } elseif ($row->status === 'changing') {
-                $bank->price($row->external_id, $row->next_price, self::reason($row->next_plan, $row->shop));
-                $pdo->prepare("UPDATE subscriptions SET status='active', plan_id=next_plan_id, next_plan_id=NULL, price=?, tries=0, next_at=NULL, message=NULL WHERE id=?")->execute([$row->next_price, $id]);
+                $bank->price($row->external_id, $row->next_price, self::reason($row->next_plan, $row->shop, (int)$row->next_extra_space));
+                $pdo->prepare("UPDATE subscriptions SET status='active', plan_id=next_plan_id, next_plan_id=NULL, price=?, extra_space=?, extra_price=?, tries=0, next_at=NULL, message=NULL WHERE id=?")->execute([$row->next_price, $row->next_extra_space, $row->next_extra_price, $id]);
                 $shops->actor = 'assinatura';
                 $shops->plan($row->slug, (int)$row->next_plan_id);
-                $shops->note($row->slug, 'plan', $row->next_plan);
+                $shops->space($row->slug, (int)$row->next_extra_space);
+                if ($row->next_plan_id !== $row->plan_id) {
+                    $shops->note($row->slug, 'plan', $row->next_plan);
+                }
+                if ((int)$row->next_extra_space !== (int)$row->extra_space) {
+                    $shops->note($row->slug, 'space', $row->next_extra_space ? Disk::space((int)$row->next_extra_space) : 'Sem espaço extra');
+                }
             } else {
                 if ($row->external_id && ($bank->subscription($row->external_id)['status'] ?? '') !== 'cancelled') {
                     $bank->cancel($row->external_id);
@@ -151,10 +157,10 @@ final class Billing
         $shops->actor = 'assinatura';
         if (($now['status'] ?? '') === 'authorized' && $row->status === 'pending') {
             $pdo->exec("UPDATE subscriptions SET status='active', link=NULL WHERE id=" . (int)$row->id . " AND status='pending'");
-            $pdo->prepare('UPDATE tenants SET plan_id=?, trial_ends_on=NULL, late_since=NULL, paid_until=GREATEST(COALESCE(paid_until, CURDATE()), CURDATE(), ? - INTERVAL 1 DAY) WHERE id=?')->execute([$row->plan_id, $row->starts_on, $row->tenant_id]);
+            $pdo->prepare('UPDATE tenants SET plan_id=?, extra_space=?, trial_ends_on=NULL, late_since=NULL, paid_until=GREATEST(COALESCE(paid_until, CURDATE()), CURDATE(), ? - INTERVAL 1 DAY) WHERE id=?')->execute([$row->plan_id, $row->extra_space, $row->starts_on, $row->tenant_id]);
             $shops->note($row->slug, 'subscribed', $row->plan);
             $first = $row->starts_on > date('Y-m-d') ? 'A primeira cobrança é em ' . self::day($row->starts_on) . '.' : 'A primeira cobrança sai hoje.';
-            self::tell($pdo, $row, "Assinatura confirmada: {$row->shop}", ["Plano {$row->plan}, R$ " . number_format((float)$row->price, 2, ',', '.') . ' por mês, pelo Mercado Pago.', $first]);
+            self::tell($pdo, $row, "Assinatura confirmada: {$row->shop}", ["Plano {$row->plan}" . ($row->extra_space ? ' com mais ' . Disk::space((int)$row->extra_space) . ' de espaço' : '') . ', R$ ' . number_format((float)$row->price, 2, ',', '.') . ' por mês, pelo Mercado Pago.', $first]);
         }
         foreach ($bank->charges($row->external_id) as $charge) {
             self::record($pdo, $shops, $row, $charge);
@@ -213,7 +219,7 @@ final class Billing
         }
         // Trocou de plano antes de confirmar o cartão: a assinatura nova entra no lugar.
         if ($row->next_plan_id) {
-            $pdo->prepare('INSERT INTO subscriptions (tenant_id, plan_id, price, payer_email) SELECT ?, id, price, ? FROM plans WHERE id=?')->execute([$row->tenant_id, $row->payer_email, $row->next_plan_id]);
+            $pdo->prepare('INSERT INTO subscriptions (tenant_id, plan_id, price, extra_space, extra_price, payer_email) SELECT ?, id, COALESCE(?, price), ?, ?, ? FROM plans WHERE id=?')->execute([$row->tenant_id, $row->next_price, (int)$row->next_extra_space, (float)$row->next_extra_price, $row->payer_email, $row->next_plan_id]);
             return;
         }
         // O endereço de pagamento some quando o cartão é confirmado: com ele ainda aqui, a assinatura nunca valeu.
@@ -255,16 +261,17 @@ final class Billing
         }
     }
 
-    private static function tell(PDO $pdo, object $row, string $subject, array $text): bool
+    /** @param object $row com tenant_id e slug */
+    public static function tell(PDO $pdo, object $row, string $subject, array $text): bool
     {
         $email = $pdo->prepare('SELECT owner_email FROM tenants WHERE id=?');
         $email->execute([$row->tenant_id]);
         return Mailer::attempt((string)$email->fetchColumn(), $subject, $text, 'Ver a mensalidade', self::link($row->slug, 30));
     }
 
-    private static function reason(string $plan, string $shop): string
+    private static function reason(string $plan, string $shop, int $extra): string
     {
-        return mb_substr("Moveshop {$plan}: {$shop}", 0, 120);
+        return mb_substr("Moveshop {$plan}" . ($extra ? ' + ' . Disk::space($extra) : '') . ": {$shop}", 0, 120);
     }
 
     /** O dia da cobrança em São Paulo. O Mercado Pago manda a hora com o fuso dele, que perto da meia-noite cai em outro dia. */

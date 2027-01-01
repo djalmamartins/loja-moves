@@ -70,7 +70,7 @@ return [
     ],
     'planos' => [
         'title' => 'Escolha pelo tamanho da sua loja',
-        'text' => 'Todos os planos têm os mesmos recursos. O que muda é quantos produtos e quantas pessoas cabem.',
+        'text' => 'Todos os planos têm os mesmos recursos. O que muda é quantos produtos, quantas pessoas e quantas fotos e vídeos cabem.',
         // Vazio, o plano do meio. "nenhum" não destaca.
         'highlight' => '',
         'highlight_label' => 'Nossa sugestão',
@@ -101,7 +101,7 @@ return [
             ['title' => 'Posso trocar de layout depois?', 'text' => 'Sim. Você vê o novo layout com os seus produtos antes de publicar e pode voltar ao anterior. Produtos, textos e menus continuam os mesmos.'],
             ['title' => 'Posso usar o meu domínio?', 'text' => 'Sim. A loja começa com um endereço da Moveshop e depois pode atender no seu domínio.'],
             ['title' => 'Como recebo dos clientes?', 'text' => 'Pelo Pix, direto na sua chave: a loja mostra o QR Code e você confirma o recebimento no painel. Cartão e boleto, pelo Mercado Pago, estão em testes.'],
-            ['title' => 'E se eu chegar ao limite do plano?', 'text' => 'O que já está na loja continua funcionando. Para cadastrar mais, é só passar para um plano maior.'],
+            ['title' => 'E se eu chegar ao limite do plano?', 'text' => 'O que já está na loja continua funcionando. Para cadastrar mais, é só passar para um plano maior. Se faltar só espaço para fotos e vídeos, dá para contratar mais sem trocar de plano.'],
             ['title' => 'A loja funciona no celular?', 'text' => 'Sim. Todos os layouts têm versão para celular, e a prévia do painel mostra as duas.'],
         ],
     ],

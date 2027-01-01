@@ -73,6 +73,7 @@ final class PanelMenu
             ['blog', '/painel/blog/home', 'Notícias', 'articles.manage'],
             ['faqs', '/painel/faqs', 'Perguntas frequentes', 'faqs.manage'],
             ['media', '/painel/media', 'Imagens', 'media.manage'],
+            ['space', '/painel/espaco', 'Espaço em disco', 'media.manage'],
         ]],
         'marketplaces' => ['label' => 'Marketplaces', 'icon' => 'git-network-outline', 'section' => 'Canais de venda', 'items' => [['loja-canais', '/painel/loja/canais', 'Mercado Livre', 'shop.integrations'], ['loja-canais-bling', '/painel/loja/canais/bling', 'Shopee e TikTok Shop', 'shop.integrations']]],
         'pagamentos' => ['label' => 'Pagamentos', 'icon' => 'card-outline', 'section' => 'Geral', 'direct' => true, 'items' => [['loja-pagamentos', '/painel/loja/pagamentos', 'Pagamentos', 'shop.integrations']]],

@@ -25,7 +25,7 @@ if ($asked['products'] !== null && $asked['team'] !== null) {
         <button class="button primary">Ver o plano</button></form>
         <div class="which__answer"><?php if ($fit): ?><p>A sua loja cabe no</p><strong><?= $e($fit->name) ?></strong><p>R$ <?= $short($fit->price) ?> por mês. <?= $e(\Source\Platform\Models::limits($fit)) ?>.</p><a class="button light" href="<?= $start(['plano' => $fit->id]) ?>">Escolher <?= $e($fit->name) ?></a>
             <?php elseif ($asked['products'] !== null && $asked['team'] !== null): ?><strong>Vamos conversar</strong><p>A sua loja é maior do que os planos daqui. Conte como ela funciona, e a gente responde.</p><a class="button light" href="/comecar">Deixar meu contato</a>
-            <?php else: ?><strong>Duas respostas bastam</strong><p>Os planos mudam só no número de produtos e de pessoas. Dá para passar para outro depois.</p><?php endif; ?></div></div>
+            <?php else: ?><strong>Duas respostas bastam</strong><p>Os planos mudam no número de produtos, de pessoas e no espaço para fotos e vídeos. Dá para passar para outro depois.</p><?php endif; ?></div></div>
 </section>
 <section class="band wrap compare" id="comparar">
     <header class="head head--row"><h2>Compare os planos</h2><fieldset class="switch"><legend class="hide">O que mostrar</legend><label><input type="radio" name="comparar" checked>Só as diferenças</label><label><input type="radio" name="comparar" data-all>Tudo</label></fieldset></header>
@@ -33,6 +33,7 @@ if ($asked['products'] !== null && $asked['team'] !== null) {
         <tr><th scope="row">Por mês</th><?php foreach ($plans as $plan): ?><td>R$ <?= $short($plan->price) ?></td><?php endforeach; ?></tr>
         <tr><th scope="row">Produtos</th><?php foreach ($plans as $plan): ?><td><?= $count($plan->max_products) ?></td><?php endforeach; ?></tr>
         <tr><th scope="row">Pessoas no painel</th><?php foreach ($plans as $plan): ?><td><?= $count($plan->max_team) ?></td><?php endforeach; ?></tr>
+        <tr><th scope="row">Espaço para fotos e vídeos</th><?php foreach ($plans as $plan): ?><td><?= $plan->max_space === null ? 'Sem limite' : \Source\Platform\Disk::space((int)$plan->max_space) ?></td><?php endforeach; ?></tr>
         <?php foreach ($site['planos']['common'] as $line): ?><tr class="same"><th scope="row"><?= $e($line) ?></th><?php foreach ($plans as $plan): ?><td><?= $tick ?><span class="hide">Sim</span></td><?php endforeach; ?></tr><?php endforeach; ?>
     </tbody></table></div>
 </section>

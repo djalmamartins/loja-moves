@@ -53,10 +53,10 @@ final class ConsoleTest extends PlatformCase
     #[Depends('testTheDoorAsksForPasswordAndPhone')]
     public function testAStoreIsBornFromTheScreen(): void
     {
-        self::send('/planos', ['name' => 'Teste', 'price' => '1.099,90', 'max_products' => '1.500', 'ai_products' => '1.200', 'ai_chats' => '80', 'active' => '1']);
+        self::send('/planos', ['name' => 'Teste', 'price' => '1.099,90', 'max_products' => '1.500', 'max_space' => '1,5', 'ai_products' => '1.200', 'ai_chats' => '80', 'active' => '1']);
         $plans = self::visit('/planos')[2];
         self::assertStringContainsString('R$ 1.099,90', $plans);
-        self::assertStringContainsString('1.500 produtos<br>Equipe sem limite<br>1.200 textos com IA por mês<br>80 conversas com IA por mês', $plans);
+        self::assertStringContainsString('1.500 produtos<br>Equipe sem limite<br>1,5 GB de espaço<br>1.200 textos com IA por mês<br>80 conversas com IA por mês', $plans);
         self::assertStringContainsString('<small>Nenhuma loja</small>', $plans);
         $form = ['name' => 'Loja <b>nova</b>', 'slug' => self::slug('tela'), 'host' => self::domain('tela'), 'email' => 'dona@example.com', 'cpf' => '529.982.247-25', 'model' => 'pet-shop', 'plan' => (string)self::central("SELECT id FROM plans WHERE name='Teste'")];
         foreach (['cpf' => '11111111111', 'slug' => 'painel', 'host' => self::host(), 'model' => 'nao-existe'] as $field => $wrong) {

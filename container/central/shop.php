@@ -1,5 +1,6 @@
 <?php
 use Source\Platform\Console;
+use Source\Platform\Disk;
 use Source\Platform\Models;
 
 [$label, $tone] = Console::STATUS[$shop->status];
@@ -30,6 +31,14 @@ $busy = (bool)$requests;
     <div class="columns__side">
         <section class="card"><header class="card__head"><h2>Plano</h2></header>
             <form class="inline" method="post" action="<?= $here ?>"><?= $csrf ?><label>Plano contratado<select name="plan"><option value="">Sem plano</option><?php foreach ($plans as $plan): ?><option value="<?= (int)$plan->id ?>" <?= (int)$shop->plan_id === (int)$plan->id ? 'selected' : '' ?>><?= $e($plan->name) ?>, <?= $money($plan->price) ?></option><?php endforeach; ?></select></label><button class="button" name="action" value="plan">Salvar</button></form>
+        </section>
+        <?php $limit = Disk::limit($shop->max_space, $shop->extra_space, $shop->gift_space); $used = (int)$shop->space_used; $alive = $live && !in_array($live->status, ['cancelled', 'failed'], true); ?>
+        <section class="card stack"><header class="card__head"><h2>Espaço em disco</h2></header>
+            <?php if ($shop->space_at === null): ?><p class="help">Ainda não medido. A conta é feita de hora em hora.</p><?php else: ?>
+            <p class="meter__text"><strong><?= Disk::size($used) ?></strong> <?= $limit === null ? 'em uso, sem limite' : 'de ' . Disk::space($limit) . ' em uso' ?></p>
+            <?php if ($limit !== null): $percent = Disk::percent($used, $limit * Disk::MB); ?><div class="meter <?= $percent >= 100 ? 'meter--full' : '' ?>" role="img" aria-label="<?= $percent ?>% do espaço em uso"><i style="width:<?= min(100, $percent) ?>%"></i></div><?php endif; ?>
+            <p class="help">No servidor, a pasta ocupa <?= Disk::size((int)$shop->space_total) ?>, com os tamanhos menores das fotos, que não contam para o lojista. Medido em <?= $date($shop->space_at, 'd/m/Y H:i') ?>.<?= $shop->extra_space ? ' Contratado à parte: ' . Disk::space((int)$shop->extra_space) . '.' : '' ?></p><?php endif; ?>
+            <?php if ($shop->max_space !== null): ?><form class="inline" method="post" action="<?= $here ?>"><?= $csrf ?><label>Espaço a mais, sem cobrar (GB)<input name="gift" value="<?= rtrim(rtrim(number_format(($shop->gift_space + ($alive ? 0 : $shop->extra_space)) / 1024, 2, ',', ''), '0'), ',') ?>" inputmode="decimal" maxlength="8"></label><button class="button" name="action" value="space">Salvar</button></form><?php endif; ?>
         </section>
         <section class="card stack"><header class="card__head"><h2>Mensalidade</h2></header>
             <p class="help"><?php $today = date('Y-m-d');

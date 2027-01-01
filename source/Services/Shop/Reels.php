@@ -41,6 +41,9 @@ final class Reels
                 @unlink($old);
             }
         }
+        if ($full = PlanLimits::full($size)) {
+            throw new ShopException($full);
+        }
         $token = sha1("{$userId}|{$name}|{$size}|{$modified}") . "-{$size}";
         $path = self::part($userId, $token);
         clearstatcache();
@@ -364,6 +367,10 @@ final class Reels
         clearstatcache();
         if (!is_file($path) || filesize($path) !== (int)substr($token, 41)) {
             throw new ShopException('O envio do vídeo não terminou. Escolha o arquivo de novo para continuar.');
+        }
+        // Dois envios ao mesmo tempo podem caber sozinhos e não caber juntos.
+        if ($full = PlanLimits::full((int)filesize($path))) {
+            throw new ShopException($full);
         }
         $seconds = self::check($path);
         $video = CONF_UPLOAD_MEDIA_DIR . '/reels/' . date('Y/m') . '/reel-' . bin2hex(random_bytes(8)) . '.mp4';

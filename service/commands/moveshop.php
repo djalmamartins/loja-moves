@@ -27,6 +27,7 @@ require $root . '/source/Platform/load.php';
 
 use Source\Platform\Billing;
 use Source\Platform\Central;
+use Source\Platform\Disk;
 use Source\Platform\Env;
 use Source\Platform\Importer;
 use Source\Platform\PlatformException;
@@ -145,7 +146,7 @@ try {
             $pdo->exec("UPDATE signups s JOIN tenant_requests r ON r.slug=s.reserved AND r.kind='create' AND r.status='failed' SET s.status='failed' WHERE s.status='creating'");
             $started = time();
             do {
-                while (Signups::serve($pdo, $shops) || Billing::serve($pdo, $shops) || Requests::serve($pdo, $shops)) {
+                while (Signups::serve($pdo, $shops) || Billing::serve($pdo, $shops) || Requests::serve($pdo, $shops) || Disk::serve($pdo)) {
                 }
                 if (isset($options['loop'])) {
                     sleep(2);

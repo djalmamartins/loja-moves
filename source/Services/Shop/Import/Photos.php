@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Source\Services\Shop\Import;
 
+use Source\Services\Shop\PlanLimits;
 use Source\Support\Upload;
 
 /**
@@ -32,6 +33,9 @@ final class Photos
     /** Guarda a foto na loja e devolve o caminho. A mensagem da exceção é para a pessoa; o código 1 diz que vale tentar de novo. */
     public static function bring(string $url): string
     {
+        if ($full = PlanLimits::full()) {
+            throw new \RuntimeException($full);
+        }
         $body = self::fetch($url);
         $size = @getimagesizefromstring($body);
         if (!$size || !in_array($size['mime'], ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true)) {
@@ -44,11 +48,12 @@ final class Photos
         try {
             file_put_contents($file, $body);
             $extension = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'][$size['mime']];
-            $path = (new Upload())->image(['name' => "foto.{$extension}", 'type' => $size['mime'], 'tmp_name' => $file, 'error' => UPLOAD_ERR_OK, 'size' => strlen($body)], 'produto-' . bin2hex(random_bytes(6)), 1600);
+            $upload = new Upload();
+            $path = $upload->image(['name' => "foto.{$extension}", 'type' => $size['mime'], 'tmp_name' => $file, 'error' => UPLOAD_ERR_OK, 'size' => strlen($body)], 'produto-' . bin2hex(random_bytes(6)), 1600);
         } finally {
             is_file($file) && unlink($file);
         }
-        return $path ?? throw new \RuntimeException('A foto está estragada.');
+        return $path ?? throw new \RuntimeException($upload->full ?? 'A foto está estragada.');
     }
 
     private static function fetch(string $url): string
