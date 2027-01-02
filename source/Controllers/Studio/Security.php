@@ -13,6 +13,7 @@ use Source\Services\Shop\Db;
 use Source\Services\Shop\ShopException;
 use Source\Services\Shop\Store;
 use Source\Support\Audit;
+use Source\Support\Entrance;
 use Source\Support\TwoStep;
 
 /** Segunda etapa do login do painel. */
@@ -31,7 +32,7 @@ class Security extends Studio
         if (!empty($data)) {
             $this->respond($data, function () use ($data, $id): array {
                 TwoStep::check($id, $this->text($data, 'code', 20));
-                return ['redirect' => url('/painel/dash')];
+                return ['redirect' => url(Entrance::take())];
             });
             return;
         }

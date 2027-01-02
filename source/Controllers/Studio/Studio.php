@@ -35,6 +35,7 @@ use Source\Services\Shop\Store;
 use Source\Services\Sites\Contents;
 use Source\Services\Sites\Modules;
 use Source\Services\Sites\Sites;
+use Source\Support\Entrance;
 
 class Studio extends Controller
 {
@@ -93,7 +94,8 @@ class Studio extends Controller
                 echo json_encode(["message" => $this->message->warning("Sua conta não possui acesso a este ambiente.")->render()]);
                 return;
             }
-            echo json_encode(["redirect" => url($helpDesk ? "/painel/dash" : "/painel/dash")]);
+            // Com a segunda etapa pendente, o destino continua guardado até o código.
+            echo json_encode(["redirect" => url(TwoStep::passed((int)Auth::user()->id) ? Entrance::take() : "/painel/login/codigo")]);
             return;
         }
 
@@ -114,6 +116,7 @@ class Studio extends Controller
     {
         $helpDesk = $this->isHelpDeskRequest();
         Auth::logout();
+        Entrance::forget();
         redirect($helpDesk ? "/helpdesk/login" : "/painel/login");
     }
 
@@ -1539,6 +1542,10 @@ class Studio extends Controller
     {
         $code = (int)($data["errcode"] ?? 404);
         if (!in_array($code, [403, 404, 500], true)) $code = 404;
+        // Sem entrar, um endereço errado do painel também leva ao login. A falha interna continua à vista.
+        if ($code !== 500 && !AccessControl::can("studio.access", Auth::user())) {
+            redirect($this->isHelpDeskRequest() ? "/helpdesk/login" : "/painel/login");
+        }
         http_response_code($code);
         $content = [
             403 => ["title" => "Acesso não autorizado", "message" => "Seu perfil não possui permissão para abrir esta área."],
@@ -1553,10 +1560,10 @@ class Studio extends Controller
         $user = Auth::user();
         if (!$user || !AccessControl::can("studio.access", $user)) {
             Auth::logout();
-            redirect($this->isHelpDeskRequest() ? "/helpdesk/login" : "/painel/login");
+            $this->enter($this->isHelpDeskRequest() ? "/helpdesk/login" : "/painel/login");
         }
         if (!TwoStep::passed((int)$user->id)) {
-            redirect("/painel/login/codigo");
+            $this->enter("/painel/login/codigo");
         }
         if ($configured && TwoStep::required() && !TwoStep::on((int)$user->id)) {
             redirect("/painel/seguranca");
@@ -1566,6 +1573,18 @@ class Studio extends Controller
         }
         $this->guardModule($user);
         return $user;
+    }
+
+    /** Manda entrar e lembra o link pedido. Um envio da própria tela recebe o endereço em JSON, que ela sabe abrir. */
+    private function enter(string $login): void
+    {
+        Entrance::remember();
+        if (Entrance::background()) {
+            header("Content-Type: application/json; charset=utf-8");
+            echo json_encode(["redirect" => url($login)]);
+            exit;
+        }
+        redirect($login);
     }
 
     /** Módulo desligado não responde, mesmo para quem guardou o endereço. */
