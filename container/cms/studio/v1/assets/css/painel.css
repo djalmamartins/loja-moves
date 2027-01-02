@@ -1,0 +1,104 @@
+/* Vários sites, módulos e Minha empresa. Usa as cores do painel: aqui só entra o que as outras telas não têm. */
+.studio-v2{--mn-accent:var(--cms-accent);--mn-on-accent:#fff;--mn-line:var(--studio-border);--mn-muted:var(--studio-muted);--mn-soft:var(--studio-surface-hover);--mn-surface:var(--studio-surface);--mn-text:var(--studio-ink)}
+html[data-theme=dark] .studio-v2{--mn-accent:color-mix(in srgb,var(--cms-accent) 50%,#fff);--mn-on-accent:#1a1030;--mn-bad:#ff8f8f;--mn-bad-bg:#451b1e;--mn-good:#5cd394;--mn-good-bg:#143823;--mn-warn-bg:#40320c;--mn-warn-line:#6b5518;--mn-field:#6b6e7b}
+
+/* Nome do site no alto do menu e a troca de site */
+.mk{display:grid;width:38px;height:38px;flex:none;place-items:center;border-radius:10px;font-size:.92rem;font-weight:800;letter-spacing:-.02em}
+.mk-s{width:30px;height:30px;border-radius:8px;font-size:.76rem}
+.mk-all{grid-template-columns:1fr 1fr;gap:3px;padding:6px;border:1px solid var(--studio-border);background:var(--studio-surface)}
+.mk-all i{width:100%;height:100%;min-height:6px;border-radius:3px}
+.studio-v2 .cms-switch{position:relative;flex:0 0 auto;margin:10px 4px 8px;color:var(--nav-strong);text-decoration:none}
+.studio-v2 .cms-switch>summary,.studio-v2 .cms-switch--one{display:flex;align-items:center;gap:11px;padding:8px;border-radius:10px;list-style:none;cursor:pointer}
+.studio-v2 .cms-switch>summary::-webkit-details-marker{display:none}
+.studio-v2 .cms-switch>summary:hover,.studio-v2 .cms-switch[open]>summary,.studio-v2 .cms-switch--one:hover{background:var(--nav-hover)}
+.studio-v2 .cms-switch summary:focus-visible,.studio-v2 .cms-switch button:focus-visible,.studio-v2 .cms-switch--one:focus-visible{outline:2px solid var(--nav-accent);outline-offset:-2px}
+.studio-v2 .cms-switch summary>span:nth-child(2),.studio-v2 .cms-switch button>span:nth-child(2),.studio-v2 .cms-switch--one>span:nth-child(2){min-width:0;flex:1}
+.studio-v2 .cms-switch b{display:block;overflow:hidden;font-size:1.02rem;font-weight:800;letter-spacing:-.02em;line-height:1.2;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.studio-v2 .cms-switch small{display:block;overflow:hidden;color:var(--nav-muted);font-size:.76rem;font-weight:500;text-overflow:ellipsis;white-space:nowrap}
+.studio-v2 .cms-switch summary>ion-icon{flex:none;color:var(--nav-muted);font-size:17px}
+.studio-v2 .cms-switch__list{position:absolute;top:calc(100% + 4px);right:0;left:0;z-index:5;display:grid;gap:2px;max-height:calc(100vh - 110px);overflow:auto;padding:6px;border:1px solid var(--nav-line);border-radius:12px;background:var(--nav-pop,var(--studio-surface));box-shadow:0 12px 30px rgb(0 0 0/.18)}
+.studio-v2 .cms-switch__list button,.studio-v2 .cms-switch__list a{display:flex;width:100%;align-items:center;gap:11px;padding:7px 8px;border:0;border-radius:8px;background:none;color:var(--nav-strong);font:inherit;font-size:.86rem;font-weight:600;text-align:left;text-decoration:none;cursor:pointer}
+.studio-v2 .cms-switch__list button:hover,.studio-v2 .cms-switch__list a:hover{background:var(--nav-hover)}
+.studio-v2 .cms-switch__list button[aria-current]{background:var(--nav-active)}
+.studio-v2 .cms-switch__list b{font-size:.9rem;font-weight:700}
+.studio-v2 .cms-switch__list .mk{width:32px;height:32px;border-radius:8px;font-size:.78rem}
+.studio-v2 .cms-switch__list ion-icon{flex:none;font-size:17px;color:var(--nav-accent)}
+.studio-v2 .cms-switch__list a{min-height:42px}.studio-v2 .cms-switch__list a ion-icon{width:32px}
+@media (min-width:1025px){body.studio-v2.menu-collapsed .cms-switch{margin-inline:auto}body.studio-v2.menu-collapsed .cms-switch>summary>span:nth-child(2),body.studio-v2.menu-collapsed .cms-switch>summary>ion-icon,body.studio-v2.menu-collapsed .cms-switch--one>span:nth-child(2){display:none}body.studio-v2.menu-collapsed .cms-switch__list{right:auto;width:260px}}
+
+/* Em qual site aparece */
+.cms-tag{display:inline-flex;align-items:center;gap:6px;margin:1px 3px 1px 0;padding:2px 9px;border:1px solid var(--studio-border);border-radius:99px;font-size:.78rem;font-weight:600;white-space:nowrap}
+.cms-tag i,.cms-pick i{width:10px;height:10px;flex:none;border-radius:3px;box-shadow:0 0 0 1px #8886}
+.studio-v2 .cms-pick{display:grid;gap:0;margin:0 0 14px;padding:6px 14px;border:1px solid var(--studio-border);border-radius:10px}
+.studio-v2 .cms-pick legend{padding:0 6px;color:var(--studio-ink);font-size:.84rem;font-weight:600}
+.studio-v2 .cms-pick label{display:flex!important;min-height:38px;align-items:center;gap:10px;margin:0!important;color:var(--studio-ink);font-size:.88rem!important;font-weight:500;cursor:pointer}
+.studio-v2 .cms-pick input,.studio-v2 .cms-check input{width:18px!important;height:18px!important;min-height:0!important;flex:none;margin:0;accent-color:var(--studio-primary);box-shadow:none!important}
+
+/* Módulos */
+.cms-toggle{position:relative;width:46px;height:26px;flex:none;border:0;border-radius:99px;background:#8d93a1;cursor:pointer}
+.cms-toggle::before{position:absolute;inset:-9px;content:""}
+.cms-toggle::after{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;content:"";transition:transform .15s}
+.cms-toggle[aria-checked=true]{background:var(--cms-accent)}.cms-toggle[aria-checked=true]::after{transform:translateX(20px)}
+html[data-theme=dark] .cms-toggle[aria-checked=true]{background:color-mix(in srgb,var(--cms-accent) 70%,#fff)}
+.cms-toggle:disabled{cursor:default;opacity:.45}
+.cms-toggle:focus-visible{outline:2px solid var(--studio-primary);outline-offset:3px}
+.cms-part{margin-top:26px}.cms-part>header{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin-bottom:10px}
+.cms-part h2{margin:0;color:var(--studio-ink);font-size:1.05rem;font-weight:700;letter-spacing:-.015em}.cms-part>header p{margin:0;color:var(--studio-muted);font-size:.86rem}
+.cms-mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.cms-mods article{display:flex;flex-direction:column;gap:8px;padding:15px;border:1px solid var(--studio-border);border-radius:12px;background:var(--studio-surface)}
+.cms-mods article.wip{border-style:dashed;background:none}
+.cms-mods article>div{display:flex;align-items:center;gap:11px}
+.cms-mods i{display:grid;width:34px;height:34px;flex:none;place-items:center;border-radius:9px;background:var(--studio-canvas);color:var(--studio-muted);font-size:1.1rem}
+.cms-mods .on i{background:var(--studio-primary-soft);color:var(--studio-primary)}
+.cms-mods h3{flex:1;margin:0;color:var(--studio-ink);font-size:.92rem;font-weight:700;line-height:1.25}
+.cms-mods p{flex:1;margin:0;color:var(--studio-muted);font-size:.84rem;line-height:1.45}.cms-mods small{color:var(--studio-muted);font-size:.78rem;font-weight:600}
+html .studio-v2 .cms-template{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px!important}
+.cms-template label{color:var(--studio-ink);font-size:.88rem;font-weight:600}.studio-v2 .cms-template select{width:auto;min-width:min(240px,100%);flex:0 1 300px}
+.cms-undo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;padding:9px 10px 9px 18px;border-radius:10px;background:#1b2333;color:#fff;font-size:.9rem;font-weight:600}
+html[data-theme=dark] .cms-undo{background:#2b303a}
+html .studio-v2 .cms-undo .studio-btn{min-height:34px;border:0;background:#fff!important;color:#1b2333!important}
+.cms-matrix table{width:100%;border-collapse:collapse}
+.cms-matrix th,.cms-matrix td{padding:9px 14px;border-bottom:1px solid var(--studio-border);color:var(--studio-ink);text-align:center;font-size:.86rem}
+.cms-matrix td>span{color:var(--studio-muted);font-size:.8rem}
+.cms-matrix thead th .mk{margin:0 auto 5px}.cms-matrix th[scope=row],.cms-matrix thead th:first-child{min-width:150px;text-align:left;font-weight:600}
+.cms-matrix .part th{background:var(--studio-surface-hover);text-align:left;font-weight:700}.cms-matrix td .cms-toggle{vertical-align:middle}
+
+/* Um gráfico só, num site sem loja, ocupa a linha toda */
+.studio-v2 .cms-overview__charts>:only-child{grid-column:1/-1}
+
+/* Sites */
+.cms-sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.cms-sites article{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px 12px;padding:18px;border:1px solid var(--studio-border);border-radius:12px;background:var(--studio-surface)}
+.cms-sites h2,.cms-sites p,.cms-sites dl,.cms-sites dd{margin:0}.cms-sites h2{color:var(--studio-ink);font-size:1.02rem;font-weight:700}.cms-sites p{color:var(--studio-muted);font-size:.84rem}
+.cms-sites dl,.cms-sites footer{grid-column:1/-1}.cms-sites dl{display:grid;gap:8px;font-size:.86rem}.cms-sites dl div{display:flex;justify-content:space-between;gap:14px}
+.cms-sites dt{color:var(--studio-muted)}.cms-sites dd{color:var(--studio-ink);font-weight:600;overflow-wrap:anywhere;text-align:right}.cms-sites footer{display:flex;flex-wrap:wrap;gap:8px}
+.cms-choose{display:grid;max-width:560px;gap:10px}
+.cms-choose button{display:flex;min-height:64px;align-items:center;gap:13px;padding:12px 16px;border:1px solid var(--studio-border);border-radius:12px;background:var(--studio-surface);color:var(--studio-ink);font:inherit;text-align:left;cursor:pointer}
+.cms-choose button:hover{background:var(--studio-surface-hover)}.cms-choose button>span:nth-child(2){flex:1}.cms-choose b{display:block;font-size:.98rem}.cms-choose small{color:var(--studio-muted)}
+html .studio-v2 .cms-site-form .studio-panel{padding:18px!important}
+html .studio-v2 .cms-site-form .studio-panel>header{margin:0 0 12px;padding:0;border:0;background:none}
+.studio-v2 .cms-site-form input[type=color]{width:84px!important;height:44px;padding:4px!important;border:1px solid var(--studio-border)!important;border-radius:8px}
+.studio-v2 .cms-site-form label.cms-check{display:flex;align-items:center;gap:12px;margin:0}.cms-check b,.cms-check small{display:block}
+.cms-note{margin:0;padding:13px 16px;border:1px solid var(--studio-border);border-radius:10px;background:var(--studio-surface)}.cms-note a{font-weight:700;text-decoration:underline}
+@media(max-width:640px){.cms-sites{grid-template-columns:minmax(0,1fr)}.studio-v2 .cms-template select{flex:1 1 100%}}
+@media(prefers-reduced-motion:reduce){.cms-toggle::after{transition:none}}
+
+/* Banners com a coluna "Aparece em" */
+@media(min-width:761px){
+    .studio-v2 .cms-banners .has-sites th:nth-child(2){width:170px}
+    .studio-v2 .cms-banners .has-sites th:nth-child(3){width:150px}
+    .studio-v2 .cms-banners .has-sites th:nth-child(4){width:110px}
+    .studio-v2 .cms-banners .has-sites th:nth-child(5){width:150px}
+}
+@media(max-width:760px){
+    html .studio-v2 .cms-banners .has-sites td:nth-child(3){grid-row:3;grid-column:1/-1}
+    html .studio-v2 .cms-banners .has-sites td:nth-child(2){grid-row:2;grid-column:1/-1}
+}
+
+/* No celular o menu fica fechado: o nome do site vai para a barra do alto */
+.studio-v2 .cms-here{display:none}
+@media(max-width:900px){
+    .studio-v2 .cms-here{display:flex;min-width:0;flex:1;align-items:center;gap:9px;padding:6px 0;border:0;background:none;color:var(--studio-ink);font:inherit;text-align:left;cursor:pointer}
+    .studio-v2 .cms-here b{overflow:hidden;font-size:.95rem;font-weight:700;letter-spacing:-.01em;text-overflow:ellipsis;white-space:nowrap}
+    .studio-v2 .cms-here .mk{width:28px;height:28px;border-radius:8px;font-size:.7rem}
+}

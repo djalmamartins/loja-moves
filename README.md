@@ -149,6 +149,13 @@ php service/commands/trocar-demo.php
 Ele arquiva os produtos de exemplo antigos, sem apagar, cria os novos com as cores, troca categorias, banners e página inicial e leva os endereços antigos para as categorias novas. A página de antes e o rascunho aberto ficam nas versões, em **Página inicial**. Pedidos, clientes, cupons, pagamentos, entregas e configurações não mudam. Numa loja que já passou pela troca, o mesmo comando leva só os ajustes posteriores da página inicial e das marcas. Produtos criados por você continuam à venda e aparecem listados no fim.
 
 Preços, tamanhos, estoques, medidas, pesos e descrições dos produtos novos são exemplos. Composição e código fiscal (NCM) ficam vazios até você preencher.
+A migração 20270102_160 (vários sites) mantém a loja como site principal, com os módulos de hoje ligados. Rode-a logo depois do `git pull`: até lá, o código novo não abre. A cor do painel fica em **Sites deste painel**.
+
+O `composer install` baixa três pacotes de repositórios privados (`meu-negocio`, `meu-comercial` e `meu-rh`). O servidor precisa de um token de leitura do GitHub para eles, fora do Git.
+
+## Vários sites e módulos
+
+O domínio do pedido decide qual site abre; um domínio desconhecido abre o principal. Em **Módulos**, cada site liga só o que usa, e desligar não apaga dados. A lista, as dependências e os modelos ficam em `config/modulos.php`. Módulo sem rota aparece como "Em construção" e não pode ser ligado. A loja funciona só no site principal, e toda a equipe do painel vê todos os sites.
 
 ## Antes de vender de verdade
 

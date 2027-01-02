@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Source\Services\Shop;
 
+use Source\Services\Sites\Contents;
+use Source\Services\Sites\Sites;
+
 use Source\Services\Shop\Ai\Attendant;
 use Source\Services\Shop\Ai\Providers;
 use Source\Services\Shop\Erp\Sync as ErpSync;
@@ -157,7 +160,7 @@ final class Policies
     public static function pages(string $columns = '*'): array
     {
         $pages = array_fill_keys(array_keys(self::TEMPLATES), null);
-        $rows = Db::all("SELECT {$columns} FROM pages");
+        $rows = Db::all("SELECT {$columns} FROM pages WHERE " . Contents::where('page', Sites::main()->id));
         foreach (self::TEMPLATES as $key => [, $uri]) {
             foreach ($rows as $row) {
                 if ($row->template === $key || ($row->uri === $uri && $row->template === null && !$pages[$key])) {
@@ -171,7 +174,11 @@ final class Policies
     /** @return array<string,string> modelo => endereço, só das páginas publicadas */
     public static function addresses(): array
     {
-        return array_map(static fn(object $page): string => url("/p/{$page->uri}"), array_filter(self::pages('uri, template, status'), static fn(?object $page): bool => $page?->status === 'post'));
+        $site = Sites::context();
+        // As políticas prontas são do site principal; outro site só mostra as que tiver publicado.
+        $own = $site->id === Sites::main()->id ? null : array_column(Db::all("SELECT uri FROM pages WHERE status='post' AND " . Contents::where('page', $site->id)), 'uri');
+        $shown = static fn(?object $page): bool => $page?->status === 'post' && ($own === null || in_array($page->uri, $own, true));
+        return array_map(static fn(object $page): string => url("/p/{$page->uri}"), array_filter(self::pages('uri, template, status'), $shown));
     }
 
     /**
@@ -203,6 +210,7 @@ final class Policies
         $page = self::pages()[$template];
         if (!$page) {
             $id = Db::insert('pages', ['title' => $title, 'uri' => $uri, 'description' => $description, 'template' => $template, 'content' => $html, 'status' => 'post']);
+            Contents::save('page', $id, [Sites::main()->id]);
         } else {
             $id = (int)$page->id;
             if ($page->template === null) {

@@ -9,6 +9,7 @@ use Source\Services\Shop\Wheels;
 
 $e = static fn(mixed $v): string => htmlspecialchars((string)$v);
 [$label, $hint, $icon, $limit] = HomePage::TYPES[$s['type']];
+$label = \Source\Services\Sites\Modules::say($label);
 $base = "sections[{$s['id']}]";
 $input = static fn(string $key, string $name, int $max, string $placeholder = '', string $more = ''): string => '<label class="studio-field studio-label">' . $name . '<input class="studio-input" name="' . $base . '[' . $key . ']" maxlength="' . $max . '" value="' . $e($s[$key] ?? '') . '" placeholder="' . $e($placeholder) . '"' . $more . '></label>';
 $items = function (string $partial, string $add, int $max, string $class = '') use ($s, $base): void { ?>

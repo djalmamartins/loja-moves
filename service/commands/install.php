@@ -38,6 +38,8 @@ use Source\Services\Shop\Nameplate;
 use Source\Services\Shop\Policies;
 use Source\Services\Shop\Starter;
 use Source\Services\Shop\Store;
+use Source\Services\Sites\Contents;
+use Source\Services\Sites\Sites;
 
 if (PHP_SAPI !== 'cli') {
     exit(1);
@@ -52,6 +54,7 @@ if ($name !== '') {
 }
 if (!Db::value('SELECT site_name FROM settings LIMIT 1')) {
     Db::run('UPDATE settings SET ' . implode(', ', array_map(static fn(string $c): string => "{$c}=:{$c}", array_keys($brand['site']))), $brand['site']);
+    Db::run('UPDATE sites SET name=:n, color=:c WHERE is_main=1', ['n' => $brand['name'], 'c' => $brand['theme']['primary']]);
     fwrite(STDOUT, "Identidade aplicada: {$brand['name']}\n");
 }
 
@@ -77,7 +80,8 @@ if ($name !== '') {
 
 foreach (Store::profile('pages', []) as $uri => [$title, $html]) {
     if (!Db::value('SELECT 1 FROM pages WHERE uri=:u', ['u' => $uri])) {
-        Db::insert('pages', ['title' => $title, 'uri' => $uri, 'content' => $html, 'status' => 'post']);
+        $id = Db::insert('pages', ['title' => $title, 'uri' => $uri, 'content' => $html, 'status' => 'post']);
+        Contents::save('page', $id, [Sites::main()->id]);
     }
 }
 // Privacidade, cookies, trocas e termos nascem do modelo e acompanham os dados da loja.
@@ -85,7 +89,8 @@ Policies::install();
 if (!Db::value('SELECT 1 FROM faq_channels LIMIT 1')) {
     $channel = Db::insert('faq_channels', ['channel' => 'Ajuda da loja', 'description' => 'Dúvidas frequentes']);
     foreach (Store::profile('faq', []) as $i => [$question, $answer]) {
-        Db::insert('faq_questions', ['channel_id' => $channel, 'question' => $question, 'response' => $answer, 'order_by' => $i + 1]);
+        $id = Db::insert('faq_questions', ['channel_id' => $channel, 'question' => $question, 'response' => $answer, 'order_by' => $i + 1]);
+        Contents::save('faq', $id, [Sites::main()->id]);
     }
 }
 
@@ -214,7 +219,8 @@ function loadDemo(array $demo, string $folder, string $root): int
         foreach ($demo['posts'] ?? [] as $i => $post) {
             $uri = str_slug($post['title']);
             if (!Db::value('SELECT 1 FROM posts WHERE uri=:u', ['u' => $uri])) {
-                Db::insert('posts', ['title' => $post['title'], 'subtitle' => $post['subtitle'], 'uri' => $uri, 'content' => $post['content'], 'cover' => $image($post['image']), 'status' => 'post', 'post_at' => date('Y-m-d H:i:s', time() - 60 - $i * 86400)]);
+                $id = Db::insert('posts', ['title' => $post['title'], 'subtitle' => $post['subtitle'], 'uri' => $uri, 'content' => $post['content'], 'cover' => $image($post['image']), 'status' => 'post', 'post_at' => date('Y-m-d H:i:s', time() - 60 - $i * 86400)]);
+                Contents::save('post', $id, [Sites::main()->id]);
             }
         }
         // A página de exemplo só entra enquanto ninguém editou a da loja.
@@ -233,7 +239,8 @@ function loadDemo(array $demo, string $folder, string $root): int
 /** Põe na loja um banner da demonstração. */
 function demoSlide(array $slide, int $i, callable $image): void
 {
-    Db::insert('slides', ['cover' => $image($slide['image']), 'cover_mobile' => isset($slide['image_mobile']) ? $image($slide['image_mobile']) : null, 'status' => 'post', 'sort_order' => $i + 1] + array_diff_key($slide, ['image' => 1, 'image_mobile' => 1]));
+    $id = Db::insert('slides', ['cover' => $image($slide['image']), 'cover_mobile' => isset($slide['image_mobile']) ? $image($slide['image_mobile']) : null, 'status' => 'post', 'sort_order' => $i + 1] + array_diff_key($slide, ['image' => 1, 'image_mobile' => 1]));
+    Contents::save('slide', $id, [Sites::main()->id]);
 }
 
 /** @return array{0:int,1:int} produtos com imagem trocada e produtos criados */
@@ -281,7 +288,7 @@ function renewDemo(array $demo, string $folder, string $root): array
             Db::run("UPDATE slides SET cover=:c, cover_mobile=COALESCE(cover_mobile, :m) WHERE uri=:u AND cover LIKE 'images/demo/%'", ['c' => $image($slide['image']), 'm' => isset($slide['image_mobile']) ? $image($slide['image_mobile']) : null, 'u' => $slide['uri']]);
         }
         // Chamadas salvas no painel com as imagens antigas do tema passam para o formato novo.
-        Db::run("UPDATE shop_settings SET value=REGEXP_REPLACE(value, '(brand/[a-z0-9-]+/[a-z0-9-]+)[.]jpg', '\\\\1.webp') WHERE name IN ('site.banners', 'site.newsletter_image')");
+        Db::run("UPDATE site_settings SET value=REGEXP_REPLACE(value, '(brand/[a-z0-9-]+/[a-z0-9-]+)[.]jpg', '\\\\1.webp') WHERE name IN ('site.banners', 'site.newsletter_image')");
         return [$updated, $created];
     });
     (new \Source\Support\Thumb())->flush();

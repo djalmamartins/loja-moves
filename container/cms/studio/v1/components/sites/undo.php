@@ -1,0 +1,1 @@
+<?php if ($undo): ?><div class="cms-undo" role="status"><span><?= htmlspecialchars($undo['text']) ?></span><button class="studio-btn" type="button" data-post="<?= url('/painel/modulos') ?>" data-csrf="<?= csrf_token() ?>" data-action="undo" data-site="<?= $undo['site'] ?>">Desfazer</button></div><?php endif; ?>

@@ -4,6 +4,7 @@ namespace Source\Models\Report;
 
 use Source\Core\Model;
 use Source\Core\Session;
+use Source\Services\Sites\Sites;
 
 /**
  * ERP | Class Access
@@ -26,10 +27,12 @@ class Access extends Model
      */
     public function report(): Access
     {
-        $find = $this->find("DATE(created_at) = DATE(now())")->fetch();
+        $siteId = Sites::context()->id;
+        $find = $this->find("DATE(created_at) = DATE(now()) AND site_id = {$siteId}")->fetch();
         $session = new Session();
 
         if (!$find) {
+            $this->site_id = $siteId;
             $this->users = 1;
             $this->views = 1;
             $this->pages = 1;

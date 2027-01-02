@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Source\Services\Shop;
 
+use Source\Services\Sites\Sites;
 use Source\Support\AppLogger;
 
 /**
@@ -153,7 +154,7 @@ final class Layouts
             return $brand;
         }
         unset($brand['theme'], $brand['fonts']);
-        $saved = Db::value("SELECT live FROM shop_looks WHERE area='store' AND layout=:l AND is_current=1", ['l' => self::$pretended]);
+        $saved = Db::value("SELECT live FROM shop_looks WHERE site_id=:s AND area='store' AND layout=:l AND is_current=1", ['s' => Sites::context()->id, 'l' => self::$pretended]);
         return array_intersect_key((array)json_decode((string)$saved, true), ['theme' => 1, 'fonts' => 1]) + $brand;
     }
 

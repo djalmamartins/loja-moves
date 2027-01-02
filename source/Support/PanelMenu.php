@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Source\Support;
 
+use Source\Services\Sites\Modules;
+
 /**
  * Menu lateral do painel, separado em Gestão, Canais de venda e Geral.
  *
@@ -59,6 +61,9 @@ final class PanelMenu
             ['loja-campanhas', '/painel/loja/campanhas', 'Campanhas de e-mail', 'shop.marketing'],
             ['loja-emails', '/painel/loja/emails', 'Textos dos e-mails', 'shop.marketing'],
         ]],
+        'negocio' => ['label' => 'Meu Negócio', 'icon' => 'wallet-outline', 'section' => 'Minha empresa', 'direct' => true, 'items' => [['negocio', '/painel/negocio', 'Meu Negócio', 'finance.view']]],
+        'comercial' => ['label' => 'Meu Comercial', 'icon' => 'briefcase-outline', 'section' => 'Minha empresa', 'direct' => true, 'items' => [['comercial', '/painel/comercial', 'Meu Comercial', 'crm.view']]],
+        'rh' => ['label' => 'Meu RH', 'icon' => 'id-card-outline', 'section' => 'Minha empresa', 'direct' => true, 'items' => [['rh', '/painel/rh', 'Meu RH', 'hr.view']]],
         'loja-virtual' => ['label' => 'Loja virtual', 'icon' => 'storefront-outline', 'section' => 'Canais de venda', 'items' => [
             ['site-aparencia', '/painel/site/aparencia', 'Visual da loja', 'settings.manage'],
             ['site-layouts', '/painel/site/layouts', 'Layouts', 'settings.manage'],
@@ -79,18 +84,24 @@ final class PanelMenu
         'pagamentos' => ['label' => 'Pagamentos', 'icon' => 'card-outline', 'section' => 'Geral', 'direct' => true, 'items' => [['loja-pagamentos', '/painel/loja/pagamentos', 'Pagamentos', 'shop.integrations']]],
         'entregas' => ['label' => 'Entregas', 'icon' => 'cube-outline', 'section' => 'Geral', 'direct' => true, 'items' => [['loja-entregas', '/painel/loja/entregas', 'Entregas', 'shop.integrations']]],
         'integracoes' => ['label' => 'Integrações', 'icon' => 'extension-puzzle-outline', 'section' => 'Geral', 'direct' => true, 'items' => [['loja-integracoes', '/painel/loja/integracoes', 'Integrações', 'shop.integrations']]],
+        'modulos' => ['label' => 'Módulos', 'icon' => 'apps-outline', 'section' => '', 'direct' => true, 'fixed' => true, 'items' => [['modulos', '/painel/modulos', 'Módulos', 'sites.manage']]],
         'configuracoes' => ['label' => 'Configurações', 'icon' => 'settings-outline', 'section' => '', 'fixed' => true, 'items' => [
             ['settings', '/painel/settings', 'Dados da loja', 'settings.manage'],
+            ['sites', '/painel/sites', 'Sites deste painel', 'sites.manage'],
             ['users', '/painel/users', 'Usuários', 'users.manage'],
             ['loja-enderecos', '/painel/loja/enderecos', 'Endereços antigos', 'shop.marketing'],
             ['notifications', '/painel/notifications', 'Avisos', 'notifications.manage'],
+            ['history', '/painel/historico', 'Histórico', 'audit.view'],
             ['system-logs', '/painel/system-logs', 'Registros', 'logs.view'],
         ]],
         'atendimento' => ['label' => 'Atendimento', 'icon' => 'help-circle-outline', 'section' => '', 'direct' => true, 'fixed' => true, 'items' => [['atendimento', '/painel/atendimento', 'Atendimento', 'studio.access']]],
     ];
 
+    private const PLAIN = ['Visual da loja' => 'Visual', 'Páginas internas' => 'Páginas', 'Dados da loja' => 'Dados do site'];
+    private const PLAIN_GROUPS = ['loja-virtual' => ['label' => 'Site', 'icon' => 'globe-outline', 'section' => 'Conteúdo'], 'marketing' => ['label' => 'Marketing']];
+
     /**
-     * Só o que a pessoa pode abrir. Grupo sem nenhuma tela fica de fora.
+     * Só o que o site aberto tem ligado e a pessoa pode abrir. Grupo sem nenhuma tela fica de fora.
      *
      * @param callable(string):bool $can
      * @return array<string,array{label:string,icon:string,section:string,direct:bool,fixed:bool,open:bool,items:list<array{0:string,1:string,2:string,3:string}>}>
@@ -98,9 +109,15 @@ final class PanelMenu
     public static function visible(callable $can, string $current): array
     {
         $menu = [];
+        $shop = Modules::on('produtos');
         foreach (self::GROUPS as $key => $group) {
-            $items = array_values(array_filter($group['items'], static fn(array $item): bool => $can($item[3])));
+            $items = array_values(array_filter($group['items'], static fn(array $item): bool => $can($item[3]) && Modules::allows($item[1], 'painel')));
             if ($items) {
+                if (!$shop) {
+                    // Num site sem loja, os nomes não podem falar em loja.
+                    $items = array_map(static fn(array $item): array => [$item[0], $item[1], self::PLAIN[$item[2]] ?? $item[2], $item[3]], $items);
+                    $group = array_replace($group, array_intersect_key(self::PLAIN_GROUPS[$key] ?? [], $group));
+                }
                 $menu[$key] = ['items' => $items, 'open' => in_array($current, array_column($items, 0), true)] + $group + ['direct' => false, 'fixed' => false];
             }
         }

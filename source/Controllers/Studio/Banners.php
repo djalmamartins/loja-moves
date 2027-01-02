@@ -7,6 +7,7 @@ namespace Source\Controllers\Studio;
 use Source\Services\Shop\Banners as Content;
 use Source\Services\Shop\Catalog;
 use Source\Services\Shop\Site as Links;
+use Source\Services\Sites\Contents;
 use Source\Support\Audit;
 
 /** Banners da loja: lista por lugar e formulário. */
@@ -31,7 +32,7 @@ class Banners extends Studio
             });
             return;
         }
-        echo $this->view->render('components/slides/home', $this->viewData('Banners', 'slides', $user, ['groups' => Content::grouped()]));
+        echo $this->view->render('components/slides/home', $this->viewData('Banners', 'slides', $user, ['groups' => Content::grouped(), 'where' => Contents::map('slide')]));
     }
 
     public function edit(?array $data): void
@@ -63,7 +64,7 @@ class Banners extends Studio
         }
         $place = is_string($_GET['lugar'] ?? null) && isset(Content::PLACES[$_GET['lugar']]) ? $_GET['lugar'] : 'home';
         echo $this->view->render('components/slides/form', $this->viewData($banner ? 'Editar banner' : 'Novo banner', 'slides', $user, [
-            'banner' => $banner, 'place' => $banner->place ?? $place, 'categories' => Catalog::categories(), 'destinations' => Links::destinations(),
+            'banner' => $banner, 'place' => $banner->place ?? $place, 'categories' => Catalog::categories(), 'destinations' => Links::destinations(), 'siteIds' => $banner ? Contents::sites('slide', (int)$banner->id) : [],
         ]));
     }
 }

@@ -19,6 +19,7 @@ use Source\Services\Shop\Site;
 use Source\Services\Shop\Store as Profile;
 use Source\Services\Shop\Tracking;
 use Source\Services\Shop\Wholesale;
+use Source\Services\Sites\Modules;
 
 /** O que toda tela da loja compartilha: tema, menu, carrinho e respostas de formulário. */
 abstract class Base extends Controller
@@ -52,17 +53,20 @@ abstract class Base extends Controller
         $image = $page['image'] ?? null;
         $address = (string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
         $address = '/' . ltrim(substr($address, strlen(rtrim((string)parse_url(url(), PHP_URL_PATH), '/'))), '/');
+        $symbol = (string)Profile::profile('brand.symbol', '');
+        // Um site sem loja usa o mesmo tema, sem categorias, marcas, preço nem carrinho.
+        $shop = Modules::on('produtos');
         $data += [
-            'head' => $this->seo->render($title, $page['description'] ?? CONF_SITE_DESC, url($path), $image ?: Site::asset(Profile::profile('brand.symbol')), $page['index'] ?? true),
-            'categories' => array_values(array_filter(Catalog::categories(), static fn(object $c): bool => $c->parent_id === null)),
-            'brands' => Catalog::brands(),
+            'head' => $this->seo->render($title, $page['description'] ?? CONF_SITE_DESC, url($path), $image ?: ($symbol === '' ? '' : Site::asset($symbol)), $page['index'] ?? true),
+            'categories' => array_values(array_filter($shop ? Catalog::categories() : [], static fn(object $c): bool => $c->parent_id === null)),
+            'brands' => $shop ? Catalog::brands() : [],
             'tracking' => Tracking::ids() + ['path' => Tracking::publicPath($address), 'secret' => Tracking::secret($address), 'private' => $this->private],
             'events' => [],
             // A página inicial, também na prévia do editor, que abre em outro endereço.
             'front' => $path === '/',
-            'wholesaleMode' => Wholesale::mode(),
-            'priceHidden' => Wholesale::hidden(),
-            'cartCount' => Cart::current()->count(),
+            'wholesaleMode' => $shop ? Wholesale::mode() : 'off',
+            'priceHidden' => $shop && Wholesale::hidden(),
+            'cartCount' => $shop ? Cart::current()->count() : 0,
             'customer' => Auth::user(),
             'search' => '',
         ];
@@ -117,6 +121,6 @@ abstract class Base extends Controller
             Redirects::missing($address);
         }
         http_response_code($status);
-        $this->page('error', ['title' => $status === 404 ? 'Página não encontrada' : 'Algo deu errado', 'index' => false], ['status' => $status]);
+        $this->page('error', ['title' => $status === 404 ? 'Página não encontrada' : ($status === 503 ? 'Em breve' : 'Algo deu errado'), 'index' => false], ['status' => $status]);
     }
 }

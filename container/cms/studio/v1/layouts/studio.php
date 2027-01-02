@@ -1,3 +1,9 @@
+<?php
+use Source\Services\Sites\Modules;
+use Source\Services\Sites\Sites;
+
+$site = Sites::current();
+?>
 <!doctype html>
 <html lang="pt-BR" style="--cms-accent:<?= cms('panel_accent') ?>;--cms-canvas:<?= cms('panel_canvas') ?>;--cms-menu:<?= cms('panel_menu') ?>">
 <head>
@@ -14,11 +20,21 @@
 <div class="ajax_response"><?= flash() ?></div>
 <div class="studio-shell">
     <aside class="studio-sidebar">
-        <a class="studio-brand-v2" href="<?= url('/painel/dash') ?>">
-            <img src="<?= cms('icon') ?>" alt="" width="34" height="34">
-            <span class="cms-wordmark"><?= cms_wordmark() ?></span>
-        </a>
-        <a class="studio-store-card" href="<?= url('/') ?>" target="_blank" title="Ver a loja"><img src="<?= htmlspecialchars(\Source\Services\Shop\Site::asset((string)\Source\Services\Shop\Store::profile('brand.symbol'))) ?>" alt="" width="26" height="26"><span><?= htmlspecialchars(CONF_SITE_NAME) ?><small>Ver a loja</small></span><ion-icon name="open-outline"></ion-icon></a>
+        <?php
+        // No alto fica o site em que a pessoa está trabalhando. O nome do CMS aparece só no rodapé e na entrada.
+        $mark = static fn(?object $one): string => $one
+            ? '<span class="mk" style="background:' . $one->color . ';color:' . Sites::ink($one->color) . '" aria-hidden="true">' . htmlspecialchars(Sites::initials($one->name)) . '</span>'
+            : '<span class="mk mk-all" aria-hidden="true">' . implode('', array_map(static fn(object $s): string => '<i style="background:' . $s->color . '"></i>', array_slice(Sites::all(), 0, 4))) . '</span>';
+        $context = Sites::context();
+        $shopOn = Modules::on('produtos');
+        $address = Sites::address($context);
+        if (Sites::many()): $token = csrf_token(); $here = (string)strstr((string)parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/painel'); ?>
+        <details class="cms-switch"><summary title="Trocar de site"><?= $mark($site) ?><span><b><?= htmlspecialchars($site->name ?? 'Todos os sites') ?></b><small>Trocar de site</small></span><ion-icon name="chevron-expand-outline"></ion-icon></summary>
+            <div class="cms-switch__list"><?php foreach ([null, ...Sites::all()] as $one): ?><button type="button" data-post="<?= url('/painel/trocar-site') ?>" data-csrf="<?= $token ?>" data-site="<?= $one->id ?? 0 ?>" data-back="<?= htmlspecialchars($here) ?>" <?= ($one->id ?? 0) === ($site->id ?? 0) ? 'aria-current="true"' : '' ?>><?= $mark($one) ?><span><b><?= htmlspecialchars($one->name ?? 'Todos os sites') ?></b><small><?= htmlspecialchars($one ? $one->kind . ($one->enabled ? '' : ', fora do ar') : 'Ver tudo junto') ?></small></span><?php if (($one->id ?? 0) === ($site->id ?? 0)): ?><ion-icon name="checkmark-outline"></ion-icon><?php endif; ?></button><?php endforeach; ?>
+                <?php if ($user->can('sites.manage')): ?><a href="<?= url('/painel/site-novo') ?>"><ion-icon name="add-outline"></ion-icon>Novo site</a><?php endif; ?></div></details>
+        <?php else: ?><a class="cms-switch cms-switch--one" href="<?= url('/painel/dash') ?>" title="Início do painel"><?= $mark($context) ?><span><b><?= htmlspecialchars($context->name) ?></b><small><?= htmlspecialchars($context->kind) ?></small></span></a>
+        <?php endif; ?>
+        <?php if ($site): ?><a class="studio-store-card" href="<?= htmlspecialchars($address) ?>" target="_blank" title="<?= $shopOn ? 'Ver a loja' : 'Ver o site' ?>"><img src="<?= htmlspecialchars(\Source\Services\Shop\Site::asset((string)\Source\Services\Shop\Store::profile('brand.symbol'))) ?>" alt="" width="26" height="26"><span><?= $shopOn ? 'Ver a loja' : 'Ver o site' ?><small><?= htmlspecialchars($site->domains[0] ?? (string)parse_url(url(), PHP_URL_HOST)) ?></small></span><ion-icon name="open-outline"></ion-icon></a><?php endif; ?>
         <?php
         $menu = \Source\Support\PanelMenu::visible(static fn(string $permission): bool => $user->can($permission), $app);
         $drawMenu = static function (bool $fixed) use ($menu, $app): void {
@@ -43,10 +59,11 @@
     <main class="studio-main" id="main-content" tabindex="-1">
         <header class="studio-topbar">
             <button class="studio-menu" type="button" aria-label="Abrir menu"><ion-icon name="apps-outline"></ion-icon></button>
+            <button class="cms-here" type="button" title="Abrir o menu"><?= $mark(Sites::many() ? $site : $context) ?><b><?= htmlspecialchars((Sites::many() ? $site?->name : $context->name) ?? 'Todos os sites') ?></b></button>
             <form class="studio-global-search" action="<?= url('/painel/buscar') ?>" method="get"><ion-icon name="search-outline"></ion-icon><input name="q" value="<?= htmlspecialchars((string)($_GET['q'] ?? '')) ?>" placeholder="Buscar páginas, artigos, categorias ou usuários..." autocomplete="off"></form>
             <nav class="studio-header-actions" aria-label="Atalhos do painel">
                 <button class="studio-theme-toggle" type="button" title="Alternar tema" aria-label="Ativar modo escuro" aria-pressed="false"><ion-icon name="moon-outline"></ion-icon></button>
-                <a href="<?= url('/') ?>" target="_blank" title="Ver a loja"><ion-icon name="globe-outline"></ion-icon></a>
+                <a href="<?= htmlspecialchars($address) ?>" target="_blank" title="<?= $shopOn ? 'Ver a loja' : 'Ver o site' ?>"><ion-icon name="globe-outline"></ion-icon></a>
                 <div class="studio-notifications">
                     <button class="studio-notification-toggle" type="button" title="Notificações" data-count="<?= url('/painel/notifications/count') ?>" data-list="<?= url('/painel/notifications/list') ?>"><ion-icon name="notifications-outline"></ion-icon><small data-empty>0</small></button>
                     <div class="studio-notification-panel"><header><span><strong>Notificações</strong><small>Atualizações do sistema</small></span><a href="<?= url('/painel/notifications') ?>">Gerenciar</a></header><div role="status" aria-live="polite"><p>Não há notificações.</p></div></div>
@@ -108,6 +125,10 @@ studioNavGroups.forEach(group=>{
     // Navegadores antigos não conhecem o "name" do details, que deixa só um grupo aberto.
     group.addEventListener('toggle',()=>{if(group.open)studioNavGroups.forEach(other=>{if(other!==group)other.open=false})});
 });
+document.querySelector('.cms-here')?.addEventListener('click',()=>document.querySelector('.studio-menu').click());
+const cmsSwitch=document.querySelector('details.cms-switch');
+document.addEventListener('click',event=>{if(cmsSwitch?.open&&!cmsSwitch.contains(event.target))cmsSwitch.open=false});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&cmsSwitch?.open){cmsSwitch.open=false;cmsSwitch.querySelector('summary').focus()}});
 const studioAccount=document.querySelector('.studio-account');
 document.addEventListener('click',event=>{if(studioAccount?.open&&!studioAccount.contains(event.target))studioAccount.open=false});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&studioAccount?.open){studioAccount.open=false;studioAccount.querySelector('summary').focus()}});

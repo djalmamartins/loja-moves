@@ -18,6 +18,10 @@ use Source\Controllers\Web\Store;
 use Source\Core\Router;
 use Source\Core\Session;
 use Source\Services\Shop\Redirects;
+use Source\Models\Auth;
+use Source\Services\Sites\Modules;
+use Source\Services\Sites\Sites;
+use Source\Support\Access;
 use Source\Support\AppLogger;
 use Source\Support\Photos;
 
@@ -50,6 +54,18 @@ $requested = (string)($_SERVER["REQUEST_URI"] ?? "");
 if (($_SERVER["REQUEST_METHOD"] ?? "GET") === "GET" && preg_match("~^(" . preg_quote(rtrim((string)parse_url(url(), PHP_URL_PATH), "/"), "~") . ")/studio(?=[/?]|$)~", $requested, $old)) {
     header("Location: " . $old[1] . "/painel" . substr($requested, strlen($old[0])), true, 302);
     exit;
+}
+
+// Site fora do ar ou módulo desligado: o endereço não responde. O painel faz a própria conferência em Studio::guard().
+$basePath = rtrim((string)parse_url(url(), PHP_URL_PATH), "/");
+$sitePath = substr((string)parse_url($requested, PHP_URL_PATH), strlen($basePath)) ?: "/";
+if (!preg_match("~^/(painel|api|webhooks)(/|$)~", $sitePath)) {
+    $closed = !Sites::context()->enabled && !Access::can("studio.access", Auth::user());
+    if ($closed || !Modules::allows($sitePath, "publico")) {
+        (new Store())->error(["errcode" => $closed ? "503" : "404"]);
+        ob_end_flush();
+        exit;
+    }
 }
 
 /** O PAINEL vem primeiro: a loja pode sair do ar para manutenção sem travar o CMS. */

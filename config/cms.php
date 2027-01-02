@@ -15,7 +15,7 @@ return [
     // Letra do nome que ganha a cor de destaque no menu e na entrada. Vazio não destaca nada.
     'name_accent' => 's',
     'version' => '1.0.0',
-    'tagline' => 'Loja, conteúdo e canais de venda no mesmo lugar.',
+    'tagline' => 'Seus sites e a sua empresa no mesmo lugar.',
 
     'maker' => 'Moves',
     'maker_url' => 'https://moves.com.br',

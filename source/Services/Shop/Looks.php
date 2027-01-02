@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 namespace Source\Services\Shop;
 
+use Source\Services\Sites\Sites;
+
 /**
  * Visuais da loja e do checkout, com edição separada do que está no ar.
  *
- * Cada linha guarda só o que muda em relação ao perfil do nicho. A loja lê a linha "site.*" de shop_settings,
+ * Cada linha guarda só o que muda em relação ao perfil do nicho. A loja lê a linha "site.*" de site_settings,
  * que só publish() e activate() alteram. Um visual no ar com edições ainda não publicadas tem data diferente dela.
  * Cada layout tem os seus visuais: trocar de layout não apaga nada.
  */
 final class Looks
 {
-    /** área => linha de shop_settings que a loja lê */
+    /** área => linha de site_settings que a loja lê */
     private const AREAS = ['store' => 'brand', 'checkout' => 'checkout'];
     public const LIMIT = 20;
     /** São da loja, não do layout: acompanham a troca. */
@@ -23,7 +25,7 @@ final class Looks
     public static function all(string $area): array
     {
         self::start($area);
-        return array_map([self::class, 'open'], Db::all('SELECT l.*, u.first_name author FROM shop_looks l LEFT JOIN users u ON u.id=l.user_id WHERE l.area=:a AND l.layout=:y ORDER BY l.is_current DESC, l.updated_at DESC, l.id DESC', ['a' => $area, 'y' => self::layout()]));
+        return array_map([self::class, 'open'], Db::all('SELECT l.*, u.first_name author FROM shop_looks l LEFT JOIN users u ON u.id=l.user_id WHERE l.site_id=:s AND l.area=:a AND l.layout=:y ORDER BY l.is_current DESC, l.updated_at DESC, l.id DESC', ['s' => Sites::context()->id, 'a' => $area, 'y' => self::layout()]));
     }
 
     public static function current(string $area): object
@@ -33,7 +35,7 @@ final class Looks
 
     public static function find(string $area, int $id): ?object
     {
-        $row = Db::one('SELECT * FROM shop_looks WHERE id=:id AND area=:a AND layout=:y', ['id' => $id, 'a' => $area, 'y' => self::layout()]);
+        $row = Db::one('SELECT * FROM shop_looks WHERE id=:id AND site_id=:s AND area=:a AND layout=:y', ['id' => $id, 's' => Sites::context()->id, 'a' => $area, 'y' => self::layout()]);
         return $row ? self::open($row) : null;
     }
 
@@ -57,13 +59,13 @@ final class Looks
     public static function publish(object $look, int $revision): void
     {
         Db::transaction(static function () use ($look, $revision): void {
-            Db::all('SELECT id FROM shop_looks WHERE area=:a FOR UPDATE', ['a' => $look->area]);
+            Db::all('SELECT id FROM shop_looks WHERE site_id=:s AND area=:a FOR UPDATE', ['s' => Sites::context()->id, 'a' => $look->area]);
             $row = Db::one('SELECT * FROM shop_looks WHERE id=:id', ['id' => $look->id]);
             if (!$row || (int)$row->revision !== $revision) {
                 throw new ShopException('Este visual mudou em outra aba ou por outra pessoa. Atualize a página e confira antes de publicar.');
             }
             // O que estava no ar e tinha edição pendente volta ao que a loja mostrava, para ser guardado como era.
-            Db::run('UPDATE shop_looks SET data=:d, is_current=0, revision=revision+1 WHERE area=:a AND layout=:y AND is_current=1 AND id<>:id', ['d' => self::live($look->area), 'a' => $look->area, 'y' => $look->layout, 'id' => $look->id]);
+            Db::run('UPDATE shop_looks SET data=:d, is_current=0, revision=revision+1 WHERE site_id=:s AND area=:a AND layout=:y AND is_current=1 AND id<>:id', ['d' => self::live($look->area), 's' => Sites::context()->id, 'a' => $look->area, 'y' => $look->layout, 'id' => $look->id]);
             Db::run('UPDATE shop_looks SET is_current=1, live=data, published_at=NOW() WHERE id=:id', ['id' => $look->id]);
             self::write($look->area, $row->data);
         });
@@ -76,7 +78,7 @@ final class Looks
         Db::transaction(static function () use ($layout): void {
             $identity = array_intersect_key(json_decode(self::live('store'), true), array_flip(self::IDENTITY));
             foreach (array_keys(self::AREAS) as $area) {
-                $row = Db::one('SELECT * FROM shop_looks WHERE area=:a AND layout=:y AND is_current=1 FOR UPDATE', ['a' => $area, 'y' => $layout]);
+                $row = Db::one('SELECT * FROM shop_looks WHERE site_id=:s AND area=:a AND layout=:y AND is_current=1 FOR UPDATE', ['s' => Sites::context()->id, 'a' => $area, 'y' => $layout]);
                 $keep = static fn(?string $json): string => self::encode($area === 'store' ? array_diff_key((array)json_decode((string)$json, true), array_flip(self::IDENTITY)) + $identity : (array)json_decode((string)$json, true));
                 self::write($area, $keep($row->live ?? null));
                 if ($row) {
@@ -97,10 +99,10 @@ final class Looks
 
     public static function copy(object $look, int $userId): int
     {
-        if ((int)Db::value('SELECT COUNT(*) FROM shop_looks WHERE area=:a AND layout=:y', ['a' => $look->area, 'y' => $look->layout]) >= self::LIMIT) {
+        if ((int)Db::value('SELECT COUNT(*) FROM shop_looks WHERE site_id=:s AND area=:a AND layout=:y', ['s' => Sites::context()->id, 'a' => $look->area, 'y' => $look->layout]) >= self::LIMIT) {
             throw new ShopException('Cabem ' . self::LIMIT . ' visuais. Apague um para criar outro.');
         }
-        return (int)Db::insert('shop_looks', ['area' => $look->area, 'layout' => $look->layout, 'name' => mb_substr("Cópia de {$look->name}", 0, 60), 'data' => self::encode($look->data), 'user_id' => $userId, 'updated_at' => date('Y-m-d H:i:s')]);
+        return (int)Db::insert('shop_looks', ['site_id' => Sites::context()->id, 'area' => $look->area, 'layout' => $look->layout, 'name' => mb_substr("Cópia de {$look->name}", 0, 60), 'data' => self::encode($look->data), 'user_id' => $userId, 'updated_at' => date('Y-m-d H:i:s')]);
     }
 
     public static function rename(object $look, string $name): void
@@ -121,7 +123,7 @@ final class Looks
     /** Na primeira visita, o que a loja já mostra vira o visual publicado. */
     private static function start(string $area): void
     {
-        $has = static fn(): bool => (bool)Db::value('SELECT 1 FROM shop_looks WHERE area=:a AND layout=:y AND is_current=1', ['a' => $area, 'y' => self::layout()]);
+        $has = static fn(): bool => (bool)Db::value('SELECT 1 FROM shop_looks WHERE site_id=:s AND area=:a AND layout=:y AND is_current=1', ['s' => Sites::context()->id, 'a' => $area, 'y' => self::layout()]);
         if ($has()) {
             return;
         }
@@ -129,7 +131,7 @@ final class Looks
             Db::run("INSERT IGNORE INTO shop_settings (name, value) VALUES ('looks.lock', '')");
             Db::one("SELECT name FROM shop_settings WHERE name='looks.lock' FOR UPDATE");
             if (!$has()) {
-                Db::insert('shop_looks', ['area' => $area, 'layout' => self::layout(), 'live' => self::live($area), 'name' => $area === 'store' ? 'Visual da loja' : 'Checkout', 'data' => self::live($area), 'is_current' => 1, 'updated_at' => date('Y-m-d H:i:s')]);
+                Db::insert('shop_looks', ['site_id' => Sites::context()->id, 'area' => $area, 'layout' => self::layout(), 'live' => self::live($area), 'name' => $area === 'store' ? \Source\Services\Sites\Modules::say('Visual da loja') : 'Checkout', 'data' => self::live($area), 'is_current' => 1, 'updated_at' => date('Y-m-d H:i:s')]);
             }
         });
     }
@@ -143,7 +145,7 @@ final class Looks
     private static function write(string $area, string $data): void
     {
         $name = 'site.' . self::AREAS[$area];
-        $data === '[]' ? Db::run('DELETE FROM shop_settings WHERE name=:n', ['n' => $name]) : Store::set($name, $data);
+        $data === '[]' ? Db::run('DELETE FROM site_settings WHERE site_id=:s AND name=:n', ['s' => Sites::context()->id, 'n' => $name]) : Store::set($name, $data);
     }
 
     private static function open(object $row): object
@@ -157,7 +159,7 @@ final class Looks
 
     private static function live(string $area): string
     {
-        $saved = Db::value('SELECT value FROM shop_settings WHERE name=:n', ['n' => 'site.' . self::AREAS[$area]]);
+        $saved = Db::value('SELECT value FROM site_settings WHERE site_id=:s AND name=:n', ['s' => Sites::context()->id, 'n' => 'site.' . self::AREAS[$area]]);
         return self::encode((array)json_decode((string)$saved, true));
     }
 

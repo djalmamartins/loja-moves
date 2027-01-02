@@ -7,14 +7,19 @@ use Source\Services\Shop\Site;
 use Source\Services\Shop\Store;
 use Source\Services\Shop\Tracking;
 use Source\Services\Shop\Wheels;
+use Source\Services\Sites\Modules;
+use Source\Services\Sites\Sites;
 
 $theme = Store::profile('brand.theme');
 $asset = static fn(string $path): string => Layouts::asset($path);
 $e = static fn($value): string => htmlspecialchars((string)$value);
 $address = trim(CONF_SITE_ADDR_STREET . (CONF_SITE_ADDR_NUMBER ? ', ' . CONF_SITE_ADDR_NUMBER : '') . (CONF_SITE_ADDR_CITY ? ' - ' . CONF_SITE_ADDR_CITY . '/' . CONF_SITE_ADDR_STATE : ''));
-$document = format_document(Store::setting('store.document'));
-['store_legal_name' => $company, 'store_hours' => $hours] = Site::company();
-$social = Networks::links();
+// CNPJ, razão social, horário e redes são da loja. Outro site não pode mostrar os dados dela.
+$main = (bool)Sites::context()->is_main;
+$shop = Modules::on('produtos');
+$document = $main ? format_document(Store::setting('store.document')) : '';
+['store_legal_name' => $company, 'store_hours' => $hours] = $main ? Site::company() : ['store_legal_name' => '', 'store_hours' => ''];
+$social = $main ? Networks::links() : array_filter(['whatsapp' => CONF_SITE_WHATSAPP ? 'https://wa.me/55' . preg_replace('/\D/', '', CONF_SITE_WHATSAPP) : '']);
 $whatsapp = $social['whatsapp'] ?? '';
 $symbol = Site::asset(Store::profile('brand.symbol'));
 $menus = Site::menus();
@@ -59,8 +64,8 @@ $shared = compact('e', 'lines', 'link', 'menus', 'current', 'whatsapp', 'social'
 <?php if ($measures) $this->insert('components/partials/consent', ['e' => $e, 'tracking' => $tracking, 'events' => $events]) ?>
 <?php if ($measures): ?><script src="<?= $asset('js/medicao.js') ?>" defer></script><?php endif; ?>
 <script src="<?= $asset('js/loja.js') ?>" defer></script>
-<?php if (!$bare && !$tracking['private'] && ($wheel = Wheels::popup($tracking['path']))) $this->insert('components/wheel/popup', ['wheel' => $wheel, 'e' => $e]) ?>
-<?php if (!$bare && !Layouts::previewing() && Attendant::visible()) $this->insert('components/partials/attendant', ['e' => $e]) ?>
+<?php if ($shop && !$bare && !$tracking['private'] && ($wheel = Wheels::popup($tracking['path']))) $this->insert('components/wheel/popup', ['wheel' => $wheel, 'e' => $e]) ?>
+<?php if ($shop && !$bare && !Layouts::previewing() && Attendant::visible()) $this->insert('components/partials/attendant', ['e' => $e]) ?>
 <?= $this->section('scripts') ?>
 </body>
 </html>
